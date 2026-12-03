@@ -33753,8 +33753,11 @@ void main() {
       ee = new Wt(new Xn(.28, .34, 1.1, 10), We("pbody", "#3a6ad0"));
     ee.position.y = .9;
     let ne = new Wt(new ps(.26, 10, 8), We("phead", "#f0c8a0"));
-    ne.position.y = 1.65, ce.add(ee, ne), dressCharacter(ce, "player", "#3a6ad0", "#f0c8a0", 1), ce.position.set(0, 0,
-      -7.2), ce.rotation.y = 0, c.add(ce);
+    ne.position.y = 1.65;
+    ce.add(ee, ne);
+    const playerHair = dressCharacter(ce, "player", "#3a6ad0", "#f0c8a0", 1);
+    ce.position.set(0, 0, -7.2);
+    c.add(ce);
     let apparelGroup = new Ot;
     ce.add(apparelGroup);
     let apparelKey = "";
@@ -33767,6 +33770,29 @@ void main() {
       We("playerpants", "#29364b").color.set(a.pants || "#29364b")
     }
 
+    function addApparelPrint(group, text, color, width, height, y, z, back = false) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 256;
+      canvas.height = 128;
+      const ctx = canvas.getContext("2d");
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.font = "900 88px system-ui, sans-serif";
+      ctx.lineJoin = "round";
+      ctx.lineWidth = 8;
+      ctx.strokeStyle = "#151822";
+      ctx.strokeText(text, 128, 64, 238);
+      ctx.fillStyle = color;
+      ctx.fillText(text, 128, 64, 238);
+      const map = new zs(canvas);
+      map.colorSpace = ri;
+      const mesh = new Wt(new Va(width, height), new Gs({map, transparent: true, alphaTest: .3}));
+      mesh.userData.apparelPrint = true;
+      mesh.position.set(0, y, z);
+      if (back) mesh.rotation.y = Math.PI;
+      group.add(mesh)
+    }
+
     function setApparel(outfit) {
       let key = JSON.stringify(outfit || {});
       if (key === apparelKey) return;
@@ -33774,26 +33800,46 @@ void main() {
       while (apparelGroup.children.length) {
         let obj = apparelGroup.children[0];
         apparelGroup.remove(obj);
-        obj.geometry.dispose()
+        obj.geometry.dispose();
+        if (obj.userData.apparelPrint) {
+          obj.material.map.dispose();
+          obj.material.dispose()
+        }
       }
       let jersey = Rn(outfit && outfit.jersey),
         cap = Rn(outfit && outfit.cap);
-      ee.material.color.set(jersey ? jersey.primary : "#3a6ad0");
-      We("playertop", "#3a6ad0").color.set(jersey ? jersey.primary : "#3a6ad0");
+      ee.visible = !jersey;
+      playerHair.visible = !cap;
+      const shirtColor = jersey ? jersey.primary : "#3a6ad0";
+      We("playertop", "#3a6ad0").color.set(shirtColor);
       if (jersey) {
-        let mat = We("apparelAccent" + jersey.id, jersey.secondary);
-        for (let side of [-1, 1]) {
-          Qe(.18, .09, .20, mat, side * .35, 1.15, 0, apparelGroup);
-          Qe(.18, .09, .20, mat, side * .35, .97, 0, apparelGroup)
+        const fabric = We("jerseyFabric" + jersey.id, jersey.primary);
+        const trim = We("apparelAccent" + jersey.id, jersey.secondary);
+        const body = new Wt(new Xn(.31, .26, .64, 12), fabric);
+        body.position.y = 1.01;
+        body.scale.z = .7;
+        apparelGroup.add(body);
+        Qe(.27, .065, .33, trim, 0, 1.355, 0, apparelGroup);
+        for (const side of [-1, 1]) {
+          Qe(.177, .045, .196, trim, side * .35, .892, 0, apparelGroup);
+          Qe(.177, .025, .196, trim, side * .35, .955, 0, apparelGroup)
         }
-        Qe(.36, .12, .06, mat, 0, 1.28, .26, apparelGroup);
-        Qe(.36, .12, .06, mat, 0, 1.28, -.26, apparelGroup);
-        Qe(.08, .28, .06, mat, -.06, .94, -.30, apparelGroup);
-        Qe(.08, .28, .06, mat, .06, .94, -.30, apparelGroup)
+        addApparelPrint(apparelGroup, jersey.short.toUpperCase(), "#fff5e7", .51, .14, 1.19, .239);
+        addApparelPrint(apparelGroup, "23", jersey.secondary, .27, .27, .99, .239);
+        addApparelPrint(apparelGroup, "23", jersey.secondary, .43, .40, 1.07, -.239, true)
       }
       if (cap) {
-        Qe(.48, .17, .46, We("apparelCap" + cap.id, cap.primary), 0, 1.91, 0, apparelGroup);
-        Qe(.40, .045, .28, We("apparelBrim" + cap.id, cap.secondary), 0, 1.86, .31, apparelGroup)
+        const crown = new Wt(new ps(.273, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2),
+          We("apparelCap" + cap.id, cap.primary));
+        crown.position.y = 1.79;
+        crown.scale.y = .77;
+        apparelGroup.add(crown);
+        const brim = new Wt(new ps(1, 20, 10), We("apparelBrim" + cap.id, cap.secondary));
+        brim.scale.set(.246, .025, .196);
+        brim.position.set(0, 1.796, .252);
+        brim.rotation.x = .10;
+        apparelGroup.add(brim);
+        addApparelPrint(apparelGroup, cap.short[0].toUpperCase(), "#fff5e7", .16, .15, 1.89, .255)
       }
     }
     let ge = [],
@@ -33816,7 +33862,7 @@ void main() {
         add(.13, .24, .15, side * .35, .76, 0, hand);
         add(.045, .045, .035, side * .085, 1.68, .235, eye)
       }
-      add(.35, .12, .35, 0, 1.86, 0, hair)
+      return add(.35, .12, .35, 0, 1.86, 0, hair)
     }
 
     function _() {
@@ -34631,14 +34677,23 @@ void main() {
       if (!Z.width || !Z.height) return null;
       b.x = (U - Z.left) / Z.width * 2 - 1, b.y = -((H - Z.top) / Z.height) * 2 + 1, Ii.setFromCamera(b, n);
       let V = [];
-      if (Kr.forEach(Ze => {
-          let pt = pe[Ze];
-          !pt || !pt.visible || !pt.pips || pt.pips.forEach(Lt => {
-            Lt.visible && Lt.userData.cardId && V.push(Lt)
-          })
-        }), !V.length) return null;
+      Kr.forEach(Ze => {
+        let pt = pe[Ze];
+        if (!pt || !pt.visible || !pt.pips) return;
+        for (const pip of pt.pips) {
+          if (pip.visible && pip.userData.cardId) V.push(pip);
+        }
+      });
       let ue = Ii.intersectObjects(V, !1);
-      if (!ue.length) return null;
+      if (!ue.length) {
+        const cases = Kr.filter(caseId => caseId.startsWith("DisplayCase") && pe[caseId]?.visible);
+        const fixture = Ii.intersectObjects(cases.map(caseId => pe[caseId]), true)[0];
+        if (!fixture) return null;
+        let group = fixture.object;
+        while (group && !cases.some(caseId => pe[caseId] === group)) group = group.parent;
+        const shelfId = cases.find(caseId => pe[caseId] === group);
+        return shelfId ? {shelfId, cardId: null, slotIndex: null} : null;
+      }
       let Ce = ue[0].object;
       return {
         shelfId: Ce.userData.shelfId,
@@ -34779,9 +34834,10 @@ void main() {
       Y.transparent = Z, Y.opacity = H, Y.depthWrite = !Z, Y.needsUpdate = !0
     }
     const shopWalls = [frontWall, backWall, leftWall, rightWall];
-    const officeOccluders = officeRoom81.children.slice(1);
+    // Only fixture meshes participate in occlusion. The shop's lights keep illuminating the scene.
+    const interiorOccluders = [...officeRoom81.children.slice(1), ...lamps.map(lamp => lamp.mesh)];
     const shopOccluders = [
-      ...E, ve, ...panels, ...rails, ...facadeGroup.children, ...deluxeGroup.children, ...officeOccluders
+      ...E, ve, ...panels, ...rails, ...facadeGroup.children, ...deluxeGroup.children, ...interiorOccluders
     ];
 
     function cameraFacingWall(player, camera, halfWidth, depth) {
@@ -34813,7 +34869,7 @@ void main() {
 
       blockedPieces.clear();
       activeOccluders.length = 0;
-      for (const piece of inside ? officeOccluders : shopOccluders) {
+      for (const piece of inside ? interiorOccluders : shopOccluders) {
         if (!piece.parent.visible) continue;
         piece.updateWorldMatrix(true, false);
         activeOccluders.push(piece);
@@ -35303,7 +35359,8 @@ void main() {
           day: typeof t.casino96.day === "number" ? t.casino96.day : -1,
           credit: Math.max(0, Number(t.casino96.credit) || 0)
         }),
-        Array.isArray(t.pendingRips) && (e.pendingRips = t.pendingRips.map(i)), e
+        Array.isArray(t.pendingRips) && (e.pendingRips = t.pendingRips.map(i)),
+        t.displaySports && typeof t.displaySports === "object" && (e.displaySports = t.displaySports), e
     }
 
     function ZM() {
@@ -35476,6 +35533,11 @@ void main() {
       return 5
     }
 
+    function displaySport(caseId) {
+      const sport = w.displaySports?.[caseId];
+      return typeof sport === "string" && In(sport) ? sport : "mixed"
+    }
+
     function es() {
       let plan = fixturePlan(),
         t = $M().filter(c => !c.heldBack && !Pf(c)),
@@ -35492,21 +35554,53 @@ void main() {
         rest = afterReg.filter(c => !ids.has(c.id)),
         wax = sealed.slice(0, waxSlots),
         cursor = 0;
+      const displayCards = {};
+      const bySport = new Map();
+      for (const [caseId, slots] of Object.entries(plan)) {
+        if (!caseId.startsWith("DisplayCase") || !slots) continue;
+        displayCards[caseId] = [];
+        const sport = displaySport(caseId);
+        if (!bySport.has(sport)) bySport.set(sport, []);
+        bySport.get(sport).push(caseId);
+      }
+
+      function fillDisplays(cards, caseIds) {
+        if (!caseIds?.length) return cards;
+        let next = 0;
+        return cards.filter(card => {
+          for (let index = 0; index < caseIds.length; index++) {
+            const turn = (next + index) % caseIds.length;
+            const caseId = caseIds[turn];
+            if (displayCards[caseId].length >= plan[caseId]) continue;
+            displayCards[caseId].push(card);
+            next = (turn + 1) % caseIds.length;
+            return false;
+          }
+          return true;
+        });
+      }
+
+      for (const [sport, caseIds] of bySport) {
+        if (sport !== "mixed") {
+          const remaining = new Set(fillDisplays(rest.filter(card => bg(card) === sport), caseIds));
+          rest = rest.filter(card => bg(card) !== sport || remaining.has(card));
+        }
+      }
       while (graded.length < gradedSlots && cursor < rest.length) graded.push(rest[cursor++]);
       while (wax.length < waxSlots && cursor < rest.length) wax.push(rest[cursor++]);
-      rest = rest.slice(cursor);
-      let r = su(),
-        a = ff(),
-        o = rest.slice(0, r),
-        l = rest.slice(r, r + a);
+      rest = fillDisplays(rest.slice(cursor), bySport.get("mixed"));
+      const cases = Object.values(displayCards).flat();
+      const shelfSlots = ff();
+      const shelves = rest.slice(0, shelfSlots);
       return {
-        cases: o,
+        cases,
+        displayCards,
         register,
         graded,
-        shelves: l,
+        shelves,
         wax,
-        stocked: register.concat(graded, o, l, wax),
-        back: rest.slice(r + a).concat(sealed.slice(waxSlots))
+        stocked: register.concat(graded, cases, shelves, wax),
+        back: rest.slice(shelfSlots).concat(sealed.slice(waxSlots))
       }
     }
 
@@ -35912,7 +36006,8 @@ void main() {
         else if (le.pickGrading(n, s)) lf();
         else if (le.pickStock) {
           let r = le.pickStock(n, s);
-          r && r.cardId && Uf(r.shelfId, r.cardId)
+          if (r?.shelfId.startsWith("DisplayCase")) displayOptions(r.shelfId, r.cardId);
+          else if (r?.cardId) Uf(r.shelfId, r.cardId)
         }
       }
     }
@@ -35951,7 +36046,7 @@ void main() {
       if (w.dayClosed) return;
       let {
         stocked: t,
-        cases: e,
+        displayCards,
         wax: i,
         graded: g,
         register: reg
@@ -35959,7 +36054,14 @@ void main() {
         "Shelf1", r = t.slice(), a = s, o = B.sealed && B.sealed.chance && B.sealed.chance[n.id] || 0;
       if (i && i.length && Math.random() < o) a = "WaxCase", r = i.slice();
       else if (reg && reg.length && (n.id === "superfan" || n.preferCase && Math.random() < Math.max(n.preferCase, .35))) a = "RegisterCase", r = reg.slice();
-      else if (n.preferCase && e.length && Math.random() < n.preferCase) a = "DisplayCase1", r = e.slice();
+      else if (n.preferCase) {
+        const displays = Object.entries(displayCards).filter(([, cards]) => cards.length);
+        if (displays.length && Math.random() < n.preferCase) {
+          const [caseId, cards] = displays[Math.floor(Math.random() * displays.length)];
+          a = caseId;
+          r = cards.slice()
+        }
+      }
       if (n.goldPlusOrGraded && (r = r.filter(u1)), n.teamLoyal && r
         .length) {
         let u = [];
@@ -36572,28 +36674,13 @@ void main() {
       let stock = es(),
         plan = fixturePlan(),
         i = {},
-        shelfI = 0,
-        displays = Object.keys(plan).filter(k => k.startsWith("Display") && plan[k] > 0),
-        buckets = {};
-      displays.forEach(k => buckets[k] = []);
-      let di = 0;
-      (stock.cases || []).forEach(card => {
-        if (!card) return;
-        for (let n = 0; n < displays.length; n++) {
-          let k = displays[(di + n) % displays.length];
-          if (buckets[k].length < plan[k]) {
-            buckets[k].push(card);
-            di = (di + n + 1) % displays.length;
-            break
-          }
-        }
-      });
+        shelfI = 0;
       Object.entries(plan).forEach(([k, n]) => {
         if (k.startsWith("Shelf")) i[k] = Array.from({
           length: n
         }, () => stock.shelves[shelfI++] || null);
         else if (k.startsWith("Display")) {
-          let list = buckets[k] || [];
+          let list = stock.displayCards[k] || [];
           i[k] = Array.from({
             length: n
           }, (_, j) => list[j] || null)
@@ -36861,11 +36948,75 @@ void main() {
       t.wait = .6
     }
 
+    function makeFlipCoin() {
+      const stage = document.createElement("div");
+      stage.style.cssText = "display:grid;place-items:end center;height:155px;padding-bottom:8px;perspective:440px";
+      const coin = document.createElement("div");
+      coin.style.cssText = "position:relative;width:76px;height:76px;transform-style:preserve-3d";
+      coin.setAttribute("role", "img");
+      coin.setAttribute("aria-label", "Coin showing heads");
+      stage.append(coin);
+      for (const depth of [-3, -1, 1, 3]) {
+        const rim = document.createElement("div");
+        rim.style.cssText = "position:absolute;inset:0;border:2px dashed #e5b957;border-radius:50%;background:#926021;" +
+          "transform:translateZ(" + depth + "px)";
+        coin.append(rim)
+      }
+      for (const heads of [true, false]) {
+        const face = document.createElement("canvas");
+        face.width = face.height = 152;
+        face.style.cssText = "position:absolute;inset:0;width:100%;height:100%;border-radius:50%;backface-visibility:hidden;" +
+          "transform:" + (heads ? "" : "rotateX(180deg) ") + "translateZ(4px)";
+        const ctx = face.getContext("2d");
+        const gold = ctx.createLinearGradient(10, 0, 142, 150);
+        gold.addColorStop(0, "#fff0a6");
+        gold.addColorStop(.55, "#e9b94f");
+        gold.addColorStop(1, "#ad7429");
+        ctx.fillStyle = gold;
+        ctx.fillRect(0, 0, 152, 152);
+        ctx.strokeStyle = "#825019";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(76, 76, 66, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = "#754a1c";
+        ctx.textAlign = "center";
+        ctx.font = "bold 15px Georgia, serif";
+        ctx.fillText(heads ? "HEADS" : "TAILS", 76, 121);
+        if (heads) {
+          ctx.beginPath();
+          ctx.moveTo(48, 100);
+          ctx.quadraticCurveTo(60, 89, 66, 83);
+          ctx.bezierCurveTo(45, 63, 55, 35, 75, 33);
+          ctx.quadraticCurveTo(96, 32, 94, 53);
+          ctx.lineTo(104, 67);
+          ctx.lineTo(94, 70);
+          ctx.quadraticCurveTo(98, 82, 79, 82);
+          ctx.quadraticCurveTo(79, 91, 98, 100);
+          ctx.closePath();
+          ctx.fill()
+        } else {
+          ctx.font = "bold 49px Georgia, serif";
+          ctx.fillText("1", 76, 89);
+          ctx.font = "25px Georgia, serif";
+          ctx.fillText("❧", 48, 91);
+          ctx.save();
+          ctx.translate(104, 91);
+          ctx.scale(-1, 1);
+          ctx.fillText("❧", 0, 0);
+          ctx.restore()
+        }
+        coin.append(face)
+      }
+      return {stage, coin}
+    }
+
     function coinDeal87(t, e, price, type) {
       let round = v => Math.round(v * 100) / 100,
         all = t.wallet >= price * 2 && Math.random() < .35,
         low = all ? 0 : round(price * 2 / 3),
         high = all ? round(price * 2) : Math.min(t.wallet, round(price * 4 / 3));
+      const call = Math.random() < .5 ? "Heads" : "Tails";
       t.hold = true;
       let box = customerShell("Customer coin flip"),
         img = document.createElement("img");
@@ -36873,35 +37024,44 @@ void main() {
       img.style.cssText = "display:block;width:90px;margin:auto";
       box.append(img);
       customerText(box, Ci(e.card) + " · Asking " + Pe(price));
-      customerText(box, all ? "Free or double? Let’s flip for it!" : "How about " + Pe(low) + " or " + Pe(high) +
-        "?");
-      customerText(box, "Heads: " + Pe(high) + " · Tails: " + Pe(low) + " · 50/50");
-      let coin = document.createElement("div");
-      coin.textContent = "★";
-      coin.style.cssText =
-        "margin:16px auto;width:76px;height:76px;border:5px solid #ad7828;border-radius:50%;background:#ffd45e;color:#684718;display:grid;place-items:center;font-size:40px";
-      box.append(coin);
+      customerText(box, all ? "Free or double? Let’s flip for it!" : "How about " + Pe(low) + " or " + Pe(high) + "?");
+      customerText(box, "Customer: “I call " + call.toLowerCase() + "!”");
+      customerText(box, "They pay " + Pe(low) + " if they win or " + Pe(high) + " if you win.");
+      const {stage, coin} = makeFlipCoin();
+      box.append(stage);
       let accept = customerButton(box, "Accept & flip", () => {
+          if (accept.disabled) return;
           accept.disabled = true;
           decline.disabled = true;
-          let win = Math.random() < .5,
-            amount = win ? high : low;
-          coin.animate([{
-            transform: "rotateY(0deg)"
-          }, {
-            transform: "rotateY(1800deg)"
-          }], {
-            duration: 1100
-          });
-          setTimeout(() => {
-            coin.textContent = win ? "H" : "T";
-            customerText(box, (win ? "Heads! " : "Tails! ") + Pe(amount) + " · final");
+          const landed = Math.random() < .5 ? "Heads" : "Tails";
+          const customerWon = landed === call;
+          const amount = customerWon ? low : high;
+          const finalAngle = landed === "Heads" ? 1440 : 1620;
+          function settle() {
+            coin.style.transform = "rotateX(" + finalAngle + "deg)";
+            coin.setAttribute("aria-label", "Coin showing " + landed.toLowerCase());
+            customerText(box, landed + "! " + (customerWon ? "Customer wins" : "You win") + " · " + Pe(amount));
             mu(t, e, amount, "Coin flip");
             df();
             customerButton(box, "Continue", closeCustomer)
-          }, 1150)
+          }
+          if (!coin.animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            settle();
+            return
+          }
+          const spin = coin.animate([
+            {transform: "translateY(0) rotateX(0deg) rotateZ(0deg)", offset: 0},
+            {transform: "translateY(-63px) rotateX(540deg) rotateZ(14deg)", offset: .40},
+            {transform: "translateY(-46px) rotateX(1080deg) rotateZ(-9deg)", offset: .65},
+            {transform: "translateY(0) rotateX(" + finalAngle + "deg) rotateZ(0deg)", offset: 1}
+          ], {duration: 1050, fill: "forwards"});
+          spin.finished.then(() => {
+            settle();
+            spin.cancel()
+          }, settle)
         }),
         decline = customerButton(box, "Decline", () => {
+          closeCustomer();
           gu(t, "You passed. The coin flip was the only deal.")
         })
     }
@@ -38950,11 +39110,42 @@ void main() {
         Ue("Walk up to a shelf or case first.");
         return
       }
+      if (t.shelfId.startsWith("DisplayCase")) {
+        displayOptions(t.shelfId, t.cardId);
+        return
+      }
       if (!t.cardId) {
         Ue("This shelf is empty.");
         return
       }
       Uf(t.shelfId, t.cardId)
+    }
+
+    function displayOptions(caseId, cardId) {
+      if (!fixturePlan()[caseId]) return;
+      const box = customerShell("Display case " + caseId.slice("DisplayCase".length));
+      if (cardId) customerButton(box, "Inspect card", () => {
+        closeCustomer();
+        Uf(caseId, cardId)
+      });
+      const current = displaySport(caseId);
+      customerText(box, "Display sport");
+      for (const [sport, label] of [["mixed", "Mixed"], ...jr.map(league => [
+        league.id, league.name
+      ])]) {
+        const button = customerButton(box, label + (current === sport ? " (current)" : ""), () => {
+          const previous = w.displaySports;
+          w.displaySports = {...previous, [caseId]: sport};
+          if (!df()) {
+            w.displaySports = previous;
+            return
+          }
+          fg();
+          displayOptions(caseId, le.shelfCards(caseId)[0]?.cardId)
+        });
+        button.disabled = sport === current;
+      }
+      customerButton(box, "Done", closeCustomer)
     }
 
     function Uf(t, e) {
@@ -40275,18 +40466,16 @@ void main() {
       cv94.width = 512;
       cv94.height = 96;
       let ctx94 = cv94.getContext("2d");
-      ctx94.fillStyle = "#39234b";
+      ctx94.fillStyle = "#171226";
       ctx94.fillRect(0, 0, 512, 96);
-      ctx94.fillStyle = "#ffd45e";
-      ctx94.font = "bold 52px sans-serif";
+      ctx94.fillStyle = "#a8ffe9";
+      ctx94.font = "900 56px system-ui, sans-serif";
       ctx94.textAlign = "center";
       ctx94.fillText("CARD CASINO", 256, 65);
       let tex94 = new zs(cv94);
       tex94.colorSpace = ri;
-      sign94.material.map = tex94;
-      sign94.material.color.set(0xffffff);
-      sign94.material.emissive.set("#ffcc66");
-      sign94.material.emissiveIntensity = .35;
+      sign94.material.dispose();
+      sign94.material = new Vl({map: tex94, toneMapped: false});
       for (let i = 0; i < 9; i++) {
         let bx = -24.8 + i * .7;
         for (let by of [5.2, 3.9]) {
