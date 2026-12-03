@@ -42458,6 +42458,24 @@ void main() {
   --wb-rim: linear-gradient(132deg,#a87338,#ffeda2 23%,#d4a55f 50%,#ffe1a2 74%,#98703b);
 }
 .wb-card[data-rarity="SIR"] .wb-portrait { border-radius: 0; }
+.wb-card.wb-dual {
+  --wb-rim: linear-gradient(135deg,var(--wb-highlight),var(--wb-accent) 34%,var(--wb-ground) 49.7%,
+    var(--wb-secondary-ground) 50%,var(--wb-secondary-accent) 76%,var(--wb-secondary-highlight));
+}
+.wb-dual .wb-card-identity {
+  background: linear-gradient(105deg,color-mix(in srgb,var(--wb-ground),#161822 25%),
+    color-mix(in srgb,var(--wb-secondary-ground),#161822 25%));
+}
+.wb-dual .wb-card-footer { justify-content: flex-start; column-gap: 2px; padding-inline: 2px; }
+.wb-dual .wb-family-label {
+  background: color-mix(in srgb,var(--wb-ground),#161822 20%);
+  border-radius: 3px; padding: 1px 2px; white-space: nowrap;
+}
+.wb-dual .wb-secondary-label {
+  background: color-mix(in srgb,var(--wb-secondary-ground),#161822 20%);
+}
+.wb-dual .wb-secondary-label::before { background: var(--wb-secondary-accent); }
+.wb-dual .wb-rarity { margin-left: auto; white-space: nowrap; }
 .wb-reveal .wb-grid { grid-template-columns: repeat(auto-fit, minmax(min(124px, 100%), 1fr)); }
 @media (max-width: 480px) { .wb-grid:has(> .wb-pick) { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 .wb-collection { margin-top: 12px; }
@@ -42538,6 +42556,13 @@ void main() {
     ],
     [["Prism Dart", "Prism Crown", 3, 15, "guard"]]
   ];
+  const secondaryFamilies = {
+    Lichenback: "Stone", Brookbloom: "Grove", Pyrelith: "Stone", Stonereef: "Tide",
+    Siroccairn: "Gale", Vaporspool: "Tide", Gloamgill: "Tide", Ghostorchid: "Grove",
+    Smolderjay: "Gale", Craglobster: "Stone", Mistmure: "Gale", Scoriaveil: "Ember",
+    Murkfin: "Tide", Dawnbraise: "Aurora"
+  };
+  const familyColors = Object.fromEntries(families.map(family => [family.name, Object.freeze(family.colors)]));
   const roster = Object.freeze(families.flatMap((family, familyIndex) =>
     family.names.split(" ").map((name, variant) => ({
       name, family: family.name, colors: Object.freeze(family.colors), familyIndex, variant
@@ -42547,8 +42572,10 @@ void main() {
     const [basic, signature, cost, bonus, effect] = choices[creature.variant % choices.length];
     const hp = 82 + (index * 37 % 151);
     const quick = 36 - Math.floor((hp - 82) / 10);
+    const secondaryFamily = secondaryFamilies[creature.name];
     return Object.freeze({
       ...creature, id: index + 1, hp,
+      secondaryFamily, secondaryColors: familyColors[secondaryFamily],
       moves: Object.freeze([
         Object.freeze({ name: creature.name + " · " + basic, label: basic, damage: quick, cost: 0 }),
         Object.freeze({ name: creature.name + " · " + signature, label: signature, damage: quick + bonus, cost, effect })
@@ -43144,6 +43171,13 @@ void main() {
     tile.style.setProperty("--wb-ground", ground);
     tile.style.setProperty("--wb-accent", accent);
     tile.style.setProperty("--wb-highlight", highlight);
+    if (card.secondaryFamily) {
+      const [secondaryGround, secondaryAccent, secondaryHighlight] = card.secondaryColors;
+      tile.classList.add("wb-dual");
+      tile.style.setProperty("--wb-secondary-ground", secondaryGround);
+      tile.style.setProperty("--wb-secondary-accent", secondaryAccent);
+      tile.style.setProperty("--wb-secondary-highlight", secondaryHighlight);
+    }
     tile.dataset.rarity = print.tier;
     tile.dataset.finish = finish;
     const mark = rarity[print.tier];
@@ -43167,10 +43201,14 @@ void main() {
       moves.append(row);
     }
     const footer = element("footer", "wb-card-footer");
-    const setMark = element("span", "wb-rarity", mark.symbol + " " + (print.number <= roster.length ?
+    const setMark = element("span", "wb-rarity", mark.symbol + " " + (!card.secondaryFamily && print.number <= roster.length ?
       mark.label : print.tier) + " · " + String(print.number).padStart(3, "0") + "/151");
     setMark.title = mark.label;
-    footer.append(element("span", "wb-family-label", card.family), setMark);
+    footer.append(element("span", "wb-family-label", card.family));
+    if (card.secondaryFamily) {
+      footer.append(element("span", "wb-family-label wb-secondary-label", card.secondaryFamily));
+    }
+    footer.append(setMark);
     const artFrame = element("div", "wb-art-frame");
     artFrame.append(art);
     tile.append(identity, artFrame, moves, footer);
@@ -43373,12 +43411,24 @@ void main() {
       ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[ch]);
     const label = (value, x, y, size, color, anchor = "start") =>
       `<text x="${x}" y="${y}" fill="${color}" font-size="${size}" text-anchor="${anchor}">${escape(value)}</text>`;
+    const [secondGround, secondAccent, secondHighlight] = card.secondaryColors || [];
+    const dualGradients = card.secondaryFamily ? `<linearGradient id="rim" x2="100%" y2="100%">
+      <stop stop-color="${highlight}"/><stop offset=".35" stop-color="${accent}"/>
+      <stop offset=".499" stop-color="${ground}"/><stop offset=".5" stop-color="${secondGround}"/>
+      <stop offset=".77" stop-color="${secondAccent}"/><stop offset="1" stop-color="${secondHighlight}"/>
+      </linearGradient><linearGradient id="nameplate">
+      <stop stop-color="${ground}"/><stop offset="1" stop-color="${secondGround}"/></linearGradient>` : "";
+    const typeBadges = card.secondaryFamily ? `<rect x="14" y="385" width="61" height="21" rx="4" fill="#161822"/>
+      <rect x="78" y="385" width="61" height="21" rx="4" fill="${secondGround}" stroke="${secondAccent}"/>
+      ${label(card.family, 44.5, 400, 12, "#fff6dd", "middle")}
+      ${label(card.secondaryFamily, 108.5, 400, 12, "#fff6dd", "middle")}` :
+      label(card.family, 18, 400, 13, "#fff6dd");
     const backArt = `<rect x="4" y="4" width="292" height="412" rx="15" fill="#102c35" stroke="#be985e" stroke-width="6"/>
       <ellipse cx="150" cy="202" rx="103" ry="155" fill="#29605d" stroke="#be985e"/>
       <path d="M150 115 184 149 150 183 116 149Z" fill="none" stroke="#ead79e" stroke-width="7"/>
       ${label("WILDBOUND", 150, 234, 30, "#ead79e", "middle")}`;
-    const frontArt = `<rect x="4" y="4" width="292" height="412" rx="15" fill="${ground}" stroke="${highlight}" stroke-width="6"/>
-      <rect x="14" y="14" width="272" height="36" rx="7" fill="#161822"/>
+    const frontArt = `<rect x="4" y="4" width="292" height="412" rx="15" fill="${ground}" stroke="${card.secondaryFamily ? "url(#rim)" : highlight}" stroke-width="6"/>
+      <rect x="14" y="14" width="272" height="36" rx="7" fill="${card.secondaryFamily ? "url(#nameplate)" : "#161822"}"/>
       ${label(card.name, 22, 38, 18, "#fff6dd")}
       ${label(card.hp + " HP", 277, 38, 15, highlight, "end")}
       <image x="14" y="56" width="272" height="190" clip-path="url(#art)" preserveAspectRatio="xMidYMid slice" href="${illustratedPrints[print.number] || ""}"/>
@@ -43390,7 +43440,7 @@ void main() {
           label(move.cost ? move.cost + " charge" : "Free", 22, y + 17, 12, "#302939") +
           (move.effect ? label(moveEffects[move.effect], 22, y + 33, 10, "#302939") : "");
       }).join("")}
-      ${label(card.family, 18, 400, 13, "#fff6dd")}
+      ${typeBadges}
       ${label(rarity[print.tier].label + " · " + print.id, 282, 400, 12, "#fff6dd", "end")}`;
     const art = back ? backArt : frontArt;
     const body = copy.grade ? `<rect x="3" y="3" width="294" height="414" rx="15" fill="#a4b0bc" stroke="#effcff" stroke-width="5"/>
@@ -43401,7 +43451,7 @@ void main() {
       <g transform="translate(30 68) scale(.8)">${art}</g>` : art;
     return "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="300" height="420"
       viewBox="0 0 300 420" font-family="sans-serif" font-weight="bold">
-      <defs><clipPath id="art"><rect x="14" y="56" width="272" height="190" rx="7"/></clipPath></defs>
+      <defs><clipPath id="art"><rect x="14" y="56" width="272" height="190" rx="7"/></clipPath>${dualGradients}</defs>
       ${body}</svg>`);
   };
   document.querySelector(".view-btns").append(launch);
