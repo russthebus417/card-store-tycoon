@@ -39056,8 +39056,12 @@ void main() {
     }
 
     function crackSlab(t) {
-      if (!t || !$m(t) || Pf(t) || !k1(t.id)) return;
+      if (!t || !$m(t) || Pf(t) || !k1(t.id)) {
+        Ue("Slab crack unsuccessful. No damage was applied.");
+        return false
+      }
       Yi(t);
+      const previousCondition = t.trueCond;
       let roll = Math.random(),
         loss = roll < .05 ? 1 + Math.random() : roll < .20 ? .25 + Math.random() * .5 : 0;
       t.trueCond = Math.max(5, t.trueCond - loss);
@@ -39073,7 +39077,13 @@ void main() {
       Et();
       Qr();
       if (Vt) $n();
-      Ue(loss ? "Slab cracked — the card was damaged." : "Slab cracked safely. Card is raw again.");
+      const damage = Math.max(0, previousCondition - t.trueCond);
+      const result = customerShell(damage > 0 ? "Slab cracked with damage" : "Slab cracked successfully");
+      customerText(result, Ci(t) + " is now raw.");
+      const damagePoints = damage < .01 ? "less than 0.01" : damage.toFixed(2);
+      customerText(result, damage > 0 ? "Condition lost · " + damagePoints + " points" : "No condition lost.");
+      customerText(result, "Estimated condition · " + Wi(t) + " (" + ks(t) + ")");
+      customerButton(result, "Done", closeCustomer);
       return true
     }
 
@@ -40692,6 +40702,7 @@ void main() {
           }, 800)
         } catch {}
         customerText(box, Ci(card) + " · " + Pe(wt(card)) + " · " + ratio.toFixed(1) + "× wager");
+        customerText(box, "Estimated condition · " + Wi(card) + " (" + ks(card) + ")");
         let chosen = false;
 
         function choose(stock) {
@@ -40743,7 +40754,8 @@ void main() {
           img.src = Ji(last.card, 180, 252);
           img.style.cssText = "display:block;width:120px;margin:auto";
           box.append(img);
-          customerText(box, Ci(last.card) + " · " + Pe(wt(last.card)) + " · Personal collection")
+          customerText(box, Ci(last.card) + " · " + Pe(wt(last.card)) + " · Personal collection");
+          customerText(box, "Estimated condition · " + Wi(last.card) + " (" + ks(last.card) + ")")
         }
       }
       let min = game === "Slots" || game === "Roulette" ? 1 : 5;
