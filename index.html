@@ -33419,27 +33419,34 @@ void main() {
       te = T(.4, h, y, x, A / 2, h / 2, y / 2, "wall"),
       j = Qe(A, .2, y, M, 0, .1, y / 2, C);
     T(A, .25, y + .4, g, 0, h, y / 2, "roof");
-    let ve = Qe(A + .6, .35, .5, We("trim", "#3d2414"), 0, h, -.1, c),
-      $ = Qe(A * .72, .12, 1.6, We("awn", "#8b1e2b"), 0, 4.55, -.9, c),
-      de = Qe(.1, 1.2, .1, We("awnPole", "#3d2414"), -A * .34, 3.9, -1.5, c);
-    Qe(.1, 1.2, .1, We("awnPole", "#3d2414"), A * .34, 3.9, -1.5, c);
+    const frontWall = new Ot, backWall = new Ot, leftWall = new Ot, rightWall = new Ot;
+    c.add(frontWall, backWall, leftWall, rightWall);
+    frontWall.add(O, N, K);
+    backWall.add(D);
+    leftWall.add(q);
+    rightWall.add(te);
+
+    let ve = Qe(A + .6, .35, .5, We("trim", "#3d2414"), 0, h, -.1, frontWall),
+      $ = Qe(A * .72, .12, 1.6, We("awn", "#8b1e2b"), 0, 4.55, -.9, frontWall),
+      de = Qe(.1, 1.2, .1, We("awnPole", "#3d2414"), -A * .34, 3.9, -1.5, frontWall);
+    Qe(.1, 1.2, .1, We("awnPole", "#3d2414"), A * .34, 3.9, -1.5, frontWall);
 
     function Ae(U) {
-      return Qe(2.4, 2, .12, We("frame", "#3d2414"), U, 3.4, -.22, c), Qe(2.05, 1.65, .08, We("glass", "#9fd7f5", {
+      return Qe(2.4, 2, .12, We("frame", "#3d2414"), U, 3.4, -.22, frontWall), Qe(2.05, 1.65, .08, We("glass", "#9fd7f5", {
         transparent: !0,
         opacity: .45
-      }), U, 3.4, -.28, c)
+      }), U, 3.4, -.28, frontWall)
     }
-    Ae(-5.1), Ae(5.1), Qe(2.5, .08, .9, We("threshold", "#5a3a22"), 0, .19, 0, c);
+    Ae(-5.1), Ae(5.1), Qe(2.5, .08, .9, We("threshold", "#5a3a22"), 0, .19, 0, frontWall);
     let Fe = new Ot;
-    Fe.position.set(-1.15, 0, .08), c.add(Fe), Qe(2.24, 3.2, .1, We("door", "#4a2a16"), 1.12, 1.7, 0, Fe), Qe(.16,
+    Fe.position.set(-1.15, 0, .08), frontWall.add(Fe), Qe(2.24, 3.2, .1, We("door", "#4a2a16"), 1.12, 1.7, 0, Fe), Qe(.16,
       .16, .16, We("knob", "#e0b000"), 2, 1.55, -.08, Fe);
     let Xe = 0,
       ie = 0,
       Re = -1.95,
       Ye = Qe(6.4, 1.5, .15, new Gs({
         color: "#2a1a10"
-      }), 0, 5.35, -.95, c).material,
+      }), 0, 5.35, -.95, frontWall).material,
       we = zm("CARD SHOP", !1);
     Ye.map = we, Ye.color.set("#ffffff"), Ye.needsUpdate = !0;
 
@@ -33970,6 +33977,7 @@ void main() {
     let rails = [Qe(.12, .1, 1, trimMat, 0, 1.32, 0, finishGroup), Qe(.12, .1, 1, trimMat, 0, 1.32, 0, finishGroup),
       Qe(1, .1, .12, trimMat, 0, 1.32, 0, finishGroup)
     ];
+    [leftWall, rightWall, backWall].forEach((wall, index) => wall.add(panels[index], rails[index]));
     let lamps = [];
     for (let lx of [-1, 1])
       for (let lz of [.25, .65]) lamps.push({
@@ -33980,9 +33988,9 @@ void main() {
     let woodOriginal = I.color.clone();
     let visualKey = "";
     let facadeGroup = new Ot;
-    c.add(facadeGroup);
+    frontWall.add(facadeGroup);
     let deluxeGroup = new Ot;
-    c.add(deluxeGroup);
+    frontWall.add(deluxeGroup);
     let facadeTrim = We("facadeTrim", "#e8d8b9"),
       facadeDark = We("facadeDark", "#263c46"),
       facadeGold = We("facadeGold", "#d7b16a");
@@ -34040,11 +34048,11 @@ void main() {
       lampMat.emissiveIntensity = ae.VisualLighting2 ? 1.6 : ae.VisualLighting ? 1 : .45;
       for (let idx = 0; idx < 2; idx++) {
         let xx = (idx ? 1 : -1) * (S / 2 - .24);
-        xn(panels[idx], .08, 1.1, p - .5, xx, .75, p / 2);
-        xn(rails[idx], .12, .1, p - .5, xx, 1.32, p / 2)
+        xn(panels[idx], .08, 1.1, p - .5, xx - Math.sign(xx) * .01, .75, p / 2);
+        xn(rails[idx], .12, .1, p - .48, xx, 1.32, p / 2)
       }
-      xn(panels[2], S - .5, 1.1, .08, 0, .75, p - .24);
-      xn(rails[2], S - .5, .1, .12, 0, 1.32, p - .24);
+      xn(panels[2], S - .64, 1.1, .08, 0, .75, p - .25);
+      xn(rails[2], S - .62, .1, .12, 0, 1.32, p - .24);
       for (let lamp of lamps) lamp.mesh.position.set(lamp.lx * S * .23, 5.72, p * lamp.lz)
     }
     let growthDecor = new Ot;
@@ -34770,10 +34778,23 @@ void main() {
         Z = H < .99;
       Y.transparent = Z, Y.opacity = H, Y.depthWrite = !Z, Y.needsUpdate = !0
     }
+    const shopWalls = [frontWall, backWall, leftWall, rightWall];
+    const officeOccluders = officeRoom81.children.slice(1);
     const shopOccluders = [
-      ...E, ve, ...panels, ...rails, ...facadeGroup.children, ...deluxeGroup.children,
-      ...officeRoom81.children.slice(1)
+      ...E, ve, ...panels, ...rails, ...facadeGroup.children, ...deluxeGroup.children, ...officeOccluders
     ];
+
+    function cameraFacingWall(player, camera, halfWidth, depth) {
+      const dx = camera.x - player.x;
+      const dz = camera.z - player.z;
+      const xExit = dx === 0 ? Infinity : ((dx < 0 ? -halfWidth : halfWidth) - player.x) / dx;
+      const zExit = dz === 0 ? Infinity : ((dz < 0 ? 0 : depth) - player.z) / dz;
+
+      // Follow the camera-to-player line on the floor plan to find the first wall it crosses.
+      if (xExit <= zExit && xExit <= 1) return dx < 0 ? leftWall : rightWall;
+      if (zExit <= 1) return dz < 0 ? frontWall : backWall;
+      return null;
+    }
     const sightRay = new qa;
     const sightTarget = new Q;
     const sightDirection = new Q;
@@ -34787,9 +34808,12 @@ void main() {
       const roofOpacity = inside ? .15 : 1;
       if (F && F.material.opacity !== roofOpacity) yt(F, roofOpacity);
 
+      const cutaway = inside ? cameraFacingWall(player, n.position, S / 2, p) : null;
+      for (const wall of shopWalls) wall.visible = wall !== cutaway;
+
       blockedPieces.clear();
       activeOccluders.length = 0;
-      for (const piece of shopOccluders) {
+      for (const piece of inside ? officeOccluders : shopOccluders) {
         if (!piece.parent.visible) continue;
         piece.updateWorldMatrix(true, false);
         activeOccluders.push(piece);
