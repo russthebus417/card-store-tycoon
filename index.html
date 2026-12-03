@@ -33846,7 +33846,7 @@ void main() {
       k = [1578e4, 14725264, 13011294, 9262372, 16109744],
       se = [14711354, 3842154, 9125320, 13716330, 2779860, 13213994];
 
-    function dressCharacter(group, key, shirt, skin, scale) {
+    function dressCharacter(group, key, shirt, skin, scale, arms = null) {
       let add = (w, h, d, x, y, z, mat) => Qe(w * scale, h * scale, d * scale, mat, x * scale, y * scale, z * scale,
           group),
         pants = We(key + "pants", "#29364b"),
@@ -33858,8 +33858,17 @@ void main() {
       for (let side of [-1, 1]) {
         add(.22, .42, .23, side * .15, .28, 0, pants);
         add(.24, .13, .36, side * .15, .08, .07, shoe);
-        add(.16, .38, .18, side * .35, 1.04, 0, top);
-        add(.13, .24, .15, side * .35, .76, 0, hand);
+        if (arms) {
+          const arm = new Ot;
+          arm.position.set(side * .35 * scale, 1.23 * scale, 0);
+          group.add(arm);
+          Qe(.16 * scale, .38 * scale, .18 * scale, top, 0, -.19 * scale, 0, arm);
+          Qe(.13 * scale, .24 * scale, .15 * scale, hand, 0, -.47 * scale, 0, arm);
+          arms.push(arm);
+        } else {
+          add(.16, .38, .18, side * .35, 1.04, 0, top);
+          add(.13, .24, .15, side * .35, .76, 0, hand);
+        }
         add(.045, .045, .035, side * .085, 1.68, .235, eye)
       }
       return add(.35, .12, .35, 0, 1.86, 0, hair)
@@ -34120,13 +34129,18 @@ void main() {
       }
       decorTiers.push(group)
     }
+    const checkoutLine = [];
+    const checkoutSeconds = 7;
+    const checkoutX = .45;
+    let staffTime = 0;
     let staffModels = [];
     for (let idx = 0; idx < 2; idx++) {
       let model = new Ot;
       c.add(model);
       Qe(.48, .72, .34, We("staffShirt", "#267c78"), 0, 1.05, 0, model);
       Qe(.36, .36, .34, We("staffSkin" + idx, idx ? "#9a674b" : "#d8aa82"), 0, 1.58, 0, model);
-      dressCharacter(model, "staff" + idx, "#267c78", idx ? "#9a674b" : "#d8aa82", 1);
+      model.userData.arms = [];
+      dressCharacter(model, "staff" + idx, "#267c78", idx ? "#9a674b" : "#d8aa82", 1, model.userData.arms);
       staffModels.push(model)
     }
 
@@ -34138,7 +34152,8 @@ void main() {
       });
       staffModels.forEach((m, i) => {
         m.visible = !!ae["Staff" + (i + 1)];
-        m.position.set(i ? 2 : -2, 0, p - 1.2)
+        m.position.set(i ? 1.75 : -.85, 0, p - 1.2);
+        m.rotation.y = Math.atan2(checkoutX - m.position.x, -2.9)
       });
       pe.Shelf1.visible = !0, pe.WaxCase && (pe.WaxCase.visible = !0), pe.Shelf2 && (pe.Shelf2.visible = Ve >= 1 || !!
         ae.Shelf2), pe.Shelf3 && (pe.Shelf3.visible = true), pe.Shelf4 && (pe.Shelf4.visible = Ve >= 1 || !!ae
@@ -34326,6 +34341,7 @@ void main() {
       Oe(H), H.alive = !0, H.wait = 0, H.hold = !1, H.checkoutDone = !1, H.phase = "enter", H.payload = null, H
         .wallet = null, H.tradeCards = null, H.customerType = null, H.customerName = null, H.spent = 0, H.bubble =
         null, H.mesh.visible = !0;
+      H.checkoutRemaining = null;
       H.isVIP = false;
       H.vipTalked = false;
       if (H.mesh && H.mesh.userData.vipMark) H.mesh.userData.vipMark.visible = false;
@@ -34337,7 +34353,8 @@ void main() {
           x: 8.5,
           z: -8.2
         };
-      H.mesh.position.set(Z.x, 0, Z.z);
+      const spawnX = Ui(Z.x, Z.z) ? Math.sign(Z.x) * 5.5 : Z.x;
+      H.mesh.position.set(Ui(spawnX, Z.z) ? 0 : spawnX, 0, Z.z);
       let V = pe[U],
         ue = {
           x: -6.2,
@@ -34364,7 +34381,10 @@ void main() {
         x: ue.x,
         z: ue.z
       }, {
-        x: 1,
+        x: checkoutX,
+        z: p - 4.1
+      }, {
+        x: -1.75,
         z: p - 4.1
       }, {
         x: 0,
@@ -34379,7 +34399,10 @@ void main() {
     }
 
     function route76(start, end) {
-      let rects = fe.concat(Object.values(Se)).map(r => ({
+      let obstacles = fe.concat(Object.values(Se));
+      const parkedCar = e.userData.parkedCarBounds?.();
+      if (parkedCar) obstacles.push(parkedCar);
+      let rects = obstacles.map(r => ({
         a: r.minX - .46,
         b: r.maxX + .46,
         c: r.minZ - .46,
@@ -34476,25 +34499,65 @@ void main() {
     }
 
     function Co(U, H) {
+      for (let index = checkoutLine.length - 1; index >= 0; index--) {
+        const customer = checkoutLine[index];
+        if (!customer.alive || (customer.checkoutDone &&
+            (customer.pi <= 3 || Math.abs(customer.mesh.position.x - checkoutX) >= .9))) {
+          checkoutLine.splice(index, 1);
+        }
+      }
+      const serving = checkoutLine[0]?.phase === "pay" && !checkoutLine[0].checkoutDone;
+      staffTime += U;
+      staffModels.forEach((model, index) => {
+        if (!model.visible) return;
+        const motion = Math.sin(staffTime * (serving ? 5 : 2) + index);
+        const [left, right] = model.userData.arms;
+        left.rotation.x = serving ? -.62 + .20 * motion : .04 * motion;
+        right.rotation.x = serving ? -.49 - .24 * motion : -.04 * motion;
+        model.position.y = Math.sin(staffTime * 2 + index) * .016;
+      });
+
       ge.forEach(Y => {
         if (!Y.alive) return;
         if (Y.hold && !Y.checkoutDone) {
           Y.mesh.position.y = Math.sin(performance.now() * .008) * .02, Y.mesh.rotation.y = 0;
+          if (Y.checkoutRemaining !== null) {
+            Y.checkoutRemaining -= U;
+            if (Y.checkoutRemaining <= 0) {
+              Y.checkoutRemaining = null;
+              H?.(Y);
+            }
+          }
           return
         }
         if (Y.wait > 0) {
           Y.wait -= U, Y.mesh.position.y = Math.sin(performance.now() * .008) * .02;
           return
         }
-        let Z = Y.path[Y.pi];
+        let queueIndex = -1;
+        if (Y.pi === 3) {
+          if (Y.checkoutDone) {
+            Y.pi++;
+            Y.route76 = null;
+          } else {
+            queueIndex = checkoutLine.indexOf(Y);
+            if (queueIndex < 0) {
+              if (checkoutLine.length >= 8) return;
+              queueIndex = checkoutLine.push(Y) - 1;
+            }
+            Y.phase = "In line";
+          }
+        }
+        let Z = queueIndex < 0 ? Y.path[Y.pi] : {x: checkoutX, z: p - 4.1 - queueIndex * .92};
         if (!Z) {
           Y.alive = !1, Y.mesh.visible = !1, Oe(Y);
           return
         }
         let V = Y.mesh.position;
-        if (!Y.route76 || Y.route76.pi !== Y.pi) {
+        if (!Y.route76 || Y.route76.pi !== Y.pi || Y.route76.queueIndex !== queueIndex) {
           Y.route76 = {
             pi: Y.pi,
+            queueIndex,
             points: route76(V, Z)
           }
         }
@@ -34512,9 +34575,21 @@ void main() {
         if (Ze < .06) {
           path.shift();
           if (path.length) return;
+          if (queueIndex > 0) {
+            Y.mesh.rotation.y = 0;
+            Y.mesh.position.y = 0;
+            return
+          }
           Y.route76 = null;
-          Y.pi++, Y.pi === 3 && (Y.wait = 1.4, Y.phase = "browse"), Y.pi === 4 && (Y.phase = "pay", Y.hold = !0, Y
-            .checkoutDone = !1, H && H(Y));
+          Y.pi++;
+          if (Y.pi === 3) {
+            Y.wait = 1.4;
+            Y.phase = "browse";
+          } else if (queueIndex === 0) {
+            Y.phase = "pay";
+            Y.hold = true;
+            Y.checkoutRemaining = Y.payload?.card ? checkoutSeconds : 1.2;
+          }
           return
         }
         let nx = V.x + ue / Ze * Lt,
@@ -40366,6 +40441,21 @@ void main() {
       commute84 = false,
       driving84 = false;
 
+    const carHalfWidth = 1.08;
+    const carHalfLength = 1.85;
+
+    function parkedCarCollision(car, x, z) {
+      const dx = x - car.position.x;
+      const dz = z - car.position.z;
+      const cos = Math.cos(car.rotation.y);
+      const sin = Math.sin(car.rotation.y);
+      const localX = dx * cos - dz * sin;
+      const localZ = dx * sin + dz * cos;
+      const edgeX = Math.max(0, Math.abs(localX) - carHalfWidth);
+      const edgeZ = Math.max(0, Math.abs(localZ) - carHalfLength);
+      return edgeX * edgeX + edgeZ * edgeZ < .38 * .38;
+    }
+
     function buildLife84() {
       let a = life82(),
         old = lifeWorld84,
@@ -40638,7 +40728,15 @@ void main() {
         deskZ: deskZ + hz
       };
       le.scene.userData.lifeCollision84 = (x, z) => solids.some(r => x + .38 > r[0] && x - .38 < r[1] && z + .38 >
-        r[2] && z - .38 < r[3]) || (driving84 && z > -4);
+        r[2] && z - .38 < r[3]) || (driving84 ? z > -4 : parkedCarCollision(car, x, z));
+      le.scene.userData.parkedCarBounds = () => {
+        if (driving84) return null;
+        const cos = Math.abs(Math.cos(car.rotation.y));
+        const sin = Math.abs(Math.sin(car.rotation.y));
+        const x = carHalfWidth * cos + carHalfLength * sin;
+        const z = carHalfWidth * sin + carHalfLength * cos;
+        return {minX: car.position.x - x, maxX: car.position.x + x, minZ: car.position.z - z, maxZ: car.position.z + z}
+      };
       le.scene.userData.lifeFrame84 = lifeFrame84;
       le.camera.far = 220;
       le.camera.updateProjectionMatrix();
@@ -40716,8 +40814,7 @@ void main() {
     function lifeAction84() {
       let label = lifeLabel84();
       if (!label) return false;
-      let l = lifeWorld84,
-        p = le.player.position;
+      let l = lifeWorld84;
       if (label === "Casino rewards desk") {
         rewards96();
         return true
@@ -40751,9 +40848,27 @@ void main() {
         le.snapCamera();
         return true
       }
+      let exitSpot = null;
+      if (label === "Exit car") {
+        const cos = Math.cos(l.car.rotation.y);
+        const sin = Math.sin(l.car.rotation.y);
+        for (const [side, forward] of [[1.65, 0], [-1.65, 0], [0, 2.45], [0, -2.45]]) {
+          const x = l.car.position.x + side * cos + forward * sin;
+          const z = l.car.position.z - side * sin + forward * cos;
+          if (!le.collide(x, z) && !parkedCarCollision(l.car, x, z)) {
+            exitSpot = {x, z};
+            break
+          }
+        }
+        if (!exitSpot) {
+          Ue("Move the car somewhere with room to get out.");
+          return true
+        }
+      }
       driving84 = false;
       le.scene.userData.driving84 = false;
       le.player.visible = true;
+      if (!exitSpot) l.car.rotation.y = 0;
       if (label === "Park at casino") {
         l.car.position.set(-22, 0, -76);
         le.placePlayer(-22, -79);
@@ -40772,10 +40887,7 @@ void main() {
         commute84 = true;
         df()
       } else {
-        let x = p.x + 2,
-          z = p.z;
-        if (le.collide(x, z)) x = p.x - 2;
-        if (!le.collide(x, z)) le.placePlayer(x, z);
+        le.placePlayer(exitSpot.x, exitSpot.z);
         commute84 = false
       }
       le.snapCamera();
@@ -41275,6 +41387,7 @@ void main() {
       le.scene.userData.driving84 = false;
       le.player.visible = true;
       lifeWorld84.car.position.set(-8, 0, -138);
+      lifeWorld84.car.rotation.y = 0;
       le.placePlayer(-11, -150 + lifeWorld84.depth / 2 + 5);
       le.player.rotation.y = Math.PI;
       le.camSph.yaw = Math.PI;
