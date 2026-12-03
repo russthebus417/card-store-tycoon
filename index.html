@@ -9867,8 +9867,9 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
   function Ci(t) {
     if ($e(t)) return t && t.name || "Sealed pack";
     if (t?.wildboundPrintId) {
-      const print = window.Wildbound.printsById[t.wildboundPrintId];
-      return window.Wildbound.roster[print.creatureId - 1].name;
+      const game = window.Wildbound;
+      const print = game?.printsById[t.wildboundPrintId];
+      return print ? game.roster[print.creatureId - 1].name : "Wildbound card";
     }
     let e = $t(t && t.playerId);
     return e ? No(e) : "Card"
@@ -9917,8 +9918,11 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
   function s0(t, e) {
     if (e = e || {}, $e(t)) return op(t);
     if (t.wildboundPrintId) {
-      const print = window.Wildbound.printsById[t.wildboundPrintId];
-      return print ? window.Wildbound.rawPrice(print) * (e.skipCond ? 1 : d0(t)) : .5;
+      const print = window.Wildbound?.printsById[t.wildboundPrintId];
+      if (!print) return .5;
+      const condition = t.grade ? (B.gradeMult[t.grade] || 1) *
+        (t.grader === "value" ? .85 : t.grader === "elite" ? 1.12 : 1) : d0(t);
+      return window.Wildbound.rawPrice(print) * (e.skipCond ? 1 : condition);
     }
     let i = $t(t.playerId);
     if (!i) return .5;
@@ -13773,7 +13777,20 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
     return !!(t && (t.graded || t.psa || t.grade) && !$e(t))
   }
 
-  function Sh(t, e) {
+  function Sh(t, e, onDraw) {
+    if (e.wildboundPrintId) {
+      const draw = () => {
+        const image = new Image();
+        image.onload = () => {
+          t.getContext("2d").drawImage(image, 0, 0, t.width, t.height);
+          onDraw?.();
+        };
+        image.src = window.Wildbound.cardImage(e);
+      };
+      if (window.Wildbound?.cardImage) draw();
+      else document.addEventListener("DOMContentLoaded", draw, { once: true });
+      return;
+    }
     if (artworkIsGraded(e)) return slabRender(t, e);
     return rawCardRender(t, e)
   }
@@ -14431,6 +14448,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
   }
 
   function Ji(t, e, i, n) {
+    if (t.wildboundPrintId && window.Wildbound?.cardImage) return window.Wildbound.cardImage(t, n);
     let s = document.createElement("canvas");
     return s.width = e || 300, s.height = i || 420, n ? (artworkIsGraded(t) ? slabRender(s, t, true) : uS(s, t)) : (
     () => {
@@ -34699,8 +34717,9 @@ void main() {
         Y = wo.get(U.id);
       if (Y && Y.sig === H) return Y.tex;
       let Z = document.createElement("canvas");
-      Z.width = 300, Z.height = 420, Sh(Z, U);
+      Z.width = 300, Z.height = 420;
       let V = new zs(Z);
+      Sh(Z, U, () => { V.needsUpdate = true; });
       V.anisotropy = Math.min(4, s.capabilities.getMaxAnisotropy());
       return V.colorSpace = ri, V.needsUpdate = !0, wo.set(U.id, {
         tex: V,
@@ -35466,6 +35485,13 @@ void main() {
             return valid.length ? [[id, valid]] : [];
           }))
         };
+        const existing = new Set(e.collection.concat(e.shop).map(card => card?.id));
+        for (const copy of Object.values(e.wildbound.collection).flat()) {
+          if (existing.has(copy.id)) continue;
+          existing.add(copy.id);
+          e.collection.push(i({ ...copy, brand: "wildbound" }));
+        }
+        e.wildbound.collection = {};
       }
       return e
     }
@@ -35496,7 +35522,7 @@ void main() {
     function df() {
       if (resetInProgress || titleActive) return;
       try {
-        w.pendingRips = af && !ripProduct?.wildbound ? Ms.slice(Es) : [];
+        w.pendingRips = af ? Ms.slice(Es) : [];
         w.market = Nu(), localStorage.setItem(B.saveKey, JSON.stringify(w));
         return true
       } catch {
@@ -35991,7 +36017,10 @@ void main() {
       })
     }
     if (Array.isArray(w.pendingRips) && w.pendingRips.length) {
-      w.shop.push(...w.pendingRips);
+      for (const card of w.pendingRips) {
+        if (card.wildboundPrintId) w.collection.push(card);
+        else w.shop.push(card);
+      }
       w.pendingRips = [];
       df()
     }
@@ -37503,7 +37532,7 @@ void main() {
       let n = sg(t, !1, e);
       if (le.showMoney && le.showMoney(i, n), le.showBubble) {
         let s = $t(t.playerId);
-        le.showBubble(i, "I'll take it", No(s) + " \xB7 " + Pe(n))
+        le.showBubble(i, "I'll take it", (s ? No(s) : Ci(t)) + " \xB7 " + Pe(n))
       }
       return {
         npc: i,
@@ -37833,7 +37862,7 @@ void main() {
 
     function Zm(t, e) {
       let i = Ji(t, 88, 124),
-        n = (B.brands[t.brand] || {}).name || "",
+        n = t.wildboundPrintId ? "Wildbound" : (B.brands[t.brand] || {}).name || "",
         s = $e(t) ? "Sealed" : t.parallel + (hn(t) ? " " + hn(t) : ""),
         r = Wi(t),
         a =
@@ -37872,7 +37901,7 @@ void main() {
         ]) + inventorySelect('sport', [
           ['all', 'All sports'], ...jr.map(x => [x.id, x.name])
         ]) + inventorySelect('brand', [
-          ['all', 'All brands'], ...Object.entries(B.brands).map(([k, v]) => [k, v.name])
+          ['all', 'All brands'], ...Object.entries(B.brands).map(([k, v]) => [k, v.name]), ['wildbound', 'Wildbound']
         ]) + inventorySelect('type', [
           ['all', 'All cards'],
           ['raw', 'Raw'],
@@ -37898,7 +37927,7 @@ void main() {
           q || (Ci(c) + ' ' + (c.parallel || '') + ' ' + (c.insert || '')).toLowerCase().includes(q)) && (f
           .type === 'all' || (f.type === 'sealed' ? $e(c) : !$e(c) && (f.type === 'raw' ? !$m(c) : f
             .type === 'graded' ? $m(c) : f.type === 'auto' ? k.includes('AUTOGRAPH') : f.type ===
-            'relic' ? k.includes('RELIC') : f.type === 'parallel' ? c.parallel && c.parallel !== 'Base' :
+            'relic' ? k.includes('RELIC') : f.type === 'parallel' ? !c.wildboundPrintId && c.parallel && c.parallel !== 'Base' :
             f.type === 'rookie' ? !!($t(c.playerId) || {}).rookie : false)))
       });
       if (f.sort === 'new') out.reverse();
@@ -38673,7 +38702,7 @@ void main() {
         el.append(line)
       }
       let name = document.createElement("small");
-      name.textContent = Lo($t(c.playerId));
+      name.textContent = c.wildboundPrintId ? Ci(c) : Lo($t(c.playerId));
       el.append(name);
       stack.append(el);
       if (el.dataset.kind === "one" || value81 >= 250) {
@@ -38887,11 +38916,21 @@ void main() {
       badge.className = "cond-badge" + (/gem mint/i.test(condition) ? " gem" : /soft|wear/i.test(condition) ? " rough" : "");
       badge.textContent = "Condition: " + condition + " (" + ks(copy) + ")";
       z("revealInfo").append(badge);
-      z("revealActions").innerHTML = '<button class="mini blue" id="keepBtn">Keep in collection</button>' +
-        (Es + 1 < Ms.length ? '<button class="mini gold" id="keepRest">Keep rest</button>' : '') +
-        '<button class="mini" id="wildboundZoom">Inspect / tilt</button>';
-      z("keepBtn").onclick = () => { Es++; Cg(); };
-      if (z("keepRest")) z("keepRest").onclick = () => { Es = Ms.length; Cg(); };
+      const more = Es + 1 < Ms.length;
+      z("revealActions").innerHTML = '<button class="mini blue" id="keepBtn">' +
+        (more ? 'Keep &amp; next card' : 'Keep &amp; finish') + '</button>' +
+        '<button class="mini" id="stockBtn">Stock in shop</button>' +
+        '<button class="mini gold" id="packGradeBtn">' +
+        (Df() ? 'Send to Grading' : 'Send to Grading (locked)') + '</button>' +
+        '<button class="mini" id="wildboundZoom">Inspect / tilt</button>' +
+        (more ? '<button class="mini gold" id="keepRest">Keep rest</button><button class="mini gold" id="stockRest">Stock rest</button>' : '');
+      z("keepBtn").onclick = () => tu(copy, "collection", false);
+      z("stockBtn").onclick = () => tu(copy, "shop", false);
+      z("packGradeBtn").onclick = () => packGrade105(copy);
+      if (more) {
+        z("keepRest").onclick = () => tu(copy, "collection", true);
+        z("stockRest").onclick = () => tu(copy, "shop", true);
+      }
       z("wildboundZoom").onclick = () => packZoom(copy);
     }
 
@@ -39445,7 +39484,7 @@ void main() {
       }
       let i = $e(t) ? null : $t(t.playerId),
         n = i ? Rn(i.teamId) : null,
-        s = (B.brands[t.brand] || {}).name || "Topline",
+        s = t.wildboundPrintId ? "Wildbound" : (B.brands[t.brand] || {}).name || "Topline",
         r = $e(t) ? "Sealed wax" : (t.parallel || "Base") + (hn(t) ? " " + hn(t) : ""),
         a = ag(t),
         o = wt(t),
@@ -40796,8 +40835,8 @@ void main() {
         let cv = document.createElement("canvas");
         cv.width = 150;
         cv.height = 210;
-        Sh(cv, card);
         let tex = new zs(cv);
+        Sh(cv, card, () => { tex.needsUpdate = true; });
         tex.colorSpace = ri;
         let m = box(house, (i % 4 - 1.5) * Math.min(.78, shelfWidth / 4), 1.025 + Math.floor(i / 4) * .75, -
           depth / 2 + .57, .48, .67, .035, 0xffffff);
@@ -41906,18 +41945,15 @@ void main() {
         Rt();
         return true
       },
-      makeWildboundCopy(printId, index) {
-        return Yi({ id: printId + "-copy-" + index, wildboundPrintId: printId }, Math.random);
-      },
       openWildboundPack() {
         if (af || !w.wildbound?.sealed) return false;
         const game = window.Wildbound;
-        Ms = game.openPack().map(print => {
-          const copies = w.wildbound.collection[print.id] ??= [];
-          const copy = this.makeWildboundCopy(print.id, copies.length);
-          copies.push(copy);
-          return copy;
-        });
+        Ms = game.openPack().map(print => Yi({
+          id: "c" + f0++ + "-" + Date.now().toString(36),
+          wildboundPrintId: print.id,
+          brand: "wildbound",
+          parallel: game.rarity[print.tier].label
+        }, Math.random));
         w.wildbound.sealed--;
         dailyState().opened++;
         ripProduct = { name: "Wildbound Booster", brand: "wildbound", wildbound: true };
@@ -43211,9 +43247,15 @@ void main() {
   function drawPacks() {
     const game = window.__game;
     const stash = game.state.wildbound ??= { sealed: 0, collection: {} };
-    const owned = prints.filter(print => stash.collection[print.id]);
+    const byPrint = new Map();
+    for (const copy of game.state.collection) {
+      if (!copy.wildboundPrintId) continue;
+      if (!byPrint.has(copy.wildboundPrintId)) byPrint.set(copy.wildboundPrintId, []);
+      byPrint.get(copy.wildboundPrintId).push(copy);
+    }
+    const owned = prints.filter(print => byPrint.has(print.id));
     const available = prints.filter(print => print.tier !== "SIR");
-    const collected = available.filter(print => stash.collection[print.id]).length;
+    const collected = available.filter(print => byPrint.has(print.id)).length;
     const status = element("p", "wb-status", stash.sealed + " sealed · " + collected + "/" + available.length + " prints collected");
     status.setAttribute("role", "status");
     const buttons = element("div", "wb-actions");
@@ -43243,7 +43285,7 @@ void main() {
     collection.append(element("summary", "", "Collection · " + owned.length + " unique prints"));
     const list = element("ul");
     for (const print of owned) {
-      const copies = stash.collection[print.id];
+      const copies = byPrint.get(print.id);
       const entry = element("li", "");
       const details = element("details", "");
       details.append(element("summary", "", print.id + " · " + roster[print.creatureId - 1].name +
@@ -43333,6 +43375,46 @@ void main() {
     const print = window.Wildbound.printsById[copy.wildboundPrintId];
     const card = roster[print.creatureId - 1];
     return creatureCard(card, card.hp, print);
+  };
+  window.Wildbound.cardImage = (copy, back = false) => {
+    const print = window.Wildbound.printsById[copy.wildboundPrintId];
+    if (!print) return "";
+    const card = roster[print.creatureId - 1];
+    const [ground, accent, highlight] = card.colors;
+    const escape = value => String(value).replace(/[&<>"']/g, ch =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[ch]);
+    const label = (value, x, y, size, color, anchor = "start") =>
+      `<text x="${x}" y="${y}" fill="${color}" font-size="${size}" text-anchor="${anchor}">${escape(value)}</text>`;
+    const backArt = `<rect x="4" y="4" width="292" height="412" rx="15" fill="#102c35" stroke="#be985e" stroke-width="6"/>
+      <ellipse cx="150" cy="202" rx="103" ry="155" fill="#29605d" stroke="#be985e"/>
+      <path d="M150 115 184 149 150 183 116 149Z" fill="none" stroke="#ead79e" stroke-width="7"/>
+      ${label("WILDBOUND", 150, 234, 30, "#ead79e", "middle")}`;
+    const frontArt = `<rect x="4" y="4" width="292" height="412" rx="15" fill="${ground}" stroke="${highlight}" stroke-width="6"/>
+      <rect x="14" y="14" width="272" height="36" rx="7" fill="#161822"/>
+      ${label(card.name, 22, 38, 18, "#fff6dd")}
+      ${label(card.hp + " HP", 277, 38, 15, highlight, "end")}
+      <image x="14" y="56" width="272" height="190" clip-path="url(#art)" preserveAspectRatio="xMidYMid slice" href="${illustratedPrints[print.number] || ""}"/>
+      <rect x="14" y="252" width="272" height="123" rx="8" fill="#fff6dd" stroke="${accent}"/>
+      ${card.moves.map((move, index) => {
+        const y = 273 + index * 58;
+        return label(move.label, 22, y, 15, "#202129") +
+          label(move.damage + " DMG", 278, y, 14, "#202129", "end") +
+          label(move.cost ? move.cost + " charge" : "Free", 22, y + 17, 12, "#302939") +
+          (move.effect ? label(moveEffects[move.effect], 22, y + 33, 10, "#302939") : "");
+      }).join("")}
+      ${label(card.family, 18, 400, 13, "#fff6dd")}
+      ${label(rarity[print.tier].label + " · " + print.id, 282, 400, 12, "#fff6dd", "end")}`;
+    const art = back ? backArt : frontArt;
+    const body = copy.grade ? `<rect x="3" y="3" width="294" height="414" rx="15" fill="#a4b0bc" stroke="#effcff" stroke-width="5"/>
+      <rect x="17" y="14" width="266" height="46" rx="5" fill="#f9fafb" stroke="#14263c"/>
+      ${label(card.name, 27, 42, 16, "#14263c")}
+      ${label(({ value: "VGS", elite: "EGC" })[copy.grader] || "PCA", 222, 42, 13, "#14263c", "end")}
+      ${label(copy.grade, 273, 45, 26, "#14263c", "end")}
+      <g transform="translate(30 68) scale(.8)">${art}</g>` : art;
+    return "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="300" height="420"
+      viewBox="0 0 300 420" font-family="sans-serif" font-weight="bold">
+      <defs><clipPath id="art"><rect x="14" y="56" width="272" height="190" rx="7"/></clipPath></defs>
+      ${body}</svg>`);
   };
   document.querySelector(".view-btns").append(launch);
 })();
