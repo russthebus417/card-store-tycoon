@@ -33437,7 +33437,8 @@ void main() {
         opacity: .45
       }), U, 3.4, -.28, frontWall)
     }
-    Ae(-5.1), Ae(5.1), Qe(2.5, .08, .9, We("threshold", "#5a3a22"), 0, .19, 0, frontWall);
+    Ae(-5.1), Ae(5.1);
+    const threshold = Qe(2.5, .08, .9, We("threshold", "#5a3a22"), 0, .19, 0, frontWall);
     let Fe = new Ot;
     Fe.position.set(-1.15, 0, .08), frontWall.add(Fe), Qe(2.24, 3.2, .1, We("door", "#4a2a16"), 1.12, 1.7, 0, Fe), Qe(.16,
       .16, .16, We("knob", "#e0b000"), 2, 1.55, -.08, Fe);
@@ -33455,9 +33456,10 @@ void main() {
       Qe(.16, 3.2, .16, We("pole", "#2c2c30"), 0, 1.6, 0, Y), Qe(.8, .12, .3, We("pole", "#2c2c30"), 0, 3.25, -.15,
       Y);
       let Z = new Wt(new ps(.16, 8, 8), We("bulb", "#ffe9a0"));
-      Z.position.set(0, 3.05, -.25), Y.add(Z), Y.position.set(U, 0, H), c.add(Y)
+      Z.position.set(0, 3.05, -.25), Y.add(Z), Y.position.set(U, 0, H), c.add(Y);
+      return Y
     }
-    et(-7.5, -6), et(7.5, -6);
+    const streetLamps = [et(-7.5, -6), et(7.5, -6)];
     let pe = {},
       Le = new Ot;
     Le.position.set(2.15, 0, -1.42), Le.rotation.y = 0, Qe(.12, .88, .12, We("mbPost", "#3a3a42"), 0, .44, 0, Le), Qe(
@@ -34924,65 +34926,42 @@ void main() {
       }
     }
 
-    function yt(U, H) {
-      if (!U) return;
-      let Y = U.material,
-        Z = H < .99;
-      Y.transparent = Z, Y.opacity = H, Y.depthWrite = !Z, Y.needsUpdate = !0
-    }
-    const shopWalls = [frontWall, backWall, leftWall, rightWall];
-    // Only fixture meshes participate in occlusion. The shop's lights keep illuminating the scene.
-    const interiorOccluders = [...officeRoom81.children.slice(1), ...lamps.map(lamp => lamp.mesh)];
-    const shopOccluders = [
-      ...E, ve, ...panels, ...rails, ...facadeGroup.children, ...deluxeGroup.children, ...interiorOccluders
-    ];
-
-    function cameraFacingWall(player, camera, halfWidth, depth) {
-      const dx = camera.x - player.x;
-      const dz = camera.z - player.z;
-      const xExit = dx === 0 ? Infinity : ((dx < 0 ? -halfWidth : halfWidth) - player.x) / dx;
-      const zExit = dz === 0 ? Infinity : ((dz < 0 ? 0 : depth) - player.z) / dz;
-
-      // Follow the camera-to-player line on the floor plan to find the first wall it crosses.
-      if (xExit <= zExit && xExit <= 1) return dx < 0 ? leftWall : rightWall;
-      if (zExit <= 1) return dz < 0 ? frontWall : backWall;
-      return null;
-    }
-    const sightRay = new qa;
-    const sightTarget = new Q;
-    const sightDirection = new Q;
-    const sightHits = [];
-    const activeOccluders = [];
-    const blockedPieces = new Set;
+    // Test each piece in its own coordinates so rotated and resized walls cut away precisely.
+    let storeOccluders = [
+        F, ...E, ...frontWall.children.filter(piece => piece.isMesh && !E.includes(piece) && piece !== threshold),
+        ...facadeGroup.children, ...deluxeGroup.children, ...panels, ...rails,
+        ...officeRoom81.children.slice(1), ...lamps.map(lamp => lamp.mesh),
+        ...streetLamps.flatMap(lamp => lamp.children)
+      ],
+      occlusionSamples = [[0, .42], [0, 1.3], [0, 1.85], [-.32, 1.3], [.32, 1.3]],
+      occlusionRay = new qa().ray,
+      occlusionInverse = new Ft,
+      occlusionTarget = new Q,
+      occlusionLocalTarget = new Q,
+      occlusionHit = new Q,
+      occlusionRight = new Q;
 
     function ze() {
-      const player = ce.position;
-      const inside = Math.abs(player.x) < S / 2 - .15 && player.z > .15 && player.z < p - .15;
-      const roofOpacity = inside ? .15 : 1;
-      if (F && F.material.opacity !== roofOpacity) yt(F, roofOpacity);
-
-      const cutaway = inside ? cameraFacingWall(player, n.position, S / 2, p) : null;
-      for (const wall of shopWalls) wall.visible = wall !== cutaway;
-
-      blockedPieces.clear();
-      activeOccluders.length = 0;
-      for (const piece of inside ? interiorOccluders : shopOccluders) {
+      let player = ce.position,
+        camera = n.position;
+      occlusionRight.set(player.z - camera.z, 0, camera.x - player.x).normalize();
+      for (let piece of storeOccluders) {
+        // Upgrade visibility belongs to the parent. Only the render mesh is cut away.
         if (!piece.parent.visible) continue;
         piece.updateWorldMatrix(true, false);
-        activeOccluders.push(piece);
+        occlusionInverse.copy(piece.matrixWorld).invert();
+        if (!piece.geometry.boundingBox) piece.geometry.computeBoundingBox();
+        let bounds = piece.geometry.boundingBox,
+          origin = occlusionRay.origin.copy(camera).applyMatrix4(occlusionInverse);
+        piece.visible = !bounds.containsPoint(origin) && !occlusionSamples.some(([side, height]) => {
+          occlusionTarget.copy(player).addScaledVector(occlusionRight, side);
+          occlusionTarget.y += height;
+          occlusionLocalTarget.copy(occlusionTarget).applyMatrix4(occlusionInverse);
+          occlusionRay.lookAt(occlusionLocalTarget);
+          return occlusionRay.intersectBox(bounds, occlusionHit) !== null &&
+            origin.distanceToSquared(occlusionHit) < origin.distanceToSquared(occlusionLocalTarget)
+        })
       }
-      for (const height of [.65, 1.3, 1.65]) {
-        sightTarget.set(player.x, player.y + height, player.z);
-        sightDirection.subVectors(sightTarget, n.position);
-        const distance = sightDirection.length();
-        if (distance < .08) continue;
-        sightRay.set(n.position, sightDirection.multiplyScalar(1 / distance));
-        sightRay.far = distance;
-        sightHits.length = 0;
-        sightRay.intersectObjects(activeOccluders, false, sightHits);
-        for (const hit of sightHits) blockedPieces.add(hit.object);
-      }
-      for (const piece of shopOccluders) piece.visible = !blockedPieces.has(piece);
     }
 
     function ht(U, H, Y) {
@@ -35062,6 +35041,7 @@ void main() {
       spawnCustomer: Eo,
       setCustomerEntryClosed,
       tick: ii,
+      updateStoreOcclusion: ze,
       resize: on,
       setTimeOfDay: wn,
       shopSize: () => ({
@@ -41623,6 +41603,7 @@ void main() {
       if (paused()) {
         if (customerModal && w.eventUntil) w.eventUntil += e / speed73;
         if (customerModal && w.eventNextAt) w.eventNextAt += e / speed73;
+        le.updateStoreOcclusion();
         le.renderer.render(le.scene, le.camera);
         requestAnimationFrame(Og);
         return
