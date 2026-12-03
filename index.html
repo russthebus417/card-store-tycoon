@@ -34266,13 +34266,13 @@ void main() {
       return Xe > -.45 && U.push(be), Object.keys(Se).forEach(H => U.push(Se[H])), U
     }
 
-    function Ui(U, H) {
+    function Ui(U, H, driving = false) {
       let Z = Xt();
       for (let V = 0; V < Z.length; V++) {
         let ue = Z[V];
         if (U + .38 > ue.minX && U - .38 < ue.maxX && H + .38 > ue.minZ && H - .38 < ue.maxZ) return !0
       }
-      return U < -34 || U > 24 || H < -164 || H > p + 1.2 || !!e.userData.lifeCollision84?.(U, H)
+      return U < -34 || U > 24 || H < -164 || H > p + 1.2 || (driving && H > -4) || !!e.userData.lifeCollision84?.(U, H)
     }
 
     function xo() {
@@ -34332,7 +34332,28 @@ void main() {
       Zt && sn()
     }
 
+    let customerEntryClosed = false;
+
+    function setCustomerEntryClosed(closed) {
+      customerEntryClosed = closed;
+      if (!closed) return;
+      for (const customer of ge) {
+        if (!customer.alive || customer.pi > 1 || customer.mesh.position.z >= 0) continue;
+        const side = Math.sign(customer.mesh.position.x) || Math.sign(customer.path.at(-1)?.x) || 1;
+        customer.path = [{x: side * 8.2, z: -8.2}];
+        customer.pi = 0;
+        customer.route76 = null;
+        customer.phase = "Leaving";
+        customer.checkoutDone = true;
+        customer.checkoutRemaining = null;
+        customer.hold = false;
+        customer.wait = 0;
+        customer.payload = null;
+      }
+    }
+
     function Eo(U) {
+      if (customerEntryClosed) return null;
       let H = ge.find(Ce => !Ce.alive);
       if (!H) {
         if (ge.length >= 18) return null;
@@ -34622,7 +34643,8 @@ void main() {
         let V = e.userData.driving84 ? (e.userData.carSpeed88 || 8.4) : 4.2,
           ue = ce.position.x + H * V * U,
           Ce = ce.position.z + Y * V * U;
-        Ui(ue, ce.position.z) || (ce.position.x = ue), Ui(ce.position.x, Ce) || (ce.position.z = Ce), Z > .05 && (ce
+        const driving = !!e.userData.driving84;
+        Ui(ue, ce.position.z, driving) || (ce.position.x = ue), Ui(ce.position.x, Ce, driving) || (ce.position.z = Ce), Z > .05 && (ce
           .rotation.y = Math.atan2(H, Y))
       }
       ke.yaw += Te.lookX * .0055, ke.pitch = so.clamp(ke.pitch - Te.lookY * .004, .05, 1.15), Te.zoomDelta && (ke
@@ -35038,6 +35060,7 @@ void main() {
       applyUnlocks: vt,
       setView: Yr,
       spawnCustomer: Eo,
+      setCustomerEntryClosed,
       tick: ii,
       resize: on,
       setTimeOfDay: wn,
@@ -35374,6 +35397,7 @@ void main() {
         salesRecordN: 0,
         salesLog: [],
         dayClosed: !1,
+        storeClosing: false,
         dayStats: {
           sales: 0,
           revenue: 0,
@@ -35423,7 +35447,7 @@ void main() {
           owned: {},
           equipped: {}
         }, e.finance = t.finance && typeof t.finance === "object" ? t.finance : {}, e.dailyGoals = t.dailyGoals ||
-        null, e.dayClosed = !!t.dayClosed, t.dayStats && typeof t.dayStats == "object" && (e.dayStats = t
+        null, e.dayClosed = !!t.dayClosed, e.storeClosing = !e.dayClosed && !!t.storeClosing, t.dayStats && typeof t.dayStats == "object" && (e.dayStats = t
           .dayStats), t.binderOrder && typeof t.binderOrder == "object" && (e.binderOrder = t.binderOrder),
         typeof t.binderSport == "string" && (e.binderSport = t.binderSport), typeof t.binderPage == "number" && (e
           .binderPage = Math.max(0, t.binderPage | 0)), e.life82 = t.life82 && typeof t.life82 === "object" ? t
@@ -35965,6 +35989,7 @@ void main() {
     }
     var Zn = z("c"),
       le = Vm(Zn);
+    le.setCustomerEntryClosed(w.dayClosed || w.storeClosing);
     le.setApparel(w.apparel && w.apparel.equipped);
     window.__cardStoreGraphicsReport && window.__cardStoreGraphicsReport(
       "Renderer initialized; waiting for scene frames.");
@@ -36118,7 +36143,7 @@ void main() {
     }
 
     function h1() {
-      if (w.dayClosed) return;
+      if (w.dayClosed || w.storeClosing) return;
       let {
         stocked: t,
         displayCards,
@@ -37461,6 +37486,7 @@ void main() {
       let t = w.shop[0],
         e = B.customerTypes[0],
         i = le.spawnCustomer("Shelf1");
+      if (!i) return null;
       i.mesh.position.set(1, 0, 8.55), i.pi = 4, i.hold = !0, i.checkoutDone = !1, i.path = i.path || [], i
         .payload = {
           card: t,
@@ -37699,7 +37725,7 @@ void main() {
         n = e % 60,
         s = i >= 12 ? "PM" : "AM",
         r = (i + 11) % 12 + 1,
-        a = w.dayClosed ? "Closed" : r + ":" + String(n).padStart(2, "0") + " " + s;
+        a = w.dayClosed ? "Closed" : w.storeClosing ? "Closing" : r + ":" + String(n).padStart(2, "0") + " " + s;
       return "Day " + If() + ", " + a
     }
 
@@ -37709,7 +37735,7 @@ void main() {
     }
 
     function M1() {
-      if (w.dayClosed) return 0;
+      if (w.dayClosed || w.storeClosing) return 0;
       let t = ia();
       return t < .15 ? .7 : t < .7 ? 1 : t < .88 ? .5 : .2
     }
@@ -40365,8 +40391,21 @@ void main() {
     }
 
     function Lf() {
-      let t = !!w.dayClosed;
-      w.dayClosed = !0, t || Vu();
+      const alreadyClosed = w.dayClosed;
+      if (!alreadyClosed) {
+        if (!w.storeClosing) {
+          w.storeClosing = true;
+          le.setCustomerEntryClosed(true);
+          Rf();
+          Ue("Closed to new customers. Let the remaining shoppers finish.");
+          df();
+        }
+        if (le.npcs.some(customer => customer.alive)) return;
+        w.storeClosing = false;
+        w.dayClosed = true;
+        Vu();
+      }
+      let t = alreadyClosed;
       let e = un();
       if (!t) businessDay(e);
       let i = t ? null : mg(e),
@@ -40728,7 +40767,7 @@ void main() {
         deskZ: deskZ + hz
       };
       le.scene.userData.lifeCollision84 = (x, z) => solids.some(r => x + .38 > r[0] && x - .38 < r[1] && z + .38 >
-        r[2] && z - .38 < r[3]) || (driving84 ? z > -4 : parkedCarCollision(car, x, z));
+        r[2] && z - .38 < r[3]) || (!driving84 && parkedCarCollision(car, x, z));
       le.scene.userData.parkedCarBounds = () => {
         if (driving84) return null;
         const cos = Math.abs(Math.cos(car.rotation.y));
@@ -40825,6 +40864,10 @@ void main() {
       }
       if (label === "Sleep · End day") {
         if (!w.dayClosed) Lf();
+        if (!w.dayClosed) {
+          Ue("The shop is still closing. Wait for the last customer to leave.");
+          return true
+        }
         Ug();
         df();
         return true
@@ -41552,6 +41595,8 @@ void main() {
     }
 
     function Ug() {
+      if (w.storeClosing) return;
+      le.setCustomerEntryClosed(false);
       dailyItems().forEach(a => {
         if (a.value >= a.target && !dailyState().claimed[a.id]) dailyClaim(a.id)
       });
@@ -41583,13 +41628,24 @@ void main() {
         return
       }
       if (commute84) {
-        le.tick(e / speed73, Sg, true);
+        le.tick(e / speed73, Sg, !w.storeClosing);
+        if (w.storeClosing) Lf();
         requestAnimationFrame(Og);
         return
       }
-      le.tick(e, Sg), au -= e, au <= 0 && (h1(), Sf()), S1(Date.now()), Qr(), b1(e), Gu(e, !0) && !w.dayClosed &&
-        Lf(), le.setTimeOfDay && le.setTimeOfDay(ia(), !!w.dayClosed), Rf(), f1(e), G1(e), exchangeTick(e), z1(),
-        x1(), Cu(), requestAnimationFrame(Og)
+      const closingTime = Gu(e, true);
+      if (!w.dayClosed && (w.storeClosing || closingTime)) Lf();
+      le.tick(e, Sg);
+      if (w.storeClosing) Lf();
+      if (!w.dayClosed && !w.storeClosing) {
+        au -= e;
+        if (au <= 0) {
+          h1();
+          Sf();
+        }
+      }
+      S1(Date.now()), Qr(), b1(e), le.setTimeOfDay && le.setTimeOfDay(ia(), !!(w.dayClosed || w.storeClosing)),
+        Rf(), f1(e), G1(e), exchangeTick(e), z1(), x1(), Cu(), requestAnimationFrame(Og)
     }
     z("btnPause").onclick = () => {
       manualPause = !manualPause;
@@ -41597,7 +41653,7 @@ void main() {
     };
     z("btnCustomers").onclick = customerList;
     requestAnimationFrame(Og);
-    w.dayClosed && setTimeout(Lf, 0);
+    if (w.dayClosed || w.storeClosing) setTimeout(Lf, 0);
     setInterval(df, 15e3);
     document.addEventListener("visibilitychange", () => {
       document.visibilityState === "hidden" && df()
@@ -41858,6 +41914,7 @@ void main() {
       inspectFeeFor: Ef,
       payAndInspect: vo,
       forceHaggle: () => {
+        if (w.dayClosed || w.storeClosing) return null;
         if (!w.shop.length) {
           let n = Dn(Math.random);
           w.shop.push(n)
@@ -41865,6 +41922,7 @@ void main() {
         let t = w.shop[0],
           e = B.customerTypes[2] || B.customerTypes[0],
           i = le.spawnCustomer("Shelf1");
+        if (!i) return null;
         return i.hold = !0, i.payload = {
           card: t,
           type: e
@@ -41874,10 +41932,12 @@ void main() {
         }, zr(t, !1), e), re
       },
       forceTrade: () => {
+        if (w.dayClosed || w.storeClosing) return null;
         w.shop.length || w.shop.push(Dn(Math.random));
         let t = w.shop.find(n => !$e(n)) || w.shop[0],
           e = B.customerTypes[1] || B.customerTypes[0],
           i = le.spawnCustomer("Shelf1");
+        if (!i) return null;
         return i.hold = !0, i.payload = {
           card: t,
           type: e
@@ -41897,11 +41957,13 @@ void main() {
       collectMailbox: Mu,
       tryOpenMailbox: xu,
       forceSealed: () => {
+        if (w.dayClosed || w.storeClosing) return null;
         let t = "fleetwood-wax";
         w.packs[t] = (w.packs[t] || 0) + 1, lu(t);
         let e = w.shop.filter($e).slice(-1)[0],
           i = B.customerTypes[0],
           n = le.spawnCustomer("WaxCase");
+        if (!n) return null;
         return n.hold = !0, n.payload = {
           card: e,
           type: i
