@@ -10940,6 +10940,17 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
 
   function sh(t, e, i, raw = false, boost = 1) {
     let product = Qo(t);
+    if (product.wildbound) {
+      const game = window.Wildbound;
+      const random = e || Math.random;
+      const cards = game.openPack(random).map(print => Yi({
+        id: "c" + f0++ + "-" + Date.now().toString(36),
+        wildboundPrintId: print.id,
+        brand: product.brand,
+        parallel: game.rarity[print.tier].label
+      }, random));
+      return { cards, pulledOneOne: false };
+    }
     if (product.bundleBase) {
       let rng = e || Math.random,
         remaining = product.cards,
@@ -11012,11 +11023,15 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
     return !e || !e.serialTo ? "" : e.id === "Printing Plate" ? (t.plate || "") + " 1/1" : (t.serial > 0 ? t.serial :
       "") + "/" + e.serialTo
   }
+  const wildboundBooster = { id: "wildbound-booster", name: "Wildbound Booster", brand: "wildbound",
+    oddsTier: "retail", cards: 5, cost: 5, wildbound: true };
+
   var _g, Ri, t0, Fo, np, Zu, n0, r0, f0, Ho = Ei(() => {
     Ts();
     registerExclusiveInserts();
     addProductFormats();
     addSportProducts();
+    B.packs[wildboundBooster.id] = wildboundBooster;
     Tu();
     Oo();
     ju();
@@ -35472,29 +35487,29 @@ void main() {
         Array.isArray(t.pendingRips) && (e.pendingRips = t.pendingRips.map(i)),
         t.displaySports && typeof t.displaySports === "object" && (e.displaySports = t.displaySports);
       if (t.wildbound && typeof t.wildbound === "object") {
-        e.wildbound = {
-          sealed: Number.isSafeInteger(t.wildbound.sealed) && t.wildbound.sealed > 0 ? t.wildbound.sealed : 0,
-          collection: Object.fromEntries(Object.entries(t.wildbound.collection || {}).flatMap(([id, copies]) => {
-            if (!/^WB-[0-9]{3}$/.test(id)) return [];
-            // Older saves tracked only the count. Give these copies stable condition rolls.
-            if (Number.isSafeInteger(copies) && copies > 0) {
-              copies = Array.from({ length: copies }, (_, index) =>
-                Yi({ id: id + "-legacy-" + index, wildboundPrintId: id }));
-            }
-            if (!Array.isArray(copies)) return [];
-            const valid = copies.filter(copy => copy && copy.wildboundPrintId === id &&
-              typeof copy.id === "string" && [copy.trueCond, copy.condObs].every(value =>
-                Number.isFinite(value) && value >= 5 && value <= 10));
-            return valid.length ? [[id, valid]] : [];
-          }))
-        };
+        const sealed = t.wildbound.sealed;
+        if (Number.isSafeInteger(sealed) && sealed > 0) {
+          e.packs[wildboundBooster.id] = (e.packs[wildboundBooster.id] || 0) + sealed;
+        }
+        const legacyCollection = Object.fromEntries(Object.entries(t.wildbound.collection || {}).flatMap(([id, copies]) => {
+          if (!/^WB-[0-9]{3}$/.test(id)) return [];
+          // Older saves tracked only the count. Give these copies stable condition rolls.
+          if (Number.isSafeInteger(copies) && copies > 0) {
+            copies = Array.from({ length: copies }, (_, index) =>
+              Yi({ id: id + "-legacy-" + index, wildboundPrintId: id }));
+          }
+          if (!Array.isArray(copies)) return [];
+          const valid = copies.filter(copy => copy && copy.wildboundPrintId === id &&
+            typeof copy.id === "string" && [copy.trueCond, copy.condObs].every(value =>
+              Number.isFinite(value) && value >= 5 && value <= 10));
+          return valid.length ? [[id, valid]] : [];
+        }));
         const existing = new Set(e.collection.concat(e.shop).map(card => card?.id));
-        for (const copy of Object.values(e.wildbound.collection).flat()) {
+        for (const copy of Object.values(legacyCollection).flat()) {
           if (existing.has(copy.id)) continue;
           existing.add(copy.id);
           e.collection.push(i({ ...copy, brand: "wildbound" }));
         }
-        e.wildbound.collection = {};
       }
       return e
     }
@@ -37823,42 +37838,42 @@ void main() {
           '</summary><div class="pack-grid">';
         for (let base of products) {
           let sport = productSportPrefs[base.id] || "",
-            i = Qo(base.id + (sport ? "-" + sport : "")),
-            e = i.id,
-            n = !og(e),
-            a = C1(e);
-          t += '<div><select aria-label="Sport" data-product-sport="' + base.id +
+            i = Qo(base.id + (sport ? "-" + sport : ""));
+          const sportSelect = '<select aria-label="Sport" data-product-sport="' + base.id +
             '" style="width:100%;margin-bottom:5px;padding:7px;background:#202735;color:white;border:1px solid #687386;border-radius:6px">' +
-            [
-              ["", "Mixed Sports"], ...jr.map(x => [x.id, x.name])
-            ].map(([v, label]) => '<option value="' + v + '"' + (sport === v ? " selected" : "") + '>' + label +
-              '</option>').join("") + '</select><button style="width:100%" class="pack-tile" data-buypack="' + e +
-            '" ' + (!n && w.cash >= a ? "" : "disabled") + '><img class="product-art" alt="" src="' + Ji({
-              kind: 'sealed',
-              brand: i.brand,
-              name: i.name,
-              cards: i.cards
-            }, 120, 150) + '">' + i.name + '<span class="price">' + Pe(a) + ' · ' + i.cards +
-            ' cards</span><span class="muted">' + Pe(a / i.cards) + '/card' + (i.bulkDiscount ? ' · ' + (i
-              .bulkDiscount * 100).toFixed(1).replace(/\.0$/, '') + '% bulk savings' : '') +
-            '</span><span class="muted">' + ('Owned: ' + (w.packs[e] || 0)) + '</span></button>';
-          let maxQty = Math.floor(Math.round(w.cash * 100) / Math.max(1, Math.round(C1(e) * 100)));
-          t += '<button class="mini" style="width:100%;margin-top:4px" data-buymax="' + e + '" ' + (!n && maxQty >
-            0 ? "" : "disabled") + '>Buy Max (' + maxQty + ')</button>';
-          if ((w.packs[e] || 0) > 0) t += '<div class="choice-actions"><button class="mini" data-openpack="' + e +
-            '">Open one</button><button class="mini blue" data-openall="' + e + '">Open all (' + w.packs[e] +
-            ')</button><button class="mini gold" data-stockpack="' + e + '">Stock sealed</button></div>';
-          t += '</div>'
+            [["", "Mixed Sports"], ...jr.map(x => [x.id, x.name])]
+              .map(([value, label]) => '<option value="' + value + '"' + (sport === value ? " selected" : "") + '>' +
+                label + '</option>').join("") + '</select>';
+          t += packTile(i, sportSelect);
         }
         t += '</div></details>'
       }
+      t += '<details data-brand="wildbound" class="block"' +
+        (first || previous.includes("wildbound") ? " open" : "") +
+        '><summary style="cursor:pointer;font-weight:800;padding:8px 0">Wildbound TCG</summary><div class="pack-grid">' +
+        packTile(wildboundBooster) + '</div></details>';
       sheet.innerHTML = t;
-      const wildbound = document.createElement("button");
-      wildbound.type = "button";
-      wildbound.className = "pill";
-      wildbound.textContent = "Wildbound boosters";
-      wildbound.onclick = () => window.Wildbound.openPacks();
-      sheet.append(wildbound);
+
+      function packTile(product, sportSelect = "") {
+        const id = product.id;
+        const price = C1(id);
+        const owned = w.packs[id] || 0;
+        const maxQty = Math.floor(Math.round(w.cash * 100) / Math.max(1, Math.round(price * 100)));
+        let tile = '<div>' + sportSelect + '<button style="width:100%" class="pack-tile" data-buypack="' + id +
+          '"' + (og(id) && w.cash >= price ? "" : " disabled") +
+          '><img class="product-art" alt="" src="' + Ji({
+            kind: "sealed", brand: product.brand, name: product.name, cards: product.cards
+          }, 120, 150) + '">' + product.name + '<span class="price">' + Pe(price) + ' · ' + product.cards +
+          ' cards</span><span class="muted">' + Pe(price / product.cards) + '/card' +
+          (product.bulkDiscount ? ' · ' + (product.bulkDiscount * 100).toFixed(1).replace(/\.0$/, '') + '% bulk savings' : '') +
+          '</span><span class="muted">Owned: ' + owned + '</span></button>';
+        tile += '<button class="mini" style="width:100%;margin-top:4px" data-buymax="' + id + '"' +
+          (og(id) && maxQty > 0 ? "" : " disabled") + '>Buy Max (' + maxQty + ')</button>';
+        if (owned > 0) tile += '<div class="choice-actions"><button class="mini" data-openpack="' + id +
+          '">Open one</button><button class="mini blue" data-openall="' + id + '">Open all (' + owned +
+          ')</button><button class="mini gold" data-stockpack="' + id + '">Stock sealed</button></div>';
+        return tile + '</div>';
+      }
       sheet.querySelectorAll("[data-product-sport]").forEach(el => el.onchange = () => {
         productSportPrefs[el.dataset.productSport] = el.value;
         Bf()
@@ -38510,6 +38525,7 @@ void main() {
 
     function C1(t) {
       let e = B.packs[t];
+      if (e?.wildbound) return e.cost;
       return e ? Math.max(1, Math.round(e.cost * Ao("pack") * Math.pow(Hu(e.brand, e.oddsTier), .35) * 100) /
         100) : 0
     }
@@ -39043,8 +39059,7 @@ void main() {
       z("summaryDone").onclick = () => {
         af = false;
         ct(z("reveal"), false);
-        if (ripProduct.wildbound) window.Wildbound.openPacks();
-        else if (z("buyOverlay").classList.contains("show")) Bf()
+        if (z("buyOverlay").classList.contains("show")) Bf()
       };
       ct(z("reveal"), true)
     }
@@ -41942,38 +41957,10 @@ void main() {
       renderHud: Et,
       tryOpen: yo,
       buyPack: Mg,
-      buyWildboundPack() {
-        const price = window.Wildbound.packPrice;
-        if (!xs(price)) return false;
-        w.wildbound.sealed++;
-        Et();
-        Rt();
-        return true
-      },
-      openWildboundPack() {
-        if (af || !w.wildbound?.sealed) return false;
-        const game = window.Wildbound;
-        Ms = game.openPack().map(print => Yi({
-          id: "c" + f0++ + "-" + Date.now().toString(36),
-          wildboundPrintId: print.id,
-          brand: "wildbound",
-          parallel: game.rarity[print.tier].label
-        }, Math.random));
-        w.wildbound.sealed--;
-        dailyState().opened++;
-        ripProduct = { name: "Wildbound Booster", brand: "wildbound", wildbound: true };
-        ripSize = Ms.length;
-        ripCost = game.packPrice;
-        ripQty = 1;
-        ripShown = -1;
-        Es = 0;
-        af = true;
-        ct(z("buyOverlay"), false);
-        window.cstAudio?.effect("pack");
-        Cg();
-        Et();
-        Rt();
-        return true;
+      wildboundBooster,
+      openBuyMenu() {
+        Bf();
+        ct(z("buyOverlay"), true);
       },
       wildboundCondition(card) {
         return Wi(card) + " · " + ks(card);
@@ -42626,7 +42613,7 @@ void main() {
   })));
   const pools = Object.fromEntries(Object.keys(rarity).map(tier => [tier, prints.filter(print => print.tier === tier)]));
   const printsById = Object.freeze(Object.fromEntries(prints.map(print => [print.id, print])));
-  const packPrice = 5;
+  const packPrice = window.__game?.wildboundBooster.cost ?? 5;
   const rawPrices = Object.freeze({ C: .25, U: .65, R: 2, SR: 15, SIR: 25 });
   const hitOdds = Object.freeze({ SR: 10 });
 
@@ -42731,7 +42718,7 @@ void main() {
 (() => {
   "use strict";
 
-  const { roster, rarity, prints, packPrice, hitOdds, createBattle, takeTurn, practiceTurn, moveEffects } = window.Wildbound;
+  const { roster, rarity, prints, hitOdds, createBattle, takeTurn, practiceTurn, moveEffects } = window.Wildbound;
   const starters = [1, 26, 51];
   const rivals = [[76, 101, 126], [14, 63, 111], [42, 97, 151]];
   const squad = [...starters];
@@ -43251,7 +43238,7 @@ void main() {
 
   function drawPacks() {
     const game = window.__game;
-    const stash = game.state.wildbound ??= { sealed: 0, collection: {} };
+    const sealed = game.state.packs[game.wildboundBooster.id] || 0;
     const byPrint = new Map();
     for (const copy of game.state.collection) {
       if (!copy.wildboundPrintId) continue;
@@ -43261,24 +43248,20 @@ void main() {
     const owned = prints.filter(print => byPrint.has(print.id));
     const available = prints.filter(print => print.tier !== "SIR");
     const collected = available.filter(print => byPrint.has(print.id)).length;
-    const status = element("p", "wb-status", stash.sealed + " sealed · " + collected + "/" + available.length + " prints collected");
+    const status = element("p", "wb-status", sealed + " sealed · " + collected + "/" + available.length + " prints collected");
     status.setAttribute("role", "status");
     const buttons = element("div", "wb-actions");
-    const buy = element("button", "pill", "Buy booster · $" + packPrice.toFixed(2));
-    buy.disabled = game.state.cash < packPrice;
+    const buy = element("button", "pill", "Buy packs");
     buy.onclick = () => {
-      if (game.buyWildboundPack()) {
-        drawPacks();
-        screen.querySelector(".wb-open").focus();
-      }
+      dialog.close();
+      game.openBuyMenu();
     };
-    const rip = element("button", "pill wb-open", "Open booster");
-    rip.disabled = stash.sealed === 0;
+    const rip = element("button", "pill", "Open booster");
+    rip.disabled = !sealed;
     rip.onclick = () => {
-      if (game.openWildboundPack()) {
-        dialog.close();
-        document.getElementById("ripBtn").focus();
-      }
+      dialog.close();
+      game.tryOpen(game.wildboundBooster.id);
+      document.getElementById("ripBtn")?.focus();
     };
     const back = element("button", "pill", "Practice");
     back.onclick = () => battle ? drawBattle() : drawLobby();
