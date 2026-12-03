@@ -34770,28 +34770,42 @@ void main() {
         Z = H < .99;
       Y.transparent = Z, Y.opacity = H, Y.depthWrite = !Z, Y.needsUpdate = !0
     }
-    let bt = new Q,
-      qt = new Q;
+    const shopOccluders = [
+      ...E, ve, ...panels, ...rails, ...facadeGroup.children, ...deluxeGroup.children,
+      ...officeRoom81.children.slice(1)
+    ];
+    const sightRay = new qa;
+    const sightTarget = new Q;
+    const sightDirection = new Q;
+    const sightHits = [];
+    const activeOccluders = [];
+    const blockedPieces = new Set;
 
     function ze() {
-      if (!(Math.abs(ce.position.x) < S / 2 - .15 && ce.position.z > .15 && ce.position.z < p - .15)) {
-        yt(F, 1), E.forEach(ue => yt(ue, 1));
-        return
+      const player = ce.position;
+      const inside = Math.abs(player.x) < S / 2 - .15 && player.z > .15 && player.z < p - .15;
+      const roofOpacity = inside ? .15 : 1;
+      if (F && F.material.opacity !== roofOpacity) yt(F, roofOpacity);
+
+      blockedPieces.clear();
+      activeOccluders.length = 0;
+      for (const piece of shopOccluders) {
+        if (!piece.parent.visible) continue;
+        piece.updateWorldMatrix(true, false);
+        activeOccluders.push(piece);
       }
-      yt(F, .15), bt.copy(n.position), qt.set(ce.position.x, 1.3, ce.position.z);
-      let H = bt.distanceTo(qt);
-      if (H < .08) {
-        E.forEach(ue => yt(ue, 1));
-        return
+      for (const height of [.65, 1.3, 1.65]) {
+        sightTarget.set(player.x, player.y + height, player.z);
+        sightDirection.subVectors(sightTarget, n.position);
+        const distance = sightDirection.length();
+        if (distance < .08) continue;
+        sightRay.set(n.position, sightDirection.multiplyScalar(1 / distance));
+        sightRay.far = distance;
+        sightHits.length = 0;
+        sightRay.intersectObjects(activeOccluders, false, sightHits);
+        for (const hit of sightHits) blockedPieces.add(hit.object);
       }
-      Oi.copy(qt).sub(bt).multiplyScalar(1 / H);
-      let Y = Ii.far;
-      Ii.set(bt, Oi), Ii.far = H;
-      let Z = Ii.intersectObjects(E, !1);
-      Ii.far = Y;
-      let V = new Set;
-      for (let ue = 0; ue < Z.length; ue++) V.add(Z[ue].object);
-      E.forEach(ue => yt(ue, V.has(ue) ? .2 : 1))
+      for (const piece of shopOccluders) piece.visible = !blockedPieces.has(piece);
     }
 
     function ht(U, H, Y) {
