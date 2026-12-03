@@ -9927,7 +9927,8 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
     if (t.wildboundPrintId) {
       const print = window.Wildbound?.printsById[t.wildboundPrintId];
       if (!print) return .5;
-      return window.Wildbound.rawPrice(print) * (e.skipCond ? 1 : conditionValueMult(t));
+      const finishMult = t.finish === "holo" ? 3.5 : t.finish === "reverse" ? 1.8 : 1;
+      return window.Wildbound.rawPrice(print) * finishMult * (e.skipCond ? 1 : conditionValueMult(t));
     }
     let i = $t(t.playerId);
     if (!i) return .5;
@@ -43442,8 +43443,10 @@ void main() {
       <path d="M150 115 184 149 150 183 116 149Z" fill="none" stroke="#ead79e" stroke-width="7"/>
       ${label("WILDBOUND", 150, 234, 30, "#ead79e", "middle")}`;
     const finish = copy.finish || "standard";
-    const holoOverlay = finish === "holo" ? `<rect x="14" y="56" width="272" height="190" fill="url(#holoSheen)" opacity="0.55" pointer-events="none"/>` : "";
-    const reverseOverlay = finish === "reverse" ? `<rect x="14" y="252" width="272" height="123" fill="url(#reverseSheen)" opacity="0.4" pointer-events="none"/>` : "";
+    const holoOverlay = finish === "holo" ? `<rect x="14" y="56" width="272" height="190" fill="url(#holoSheen)" opacity="0.85" pointer-events="none"/>
+      <text x="150" y="150" fill="#fff" font-size="22" text-anchor="middle" font-weight="bold">HOLO</text>` : "";
+    const reverseOverlay = finish === "reverse" ? `<rect x="14" y="252" width="272" height="123" fill="url(#reverseSheen)" opacity="0.7" pointer-events="none"/>
+      <text x="150" y="310" fill="#1a1028" font-size="16" text-anchor="middle" font-weight="bold">REVERSE HOLO</text>` : "";
     const frontArt = `<rect x="4" y="4" width="292" height="412" rx="15" fill="${ground}" stroke="${card.secondaryFamily ? "url(#rim)" : highlight}" stroke-width="6"/>
       <rect x="14" y="14" width="272" height="36" rx="7" fill="${card.secondaryFamily ? "url(#nameplate)" : "#161822"}"/>
       ${label(card.name, 22, 38, 18, "#fff6dd")}
