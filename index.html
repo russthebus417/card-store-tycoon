@@ -43232,13 +43232,26 @@ void main() {
   border: 1px solid #6a826c; border-radius: 12px; background: #21383b center / 100% 100%; }
 .wb-arena::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(155deg,#0b181525,transparent 46%,#101a2070); }
 .wb-combatant { position: absolute; inset: 0; pointer-events: none; }
-.wb-battle-position { position: absolute; transform: translate(-50%, -83%); }
-.wb-player .wb-battle-position { left: 31%; top: 75%; width: 35%; }
-.wb-rival .wb-battle-position { left: 74%; top: 51%; width: 26%; }
-.wb-battler { display: block; object-fit: cover; width: 100%;
-  aspect-ratio: 1.44; image-rendering: pixelated;
-  mask-image: radial-gradient(ellipse 54% 57% at 50% 48%,#000 43%,#000e 64%,transparent 96%);
-  filter: saturate(1.1); }
+.wb-battle-position { position: absolute; transform: translate(-50%, -98%); aspect-ratio: 1.28; }
+.wb-player .wb-battle-position { left: 31%; top: 75%; width: 29%; }
+.wb-rival .wb-battle-position { left: 74%; top: 51%; width: 23%; }
+.wb-battle-position::before { content: ""; position: absolute; inset: auto 12% -2% 12%; height: 13%;
+  background: radial-gradient(ellipse,#071514ab 12%,#08181787 41%,transparent 73%); }
+.wb-battler { position: relative; display: block; object-fit: contain; object-position: center bottom;
+  width: 100%; height: 100%; image-rendering: pixelated; transform-origin: 50% 100%;
+  animation: wb-breathe 2s steps(3,end) infinite alternate; --wb-facing: 1; }
+.wb-battler.wb-facing-left { --wb-facing: -1; }
+.wb-arriving { animation: wb-arrive .3s ease-out backwards; }
+@keyframes wb-arrive { from { opacity: 0; translate: var(--wb-entry, -14%) 7%; } to { opacity: 1; translate: 0 0; } }
+.wb-rival .wb-arriving { --wb-entry: 14%; }
+@keyframes wb-breathe {
+  from { transform: scaleX(var(--wb-facing)) scaleY(1); }
+  to { transform: scaleX(var(--wb-facing)) scaleY(1.035) translateY(-1%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wb-battler { animation: none; transform: scaleX(var(--wb-facing)); }
+  .wb-arriving { animation: none; }
+}
 .wb-battle-readouts { position: absolute; inset: 0; pointer-events: none; }
 .wb-battle-hud { position: absolute; box-sizing: border-box; min-width: min(45%, 164px); max-width: 52%;
   padding: 6px 9px; border: 1px solid #879582; border-left: 3px solid #7be0b0; border-radius: 8px;
@@ -43301,9 +43314,38 @@ void main() {
 .wb-tone-key { display: flex; flex-wrap: wrap; gap: 4px 8px; margin: 4px 0 0; font-size: .66rem;
   text-transform: uppercase; letter-spacing: .05em; }
 .wb-log-line { margin: 2px 0; }
-.wb-strike { position: absolute; pointer-events: none; width: 13%; aspect-ratio: 3.3; z-index: 1;
-  border-radius: 75% 25%; background: linear-gradient(90deg,transparent,#e4b25c,#fff2ba);
-  box-shadow: 0 0 12px #ffc86f; transform: rotate(-24deg); }
+.wb-move-caption { position: absolute; z-index: 4; bottom: 5%; left: 50%; transform: translateX(-50%);
+  background: #091c20e8; color: #fff5d9; padding: 4px 9px; border: 1px solid #acb894;
+  border-radius: 7px; font: 800 clamp(.62rem,2.4vw,.92rem)/1.2 system-ui; pointer-events: none; white-space: nowrap; }
+.wb-fx { position: absolute; pointer-events: none; z-index: 3; width: clamp(9px,2.6vw,24px); aspect-ratio: 1;
+  background: linear-gradient(150deg,var(--wb-fx-light) 46%,var(--wb-fx-dark) 50%); }
+.wb-fx-leaf { clip-path: polygon(0 50%,30% 12%,84% 0,100% 45%,63% 92%,18% 100%); }
+.wb-fx-flame { clip-path: polygon(0 43%,33% 37%,58% 4%,69% 37%,100% 16%,88% 63%,67% 100%,22% 87%); }
+.wb-fx-droplet { border-radius: 55% 10% 52% 52%; border: 2px solid var(--wb-fx-light); }
+.wb-fx-shard { clip-path: polygon(5% 23%,74% 0,100% 58%,62% 100%,12% 84%); }
+.wb-fx-blade { aspect-ratio: 3.5; clip-path: polygon(0 55%,31% 16%,100% 0,56% 84%); }
+.wb-fx-wisp { border-radius: 50%; box-shadow: 0 0 10px var(--wb-fx-light); }
+.wb-fx-prism { clip-path: polygon(54% 0,100% 46%,60% 100%,0 64%); }
+.wb-fx-beam { width: 24px; height: 4px; transform-origin: 0 50%; box-shadow: 0 0 11px var(--wb-fx-light); }
+.wb-fx-tongue { background: linear-gradient(#ffc3cb,#c74966); height: 6px; border-radius: 3px; box-shadow: 0 0 4px #ac4661; }
+.wb-fx-bubble { border: 2px solid #b0fcff; border-radius: 50%; background: radial-gradient(circle at 25% 25%,#e3ffff, #45aec35c 40%,#287fba81); }
+.wb-fx-ring { background: transparent; width: clamp(18px,5vw,44px); aspect-ratio: 1.2;
+  border: 2px solid var(--wb-fx-light); border-radius: 50%; box-shadow: 0 0 8px var(--wb-fx-dark); }
+.wb-fx-guard { border-color: #b0ecff; border-radius: 22% 22% 45% 45%; }
+.wb-fx-heal-ring { border-color: #a2f3b0; box-shadow: 0 0 12px #78eb9b; }
+.wb-fx-charge { box-shadow: 0 0 10px var(--wb-fx-light),inset 0 0 9px var(--wb-fx-dark); }
+.wb-fx-drain { border-color: #db95ef; border-style: dotted; }
+.wb-fx-impact { width: clamp(35px,10vw,90px); aspect-ratio: 1.15; }
+.wb-fx-impact-leaf { clip-path: polygon(0 62%,11% 76%,9% 19%,25% 41%,29% 87%,44% 67%,48% 22%,62% 0,55% 57%,60% 80%,78% 56%,85% 19%,98% 2%,96% 58%,81% 89%,43% 99%,11% 96%); }
+.wb-fx-impact-flame { clip-path: polygon(0 81%,12% 70%,18% 33%,29% 61%,48% 12%,54% 42%,65% 28%,70% 57%,89% 6%,88% 55%,100% 83%,77% 98%,19% 96%); }
+.wb-fx-impact-droplet { border-radius: 65% 40% 55% 15%; background: repeating-radial-gradient(ellipse at 74% 87%,transparent 0 9%,var(--wb-fx-dark) 11% 19%,var(--wb-fx-light) 20% 25%,transparent 27% 38%); }
+.wb-fx-impact-shard { clip-path: polygon(0 85%,6% 58%,11% 61%,14% 15%,28% 32%,32% 65%,48% 4%,61% 22%,67% 62%,77% 34%,91% 17%,93% 73%,100% 91%,75% 99%,20% 96%); }
+.wb-fx-impact-blade { background: repeating-linear-gradient(152deg,transparent 0 24%,var(--wb-fx-dark) 27%,var(--wb-fx-light) 31%,transparent 34% 44%); border-radius: 50%; }
+.wb-fx-impact-wisp, .wb-fx-impact-hex { border-radius: 50%; background: radial-gradient(ellipse,transparent 25%,var(--wb-fx-dark) 48%,var(--wb-fx-light) 65%,transparent 72%); }
+.wb-fx-impact-prism { clip-path: polygon(50% 0,59% 33%,90% 13%,78% 43%,100% 57%,70% 65%,79% 93%,51% 76%,22% 96%,31% 65%,0 56%,24% 41%,14% 12%,41% 34%); }
+.wb-fx-trap { border-style: dashed; border-radius: 4px; }
+.wb-fx-contact { border-width: 3px; }
+.wb-fx-spark { background: #bcffd0; clip-path: polygon(39% 0,61% 0,61% 39%,100% 39%,100% 61%,61% 61%,61% 100%,39% 100%,39% 61%,0 61%,0 39%,39% 39%); }
 .wb-player .wb-impact { left: 27%; bottom: 34%; }
 .wb-rival .wb-impact { right: 23%; top: 27%; }
 .wb-command { margin-top: 8px; padding: 9px; border: 1px solid #405650; border-radius: 9px; background: #1b2a2b; }
@@ -43893,6 +43935,8 @@ void main() {
     team.usedSupport = true;
     team.hand.splice(slot, 1);
     const side = battle.teams.indexOf(team);
+    battle.visualAction = { type: "support", name: print.name, family: roster[actor.id - 1].family, trap: print.kind === "Trap",
+      effect: print.key === "prism" ? "guard" : ["mending", "clear", "confluence", "grove"].includes(print.key) ? "heal" : null };
     if (print.kind === "Trap") {
       team.trap = print;
       battleSay(battle, "trap", toneText("trap", "A Trap is set face down.") + " It stays set until triggered or discarded.");
@@ -43981,6 +44025,7 @@ void main() {
       actor.weakened = false;
       team.active = action.slot;
       const incoming = team.cards[action.slot];
+      battle.visualAction = { type: "switch", name: roster[incoming.id - 1].name, family: card.family };
       battleSay(battle, "switch", toneText("switch", escapeBattle(roster[incoming.id - 1].name)) + " takes the front.");
       if (springTrap(battle, enemy, "briar")) {
         incoming.hp = Math.max(0, incoming.hp - 10);
@@ -43993,6 +44038,7 @@ void main() {
     } else if (action.type === "attack") {
       const move = card.moves[action.move];
       if (!move || move.cost > team.charge) return false;
+      battle.visualAction = { type: "attack", name: move.label, family: card.family, cost: move.cost, effect: move.effect || (team.pierceNext ? "pierce" : null) };
       team.charge -= move.cost;
       const pierced = (move.effect === "pierce" || team.pierceNext) && (target.guard || enemy.ward);
       const mult = typeMultiplier(card.family, defender.family);
@@ -44952,33 +44998,125 @@ void main() {
     }
   }
 
-  async function animateBattleAction(side, before, kind) {
-    if (!dialog.open || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const attackEffects = {
+    Grove: ["leaf", "#9ae66c", "#278744"],
+    Ember: ["flame", "#ffc560", "#f6542d"],
+    Tide: ["droplet", "#a1f8ff", "#2884e2"],
+    Stone: ["shard", "#f3c393", "#91654e"],
+    Gale: ["blade", "#c1fff3", "#78a8ee"],
+    Dusk: ["wisp", "#de97ff", "#6138ad"],
+    Aurora: ["prism", "#fff1b3", "#64ffda"]
+  };
+
+  function animateBattleEffect(arena, actors, side, action) {
+    const effects = [];
+    const from = actors[side]?.querySelector(".wb-battle-position");
+    const to = actors[1 - side]?.querySelector(".wb-battle-position");
+    if (!from || !to) return effects;
+    const bounds = arena.getBoundingClientRect();
+    const center = node => {
+      const rect = node.getBoundingClientRect();
+      return [rect.left + rect.width / 2 - bounds.left, rect.top + rect.height * .55 - bounds.top];
+    };
+    const [x, y] = center(from);
+    const [targetX, targetY] = center(to);
+    const dx = targetX - x;
+    const dy = targetY - y;
+    const angle = Math.atan2(dy, dx) * 180 / Math.PI;
+    const [shape, bright, dark] = attackEffects[action.family];
+    const emit = (className, left, top, frames, options) => {
+      const node = element("i", "wb-fx " + className);
+      node.style.cssText = `left:${left}px;top:${top}px;--wb-fx-light:${bright};--wb-fx-dark:${dark}`;
+      node.setAttribute("aria-hidden", "true");
+      arena.append(node);
+      effects.push(node.animate(frames, options).finished.finally(() => node.remove()));
+    };
+    const ring = (left, top, className, delay = 0) =>
+      emit("wb-fx-ring " + className, left, top, [
+        { opacity: 0, transform: "translate(-50%,-50%) scale(.4)" },
+        { opacity: .85, transform: "translate(-50%,-50%) scale(.9)", offset: .28 },
+        { opacity: 0, transform: "translate(-50%,-50%) scale(2.4)" }
+      ], { delay, duration: 380, easing: "ease-out", fill: "backwards" });
+    if (action.type !== "attack") {
+      const ringStyle = action.trap ? "wb-fx-trap" : action.effect === "heal" ? "wb-fx-heal-ring" :
+        action.effect === "guard" ? "wb-fx-guard" : "";
+      ring(x, y, ringStyle);
+      if (action.type === "support") ring(x, y, ringStyle, 130);
+      if (action.effect === "heal" || action.name === "Prism Reprisal") {
+        for (let index = 0; index < 5; index++) {
+          const spread = (index - 2) * 13;
+          emit(action.effect === "heal" ? "wb-fx-spark" : "wb-fx-prism", x + spread * .4, y + 18, [
+            { opacity: 0, transform: "translate(-50%,0) scale(.3)" },
+            { opacity: 1, transform: `translate(${spread}px,-18px) rotate(45deg)`, offset: .5 },
+            { opacity: 0, transform: `translate(${spread * 1.4}px,-44px) rotate(100deg) scale(.4)` }
+          ], { delay: index * 40, duration: 420, fill: "backwards" });
+        }
+      }
+      return effects;
+    }
+    if (action.cost > 0) ring(x, y, "wb-fx-charge");
+    const tongue = action.name === "Tongue Snap";
+    if (action.effect === "pierce" || tongue) {
+      emit("wb-fx-beam" + (tongue ? " wb-fx-tongue" : ""), x, y, [
+        { opacity: 0, transform: `rotate(${angle}deg) scaleX(0)` },
+        { opacity: .95, transform: `rotate(${angle}deg) scaleX(${Math.hypot(dx, dy) / 24})`, offset: .25 },
+        { opacity: 0, transform: `rotate(${angle}deg) scaleX(${tongue ? 0 : Math.hypot(dx, dy) / 24})` }
+      ], { delay: 100, duration: 280, fill: "backwards" });
+    }
+    for (let i = 0; i < (action.cost ? 12 : 7); i++) {
+      const offset = (i % 5 - 2) * (action.cost ? 10 : 6);
+      const arc = { leaf: -21, flame: -16, droplet: 8, shard: -32, blade: -9, wisp: 18, prism: -14 }[shape];
+      const spin = shape === "shard" || shape === "leaf" ? 130 : 35;
+      const pose = (px, py, rotation, scale) =>
+        `translate(${px}px,${py}px) rotate(${rotation}deg) scale(${scale})`;
+      emit("wb-fx-" + (action.name === "Bubble Pop" ? "bubble" : shape), x, y, [
+        { opacity: 0, transform: pose(0, 0, angle, .35) },
+        { opacity: .95, transform: pose(dx * .5, dy * .5 + offset + arc, angle + spin / 2, 1), offset: .44 },
+        { opacity: .85, transform: pose(dx, dy + offset / 3, angle + spin, .8), offset: .78 },
+        { opacity: 0, transform: pose(dx + offset, dy + offset, angle + spin, .35) }
+      ], { duration: action.cost ? 490 : 365, delay: 40 + i * 13, fill: "backwards" });
+    }
+    const contactDelay = action.cost ? 355 : 267;
+    ring(targetX, targetY, "wb-fx-contact", contactDelay);
+    if (action.cost) {
+      const landed = action.effect === "weaken" ? "hex" : shape;
+      emit("wb-fx-impact wb-fx-impact-" + landed, targetX, targetY, [
+        { opacity: 0, transform: "translate(-50%,-30%) scale(.25)" },
+        { opacity: 1, transform: "translate(-50%,-52%) scale(1.18)", offset: .27 },
+        { opacity: 0, transform: "translate(-50%,-58%) scale(1.5)" }
+      ], { delay: contactDelay, duration: 290, fill: "backwards" });
+    }
+    if (action.effect === "charge" || action.effect === "drain") {
+      ring(action.effect === "charge" ? x : targetX, action.effect === "charge" ? y : targetY,
+        action.effect === "charge" ? "wb-fx-charge" : "wb-fx-drain", contactDelay + 55);
+    }
+    if (action.effect === "heal" || action.effect === "rally" || action.effect === "guard") {
+      ring(x, y, action.effect === "guard" ? "wb-fx-guard" : "wb-fx-heal-ring", 250);
+    }
+    return effects;
+  }
+
+  async function animateBattleAction(side, before, action) {
+    if (!action || !dialog.open || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const arena = screen.querySelector(".wb-arena");
     if (!arena) return;
     const actors = arena.querySelectorAll(".wb-combatant");
     const animations = [];
-    const sprite = actors[side]?.querySelector(".wb-battler");
+    const sprite = actors[side]?.querySelector(".wb-battle-position");
     if (sprite) {
       const advance = side ? -1 : 1;
-      const motion = kind === "attack" ?
-        [{ transform: "translate(0,0)" }, { transform: `translate(${advance * 18}%,${advance * -10}%) scale(1.06)`, offset: .42 }, { transform: "translate(0,0)" }] :
-        [{ opacity: 1 }, { opacity: .45, transform: "scale(.94)" }, { opacity: 1 }];
-      animations.push(sprite.animate(motion, { duration: 370, easing: "ease-out" }).finished);
+      const motion = action.type === "attack" ?
+        [{ translate: "0 0" }, { translate: `${advance * -5}% 3%`, offset: .16 },
+          { translate: `${advance * 18}% ${advance * -10}%`, offset: .42 }, { translate: "0 0" }] :
+        [{ opacity: 1 }, { opacity: .35 }, { opacity: action.type === "switch" ? 0 : 1 }];
+      animations.push(sprite.animate(motion, { duration: 375, easing: "ease-out" }).finished);
     }
-    if (kind === "attack") {
-      const streak = element("i", "wb-strike");
-      streak.setAttribute("aria-hidden", "true");
-      arena.append(streak);
-      const path = [
-        { left: "22%", top: "65%", opacity: 0 },
-        { left: "45%", top: "49%", opacity: .95 },
-        { left: "67%", top: "33%", opacity: 0 }
-      ];
-      if (side) path.reverse();
-      animations.push(streak.animate(path, { duration: 280, easing: "ease-out" }).finished
-        .finally(() => streak.remove()));
-    }
+    const caption = element("div", "wb-move-caption", action.name);
+    caption.setAttribute("aria-hidden", "true");
+    arena.append(caption);
+    animations.push(caption.animate([{ opacity: 0 }, { opacity: 1, offset: .2 }, { opacity: 1, offset: .75 },
+      { opacity: 0 }], { duration: 550 }).finished.finally(() => caption.remove()));
+    animations.push(...animateBattleEffect(arena, actors, side, action));
     for (const [index, previous] of before.entries()) {
       const team = battle.teams[index];
       // Use the outgoing creature's HP when a knockout also sends in a replacement.
@@ -44989,12 +45127,18 @@ void main() {
       let tone = delta < 0 ? "damage" : "heal";
       if (delta < 0 && (marked === "super" || marked === "edge" || marked === "resist" || marked === "trap" || marked === "ko")) tone = marked;
       if (delta < 0 && hp === 0 && tone !== "super" && tone !== "edge" && tone !== "resist") tone = "ko";
+      const struck = actors[index].querySelector(".wb-battle-position");
+      if (delta < 0 && struck) animations.push(struck.animate([
+        { filter: "brightness(1)", translate: "0 0" },
+        { filter: "brightness(1.65)", translate: index ? "9% 0" : "-9% 0", offset: .25 },
+        { filter: "brightness(1)", translate: "0 0", opacity: hp ? 1 : 0 }
+      ], { delay: action.type === "attack" ? 280 : 110, duration: 260, fill: "forwards" }).finished);
       const hit = element("span", "wb-impact wb-tone-" + tone, (delta > 0 ? "+" : "−") + Math.abs(delta));
       hit.setAttribute("aria-hidden", "true");
       actors[index].append(hit);
       animations.push(hit.animate([{ opacity: 0, transform: "translateY(6px)" },
         { opacity: 1, transform: "translateY(-12px)", offset: .3 },
-        { opacity: 0, transform: "translateY(-30px)" }], { delay: 130, duration: 520 }).finished);
+        { opacity: 0, transform: "translateY(-30px)" }], { delay: action.type === "attack" ? 270 : 110, duration: 420 }).finished);
     }
     for (const chip of battle.banners || []) {
       if (!actors[chip.side]) continue;
@@ -45013,23 +45157,26 @@ void main() {
   async function perform(action) {
     if (animatingBattle) return;
     const snapshot = () => battle.teams.map(team => ({ slot: team.active, hp: team.cards[team.active]?.hp ?? 0 }));
+    const running = battle;
     let before = snapshot();
-    if (!takeTurn(battle, 0, action)) return;
+    if (!takeTurn(running, 0, action)) return;
     animatingBattle = true;
     battleTray = "";
     screen.querySelectorAll(".wb-command button").forEach(button => { button.disabled = true; });
     try {
-      await animateBattleAction(0, before, action.type);
-      if (battle.winner === null && battle.turn === 1) {
+      await animateBattleAction(0, before, running.visualAction);
+      if (battle === running && running.winner === null && running.turn === 1) {
         drawBattle();
         before = snapshot();
         practiceTurn(battle);
-        await animateBattleAction(1, before, "attack");
+        await animateBattleAction(1, before, running.visualAction);
       }
     } finally {
       animatingBattle = false;
-      drawBattle();
-      if (dialog.open) screen.querySelector(".wb-command button:enabled")?.focus({ preventScroll: true });
+      if (battle === running) {
+        drawBattle();
+        if (dialog.open) screen.querySelector(".wb-command button:enabled")?.focus({ preventScroll: true });
+      }
     }
   }
 
@@ -45067,6 +45214,7 @@ void main() {
   function drawBattle() {
     dialog.classList.add("wb-in-battle");
     const historyOpen = screen.querySelector(".wb-battle-history")?.open ?? false;
+    const oldPositions = screen.querySelectorAll(".wb-battle-position");
     const stage = element("section", "wb-battle-stage");
     stage.setAttribute("aria-label", "Battle arena");
     const arena = element("div", "wb-arena");
@@ -45080,14 +45228,13 @@ void main() {
       hud.append(element("small", "wb-battle-side", side ? "Rival" : "Your squad"));
       if (active) {
         const card = roster[active.id - 1];
-        const portraitSource = illustratedPrints[card.id];
-        const sprite = portraitSource ? element("img", "wb-battler") : portrait(card, "C");
-        sprite.classList.add("wb-battler");
-        if (portraitSource) {
-          sprite.src = portraitSource;
-          sprite.alt = "";
-        }
+        const sprite = element("img", "wb-battler");
+        sprite.src = "assets/wildbound/battle/" + card.id + ".webp";
+        sprite.alt = "";
+        if (side) sprite.classList.add("wb-facing-left");
         const position = element("div", "wb-battle-position");
+        position.dataset.creatureId = card.id;
+        if (oldPositions[side]?.dataset.creatureId !== String(card.id)) position.classList.add("wb-arriving");
         position.append(sprite);
         combatant.append(position);
         hud.append(element("strong", "", card.name));
