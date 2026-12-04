@@ -428,7 +428,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.04-r192</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.04-r193</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -43068,11 +43068,12 @@ void main() {
       [43, 50, 53, 59]
     ];
 
-    function tone(hz, t, d, v, bus, type = 'sine') {
+    function tone(hz, t, d, v, bus, type = 'sine', endHz = hz) {
       const o = ctx.createOscillator(),
         g = ctx.createGain();
       o.type = type;
-      o.frequency.value = hz;
+      o.frequency.setValueAtTime(hz, t);
+      if (endHz !== hz) o.frequency.exponentialRampToValueAtTime(endHz, t + d);
       g.gain.setValueAtTime(.0001, t);
       g.gain.linearRampToValueAtTime(v, t + .012);
       g.gain.exponentialRampToValueAtTime(.0001, t + d);
@@ -43166,9 +43167,75 @@ void main() {
         console.warn('sfx', e)
       }
     }
-    window.cstAudio = {
-      effect
+    const battleVoices = {
+      Grove:  { pitch: 242, wave: "triangle", bend: 1.38, move: 460 },
+      Ember:  { pitch: 147, wave: "sawtooth", bend: 1.56, move: 205 },
+      Tide:   { pitch: 295, wave: "sine", bend: 1.67, move: 380 },
+      Stone:  { pitch: 100, wave: "triangle", bend: 1.25, move: 107 },
+      Gale:   { pitch: 395, wave: "sine", bend: 1.74, move: 840 },
+      Dusk:   { pitch: 166, wave: "square", bend: 1.18, move: 270 },
+      Aurora: { pitch: 498, wave: "triangle", bend: 1.51, move: 725 }
     };
+
+    function battleCue(render, delay) {
+      if (!effects || document.hidden) return;
+      if (!ctx || ctx.state !== "running") unlock();
+      if (!ctx) return;
+      const play = () => {
+        if (effects && !document.hidden && ctx.state === "running") render(ctx.currentTime + .008 + delay);
+      };
+      if (ctx.state === "running") play();
+      else ctx.resume().then(play).catch(() => {});
+    }
+
+    function creatureCall(creature, defeated = false, delay = 0) {
+      const voice = battleVoices[creature.family];
+      const seed = creature.id * 73 % 149;
+      const base = voice.pitch * (1 + seed / 220);
+      const second = base * (1.08 + creature.id % 9 * .055);
+      const length = .075 + creature.id % 5 * .014;
+      const volume = voice.wave === "square" || voice.wave === "sawtooth" ? .05 : .085;
+      battleCue(t => {
+        if (defeated) {
+          tone(second, t, length * 1.35, volume, fx, voice.wave, base * .72);
+          tone(base * .79, t + length, .2, volume * .85, fx, voice.wave, base * .39);
+        } else {
+          tone(base, t, length, volume, fx, voice.wave, base * voice.bend);
+          tone(second, t + length * .8, length * 1.35, volume, fx, voice.wave, second * (creature.id % 2 ? 1.22 : .83));
+          if (creature.id % 3 === 0) tone(second * 1.13, t + length * 1.62, .09, volume * .55, fx, "sine", base);
+        }
+      }, delay);
+    }
+
+    function battleMove(action) {
+      if (action.type === "switch") return;
+      const voice = battleVoices[action.family];
+      const seed = [...action.name].reduce((hash, ch) => (hash * 31 + ch.charCodeAt(0)) >>> 0, 11);
+      const base = voice.move * (.82 + (seed % 31) / 72);
+      battleCue(t => {
+        if (action.type === "support") {
+          const pitch = action.trap ? 195 + seed % 100 : 360 + seed % 190;
+          tone(pitch, t, .11, .077, fx, "triangle", action.trap ? pitch * .52 : pitch * 1.48);
+          tone(pitch * (action.trap ? .64 : 1.42), t + .072, .2, .055, fx, action.trap ? "square" : "sine");
+          return;
+        }
+        const tongue = action.name === "Tongue Snap";
+        const bubbles = action.name === "Bubble Pop";
+        const count = bubbles ? 3 : action.cost ? 3 + seed % 2 : 2;
+        for (let i = 0; i < count; i++) {
+          const pitch = base * (1 + i * ((seed % 11) - 4) / 25);
+          tone(pitch, t + i * (action.cost ? .055 : .038), .075 + seed % 7 * .013,
+            voice.wave === "sawtooth" || voice.wave === "square" ? .045 : .063,
+            fx, tongue ? "triangle" : voice.wave, pitch * (tongue ? .45 : bubbles ? 1.85 : voice.bend));
+        }
+        if (action.cost) {
+          const impact = action.effect === "heal" || action.effect === "rally" ? base * 1.75 : base * .63;
+          tone(impact, t + .17, .16, .058, fx, "triangle", impact * (action.effect === "guard" ? 1.65 : .53));
+        }
+      }, 0);
+    }
+
+    window.cstAudio = { effect, creatureCall, battleMove };
 
     function label() {
       if (!b || !f) return;
@@ -44315,6 +44382,7 @@ void main() {
   dialog.append(header, screen);
   document.body.append(dialog);
   let stakeOpenedAt = 0;
+  let paintedBattle;
   dialog.addEventListener("close", () => {
     if (!battle?.onStake) return;
     if (battle.winner === null && performance.now() - stakeOpenedAt < 600) {
@@ -45097,7 +45165,16 @@ void main() {
   }
 
   async function animateBattleAction(side, before, action) {
-    if (!action || !dialog.open || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!action || !dialog.open) return;
+    const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.cstAudio?.battleMove?.(action);
+    for (const [index, previous] of before.entries()) {
+      const creature = battle.teams[index].cards[previous.slot];
+      if (previous.hp > 0 && creature?.hp === 0) {
+        window.cstAudio?.creatureCall?.(roster[creature.id - 1], true, reducedMotion ? 0 : action.type === "attack" ? .34 : .15);
+      }
+    }
+    if (reducedMotion) return;
     const arena = screen.querySelector(".wb-arena");
     if (!arena) return;
     const actors = arena.querySelectorAll(".wb-combatant");
@@ -45214,7 +45291,8 @@ void main() {
   function drawBattle() {
     dialog.classList.add("wb-in-battle");
     const historyOpen = screen.querySelector(".wb-battle-history")?.open ?? false;
-    const oldPositions = screen.querySelectorAll(".wb-battle-position");
+    const sameBattle = paintedBattle === battle;
+    paintedBattle = battle;
     const stage = element("section", "wb-battle-stage");
     stage.setAttribute("aria-label", "Battle arena");
     const arena = element("div", "wb-arena");
@@ -45234,7 +45312,11 @@ void main() {
         if (side) sprite.classList.add("wb-facing-left");
         const position = element("div", "wb-battle-position");
         position.dataset.creatureId = card.id;
-        if (oldPositions[side]?.dataset.creatureId !== String(card.id)) position.classList.add("wb-arriving");
+        const previous = screen.querySelector((side ? ".wb-rival" : ".wb-player") + " .wb-battle-position");
+        if (!sameBattle || previous?.dataset.creatureId !== String(card.id)) {
+          position.classList.add("wb-arriving");
+          window.cstAudio?.creatureCall?.(card, false, !sameBattle ? side * .22 : .1 + side * .09);
+        }
         position.append(sprite);
         combatant.append(position);
         hud.append(element("strong", "", card.name));
