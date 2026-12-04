@@ -425,7 +425,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.04-r198</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.04-r199</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -36920,16 +36920,16 @@ void main() {
       img.src = src
     }
 
-    function leaguePage90(sport, fromAlmanac = false) {
+    function leaguePage90(sport) {
       let box = customerShell("Teams & Leagues");
-      customerButton(box, fromAlmanac ? "Back to almanac" : "Close", fromAlmanac ? () => openAlmanac(sport) : closeCustomer);
+      customerButton(box, "Back to almanac", () => openAlmanac(sport));
       for (let league of jr) {
         if (sport && league.id !== sport) continue;
         let teams = ts.filter(t => t.sport === league.id);
         customerButton(box, league.icon + " " + league.league + " · " + teams.length + " teams", () =>
-          leaguePage90(league.id, fromAlmanac));
+          leaguePage90(league.id));
         if (!sport) continue;
-        customerButton(box, "All leagues", () => leaguePage90(undefined, fromAlmanac));
+        customerButton(box, "All leagues", () => leaguePage90());
         for (let team of teams) {
           let row = document.createElement("div");
           row.style.cssText =
@@ -36941,16 +36941,16 @@ void main() {
           let info = document.createElement("div");
           info.style.flex = "1";
           row.append(info);
-          customerButton(info, team.name, () => teamPage90(team, fromAlmanac));
+          customerButton(info, team.name, () => teamPage90(team));
           box.append(row)
         }
       }
     }
 
-    function teamPage90(team, fromAlmanac = false) {
+    function teamPage90(team) {
       let box = customerShell(team.name);
       box.style.width = "min(100%,560px)";
-      customerButton(box, "← Back to league", () => leaguePage90(team.sport, fromAlmanac));
+      customerButton(box, "← Back to league", () => leaguePage90(team.sport));
       let seed = [...team.id].reduce((a, c) => (Math.imul(a, 31) + c.charCodeAt(0)) >>> 0, 17),
         pick = (arr, n) => arr[(seed >>> n) % arr.length];
       let hero = document.createElement("div");
@@ -37198,7 +37198,6 @@ void main() {
       let box = customerShell("Customers in shop");
       let list = le.npcs.filter(n => n.alive && !n.checkoutDone);
       customerText(box, list.length + " visitors · Simulation paused");
-      customerButton(box, "Teams & Leagues", () => leaguePage90());
       customerButton(box, "Collection sellers", () => exchangeUI("lots"));
       list.forEach(n => {
         let type = n.customerType || n.payload?.type || B.customerTypes[0];
@@ -41741,13 +41740,6 @@ void main() {
       return "";
     }
 
-    const wildboundComic = [
-      { title: "The lantern under the roots", art: [1], body: "Mosskip is supposed to be watching the edge of the grove. Then a lantern rolls out of the reeds, still lit, with no one holding it." },
-      { title: "A current going uphill", art: [73, 1], body: "Currenteel follows the lantern’s reflection against the flow. The water points uphill and into the old root gate. Something on the other side is pulling it." },
-      { title: "The snare", art: [24, 73], body: "Elderbough catches the river in a ring of living roots. Mosskip waits beside the ring. A Trap stays set until the right thing crosses it." },
-      { title: "The ember in the glass", art: [42, 24], body: "Fulgar steps out carrying a shard of trapped sunlight. They were trying to keep the last warm ember from going out. The river wasn’t stolen. It was coming to help." },
-      { title: "The seven colors", art: [151, 42, 73], body: "Crownmorrow breaks the shard into light and the river settles back into its bed. Mosskip carries the empty lantern home. By morning, there are seven reflections in it." }
-    ];
     const almanacRecords = [
       ["Football", "Fourth-quarter folklore", [["2023", "Krakens", "Steamrollers", "27–24"], ["2024", "Steamrollers", "Hellhounds", "31–20"], ["2025", "Hellhounds", "Rams", "28–27"]],
         "The Steamrollers built their early identity behind an unusually deep line. The Hellhounds turned the rivalry around when they started throwing over it.",
@@ -41778,7 +41770,12 @@ void main() {
       { title:"Ink, charge, and a squad", art:[1,42,73], body:"Travelers copied bindings onto small cards so they could carry them between towns. During a match, each trainer calls on three creatures. A basic move needs no stored charge. A signature move spends charge built through the rhythm of the duel. Different currents react differently, so a good squad needs answers to more than one type." },
       { title:"Magic and Traps", art:[24,97,63], body:"Magic cards preserve a technique a keeper can use immediately, such as closing a wound with Tide or raising a ward. Trap cards hold a technique in reserve. A rootsnare waits for a crossing and a mirror ward waits for the right blow. Setting one takes charge, and it stays armed until its trigger occurs or another effect removes it." },
       { title:"The bridge tournaments", art:[101,76,151], body:"The earliest tournaments were held on the rebuilt root bridges. Winners earned a copy of an opponent’s binding, a chance to learn how another region trained. Printers carried those tournaments into shops and convention halls. Foil editions celebrate a creature or a famous technique. The match still follows the same binding rules." },
-      { title:"Why the lantern matters", art:[1,42,73,151], body:"Generations later, Mosskip found a lantern coming upstream. Fulgar had tried to preserve a fading ember and accidentally pulled the river out of its course. Currenteel and Elderbough contained the flow long enough for Crownmorrow to reunite the currents. The story survives because it retells the lesson of the Long Still on a scale a child can understand." }
+      { title:"Epilogue · The lantern under the roots", art:[1,24,151], body:"Generations after the Accord, keepers told the story of a lantern that floated upstream. It begins with Mosskip on watch at the edge of the grove." },
+      { title: "A light in the reeds", art: [1], body: "Mosskip is supposed to be watching the edge of the grove. Then a lantern rolls out of the reeds, still lit, with no one holding it." },
+      { title: "A current going uphill", art: [73, 1], body: "Currenteel follows the lantern’s reflection against the flow. The water points uphill and into the old root gate. Something on the other side is pulling it." },
+      { title: "The snare", art: [24, 73], body: "Elderbough catches the river in a ring of living roots. Mosskip waits beside the ring. A Trap stays set until the right thing crosses it." },
+      { title: "The ember in the glass", art: [42, 24], body: "Fulgar steps out carrying a shard of trapped sunlight. They were trying to keep the last warm ember from going out. The river wasn’t stolen. It was coming to help." },
+      { title: "The seven colors", art: [151, 42, 73], body: "Crownmorrow breaks the shard into light and the river settles back into its bed. Mosskip carries the empty lantern home. By morning, there are seven reflections in it." }
     ];
 
     const athleteStories = {
@@ -41820,7 +41817,6 @@ void main() {
 
     function homeBooks() {
       const box = customerShell("Books at home");
-      customerButton(box, "Read Wildbound comic", () => readHomeBook("Wildbound · The lantern under the roots", wildboundComic));
       customerButton(box, "Read sports almanac", () => openAlmanac());
       customerButton(box, "Read the Wildbound chronicles", () =>
         readHomeBook("Wildbound chronicles", wildboundHistory, 0, null, homeBooks));
@@ -41884,11 +41880,11 @@ void main() {
           figure.append(art, caption);
           page.append(figure);
           customerText(page, entry.body);
-          if (team) customerButton(page, "Read " + team.name + " team history", () => teamPage90(team, true));
+          if (team) customerButton(page, "Read " + team.name + " team history", () => teamPage90(team));
         } else {
           const teams = ts.filter(team => team.sport === entry.sport);
           customerText(page, (entry.league?.league || "") + " · " + teams.length + " teams");
-          customerButton(page, "Browse team profiles and rosters", () => leaguePage90(entry.sport, true));
+          customerButton(page, "Browse team profiles and rosters", () => leaguePage90(entry.sport));
           customerText(page, "Stars are top players in their leagues. Chase cards feature a small, curated group of era-defining athletes.");
           const results = document.createElement("table");
           for (const values of [["Year", "Champion", "Finalist", "Result"], ...entry.scores]) {
@@ -43353,12 +43349,6 @@ void main() {
       })
     }
     initLife84();
-    let leagueButton90 = document.createElement("button");
-    leagueButton90.className = "pill";
-    leagueButton90.textContent = "Leagues";
-    leagueButton90.style.cssText = "min-height:36px";
-    leagueButton90.onclick = () => openAlmanac();
-    document.querySelector('.view-btns').append(leagueButton90);
     showTitle70();
     window.__game = {
       slabFrame(card) {
