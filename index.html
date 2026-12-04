@@ -428,7 +428,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.04-r188</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.04-r189</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -13608,7 +13608,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
         sandlot: ['#3A2A14', '#8B1E2B', '#E8C99A'],
         donmore: ['#151515', '#78591b', '#E9C76A'],
         neon: ['#17142e', '#F72585', '#00F5D4'],
-        wildbound: ['#102c35', '#29605d', '#ead79e']
+        wildbound: ['#031813', '#11544b', '#f6c453']
       },
       [a, b, c] = colors[n.brand] || colors.topline,
       f = productFormat(n),
@@ -13695,14 +13695,18 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
     t.fillStyle = '#ffffff';
     t.font = 'bold ' + Math.max(8, w * .075) + 'px system-ui';
     t.fillText(n.brand === 'wildbound' ? 'TRADING CARD GAME' : 'SPORTS TRADING CARDS', x + w / 2, y + h * .32, w * .9);
-    t.strokeStyle = c;
-    t.lineWidth = w * .025;
-    t.beginPath();
-    t.arc(x + w / 2, y + h * .51, Math.min(w, h) * .14, 0, Math.PI * 2);
-    t.stroke();
-    t.fillStyle = c;
-    t.font = '900 ' + w * .19 + 'px system-ui';
-    t.fillText('★', x + w / 2, y + h * .51);
+    if (n.brand === "wildbound" && window.Wildbound?.drawCrest) {
+      window.Wildbound.drawCrest(t, x + w / 2, y + h * .51, Math.min(w, h) * .33);
+    } else {
+      t.strokeStyle = c;
+      t.lineWidth = w * .025;
+      t.beginPath();
+      t.arc(x + w / 2, y + h * .51, Math.min(w, h) * .14, 0, Math.PI * 2);
+      t.stroke();
+      t.fillStyle = c;
+      t.font = '900 ' + w * .19 + 'px system-ui';
+      t.fillText('★', x + w / 2, y + h * .51);
+    }
     t.fillStyle = '#101522';
     t.fillRect(x + w * .07, y + h * .68, w * .86, h * .22);
     t.fillStyle = '#fff';
@@ -38067,7 +38071,7 @@ void main() {
       }
       t += '<details data-brand="wildbound" class="block"' +
         (first || previous.includes("wildbound") ? " open" : "") +
-        '><summary style="cursor:pointer;font-weight:800;padding:8px 0">Wildbound TCG</summary><div class="pack-grid">' +
+        '><summary style="cursor:pointer;font-weight:800;padding:8px 0"><span class="wb-brand-label"><span class="wb-crest" aria-hidden="true"></span>Wildbound TCG</span></summary><div class="pack-grid">' +
         wildboundProducts.map(product => packTile(product)).join("") + '</div></details>';
       sheet.innerHTML = t;
 
@@ -38456,7 +38460,7 @@ void main() {
     function Vi() {
       let t = lg(),
         e = Ri.length,
-        wildboundTab = { id: "wildbound", name: "Wildbound", league: "Wildbound TCG", icon: "\u{1F0CF}" },
+        wildboundTab = { id: "wildbound", name: "Wildbound", league: "Wildbound TCG", icon: '<span class="wb-crest" aria-hidden="true"></span>' },
         binderTabs = jr.concat([wildboundTab]),
         i = binderTabs.some(h => h.id === w.binderSport) ? w.binderSport : "football";
       w.binderSport = i;
@@ -39883,7 +39887,7 @@ void main() {
           '<button class="mini" id="inspRemove">Remove from Shelf</button>'), h +=
         '<button class="ghost-btn span2" id="inspClose2">Close</button>', h += "</div>", e.innerHTML = h;
       function mountWildboundFace(showBack) {
-        if (!t.wildboundPrintId || !window.Wildbound?.renderCopy) return false;
+        if (!t.wildboundPrintId || artworkIsGraded(t) || !window.Wildbound?.renderCopy) return false;
         const old = e.querySelector(".inspect-art");
         if (!old) return false;
         const face = showBack ? window.Wildbound.renderBack() : window.Wildbound.renderCopy(t);
@@ -43349,38 +43353,13 @@ void main() {
   color: #f8df9b; font: 900 clamp(1.3rem, 4vw, 2.3rem)/1 system-ui, sans-serif;
   text-transform: uppercase; letter-spacing: -.035em;
 }
-.wb-wordmark-text { text-shadow: 2px 3px #224b4c; }
 .wb-crest {
-  position: relative; display: block; width: 1.16em; aspect-ratio: 1; flex: 0 0 auto;
-  background: #e7bd71; clip-path: polygon(50% 0,100% 50%,50% 100%,0 50%);
+  display: inline-block; width: 1.2em; height: 1.2em; flex: 0 0 auto;
+  vertical-align: middle; background: var(--wb-crest-image) center / contain no-repeat;
 }
-.wb-crest::before, .wb-crest::after { content: ""; position: absolute; }
-.wb-crest::before {
-  inset: 9%; background: #123839; clip-path: inherit;
-}
-.wb-crest::after {
-  inset: 24% 19%;
-  background: linear-gradient(#ffe5a2 57%,#65c5af 58%);
-  clip-path: polygon(0 31%,24% 49%,50% 0,76% 49%,100% 31%,82% 88%,50% 100%,18% 88%,35% 66%,50% 78%,65% 66%,50% 41%,28% 76%);
-}
-.wb-card-back {
-  position: relative; display: grid; place-items: center; width: 100%;
-  aspect-ratio: 5 / 7; overflow: hidden; isolation: isolate; box-sizing: border-box;
-  border: 3px solid #be985e; border-radius: 11px;
-  background:
-    repeating-linear-gradient(45deg, transparent 0 13px,#78c5ab16 14px 15px, transparent 16px 27px),
-    repeating-linear-gradient(-45deg, transparent 0 13px,#78c5ab16 14px 15px, transparent 16px 27px),
-    radial-gradient(ellipse at center,#29605d,#102c35 67%);
-  box-shadow: inset 0 0 0 3px #142d35, inset 0 0 0 4px #809789;
-  container-type: inline-size;
-}
-.wb-card-back::before, .wb-card-back::after {
-  content: ""; position: absolute; inset: 8% 11%; z-index: -1;
-  border: 1px solid #cbab7270; border-radius: 46% 46% 45% 45%;
-}
-.wb-card-back::after { inset: 12% 15%; border-style: dashed; }
-.wb-card-back .wb-wordmark { flex-direction: column; gap: .5em; font-size: 13cqw; }
-.wb-card-back .wb-crest { width: 2.8em; }
+.wb-brand-label { display: inline-flex; align-items: center; gap: .35em; }
+.wb-card-back { display: block; width: 100%; aspect-ratio: 5 / 7; }
+.card-back:has(> .wb-card-back) { background: #031813; }
 .wb-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .wb-pick, .wb-card { display: grid; align-content: start; gap: 6px; min-width: 0; }
 .wb-pick label { display: grid; gap: 4px; font-size: .85rem; }
@@ -44190,20 +44169,75 @@ void main() {
   dialog.id = "wildboundDialog";
   dialog.setAttribute("aria-labelledby", "wb-title");
   const header = element("header", "wb-header");
+  const crestPaths = [
+    ["#f6c453", "M50 0 100 50 50 100 0 50Z"],
+    ["#03251c", "M50 4 96 50 50 96 4 50Z"],
+    ["#f6c453", "M20 39 40 50 50 23 60 50 80 39 71 60Q50 54 29 60Z"],
+    ["#6af6ea", "M50 61 43 70 50 70Z"],
+    ["#20d1c4", "M50 61 57 70 50 70Z"],
+    ["#16b4a8", "M43 70 50 79 50 70Z"],
+    ["#008d84", "M57 70 50 79 50 70Z"]
+  ];
+  const crestArt = crestPaths.map(([fill, d]) => `<path fill="${fill}" d="${d}"/>`).join("");
+  const svgImage = content => "data:image/svg+xml," + encodeURIComponent(content);
+  const crestImage = svgImage(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${crestArt}</svg>`);
+  document.documentElement.style.setProperty("--wb-crest-image", `url("${crestImage}")`);
+  window.Wildbound.drawCrest = (context, x, y, size) => {
+    context.save();
+    context.translate(x - size / 2, y - size / 2);
+    context.scale(size / 100, size / 100);
+    for (const [fill, path] of crestPaths) {
+      context.fillStyle = fill;
+      context.fill(new Path2D(path));
+    }
+    context.restore();
+  };
+
+  const cornerFrame = "M11 36V22L22 11H35L27 17H21V25H16Z";
+  const backArt = `<defs>
+    <radialGradient id="wb-back-ground"><stop stop-color="#062b23"/><stop offset="1" stop-color="#031813"/></radialGradient>
+    <linearGradient id="wb-back-gold" x2="100%" y2="100%"><stop stop-color="#ffdc75"/><stop offset=".52" stop-color="#bc8a35"/><stop offset="1" stop-color="#f6c453"/></linearGradient>
+    <g id="wb-back-corner">
+      <g fill="#0e342a" shape-rendering="crispEdges">
+        <path d="M13 12H82V17H68V21H76V24H58V28H64V32H49V42H53V47H40V36H33V54H28V65H23V59H19V72H14Z"/>
+        <path d="M31 13H104V19H96V24H107V28H93V33H85V30H75V37H68V34H61V26H47V22H38Z" fill="#0a2b23"/>
+        <path d="M14 47H20V53H25V62H21V73H18V84H13Z" fill="#10392d"/>
+      </g>
+      <path d="M228 10H281Q305 36 278 61Q259 81 218 84Q264 94 287 123V148Q278 111 217 98Q168 88 98 127Q125 95 183 81Q266 62 258 35Q255 18 228 10Z" fill="#0b3933"/>
+      <path d="M251 10H273Q305 45 269 66Q246 79 210 86Q161 89 120 110Q147 91 194 79Q265 67 269 43Q273 27 251 10Z" fill="#11544b"/>
+      <path d="M269 20Q287 43 262 62Q243 76 192 85Q154 91 126 107Q151 88 191 81Q239 72 258 58Q280 41 269 20Z" fill="#218177"/>
+      <path d="M270 38H273V46H270V51H266V55H261V59H256V62H249V65H242V68H234V70H227V72H218V70H225V68H233V65H241V62H248V59H254V56H259V52H263V48H267V43H270Z" fill="#42b5a8" opacity=".7" shape-rendering="crispEdges"/>
+    </g>
+    <clipPath id="wb-back-clip"><rect x="6" y="6" width="288" height="408" rx="13"/></clipPath>
+    </defs>
+    <rect width="300" height="420" rx="17" fill="#031813"/>
+    <rect x="6" y="6" width="288" height="408" rx="13" fill="url(#wb-back-ground)"/>
+    <g clip-path="url(#wb-back-clip)">
+      <use href="#wb-back-corner"/><use href="#wb-back-corner" transform="rotate(180 150 210)"/>
+    </g>
+    <g fill="none" stroke="url(#wb-back-gold)">
+      <rect x="3" y="3" width="294" height="414" rx="15" stroke-width="2.5"/>
+      <rect x="8" y="8" width="284" height="404" rx="11"/>
+      <path d="${cornerFrame}"/><path d="${cornerFrame}" transform="translate(300 0) scale(-1 1)"/>
+      <path d="${cornerFrame}" transform="translate(0 420) scale(1 -1)"/>
+      <path d="${cornerFrame}" transform="rotate(180 150 210)"/>
+      <path d="M82 268H133Q145 268 150 279Q155 268 167 268H218M150 265l6 5-6 5-6-5Z" stroke-width="1.25"/>
+    </g>
+    <g transform="translate(94 124) scale(1.12)">${crestArt}</g>
+    <text x="150" y="260" fill="#f6c453" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="900" font-size="25">WILDBOUND</text>`;
+  const backImage = svgImage(`<svg xmlns="http://www.w3.org/2000/svg" width="300" height="420" viewBox="0 0 300 420">${backArt}</svg>`);
+
   function wordmark(tag = "span") {
     const mark = element(tag, "wb-wordmark");
-    mark.append(element("span", "wb-crest"), element("span", "wb-wordmark-text", "Wildbound"));
+    mark.append(element("span", "wb-crest"), document.createTextNode("Wildbound"));
     mark.firstElementChild.setAttribute("aria-hidden", "true");
     return mark;
   }
 
   function cardBack() {
-    const back = element("div", "wb-card-back");
-    back.setAttribute("role", "img");
-    back.setAttribute("aria-label", "Wildbound card back");
-    const design = wordmark();
-    design.setAttribute("aria-hidden", "true");
-    back.append(design);
+    const back = element("img", "wb-card-back");
+    back.alt = "Wildbound card back";
+    back.src = backImage;
     return back;
   }
 
@@ -45071,7 +45105,10 @@ void main() {
       options.onFinish && options.onFinish("cancel");
     }
   };
-  const launch = element("button", "pill", "Wildbound TCG");
+  const launch = element("button", "pill wb-brand-label", "Wildbound TCG");
+  const launchCrest = element("span", "wb-crest");
+  launchCrest.setAttribute("aria-hidden", "true");
+  launch.prepend(launchCrest);
   launch.type = "button";
   launch.onclick = () => {
     if (battle) drawBattle();
@@ -45132,10 +45169,6 @@ void main() {
     const movesH = footerY - 6 - movesY;
     const rim = fullArt ? "url(#sirRim)" : card.secondaryFamily ? "url(#rim)" : print.tier === "SIR" ? "url(#sirRim)" :
       print.tier === "CR" ? "url(#crRim)" : print.tier === "SR" ? "url(#srRim)" : highlight;
-    const backArt = `<rect x="4" y="4" width="292" height="412" rx="15" fill="#102c35" stroke="#be985e" stroke-width="6"/>
-      <ellipse cx="150" cy="202" rx="103" ry="155" fill="#29605d" stroke="#be985e"/>
-      <path d="M150 115 184 149 150 183 116 149Z" fill="none" stroke="#ead79e" stroke-width="7"/>
-      ${label("WILDBOUND", 150, 234, 30, "#ead79e", "middle")}`;
     const foilDefs = holo ? `<linearGradient id="foil" x2="100%" y2="55%">
       <stop stop-color="#7022e5" stop-opacity=".38"/><stop offset=".2" stop-color="#fd27a2" stop-opacity=".74"/>
       <stop offset=".4" stop-color="#008df5" stop-opacity=".72"/><stop offset=".6" stop-color="#00c994" stop-opacity=".66"/>
@@ -45206,8 +45239,9 @@ void main() {
       <rect x="14" y="${footerY}" width="272" height="24" rx="4" fill="#181b25" fill-opacity="${panelOpacity}"/>
       ${typeRow}
       ${label(setText, 278, footerY + 16, 9, "#fff6dd", "end")}`;
-    const art = back ? backArt : frontArt;
     const slab = window.__game?.slabFrame(copy);
+    if (back && !slab) return backImage;
+    const art = back ? backArt : frontArt;
     const body = slab ? `<image width="300" height="420" href="${slab.image}"/>
       <svg x="${slab.x}" y="${slab.y}" width="${slab.width}" height="${slab.height}" viewBox="0 0 300 420">
         ${art}
