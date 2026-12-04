@@ -425,7 +425,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.04-r197</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.04-r198</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -36920,16 +36920,16 @@ void main() {
       img.src = src
     }
 
-    function leaguePage90(sport) {
+    function leaguePage90(sport, fromAlmanac = false) {
       let box = customerShell("Teams & Leagues");
-      customerButton(box, "Close", closeCustomer);
+      customerButton(box, fromAlmanac ? "Back to almanac" : "Close", fromAlmanac ? () => openAlmanac(sport) : closeCustomer);
       for (let league of jr) {
         if (sport && league.id !== sport) continue;
         let teams = ts.filter(t => t.sport === league.id);
         customerButton(box, league.icon + " " + league.league + " · " + teams.length + " teams", () =>
-          leaguePage90(league.id));
+          leaguePage90(league.id, fromAlmanac));
         if (!sport) continue;
-        customerButton(box, "All leagues", () => leaguePage90());
+        customerButton(box, "All leagues", () => leaguePage90(undefined, fromAlmanac));
         for (let team of teams) {
           let row = document.createElement("div");
           row.style.cssText =
@@ -36941,16 +36941,16 @@ void main() {
           let info = document.createElement("div");
           info.style.flex = "1";
           row.append(info);
-          customerButton(info, team.name, () => teamPage90(team));
+          customerButton(info, team.name, () => teamPage90(team, fromAlmanac));
           box.append(row)
         }
       }
     }
 
-    function teamPage90(team) {
+    function teamPage90(team, fromAlmanac = false) {
       let box = customerShell(team.name);
       box.style.width = "min(100%,560px)";
-      customerButton(box, "← Back to league", () => leaguePage90(team.sport));
+      customerButton(box, "← Back to league", () => leaguePage90(team.sport, fromAlmanac));
       let seed = [...team.id].reduce((a, c) => (Math.imul(a, 31) + c.charCodeAt(0)) >>> 0, 17),
         pick = (arr, n) => arr[(seed >>> n) % arr.length];
       let hero = document.createElement("div");
@@ -41736,7 +41736,7 @@ void main() {
       if (Math.hypot(p.x - 7, p.z + 52) < 3.4 && p.x < 8.2) return "Convention hall";
       if (Math.hypot(p.x + 14 + l.width / 2 - 1.4, p.z + 150 + l.depth / 2 - 1.5) < 2.1) return "Sleep · End day";
       if (Math.hypot(p.x - l.deskX, p.z - l.deskZ) < 2.5) return "Home computer";
-      if (Math.hypot(p.x - l.booksX,p.z - l.booksZ) < 1.8) return "Read comic or almanac";
+      if (Math.hypot(p.x - l.booksX,p.z - l.booksZ) < 1.8) return "Read books";
       if (Math.hypot(p.x + 14, p.z + 150 + l.depth / 2 - .8) < 2.8) return "Personal collection";
       return "";
     }
@@ -41769,18 +41769,76 @@ void main() {
         "Knox Flintlock survived a second-round knockdown in the 2025 headline bout and finished late in the fifth. His corner retired the hand wraps to the gym wall."]
     ];
 
+    const wildboundHistory = [
+      { title:"Before the bindings", art:[24,73,97], body:"The first settlements grew around the Six Wells. Each well drew a different current through the land. Grove fed the root bridges, Tide carried water inland, Stone held mountain passes open, Ember warmed the valleys, Gale drove the seed winds, and Dusk drew exhausted magic back into the earth. Creatures lived along those currents long before anyone tried to harness them." },
+      { title:"The seventh light", art:[151,42], body:"Aurora belonged to no seventh well. It appeared when the six currents met in balance, a pale light seen above valleys after storms. Crownmorrow could ride that light between wells. The first keepers took its appearances as a sign that the currents could meet safely. They also noticed that the light vanished wherever one well drew too much." },
+      { title:"The Long Still", art:[118,150,42], body:"The prosperous river cities opened gates to draw more Ember and Tide through their workshops. Each town waited for the others to close theirs. Grove bridges dried out, Gale ceased to carry seeds, and Dusk pooled in the abandoned channels. The period became known as the Long Still. Murkmonarch sheltered creatures in the flooded lowlands, while Gale creatures carried warnings between stranded towns." },
+      { title:"The first Wildbound", art:[1,76,63], body:"When a keeper traced a creature’s trail in ash and wellwater, the lines held a faint echo of its call. A willing creature could answer that echo from a safe distance. Keepers named the practice Wildbinding. Early bindings carried warnings and guided relief crews through country that could no longer be crossed." },
+      { title:"The Six Wells Accord", art:[24,101,151], body:"The surviving towns shut the extraction gates and signed the Six Wells Accord. Any keeper could learn binding, but each creature had to answer freely. The Accord prohibited taking a creature or draining a well to settle a dispute. Keepers began meeting on marked grounds so they could practice together under witnesses." },
+      { title:"Ink, charge, and a squad", art:[1,42,73], body:"Travelers copied bindings onto small cards so they could carry them between towns. During a match, each trainer calls on three creatures. A basic move needs no stored charge. A signature move spends charge built through the rhythm of the duel. Different currents react differently, so a good squad needs answers to more than one type." },
+      { title:"Magic and Traps", art:[24,97,63], body:"Magic cards preserve a technique a keeper can use immediately, such as closing a wound with Tide or raising a ward. Trap cards hold a technique in reserve. A rootsnare waits for a crossing and a mirror ward waits for the right blow. Setting one takes charge, and it stays armed until its trigger occurs or another effect removes it." },
+      { title:"The bridge tournaments", art:[101,76,151], body:"The earliest tournaments were held on the rebuilt root bridges. Winners earned a copy of an opponent’s binding, a chance to learn how another region trained. Printers carried those tournaments into shops and convention halls. Foil editions celebrate a creature or a famous technique. The match still follows the same binding rules." },
+      { title:"Why the lantern matters", art:[1,42,73,151], body:"Generations later, Mosskip found a lantern coming upstream. Fulgar had tried to preserve a fading ember and accidentally pulled the river out of its course. Currenteel and Elderbough contained the flow long enough for Crownmorrow to reunite the currents. The story survives because it retells the lesson of the Long Still on a scale a child can understand." }
+    ];
+
+    const athleteStories = {
+      "star-gunner": ["Ironsides takes the hard yard", "Rustmoor’s 2024 championship turned on fourth-and-one. Cinder Valley crowded the middle and forced Gunner Ironsides to cut back. His conversion let the Steamrollers run out the clock. Coaches still use the replay to teach runners how to read a crowded front."],
+      "hellhounds-sorrel-emberly": ["Seventy-six yards to the title", "Sorrel Emberly changed the 2025 final in the last minute. The Rams showed the same coverage they had used all night. Emberly waited for their safety to move, then broke the play open for a 76-yard touchdown and a 28–27 win."],
+      "krakens-caspian-wavecrest": ["The quarterback who kept the clock", "Caspian Wavecrest won Thunderjaw Bay’s trust on the rainiest night of the 2023 playoffs. He managed two possessions inside the final four minutes and left the Steamrollers only seconds to answer. His late-game composure became a model for the Krakens’ young quarterbacks."],
+      "star-jett": ["Lightfoot’s last corner", "The Stratos had one possession left in Game 7 in 2024. Jett Lightfoot drifted into the corner as the defense closed the lane. The shot won the title. Skyreach repeated the following year, and the long corner shot became a fixture in the club’s youth clinics."],
+      "star-phoenix": ["Forty-nine and a new way to guard", "Phoenix Firestone scored 49 against the Stratos in the 2025 final. The Flares kept finding him above the break, even after Skyreach sent a second defender. Teams spent the next offseason reworking how they covered long-range shooters."],
+      "glowworms-lumen-brightwater": ["Brightwater owns the weak side", "Lumen Brightwater made the Glowworms tougher to beat by turning missed shots into second possessions. In a playoff elimination game, his late offensive rebounds kept three consecutive possessions alive. The club rebuilt its frontcourt around his timing."],
+      "boilers-fenwick-brickhart": ["Two outs in the dirt", "With the tying run threatening in 2025, Fenwick Brickhart handled both of the last two outs. The second required a dive and a throw from one knee. Brickyard’s fielding coaches still teach the footwork from his first out as often as they show the spectacular finish."],
+      "boilers-ambrose-kilnworth": ["Kilnworth holds the rotation together", "Ambrose Kilnworth took a short-rest start in the 2024 playoffs and carried the Boilers deep enough to preserve their bullpen for the final. Brickyard’s younger pitchers studied how he got outs late with fewer pitches, even when his best offering had faded."],
+      "star-wolfgang": ["Blackthorne rewrites the record book", "Wolfgang Blackthorne set a postseason points record during Ironfjord’s run to the 2025 final. Teams could prepare for his heavy shifts. They had a harder time preparing for how quickly he found a pass after pulling defenders to the boards."],
+      "northernlights-soren-skyglow": ["Skyglow finds the impossible angle", "Soren Skyglow finished the 2025 final with an overtime bank shot from near the goal line. The play capped a series in which Northern Lights used quick exits to escape Ironfjord’s forecheck. Teams around the league copied the breakout the next season."],
+      "lumberjacks-burl-pinecrest": ["Pinecrest wins the next shift", "Burl Pinecrest became the Lumberjacks’ first choice for defensive-zone faceoffs late in close games. In their playoff upset, his line repeatedly won the draw and cleared the puck under pressure. The club made his faceoff work part of its academy program."],
+      "star-valor": ["Castlemane takes the fifth kick", "Valor Castlemane took the Corsairs’ decisive penalty in the 2025 final. He had helped carry the club to its 2023 title as well, making him the defining player in the rivalry’s first championship era. Harbor supporters still count to five before the team’s introductions."],
+      "marisol-delmar-seabright": ["Seabright bends the final back", "Down a goal in stoppage time in 2025, Delmar Seabright curled a free kick past the wall to force penalties. Marisol had already won the 2024 final with him as its creative center. The two runs made set-piece training a pillar of the club’s academy."],
+      "corsairs-bastian-cutlass": ["Cutlass gives the harbor room to play", "Bastian Cutlass spent the 2025 run covering the space left by the Corsairs’ attackers. His late interceptions turned several dangerous breaks into possessions for his own side. The club’s coaches credit his positioning with giving its forwards the freedom to attack."],
+      "mma-knox": ["Flintlock survives the second", "Tariq Hale knocked Knox Flintlock down in the second round of the 2025 headline bout. Flintlock altered his entries, pushed Hale into longer grappling exchanges, and finished in the fifth. Ironhide still displays his wraps from the fight."],
+      "mma-ransom": ["Duskmoor wins a fight on the margins", "Ransom Duskmoor took the 2023 title by decision after denying his opponent’s clinch for five rounds. Redline turned his cage footwork into the first lesson it taught new welterweights."],
+      "mma-cruz": ["Valiente sees the opening", "Cruz Valiente took the 2024 title by submission in the fourth. Rather than chase the early finish, he kept returning to the same grip until his opponent gave him the angle. Casa Fuego’s younger fighters still drill the sequence."]
+    };
+
+    function openAlmanac(sport) {
+      const pages = [];
+      let first = 0;
+      const chapters = [];
+      for (const [name, title, scores, history, news] of almanacRecords) {
+        const key = name.toLowerCase();
+        if (key === sport) first = pages.length;
+        const league = In(key);
+        chapters.push([name, pages.length]);
+        pages.push({title: name + " · " + title, scores, history, news, sport: key, league});
+        const profiles = Object.entries(athleteStories).map(([id, story]) => ({player: $t(id), story}))
+          .filter(({player}) => player?.sport === key && (player.isStar || player.isChase));
+        for (const {player, story} of profiles) pages.push({title: story[0], body: story[1], player});
+      }
+      readHomeBook("Sports almanac", pages, first, chapters, homeBooks);
+    }
+
     function homeBooks() {
       const box = customerShell("Books at home");
       customerButton(box, "Read Wildbound comic", () => readHomeBook("Wildbound · The lantern under the roots", wildboundComic));
-      customerButton(box, "Read sports almanac", () => readHomeBook("Sports almanac", almanacRecords.map(([sport,title,scores,history,news]) => ({
-        title: sport + " · " + title, scores, history, news
-      }))));
+      customerButton(box, "Read sports almanac", () => openAlmanac());
+      customerButton(box, "Read the Wildbound chronicles", () =>
+        readHomeBook("Wildbound chronicles", wildboundHistory, 0, null, homeBooks));
       customerButton(box, "Close", closeCustomer);
     }
 
-    function readHomeBook(name, pages) {
+    function readHomeBook(name, pages, first = 0, chapters = null, onBack = homeBooks) {
       const box = customerShell(name);
-      let index = 0;
+      let index = first;
+      let contents;
+      if (chapters) {
+        contents = document.createElement("select");
+        contents.className = "almanac-contents";
+        contents.setAttribute("aria-label", "Jump to sport");
+        for (const [label, pageIndex] of chapters) contents.add(new Option(label, pageIndex));
+        contents.onchange = () => { index = Number(contents.value); paint(); };
+        box.append(contents);
+      }
       const page = document.createElement("article");
       page.className = "home-book-page";
       page.setAttribute("aria-live", "polite");
@@ -41790,10 +41848,13 @@ void main() {
       box.append(controls);
       const previous = customerButton(controls, "Previous page", () => { index--; paint(); });
       const next = customerButton(controls, "Next page", () => { index++; paint(); });
-      customerButton(box, "Back to books", homeBooks);
+      customerButton(box, "Back to books", onBack);
+      customerButton(box, "Close", closeCustomer);
       function paint() {
         const entry = pages[index];
         page.replaceChildren();
+        box.scrollTop = 0;
+        if (contents) contents.value = chapters.filter(([,pageIndex]) => pageIndex <= index).at(-1)[1];
         const heading = document.createElement("h3");
         heading.textContent = entry.title;
         page.append(heading);
@@ -41808,7 +41869,27 @@ void main() {
           }
           page.append(panel);
           customerText(page, entry.body);
+        } else if (entry.player) {
+          const player = entry.player;
+          const playerName = [player.first, player.last].filter(Boolean).join(" ");
+          const team = Rn(player.teamId);
+          const label = player.isChase ? "Chase legend" : "Star";
+          const figure = document.createElement("figure");
+          figure.className = "almanac-athlete";
+          const art = document.createElement("img");
+          art.alt = playerName + " card illustration";
+          art.src = handDrawnPortrait(player);
+          const caption = document.createElement("figcaption");
+          caption.textContent = [playerName, label, team?.name, player.position, player.rating + " OVR"].filter(Boolean).join(" · ");
+          figure.append(art, caption);
+          page.append(figure);
+          customerText(page, entry.body);
+          if (team) customerButton(page, "Read " + team.name + " team history", () => teamPage90(team, true));
         } else {
+          const teams = ts.filter(team => team.sport === entry.sport);
+          customerText(page, (entry.league?.league || "") + " · " + teams.length + " teams");
+          customerButton(page, "Browse team profiles and rosters", () => leaguePage90(entry.sport, true));
+          customerText(page, "Stars are top players in their leagues. Chase cards feature a small, curated group of era-defining athletes.");
           const results = document.createElement("table");
           for (const values of [["Year", "Champion", "Finalist", "Result"], ...entry.scores]) {
             const row = results.insertRow();
@@ -41834,7 +41915,7 @@ void main() {
         document.querySelector(".view-btns .wb-brand-label")?.click();
         return true;
       }
-      if (label === "Read comic or almanac") {
+      if (label === "Read books") {
         homeBooks();
         return true;
       }
@@ -43276,7 +43357,7 @@ void main() {
     leagueButton90.className = "pill";
     leagueButton90.textContent = "Leagues";
     leagueButton90.style.cssText = "min-height:36px";
-    leagueButton90.onclick = () => leaguePage90();
+    leagueButton90.onclick = () => openAlmanac();
     document.querySelector('.view-btns').append(leagueButton90);
     showTitle70();
     window.__game = {
@@ -43723,6 +43804,11 @@ void main() {
   background:radial-gradient(ellipse at 50% 72%,#538570,#244653 47%,#1d2f3f 85%); border:3px solid #293436;padding:10px; }
 .home-comic-panel img { width:min(29%,100px);height:100px;object-fit:contain;object-position:center bottom;image-rendering:pixelated; }
 .home-book-controls { display:flex;gap:6px; }
+.almanac-contents { width:100%;min-height:42px;margin-bottom:10px;padding:6px;font:inherit;color:#f5e7c6;background:#332940;border-radius:8px; }
+.almanac-athlete { margin:0; }
+.almanac-athlete img { display:block;width:min(100%,192px);aspect-ratio:3/4;object-fit:contain;margin:0 auto 8px;image-rendering:pixelated;border-radius:6px; }
+.almanac-athlete figcaption { font-weight:700;line-height:1.4;text-align:center; }
+.home-book-page .ghost-btn { color:#fff;background:#382d46; }
 .wb-dialog {
   box-sizing: border-box; width: min(720px, calc(100% - 20px)); max-height: 92dvh;
   background: #1a2131; color: #f3f0e5; border: 1px solid #536179; border-radius: 16px;
