@@ -40370,7 +40370,7 @@ void main() {
       let t = B.events,
         e = (t.autographSignsMin || 1) + Math.floor(Math.random() * ((t.autographSignsMax || 3) - (t
           .autographSignsMin || 1) + 1)),
-        i = w.shop.filter(s => !$e(s) && !$m(s) && !s.auto && !s.rpa && !Pf(s)),
+        i = w.shop.filter(s => !s.wildboundPrintId && !$e(s) && !$m(s) && !s.auto && !s.rpa && !Pf(s)),
         signed = [];
       for (let s = 0; s < e && i.length; s++) {
         let r = Math.floor(Math.random() * i.length),
@@ -40385,7 +40385,7 @@ void main() {
         })
       }
       Ue("Autograph session!" + (signed.length ? " " + signed.length + " card(s) got signed." :
-        " Nobody had a raw card out."));
+        " There were no eligible sports cards to sign."));
       if (signed.length) {
         df();
         let box = customerShell("Autograph session!");
