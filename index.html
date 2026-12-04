@@ -13683,11 +13683,9 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
     t.restore()
   }
 
-  function slabRender(t, e, back = false) {
-    let raw = document.createElement("canvas");
-    raw.width = 300;
-    raw.height = 420;
-    back ? uS(raw, e) : rawCardRender(raw, e);
+  const slabCardWell = { x: 39, y: 89, width: 222, height: 310.8 };
+
+  function slabRender(t, e, back = false, frameOnly = false) {
     let g = t.getContext("2d"),
       v = e.grader === "value",
       z = e.grader === "elite",
@@ -13742,7 +13740,15 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
     g.lineWidth = 2;
     g.stroke();
     panel(19, 84, 262, 318, v ? 13 : 4, z ? "#171d26" : "#91a4b2", z ? "#b29a65" : "#f4fbff");
-    g.drawImage(raw, 39, 89, 222, 310.8);
+    if (!frameOnly) {
+      const raw = document.createElement("canvas");
+      raw.width = 300;
+      raw.height = 420;
+      if (back) uS(raw, e);
+      else rawCardRender(raw, e);
+      const { x, y, width, height } = slabCardWell;
+      g.drawImage(raw, x, y, width, height);
+    }
     panel(18, 17, 264, 58, v ? 10 : 2, z ? "#111720" : v ? "#eaf7ff" : "#f9fafb", accent);
     if (v) {
       g.fillStyle = accent;
@@ -41955,6 +41961,14 @@ void main() {
     document.querySelector('.view-btns').append(leagueButton90);
     showTitle70();
     window.__game = {
+      slabFrame(card) {
+        if (!artworkIsGraded(card)) return null;
+        const canvas = document.createElement("canvas");
+        canvas.width = 300;
+        canvas.height = 420;
+        slabRender(canvas, card, false, true);
+        return { ...slabCardWell, image: canvas.toDataURL() };
+      },
       get state() {
         return w
       },
@@ -43724,12 +43738,11 @@ void main() {
       ${finishBadge}
       ${label(print.kind ? print.id : rarity[print.tier].label + " · " + print.id, 282, 400, 12, "#fff6dd", "end")}`;
     const art = back ? backArt : frontArt;
-    const body = copy.grade ? `<rect x="3" y="3" width="294" height="414" rx="15" fill="#a4b0bc" stroke="#effcff" stroke-width="5"/>
-      <rect x="17" y="14" width="266" height="46" rx="5" fill="#f9fafb" stroke="#14263c"/>
-      ${label(card.name, 27, 42, 16, "#14263c")}
-      ${label(({ value: "VGS", elite: "EGC" })[copy.grader] || "PCA", 222, 42, 13, "#14263c", "end")}
-      ${label(copy.grade, 273, 45, 26, "#14263c", "end")}
-      <g transform="translate(30 68) scale(.8)">${art}</g>` : art;
+    const slab = window.__game?.slabFrame(copy);
+    const body = slab ? `<image width="300" height="420" href="${slab.image}"/>
+      <svg x="${slab.x}" y="${slab.y}" width="${slab.width}" height="${slab.height}" viewBox="0 0 300 420">
+        ${art}
+      </svg>` : art;
     return "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="300" height="420"
       viewBox="0 0 300 420" font-family="sans-serif" font-weight="bold">
       <defs><clipPath id="art"><rect x="14" y="56" width="272" height="190" rx="7"/></clipPath>${dualGradients}${foilDefs}</defs>
