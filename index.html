@@ -425,7 +425,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.04-r196</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.04-r197</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -13729,33 +13729,55 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
         donmore: ["#211c17","#ac8a44","#f8db97"],
         neon: ["#1e193a","#fb40ae","#58f0df"]
       }[brand];
-      const w = width * .76, h = height * (format === "BLASTER BOX" ? .68 : .54);
-      const x = width * .07, y = (height - h) / 2, depth = width * .1;
-      ctx.fillStyle = trim;
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.lineTo(x + depth, y - depth);
-      ctx.lineTo(x + w + depth, y - depth);
-      ctx.lineTo(x + w + depth, y + h - depth);
-      ctx.lineTo(x + w, y + h);
-      ctx.closePath();
+      const isBlaster = format === "BLASTER BOX";
+      const isCase = format === "CASE";
+      const w = width * (isBlaster ? .64 : .75);
+      const h = height * (isBlaster ? .68 : isCase ? .46 : .56);
+      const depthX = width * (isCase ? .16 : .13);
+      const depthY = height * (isCase ? .11 : .075);
+      const x = (width - w - depthX) / 2;
+      const y = (height - h + depthY) / 2;
+      const plane = (points, color) => {
+        ctx.beginPath();
+        points.forEach(([px, py], index) => index ? ctx.lineTo(px, py) : ctx.moveTo(px, py));
+        ctx.closePath();
+        ctx.fillStyle = color;
+        ctx.fill();
+      };
+
+      // Separate box faces keep the carton shape legible at shop thumbnail size.
+      plane([[x,y],[x+depthX,y-depthY],[x+w+depthX,y-depthY],[x+w,y]], trim);
+      plane([[x+w,y],[x+w+depthX,y-depthY],[x+w+depthX,y+h-depthY],[x+w,y+h]], ground);
+      ctx.fillStyle = "#0005";
       ctx.fill();
+      plane([[x+w,y+h*.78],[x+w+depthX,y+h*.78-depthY],[x+w+depthX,y+h*.86-depthY],[x+w,y+h*.86]], trim);
       ctx.fillStyle = ground;
       ctx.fillRect(x, y, w, h);
       ctx.strokeStyle = ink;
-      ctx.strokeRect(x + 2, y + 2, w - 4, h - 4);
-      const artWidth = Math.min(w * .41, h * .76 * art.width / art.height);
-      const artHeight = artWidth * art.height / art.width;
-      ctx.drawImage(art, x + w * .08, y + (h - artHeight) / 2, artWidth, artHeight);
-      const textX = x + w * .65;
+      ctx.globalAlpha = .68;
+      ctx.strokeRect(x+.5, y+.5, w-1, h-1);
+      ctx.globalAlpha = 1;
+
+      // Print the emblem directly on the carton, with no wrapper seams or crimping.
+      const designHeight = h * .56;
+      const designWidth = Math.min(w * .76, designHeight * 1.08);
+      ctx.fillStyle = trim;
+      ctx.fillRect(x + w*.07, y + h*.26, w*.86, designHeight);
+      ctx.fillStyle = ground;
+      ctx.fillRect(x + w*.07 + 1, y + h*.26 + 1, w*.86 - 2, designHeight - 2);
+      const sourceHeight = 144 * designHeight / designWidth;
+      ctx.drawImage(art, 16, 170 - sourceHeight/2, 144, sourceHeight,
+        x + (w-designWidth)/2, y + h*.26, designWidth, designHeight);
+
       ctx.fillStyle = ink;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.font = `bold ${Math.max(8, w * .115)}px system-ui`;
-      ctx.fillText((B.brands[brand]?.name || brand).toUpperCase(), textX, y + h * .30, w * .49);
-      ctx.font = `bold ${Math.max(7, w * .092)}px system-ui`;
-      ctx.fillText(format, textX, y + h * .51, w * .47);
-      ctx.fillText((product.cards || 3) + " CARDS", textX, y + h * .70, w * .47);
+      const label = (text, line, size) => {
+        ctx.font = `bold ${size}px system-ui`;
+        ctx.fillText(text, x+w/2, y+h*line, w*.88);
+      };
+      label((B.brands[brand]?.name || brand).toUpperCase(), .14, Math.max(9, w*.135));
+      label(format + " · " + (product.cards || 3) + " CARDS", .91, Math.max(7, w*.085));
     }
     ctx.restore();
   }
