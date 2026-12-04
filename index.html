@@ -38798,7 +38798,8 @@ void main() {
 
       function paint() {
         surface.style.transform = 'rotateX(' + rx + 'deg) rotateY(' + ry + 'deg)';
-        foil.style.backgroundPosition = (50 + ry * 2) + '% ' + (50 - rx * 2) + '%'
+        foil.style.backgroundPosition = (50 + ry * 2) + '% ' + (50 - rx * 2) + '%';
+        if (card.wildboundPrintId) surface.style.setProperty('--wb-tilt-foil-position', (50 + ry * 1.5) + '%');
       }
 
       function motion(e) {
@@ -42389,16 +42390,19 @@ void main() {
 .wb-card[data-finish="holo"] .wb-art-frame::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
   background:
-    radial-gradient(circle,#fffdf0c7 0 1px,transparent 1.8px) 3px 6px / 27px 21px,
-    radial-gradient(circle,#dffbff9c 0 .7px,transparent 1.5px) 8px 11px / 19px 29px,
-    linear-gradient(121deg,transparent 12%,#c09dff53 28%,#79e9ff80 41%,#afffd66a 54%,#ffd49372 66%,transparent 85%);
-  mix-blend-mode: screen;
+    radial-gradient(circle,#ff4ecfdb 0 1px,transparent 1.8px) 3px 6px / 27px 21px,
+    radial-gradient(circle,#09edffe6 0 1px,transparent 1.8px) 8px 11px / 19px 29px,
+    repeating-linear-gradient(122deg,transparent 0 9px,#4221c93d 10px 11px,transparent 12px 17px),
+    linear-gradient(119deg,#7022e56e,#fd27a2b8 20%,#008df5b0 37%,#00c994a1 53%,#ffaa20bd 69%,#fc387d9c 82%,#7338ea70)
+    var(--wb-tilt-foil-position,var(--wb-foil-position,48%)) center / 175% 100%;
+  mix-blend-mode: color;
 }
 .wb-card[data-finish="reverse"] {
   background:
-    repeating-linear-gradient(50deg,transparent 0 8px,#e4efff4f 8px 9px,transparent 10px 16px) padding-box,
-    repeating-linear-gradient(-50deg,transparent 0 8px,#ffe8b34c 8px 9px,transparent 10px 16px) padding-box,
-    linear-gradient(128deg,var(--wb-ground) 6%,#64758e 29%,var(--wb-accent) 55%,#7e5d82 76%,var(--wb-ground)) padding-box,
+    repeating-linear-gradient(50deg,transparent 0 8px,#70f5eb9c 8px 9px,#14102892 9px 10px,transparent 11px 16px) padding-box,
+    repeating-linear-gradient(-50deg,transparent 0 8px,#ffcb7899 8px 9px,#14102892 9px 10px,transparent 11px 16px) padding-box,
+    linear-gradient(129deg,#3b257c 5%,#d04f9a 24%,#118fe0 38%,#1ad3a6 53%,#ed982c 70%,#993ac2 88%)
+    var(--wb-tilt-foil-position,var(--wb-foil-position,48%)) center / 180% 100% padding-box,
     var(--wb-rim) border-box;
 }
 .wb-card[data-finish="reverse"] .wb-card-identity {
@@ -42425,11 +42429,10 @@ void main() {
 .wb-foil-sample h4 { margin: 0; font-size: .86rem; }
 .wb-foil-gallery .wb-card-footer { min-height: 2.3em; }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .wb-card[data-finish="holo"] .wb-art-frame::after {
-    background-size: 27px 21px,19px 29px,160% 100%;
-    transition: background-position 430ms ease;
-  }
-  .wb-card[data-finish="holo"]:hover .wb-art-frame::after { background-position: 3px 6px,8px 11px,85% 0; }
+  .wb-card[data-finish="holo"] .wb-art-frame::after,
+  .wb-card[data-finish="reverse"] { transition: background-position 430ms ease; }
+  .wb-card[data-finish="holo"]:hover .wb-art-frame::after,
+  .wb-card[data-finish="reverse"]:hover { --wb-foil-position: 84%; }
 }
 .wb-card-identity, .wb-move-summary, .wb-card-footer {
   display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 2px 6px;
@@ -43466,20 +43469,22 @@ void main() {
     const holo = copy.finish === "holo";
     const reverse = copy.finish === "reverse";
     const foilDefs = holo ? `<linearGradient id="foil" x2="100%" y2="55%">
-      <stop stop-color="#c09dff" stop-opacity=".08"/><stop offset=".37" stop-color="#79e9ff" stop-opacity=".48"/>
-      <stop offset=".62" stop-color="#afffd6" stop-opacity=".37"/><stop offset=".8" stop-color="#ffd493" stop-opacity=".43"/>
-      <stop offset="1" stop-color="#ffd493" stop-opacity=".06"/></linearGradient>
+      <stop stop-color="#7022e5" stop-opacity=".38"/><stop offset=".2" stop-color="#fd27a2" stop-opacity=".74"/>
+      <stop offset=".4" stop-color="#008df5" stop-opacity=".72"/><stop offset=".6" stop-color="#00c994" stop-opacity=".66"/>
+      <stop offset=".8" stop-color="#ffaa20" stop-opacity=".72"/><stop offset="1" stop-color="#fc387d" stop-opacity=".54"/></linearGradient>
       <pattern id="sparks" width="31" height="25" patternUnits="userSpaceOnUse">
-        <circle cx="8" cy="5" r="1.2" fill="#fff9e8" opacity=".76"/>
-        <circle cx="22" cy="17" r=".8" fill="#e6faff" opacity=".6"/>
+        <circle cx="8" cy="5" r="1.3" fill="#ff4ecf" opacity=".86"/>
+        <circle cx="22" cy="17" r="1" fill="#09edff" opacity=".88"/>
       </pattern>` : reverse ? `<linearGradient id="foil" x2="100%" y2="100%">
-      <stop stop-color="#b7d9ff"/><stop offset=".45" stop-color="#f3c990"/><stop offset="1" stop-color="#bd9ce0"/>
+      <stop stop-color="#42297d"/><stop offset=".22" stop-color="#d04f9a"/><stop offset=".42" stop-color="#118fe0"/>
+      <stop offset=".59" stop-color="#1ad3a6"/><stop offset=".75" stop-color="#ed982c"/><stop offset="1" stop-color="#993ac2"/>
       </linearGradient><pattern id="lattice" width="14" height="14" patternUnits="userSpaceOnUse">
-        <path d="M0 0 14 14M14 0 0 14" stroke="#fff6db" stroke-opacity=".45"/>
+        <path d="M0 0 14 14" stroke="#70f5eb" stroke-opacity=".65"/>
+        <path d="M14 0 0 14" stroke="#ffcb78" stroke-opacity=".65"/>
       </pattern>` : "";
-    const reverseFrame = reverse ? `<rect x="8" y="8" width="284" height="404" rx="11" fill="url(#foil)" opacity=".6"/>
+    const reverseFrame = reverse ? `<rect x="8" y="8" width="284" height="404" rx="11" fill="url(#foil)" opacity=".82"/>
       <rect x="8" y="8" width="284" height="404" rx="11" fill="url(#lattice)"/>` : "";
-    const holoArt = holo ? `<g clip-path="url(#art)">
+    const holoArt = holo ? `<g clip-path="url(#art)" style="mix-blend-mode:color">
       <rect x="14" y="56" width="272" height="190" fill="url(#foil)"/>
       <rect x="14" y="56" width="272" height="190" fill="url(#sparks)"/>
       </g>` : "";
@@ -43490,8 +43495,8 @@ void main() {
       <rect x="14" y="14" width="272" height="36" rx="7" fill="${card.secondaryFamily ? "url(#nameplate)" : "#161822"}"/>
       ${label(card.name, 22, 38, 18, "#fff6dd")}
       ${label(card.hp + " HP", 277, 38, 15, highlight, "end")}
-      <image x="14" y="56" width="272" height="190" clip-path="url(#art)" preserveAspectRatio="xMidYMid slice" href="${illustratedPrints[print.number] || ""}"/>
-      ${holoArt}
+      <g style="isolation:isolate"><image x="14" y="56" width="272" height="190" clip-path="url(#art)" preserveAspectRatio="xMidYMid slice" href="${illustratedPrints[print.number] || ""}"/>
+      ${holoArt}</g>
       <rect x="14" y="252" width="272" height="123" rx="8" fill="#fff6dd" stroke="${accent}"/>
       ${card.moves.map((move, index) => {
         const y = 273 + index * 58;
