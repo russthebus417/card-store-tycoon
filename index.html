@@ -114,7 +114,8 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
 .card-front img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .card-front.shine::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(120deg, transparent 30%, rgba(255,255,255,.4) 50%, transparent 70%);
+  background: linear-gradient(118deg, transparent 22%, #fd35844d 34%, #6a57ff66 42%, #16c9ff66 50%, #34edb660 58%, #ffb82757 67%, transparent 79%);
+  mix-blend-mode: screen;
   background-size: 200% 100%; animation: shimmer 1.6s linear infinite;
 }
 @keyframes shimmer { to { background-position: 200% 0; } }
@@ -176,15 +177,11 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
   mix-blend-mode: screen; opacity: 0.45;
 }
 .inspect-stage[data-shine="holo"] .inspect-sheen {
-  background: linear-gradient(115deg,
-    transparent 18%,
-    rgba(255, 90, 200, 0.28) 34%,
-    rgba(80, 230, 255, 0.42) 50%,
-    rgba(255, 230, 90, 0.28) 66%,
-    transparent 82%);
-  background-size: 260% 260%;
-  mix-blend-mode: color-dodge;
-  opacity: 0.85;
+  background: linear-gradient(118deg, transparent 12%, #f529a573 27%, #5c4cff91 38%,
+    #00c7fca8 47%, #20e39b99 56%, #ffcb4299 65%, #fa545975 75%, transparent 90%);
+  background-size: 250% 230%;
+  mix-blend-mode: screen;
+  opacity: .73;
 }
 .inspect-tilt-btn {
   display: block; margin: 0 auto 8px; min-height: 36px; padding: 0 12px;
@@ -398,7 +395,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
 .card-row{position:relative;align-items:center;flex-wrap:nowrap}.card-row .flip-small{flex:0 0 36px}.flip-small{width:36px!important;height:36px!important;min-height:36px!important;min-width:36px!important;padding:0!important;border-radius:50%!important;font-size:20px!important;line-height:1!important;background:#433556!important;color:white!important;display:inline-flex!important;align-items:center;justify-content:center}.inspect-tools{display:flex;justify-content:center;align-items:center;gap:8px;margin:0 auto 8px}.inspect-tools .inspect-tilt-btn{margin:0}
 
 #hud{gap:5px}#hud>div:first-child{flex:1;min-width:0}.view-btns{flex-wrap:wrap;gap:4px}.view-btns .pill{padding:6px 8px;font-size:.7rem}.icon-row{flex:0 0 auto;display:grid;grid-template-columns:repeat(2,34px);gap:4px}.icon-btn{width:34px;height:34px;font-size:1rem}.cash-box{padding:7px 9px}.cash{font-size:1.2rem}.meta{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.product-art{display:block;width:100%;height:100px;object-fit:contain;margin-bottom:5px}.rip-wrapper{position:relative;width:130px;height:190px;margin:12px auto;overflow:visible}.rip-wrapper img{width:100%;height:100%;object-fit:contain}.rip-top,.rip-bottom{position:absolute;inset:0;transition:transform .45s,opacity .45s}.rip-top{clip-path:polygon(0 0,100% 0,100% 23%,0 23%)}.rip-bottom{clip-path:polygon(0 23%,100% 23%,100% 100%,0 100%)}.ripping .rip-top{transform:translate(45px,-70px) rotate(25deg);opacity:0}.ripping .rip-bottom{transform:translateY(50px);opacity:0}
-#ripBtn{display:block;margin:8px auto!important;min-width:140px;flex:0 0 auto}#revealActions:has(#ripBtn){display:flex;justify-content:center;align-items:center;width:100%}.hit-pop{position:fixed;top:18%;left:50%;transform:translateX(-50%);z-index:99999;background:#21172d;border:2px solid #e9c36b;border-radius:12px;padding:12px 20px;color:#ffe5a0;text-align:center;pointer-events:none;box-shadow:0 4px 24px #0009;max-width:85vw;font-weight:800}#achievementNotice{position:fixed;top:calc(76px + var(--safe-top,0px));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;z-index:100000;background:#201b2c;color:#fff;border:1px solid #e7bf65;border-radius:12px;padding:10px 18px;text-align:center;box-shadow:0 4px 24px #0009;pointer-events:none}#achievementNotice[hidden]{display:none}#achievementNotice small,#achievementNotice strong,#achievementNotice span{display:block}#achievementNotice small{color:#f4cf78;font-size:11px;letter-spacing:1px}#achievementNotice strong{font-size:16px;margin:4px 0}#achievementNotice span{font-size:13px;color:#a8e7b4}.inventory-controls{display:grid;gap:7px;margin:10px 0}.inventory-controls>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.inventory-controls input,.inventory-controls select{min-width:0;width:100%;padding:8px;border:1px solid #665875;border-radius:7px;background:#211a2d;color:#fff;font:inherit}.pack-zoom{position:fixed;inset:0;z-index:99999;background:#100c18ed;display:flex;align-items:center;justify-content:center;padding:12px;overflow:auto}.pack-zoom-panel{width:min(100%,480px);max-height:100%;overflow:auto;background:#2a2238;border-radius:14px;padding:12px;text-align:center}.pack-zoom-stage{perspective:850px;display:flex;justify-content:center;padding:12px;touch-action:none}.pack-zoom-card{position:relative;width:min(65vw,300px,42vh);transform-style:preserve-3d;will-change:transform}.pack-zoom-card img{width:100%;display:block;border-radius:8px;pointer-events:none}.pack-zoom-foil{position:absolute;inset:0;border-radius:8px;pointer-events:none;mix-blend-mode:screen;background:linear-gradient(120deg,transparent 18%,#f7a0d54d 35%,#a5f6ff80 49%,#ffe9a65c 62%,transparent 80%);background-size:300% 300%;background-position:50% 50%}.pack-zoom-tools{display:flex;justify-content:center;gap:8px}</style>
+#ripBtn{display:block;margin:8px auto!important;min-width:140px;flex:0 0 auto}#revealActions:has(#ripBtn){display:flex;justify-content:center;align-items:center;width:100%}.hit-pop{position:fixed;top:18%;left:50%;transform:translateX(-50%);z-index:99999;background:#21172d;border:2px solid #e9c36b;border-radius:12px;padding:12px 20px;color:#ffe5a0;text-align:center;pointer-events:none;box-shadow:0 4px 24px #0009;max-width:85vw;font-weight:800}#achievementNotice{position:fixed;top:calc(76px + var(--safe-top,0px));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;z-index:100000;background:#201b2c;color:#fff;border:1px solid #e7bf65;border-radius:12px;padding:10px 18px;text-align:center;box-shadow:0 4px 24px #0009;pointer-events:none}#achievementNotice[hidden]{display:none}#achievementNotice small,#achievementNotice strong,#achievementNotice span{display:block}#achievementNotice small{color:#f4cf78;font-size:11px;letter-spacing:1px}#achievementNotice strong{font-size:16px;margin:4px 0}#achievementNotice span{font-size:13px;color:#a8e7b4}.inventory-controls{display:grid;gap:7px;margin:10px 0}.inventory-controls>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.inventory-controls input,.inventory-controls select{min-width:0;width:100%;padding:8px;border:1px solid #665875;border-radius:7px;background:#211a2d;color:#fff;font:inherit}.pack-zoom{position:fixed;inset:0;z-index:99999;background:#100c18ed;display:flex;align-items:center;justify-content:center;padding:12px;overflow:auto}.pack-zoom-panel{width:min(100%,480px);max-height:100%;overflow:auto;background:#2a2238;border-radius:14px;padding:12px;text-align:center}.pack-zoom-stage{perspective:850px;display:flex;justify-content:center;padding:12px;touch-action:none}.pack-zoom-card{position:relative;width:min(65vw,300px,42vh);transform-style:preserve-3d;will-change:transform}.pack-zoom-card img{width:100%;display:block;border-radius:8px;pointer-events:none}.pack-zoom-foil{position:absolute;inset:0;border-radius:8px;pointer-events:none;mix-blend-mode:screen;background:linear-gradient(120deg,transparent 18%,#f5368f65 28%,#645aff80 39%,#0ac7ff8c 49%,#25db9e80 58%,#ffbd377d 68%,transparent 80%);background-size:300% 300%;background-position:50% 50%}.pack-zoom-tools{display:flex;justify-content:center;gap:8px}</style>
 <style>.hit-stack{position:fixed;top:18%;left:50%;transform:translateX(-50%);z-index:99999;width:min(85vw,340px);display:flex;flex-direction:column;gap:5px;pointer-events:none;max-height:65vh;overflow:hidden}.hit-stack .hit-pop{position:relative;top:auto;left:auto;transform:none;padding:8px 14px;max-width:none;animation:hitEnter .25s ease-out}.hit-pop small{display:block;color:#fff;font-weight:500}.hit-pop[data-kind=chase],.hit-pop[data-kind=one]{border:3px solid transparent;background:linear-gradient(#21172d,#21172d) padding-box,linear-gradient(110deg,#ff5470,#ffd36b,#65e9d2,#9b79ff,#ff5470) border-box;background-size:100% 100%,300% 100%;animation:hitEnter .25s ease-out,hitRainbow 1.5s linear infinite}.hit-pop[data-kind=one]{box-shadow:0 0 24px #ffd36b99}@keyframes hitEnter{from{opacity:0;scale:.85}to{opacity:1;scale:1}}@keyframes hitRainbow{to{background-position:0 0,300% 0}}@media(prefers-reduced-motion:reduce){.hit-stack .hit-pop{animation:none}}</style><style>.view-btns{flex-wrap:wrap;gap:4px}.view-btns .pill{padding-inline:7px}#toast,#achievementNotice{top:auto!important;bottom:calc(165px + var(--safe,0px))!important}#marketBanner{top:auto!important;bottom:calc(220px + var(--safe,0px))}#bookSheet .binder{background:linear-gradient(135deg,#34291f,#18191e);border:2px solid #92774b;border-radius:15px;padding:12px;box-shadow:inset 0 0 18px #0009}#bookSheet .binder-page{background:linear-gradient(140deg,#394453,#202936);border-radius:8px;padding:8px}#bookSheet .binder-pocket{border:1px solid #9cacc166;border-radius:6px;background:#111b29;box-shadow:inset 0 0 8px #0008}#bookSheet .binder-pocket.sel{outline:2px solid #f5cf77}#bookSheet .binder-tabs{gap:5px}#slabSheet{background:linear-gradient(150deg,#34445a,#1b2230);border:1px solid #8396b2}#slabSheet .slab-art{filter:drop-shadow(0 8px 14px #0008)}#slabSheet .slab-grade{color:#f6d18b;font-size:1.5rem} .sale-thumb73{padding:0;background:none;border:0;flex:none}.sale-thumb73 img{width:48px;height:67px;object-fit:contain}.sale-row{gap:8px}.thumb[data-inspect73]{cursor:pointer}</style><style>#achievementNotice{top:calc(8px + var(--safe-top,0px))!important;bottom:auto!important;z-index:100001!important;background:#241b32;border:2px solid #ffd45e;pointer-events:auto;cursor:pointer}#achievementNotice span{font-size:15px}#achievementNotice:after{content:"Tap to dismiss";display:block;font-size:10px;color:#cbbfd8;margin-top:4px}.ach112{padding:10px;border-bottom:1px solid #ffffff22}.ach112 small{display:block;color:#cbbfd8;margin:4px 0}.ach112 b{color:#ffd45e}</style></head>
 <body>
 <audio id="bgm" loop preload="auto" style="display:none"></audio>
@@ -428,7 +425,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.04-r193</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.04-r194</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -1490,9 +1487,9 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       }, {
         id: "GradeStation",
         n: 5,
-        name: "Grading Station",
+        name: "Grading Mailbox",
         cost: 250,
-        desc: "Unlock grading companies, 10 submission slots and a 9-slot graded card display."
+        desc: "Unlock grading by mail, 10 submission slots and a 9-slot graded card display."
       }, {
         id: "Dropper",
         n: 6,
@@ -9814,11 +9811,27 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
     return (n.find(r => r.teamId === i.teamId && r.sport === i.sport) || n.find(r => r.sport === i.sport) || i).id
   }
 
+  function applyLeagueChase(t) {
+    const legends = new Set(Zr.map(player => player.id));
+    t.forEach(u => {
+      u.isChase = legends.has(u.id);
+      if (u.isChase) {
+        u.rating = Math.max(u.rating, 97);
+        u.stars = 5;
+        u.isStar = true;
+        u.tier = "chase";
+        u.isRookie = false;
+        u.isProspect = false;
+      } else if (u.tier === "chase" || (!u.isRookie && !u.isProspect && u.rating >= 93)) {
+        u.tier = "star";
+        u.isStar = true;
+      }
+    });
+  }
+
   function i0(t) {
     let e = tp(334405);
-    t.forEach(u => {
-      u.isChase && (u.rating = Math.max(u.rating, 97), u.stars = 5, u.isRookie = !1, u.isProspect = !1)
-    });
+    applyLeagueChase(t);
     let i = t.filter(u => !u.isChase),
       n = i.filter(u => u.isMmaStar),
       s = i.filter(u => !u.isMmaStar);
@@ -10592,8 +10605,8 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
           number: team.sport === "mma" ? null : 11 + k * 7,
           rating,
           stars,
-          tier: k === 5 ? "chase" : k === 4 ? "star" : "starter",
-          isChase: k === 5,
+          tier: k >= 4 ? "star" : "starter",
+          isChase: false,
           isStar: k >= 4,
           isMmaStar: team.sport === "mma" && k >= 4,
           isRookie: k === 1 || k === 2,
@@ -11071,6 +11084,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
     completeExpansionRosters();
     addEvenTeams();
     addReservePlayers();
+    applyLeagueChase(js);
     _g = new Set([...Zr, ...Bu].map(t => t.first + "|" + t.last));
     Ri = js.map($g);
     t0 = e0(), (() => {
@@ -12143,13 +12157,16 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
   };
 
   function cardArtVariant(card, player) {
+    const sport = player.sport || Jo[player.teamId]?.sport || "football";
+    const artRoll = Wo(card.id + "|celebration|" + player.id) >>> 0;
+    if (featuredPlayerArt(player) && artRoll % 5 < 2) return artRoll % 2 ? -1 : sport === "football" ? -2 : -3;
+    if (["hockey","soccer","baseball","mma"].includes(sport) && artRoll % 7 === 3) return -4;
     if (handDrawnPortrait(player)) {
       const slot = Wo(card.id + "|portrait") % 4;
       if (slot < 2) return 0;
       if (featuredPlayerArt(player)) return slot - 1;
     }
 
-    const sport = player.sport || Jo[player.teamId]?.sport || "football";
     const {
       poses,
       venues
@@ -12162,6 +12179,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
 
   function aa(t, e, variant) {
     if (!t) return null;
+    if (variant < 0) return drawCelebration(t, e || Jo[t.teamId] || ts[0], variant);
     let i = handDrawnPortrait(t);
     if (i && (!variant || featuredPlayerArt(t))) {
       const alternate = variant && alternateChasePortraits[t.id];
@@ -13599,9 +13617,174 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       'VALUE PACK' : 'PACK'
   }
 
+  const sportPackDesigns = {
+    football: ["#c7804c","#ffe5a9","GRIDIRON"],
+    basketball: ["#ef7545","#fff0a0","HARDWOOD"],
+    baseball: ["#d7c5a0","#ff806f","DIAMOND"],
+    hockey: ["#6bbfe2","#e1faff","ICE"],
+    soccer: ["#68b875","#e8f6bf","PITCH"],
+    mma: ["#c491e3","#ffdf9b","OCTAGON"]
+  };
+
+  function drawSportMark(ctx, sport, x, y, size) {
+    const [main, light] = sportPackDesigns[sport];
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.scale(size/48,size/48);
+    ctx.fillStyle = main;
+    ctx.strokeStyle = light;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    if (sport === "football") ctx.ellipse(0,0,19,11,-.56,0,Math.PI*2);
+    else if (sport === "hockey") ctx.ellipse(0,5,18,8,0,0,Math.PI*2);
+    else {
+      const points = sport === "mma" ? 8 : 36;
+      for (let i=0;i<points;i++) {
+        const angle=i*2*Math.PI/points;
+        ctx.lineTo(Math.cos(angle)*17,Math.sin(angle)*17);
+      }
+    }
+    ctx.closePath();
+    ctx.fill();ctx.stroke();
+    ctx.beginPath();
+    switch (sport) {
+      case "football":
+        ctx.moveTo(-8,5);ctx.lineTo(8,-5);
+        for (let i=-2;i<=2;i++){ctx.moveTo(i*3-2,-1-i*2);ctx.lineTo(i*3+2,2-i*2);}
+        break;
+      case "basketball":
+        ctx.moveTo(-16,0);ctx.quadraticCurveTo(0,7,16,0);
+        ctx.moveTo(-4,-16);ctx.quadraticCurveTo(6,0,-4,16);
+        ctx.moveTo(-14,-7);ctx.quadraticCurveTo(12,-14,12,11);
+        break;
+      case "baseball":
+        ctx.moveTo(-10,-13);ctx.quadraticCurveTo(2,0,-10,13);
+        ctx.moveTo(10,-13);ctx.quadraticCurveTo(-2,0,10,13);
+        break;
+      case "hockey":
+        ctx.moveTo(10,-18);ctx.lineTo(-6,1);ctx.lineTo(-14,1);
+        ctx.moveTo(-15,6);ctx.quadraticCurveTo(0,13,16,6);
+        break;
+      case "soccer":
+        for(let i=0;i<5;i++){
+          const angle=i*Math.PI*.4-.5;
+          const next=angle+Math.PI*.4;
+          ctx.moveTo(Math.cos(angle)*16,Math.sin(angle)*16);
+          ctx.lineTo(Math.cos(angle)*7,Math.sin(angle)*7);
+          ctx.lineTo(Math.cos(next)*7,Math.sin(next)*7);
+        }
+        break;
+      case "mma":
+        ctx.moveTo(-10,6);ctx.lineTo(-10,-5);ctx.lineTo(-5,-10);ctx.lineTo(8,-10);ctx.lineTo(12,-5);ctx.lineTo(9,7);ctx.closePath();
+        ctx.moveTo(-8,-1);ctx.lineTo(11,-1);
+        break;
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawCelebration(player, team, variant) {
+    const canvas = document.createElement("canvas");
+    canvas.width = Dt;
+    canvas.height = Li;
+    canvas.artReady = true;
+    const ctx = canvas.getContext("2d");
+    const pose = P0(player, team);
+    const sport = sportPackDesigns[pose.sport] ? pose.sport : "football";
+    const primary = team.primary, trim = team.secondary;
+    const skin = Ju[pose.skin], hair = $f[pose.hair];
+    const trophy = variant === -1;
+    const spike = variant === -2;
+    const action = variant === -4;
+    const fill = (color, x, y, w, h) => {ctx.fillStyle=color;ctx.fillRect(x,y,w,h);};
+    const poly = (color, vertices) => {
+      ctx.fillStyle=color;ctx.beginPath();
+      vertices.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
+      ctx.closePath();ctx.fill();
+    };
+    const limb = (points, color, width) => {
+      ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
+      ctx.lineJoin="bevel";ctx.lineCap="butt";
+      ctx.strokeStyle="#172131";ctx.lineWidth=width+3;ctx.stroke();
+      ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();
+    };
+    const gradient = ctx.createLinearGradient(0,0,0,Li);
+    gradient.addColorStop(0,"#101a2e");gradient.addColorStop(.7,"#43576b");gradient.addColorStop(1,"#191e2f");
+    fill(gradient,0,0,Dt,Li);
+    for(let i=0;i<84;i++){
+      const x=(i*19+7)%Dt,y=17+(i*29)%56;
+      fill(["#263244","#67738a","#a48267","#293c4b"][i%4], x,y,2+i%3,2);
+    }
+    const turf = sport === "hockey" ? "#94b5be" : sport === "basketball" ? "#a77750" :
+      sport === "baseball" ? "#795545" : "#375d54";
+    poly(turf,[[0,93],[96,84],[96,128],[0,128]]);
+    poly("#94a594",[[0,115],[96,100],[96,102],[0,117]]);
+    ctx.fillStyle="#18252b";ctx.beginPath();ctx.ellipse(49,115,23,4,0,0,Math.PI*2);ctx.fill();
+    if (!action) for(let i=0;i<23;i++) {
+      const x=(i*31+8)%93,y=11+(i*37)%72;
+      if(x<29 || x>67) fill(i%2?trim:"#fbd07c",x,y,2,3);
+    }
+    const torsoY = spike ? 57 : 52;
+    limb([[43,torsoY+23],[35,94],[36,108]],"#d8d9ca",10);
+    limb([[52,torsoY+23],[59,94],[64,109]],"#a9b7bb",10);
+    fill("#1b2535",29,106,11,4);fill("#1b2535",60,107,13,4);
+    fill(trim,30,110,9,2);fill(trim,60,111,11,2);
+    poly("#172131",[[30,torsoY],[63,torsoY],[59,torsoY+32],[39,torsoY+32]]);
+    poly(primary,[[32,torsoY+1],[62,torsoY+1],[56,torsoY+30],[41,torsoY+30]]);
+    fill(trim,34,torsoY+6,5,3);fill(trim,55,torsoY+6,6,3);
+    ctx.fillStyle="#f0e7cf";ctx.font="bold 12px monospace";ctx.textAlign="center";
+    ctx.fillText(String(player.number ?? 1).slice(0,2),47,torsoY+20);
+    fill(skin,43,torsoY-12,10,13);
+    poly("#152136",[[37,torsoY-23],[54,torsoY-24],[59,torsoY-13],[53,torsoY-5],[41,torsoY-6],[36,torsoY-15]]);
+    fill(skin,40,torsoY-21,15,13);
+    if (["football","hockey","baseball"].includes(sport)) {
+      fill(primary,37,torsoY-26,20,9);fill(trim,40,torsoY-25,15,2);fill(primary,50,torsoY-18,11,2);
+    } else fill(hair,39,torsoY-24,16,5);
+    fill("#272b31",51,torsoY-15,2,2);
+    if (trophy) {
+      limb([[35,torsoY+5],[27,38],[34,23]],skin,7);
+      limb([[59,torsoY+5],[68,37],[61,23]],skin,7);
+      poly("#ffdb73",[[34,10],[62,10],[58,20],[52,24],[52,30],[44,30],[44,24],[38,20]]);
+      fill("#ffefaf",30,11,7,4);fill("#ffefaf",59,11,7,4);
+      fill("#ffd271",40,29,16,4);fill("#b8793a",38,33,20,4);
+    } else if (spike) {
+      limb([[34,torsoY+6],[26,72],[21,59]],skin,7);
+      limb([[60,torsoY+5],[69,76],[73,87]],skin,7);
+      drawSportMark(ctx,"football",76,99,20);
+      poly("#f3d577",[[63,99],[68,95],[70,101],[80,90],[80,97],[91,100],[85,102],[92,107],[75,104],[65,110],[70,104]]);
+    } else if (action) {
+      if (sport === "baseball") {
+        limb([[35,torsoY+5],[26,64],[33,74]],skin,7);
+        limb([[58,torsoY+4],[68,40],[65,24]],skin,7);
+        drawSportMark(ctx,sport,65,20,15);
+      } else if (sport === "hockey") {
+        limb([[35,torsoY+5],[27,66],[33,74]],skin,7);
+        limb([[60,torsoY+5],[66,74],[55,82]],skin,7);
+        limb([[27,61],[73,104],[85,104]],"#f9dbab",3);
+        drawSportMark(ctx,sport,85,111,14);
+      } else if (sport === "soccer") {
+        limb([[34,torsoY+5],[27,58],[20,61]],skin,7);
+        limb([[60,torsoY+5],[68,65],[77,56]],skin,7);
+        limb([[52,78],[65,83],[78,91]],"#d8d9ca",10);
+        fill(trim,76,88,11,6);
+        drawSportMark(ctx,sport,83,101,18);
+      } else {
+        limb([[35,torsoY+5],[30,67],[34,49]],skin,7);
+        limb([[59,torsoY+5],[62,64],[72,49]],skin,7);
+        fill(trim,29,43,11,10);fill(trim,68,43,11,10);
+      }
+    } else {
+      limb([[35,torsoY+6],[24,39],[19,22]],skin,7);
+      limb([[59,torsoY+5],[70,37],[76,20]],skin,7);
+      if (sport === "soccer" || sport === "hockey") drawSportMark(ctx,sport,78,104,16);
+    }
+    return canvas;
+  }
+
   function cS(t, e, i, n) {
+    const product = B.packs[n.packId] || n;
+    const sport = sportPackDesigns[n.sport || product.sport] ? (n.sport || product.sport) : "football";
     let r = B.brands[n.brand] || {},
-      pal = r.palette || {},
       colors = {
         fleetwood: ['#003049', '#D62828', '#FCE6B2'],
         topline: ['#1D3557', '#E63946', '#FFFFFF'],
@@ -13610,7 +13793,8 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
         neon: ['#17142e', '#F72585', '#00F5D4'],
         wildbound: ['#031813', '#11544b', '#f6c453']
       },
-      [a, b, c] = colors[n.brand] || colors.topline,
+      [a, brandColor, c] = colors[n.brand] || colors.topline,
+      b = n.brand === 'wildbound' ? brandColor : sportPackDesigns[sport][0],
       f = productFormat(n),
       foil = f.includes('PACK'),
       w = e * (foil ? .70 : f === 'CASE' ? .77 : .70),
@@ -13694,18 +13878,11 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
     t.fillText((r.name || n.brand || '').toUpperCase(), x + w / 2, y + h * .20, w * .9);
     t.fillStyle = '#ffffff';
     t.font = 'bold ' + Math.max(8, w * .075) + 'px system-ui';
-    t.fillText(n.brand === 'wildbound' ? 'TRADING CARD GAME' : 'SPORTS TRADING CARDS', x + w / 2, y + h * .32, w * .9);
+    t.fillText(n.brand === 'wildbound' ? 'TRADING CARD GAME' : sportPackDesigns[sport][2] + ' SERIES', x + w / 2, y + h * .32, w * .9);
     if (n.brand === "wildbound" && window.Wildbound?.drawCrest) {
       window.Wildbound.drawCrest(t, x + w / 2, y + h * .51, Math.min(w, h) * .33);
-    } else {
-      t.strokeStyle = c;
-      t.lineWidth = w * .025;
-      t.beginPath();
-      t.arc(x + w / 2, y + h * .51, Math.min(w, h) * .14, 0, Math.PI * 2);
-      t.stroke();
-      t.fillStyle = c;
-      t.font = '900 ' + w * .19 + 'px system-ui';
-      t.fillText('★', x + w / 2, y + h * .51);
+    } else if (n.brand !== "wildbound") {
+      drawSportMark(t, sport, x+w/2, y+h*.515, Math.min(w,h)*.44);
     }
     t.fillStyle = '#101522';
     t.fillRect(x + w * .07, y + h * .68, w * .86, h * .22);
@@ -33456,7 +33633,7 @@ void main() {
 
   function Vm(t) {
     let e = new ka;
-    e.background = new lt("#7ec6ea"), e.fog = new Ta("#9fd4ee", 28, 70);
+    e.background = new lt("#7ec6ea"), e.fog = new Ta("#9fd4ee", 40, 99);
     let i = 60,
       n = new fi(i, 1, .1, 120),
       s = new jc({
@@ -33474,9 +33651,21 @@ void main() {
     let l = new Qs(16767392, 0, 16, 1.4);
     l.position.set(0, 4.2, 6), e.add(l);
     let c = new Ot;
-    e.add(c), Qe(80, .2, 80, We("grass", "#4f8a45"), 0, -.1, 8, c), Qe(20, .12, 18, We("street", "#3a3d42"), 0, .02, -
+    e.add(c), Qe(108, .2, 64, We("grass", "#56874c"), -4, -.1, 8, c), Qe(20, .12, 18, We("street", "#3a3d42"), 0, .02, -
       14, c), Qe(20, .14, 8, We("sidewalk", "#b8b3a8"), 0, .08, -6, c);
     for (let U = -4; U <= 4; U++) Qe(.08, .02, 7.4, We("grout", "#9a958c"), U * 2.2, .16, -6, c);
+    const skyClouds = new Ot;
+    e.add(skyClouds);
+    const cloudMaterial = new Vl({color:"#e4f0f6",transparent:true,opacity:.68,depthWrite:false,fog:false});
+    for (let i=0;i<16;i++) {
+      const x=(i*37)%146-73, z=-170+(i*47)%198;
+      for(let j=0;j<3;j++){
+        const puff=new Wt(new ps(1,7,4),cloudMaterial);
+        puff.position.set(x+j*3.1,18+i%5*2 + (j%2)*.6,z);
+        puff.scale.set(4.2, .85+(j%2)*.4, 1.9);
+        skyClouds.add(puff);
+      }
+    }
     let u = 20,
       d = 16,
       h = 6,
@@ -33513,7 +33702,13 @@ void main() {
     frontWall.add(O, N, K);
     backWall.add(D);
     leftWall.add(q);
-    rightWall.add(te);
+    const solidRightWall = new Ot;
+    const officeConnection = new Ot;
+    rightWall.add(solidRightWall, officeConnection);
+    solidRightWall.add(te);
+    officeConnection.visible = false;
+    const officeWallSegments = [0, 1, 2].map(() => T(.4, h, 1, x, 0, 0, 0, "wall"));
+    officeConnection.add(...officeWallSegments);
 
     let ve = Qe(A + .6, .35, .5, We("trim", "#3d2414"), 0, h, -.1, frontWall),
       $ = Qe(A * .72, .12, 1.6, We("awn", "#8b1e2b"), 0, 4.55, -.9, frontWall),
@@ -33529,8 +33724,16 @@ void main() {
     Ae(-5.1), Ae(5.1);
     const threshold = Qe(2.5, .08, .9, We("threshold", "#5a3a22"), 0, .19, 0, frontWall);
     let Fe = new Ot;
-    Fe.position.set(-1.15, 0, .08), frontWall.add(Fe), Qe(2.24, 3.2, .1, We("door", "#4a2a16"), 1.12, 1.7, 0, Fe), Qe(.16,
-      .16, .16, We("knob", "#e0b000"), 2, 1.55, -.08, Fe);
+    const doorMetal = We("doorMetal", "#253738"), doorGlass = We("doorGlass", "#a0c8c8", {transparent:true, opacity:.5});
+    Fe.position.set(-1.18, 0, .04);
+    frontWall.add(Fe);
+    for (const jamb of [-1.23, 1.23]) Qe(.14, 3.26, .48, doorMetal, jamb, 1.63, 0, frontWall);
+    Qe(2.55,.16,.48,doorMetal,0,3.23,0,frontWall);
+    for (const edge of [.045, 2.29]) Qe(.12, 3.04, .11, doorMetal, edge, 1.7, 0, Fe);
+    for (const y of [.23, 1.33, 3.16]) Qe(2.27,.12,.11,doorMetal,1.17,y,0,Fe);
+    Qe(2.15,1.73,.055,doorGlass,1.17,2.25,0,Fe);
+    Qe(2.16,.98,.075,We("doorLower","#335452"),1.17,.78,0,Fe);
+    Qe(.1,.38,.13,We("knob","#e6b963"),2.07,1.45,-.09,Fe);
     let Xe = 0,
       ie = 0,
       Re = -1.95,
@@ -33552,11 +33755,14 @@ void main() {
     let pe = {},
       Le = new Ot;
     Le.position.set(2.15, 0, -1.42), Le.rotation.y = 0, Qe(.12, .88, .12, We("mbPost", "#3a3a42"), 0, .44, 0, Le), Qe(
-      .4, .4, .66, We("mbBody", "#c41212"), 0, 1.04, 0, Le);
-    let gt = new Wt(new Xn(.2, .2, .66, 10, 1, !1, 0, Math.PI), We("mbCap", "#c41212"));
+      .4, .4, .66, We("mbBody", "#254b51"), 0, 1.04, 0, Le);
+    let gt = new Wt(new Xn(.2, .2, .66, 10, 1, !1, 0, Math.PI), We("mbCap", "#397075"));
     gt.rotation.x = Math.PI / 2, gt.rotation.y = 0, gt.rotation.z = 0, gt.position.set(0, 1.24, 0), Le.add(gt);
     let St = new Ot;
-    St.position.set(0, .84, -.33), Qe(.36, .34, .05, We("mbDoor", "#a01018"), 0, .17, 0, St), Le.add(St);
+    St.position.set(0, .84, -.33), Qe(.36, .34, .05, We("mbDoor", "#23434b"), 0, .17, 0, St), Le.add(St);
+    Qe(.31,.055,.065,We("mailTrim","#e4bd7c"),0,.294,-.03,St);
+    Qe(.12,.08,.07,We("mailTrim","#e4bd7c"),0,.17,-.038,St);
+    Qe(.35,.1,.31,We("mailTrim","#e4bd7c"),0,.81,0,Le);
     let at = new Ot;
     at.position.set(.22, 1.06, 0), Qe(.035, .28, .035, We("mbFlagPole", "#2c2c32"), 0, .08, 0, at), Qe(.22, .1, .04,
       We("mbFlag", "#e8c35a"), .12, .22, 0, at), Le.add(at);
@@ -33653,6 +33859,11 @@ void main() {
       .floor(k / 4) * .09, register91);
     Qe(.24, .12, .37, We("reg", "#222"), 2.45, 1.39, 9.9, register91);
     Qe(.17, .025, .15, We("screen", "#6ad0ff"), 2.45, 1.46, 9.81, register91);
+
+    const secondRegister = register91.clone(true);
+    secondRegister.position.x -= 3.6;
+    secondRegister.visible = false;
+    Ct.add(secondRegister);
 
     function xt(U, H, Y, Z) {
       let V = new Ot;
@@ -33793,12 +34004,11 @@ void main() {
     c.add(officeRoom81);
     let ow81 = We('officeWall81', '#a7a5b3'),
       ot81 = We('officeTrim81', '#51465b');
-    Qe(3.8, .035, 3.6, We('officeFloor81', '#626779'), 0, .22, .05, officeRoom81);
-    Qe(.16, 2.8, 3.6, ow81, -1.9, 1.6, .05, officeRoom81);
-    Qe(.16, 2.8, 3.6, ow81, 1.9, 1.6, .05, officeRoom81);
-    Qe(3.8, 2.8, .16, ow81, 0, 1.6, 1.85, officeRoom81);
-    for (let xx of [-1.35, 1.35]) Qe(1.1, 2.8, .16, ow81, xx, 1.6, -1.75, officeRoom81);
-    Qe(1.6, .5, .16, ot81, 0, 2.75, -1.75, officeRoom81);
+    Qe(3.8, .2, 3.65, We('officeFloor81', '#626779'), 0, .1, .05, officeRoom81);
+    Qe(.16, 3.15, 3.6, ow81, -1.9, 1.6, .05, officeRoom81);
+    Qe(.16, 3.15, 3.6, ow81, 1.9, 1.6, .05, officeRoom81);
+    Qe(3.8, 3.15, .16, ow81, 0, 1.6, 1.85, officeRoom81);
+    const officeRoof = Qe(4, .22, 3.95, ot81, 0, 3.28, .06, officeRoom81);
     officeRoom81.position.set(5.4, 0, 4);
     officeRoom81.visible = false;
     ow81.color.set("#b89c79");
@@ -33846,6 +34056,7 @@ void main() {
     let ne = new Wt(new ps(.26, 10, 8), We("phead", "#f0c8a0"));
     ne.position.y = 1.65;
     ce.add(ee, ne);
+    ee.position.y = 1.0;
     const playerHair = dressCharacter(ce, "player", "#3a6ad0", "#f0c8a0", 1);
     ce.position.set(0, 0, -7.2);
     c.add(ce);
@@ -33947,7 +34158,7 @@ void main() {
         hair = We(key + "hair", "#49352a"),
         eye = We(key + "eye", "#302b2b");
       for (let side of [-1, 1]) {
-        add(.22, .42, .23, side * .15, .28, 0, pants);
+        add(.22, .53, .25, side * .15, .335, 0, pants);
         add(.24, .13, .36, side * .15, .08, .07, shoe);
         if (arms) {
           const arm = new Ot;
@@ -33973,6 +34184,12 @@ void main() {
       let Z = new Wt(new ps(.22, 8, 6), We("nhead" + ge.length, k[ge.length % k.length]));
       Z.position.y = 1.5, U.add(Y, Z), dressCharacter(U, "npc" + ge.length, H, k[ge.length % k.length], .92), U
         .visible = !1, c.add(U);
+      const style = ge.length % 7;
+      We("npc" + ge.length + "hair", "#49352a").color.set(["#49352a","#25232d","#96583b","#c3a165","#635044","#a04435","#584a54"][style]);
+      We("npc" + ge.length + "pants", "#29364b").color.set(["#29364b","#384d43","#5b4c43","#56516f"][style % 4]);
+      if (style === 1 || style === 5) Qe(.47,.09,.26,We("customerCap"+style, H),0,1.72,.09,U);
+      if (style === 2 || style === 6) Qe(.34,.43,.14,We("customerBag"+style, "#79543b"),0,.94,-.25,U);
+      if (style === 3) Qe(.48,.11,.36,We("customerScarf","#bd6659"),0,1.25,.06,U);
       let V = {
         mesh: U,
         path: [],
@@ -34123,7 +34340,7 @@ void main() {
     let rails = [Qe(.12, .1, 1, trimMat, 0, 1.32, 0, finishGroup), Qe(.12, .1, 1, trimMat, 0, 1.32, 0, finishGroup),
       Qe(1, .1, .12, trimMat, 0, 1.32, 0, finishGroup)
     ];
-    [leftWall, rightWall, backWall].forEach((wall, index) => wall.add(panels[index], rails[index]));
+    [leftWall, solidRightWall, backWall].forEach((wall, index) => wall.add(panels[index], rails[index]));
     let lamps = [];
     for (let lx of [-1, 1])
       for (let lz of [.25, .65]) lamps.push({
@@ -34220,13 +34437,15 @@ void main() {
       }
       decorTiers.push(group)
     }
-    const checkoutLine = [];
+    const checkoutLines = [[], []];
+    const queueFor = customer => checkoutLines[customer.checkoutLane ?? 0];
+    const stationX = lane => lane ? -1.65 : checkoutX;
     let lineWalkouts = 0;
     const checkoutSeconds = 3.5;
     const checkoutX = .45;
     let staffTime = 0;
     let staffModels = [];
-    for (let idx = 0; idx < 2; idx++) {
+    for (let idx = 0; idx < 4; idx++) {
       let model = new Ot;
       c.add(model);
       Qe(.48, .72, .34, We("staffShirt", "#267c78"), 0, 1.05, 0, model);
@@ -34236,15 +34455,27 @@ void main() {
       staffModels.push(model)
     }
 
+    const shopBattleTable = new Ot;
+    c.add(shopBattleTable);
+    Qe(2,.16,1.09,We("battleTableEdge","#b89862"),0,.93,0,shopBattleTable);
+    Qe(1.85,.035,.94,We("battleTableFelt","#20574c"),0,1.026,0,shopBattleTable);
+    for (const x of [-.78,.78]) for (const z of [-.39,.39])
+      Qe(.12,.85,.12,We("battleTableLegs","#38403c"),x,.43,z,shopBattleTable);
+    for (const x of [-.47,.47]) for (const z of [-.19,.19])
+      Qe(.18,.02,.24,We("battleTablePrint","#bdab6c"),x,1.057,z,shopBattleTable);
+
     function vt(U, H) {
       ae = U || {}, Ie(H != null ? H : Ve), applyVisual();
       decorTiers.forEach((g, i) => {
         g.visible = i === Math.min(4, Ve);
         g.children.forEach(item => item.position.set(item.userData.side * (S / 2 - 1.1), 0, 1.0))
       });
+      secondRegister.visible = !!ae.Register2;
+      shopBattleTable.visible = !!ae.WildboundTable;
+      shopBattleTable.position.set(S/2 - 2.7,0,p - 4);
       staffModels.forEach((m, i) => {
         m.visible = !!ae["Staff" + (i + 1)];
-        m.position.set(i ? 1.75 : -.85, 0, p - 1.2);
+        m.position.set([-.85, 1.75, -2.35, .45][i], 0, p - (i === 3 ? 2 : 1.2));
         m.rotation.y = Math.atan2(checkoutX - m.position.x, -2.9)
       });
       pe.Shelf1.visible = !0, pe.WaxCase && (pe.WaxCase.visible = !0), pe.Shelf2 && (pe.Shelf2.visible = Ve >= 1 || !!
@@ -34257,16 +34488,22 @@ void main() {
       pe.DisplayCase1 && (pe.DisplayCase1.visible = Z), pe.DisplayCase2 && (pe.DisplayCase2.visible = true), pe
         .DisplayCase3 && (pe.DisplayCase3.visible = V), pe.DisplayCase4 && (pe.DisplayCase4.visible = V), office75
         .visible = !!ae.Office, officeRoom81.visible = !!ae.Office, pe.GradingStation && (pe.GradingStation
-          .visible = !!(ae.GradeStation || ae.GradePro)), pe.GradedCase.visible = !!(ae.GradeStation || ae.GradePro),
+          .visible = false), pe.GradedCase.visible = !!(ae.GradeStation || ae.GradePro),
         pe.Dropper && (pe.Dropper.visible = !!ae.Dropper), pe.Ads && (pe.Ads.visible = !!ae.Ads), pe.Booth && (pe
           .Booth.visible = !!ae.Booth), pe.Decor && (pe.Decor.visible = true), st = !!ae.Remodel;
+      solidRightWall.visible = !ae.Office;
+      officeConnection.visible = !!ae.Office;
       if (ae.Office) {
-        let ox = S / 2 - 2.35,
+        let ox = S / 2 + 1.75,
           oz = 2.55;
         officeRoom81.position.set(ox, 0, oz);
         officeRoom81.rotation.y = Math.PI / 2;
         office75.position.set(ox + 1.05, 0, oz);
         office75.rotation.y = Math.PI / 2;
+        const openingFrom = oz - .86, openingTo = oz + .86, wallX = S / 2;
+        xn(officeWallSegments[0], .4, h, openingFrom, wallX, h/2, openingFrom/2);
+        xn(officeWallSegments[1], .4, h, p - openingTo, wallX, h/2, (p + openingTo)/2);
+        xn(officeWallSegments[2], .4, h - 2.65, openingTo - openingFrom, wallX, (h + 2.65)/2, oz);
         pe.Shelf3.position.set(S / 2 - .75, 0, 7.05);
         pe.Shelf4.position.set(S / 2 - 3.0, 0, 7.05);
         pe.DisplayCase2.position.set(2.05, 0, 4.65);
@@ -34344,17 +34581,24 @@ void main() {
           .position.z - 1.9, officeRoom81.position.z + 1.9), Ce("OfficeFrontL81", !!ae.Office, officeRoom81.position
           .x - 1.83, officeRoom81.position.x - 1.67, officeRoom81.position.z + .8, officeRoom81.position.z + 1.9), Ce(
           "OfficeFrontR81", !!ae.Office, officeRoom81.position.x - 1.83, officeRoom81.position.x - 1.67, officeRoom81
-          .position.z - 1.9, officeRoom81.position.z - .8), Lt("GradingStation", !!(ae.GradeStation || ae.GradePro),
+          .position.z - 1.9, officeRoom81.position.z - .8), Lt("GradingStation", false,
           .95, .6), pt("GradedCase", !!(ae.GradeStation || ae.GradePro)), pt("WaxCase", true), Lt("Dropper", !!ae
           .Dropper, .55, .55), Ce("Mailbox", !0, 1.7, 2.55, -1.75, -1.1), Ce("Ads", !!ae.Ads, 3.1, 4.15, -3.65, -
         2.75), Ce("Booth", !!ae.Booth, -7.8, -5, -4.8, -2);
+      const table = shopBattleTable.position;
+      Ce("WildboundTable", !!ae.WildboundTable, table.x - 1, table.x + 1, table.z - .55, table.z + .55);
       let _t = false;
       Ce("planterL", _t, -4.75, -3.65, -2.15, -1.05), Ce("planterR", _t, 3.65, 4.75, -2.15, -1.05)
     }
     vt({});
 
     function Xt() {
-      let U = fe.slice();
+      const U = ae.Office ? fe.filter(wall => wall.id !== "wallR") : fe.slice();
+      if (ae.Office) {
+        const seam = fe[1];
+        const z = officeRoom81.position.z;
+        U.push({...seam, maxZ: z - .86}, {...seam, minZ: z + .86});
+      }
       return Xe > -.45 && U.push(be), Object.keys(Se).forEach(H => U.push(Se[H])), U
     }
 
@@ -34412,7 +34656,7 @@ void main() {
         H = ce.position.z - n.position.z,
         Y = n.position.y - 1.4,
         Z = Math.hypot(U, H) || .001;
-      ke.yaw = Math.atan2(U, H), ke.dist = Math.max(2.4, Math.min(14, Math.hypot(Z, Y))), ke.pitch = so.clamp(Math
+      ke.yaw = Math.atan2(U, H), ke.dist = Math.max(2.4, Math.min(21, Math.hypot(Z, Y))), ke.pitch = so.clamp(Math
         .atan2(Y, Z), .05, 1.15), n.fov = i, n.updateProjectionMatrix()
     }
 
@@ -34461,6 +34705,7 @@ void main() {
 
     function usherOut(Y, note) {
       if (!Y?.alive || Y.ushered) return;
+      const checkoutLine = queueFor(Y);
       if (Y.hold && Y.phase === "pay" && checkoutLine[0] === Y) return;
       Y.ushered = true;
       Y.payload = null;
@@ -34503,6 +34748,8 @@ void main() {
       H.ushered = false;
       H.linePatience = null;
       H.linePatienceMax = null;
+      H.checkoutLane = null;
+      H.checkoutPlan = null;
       if (H.patienceBar) H.patienceBar.visible = false;
       H.isVIP = false;
       H.vipTalked = false;
@@ -34660,15 +34907,23 @@ void main() {
       return []
     }
 
+    function characterGround(x,z) {
+      if (z > .15 && z < p && Math.abs(x) < S/2) return .2;
+      if (ae.Office && x >= S/2 && x < S/2+3.6 && Math.abs(z-officeRoom81.position.z)<1.9) return .2;
+      return e.userData.lifeFloorHeight?.(x,z) || 0;
+    }
+
     function Co(U, H) {
-      for (let index = checkoutLine.length - 1; index >= 0; index--) {
-        const customer = checkoutLine[index];
-        if (!customer.alive || (customer.checkoutDone &&
-            (customer.pi <= 3 || Math.abs(customer.mesh.position.x - checkoutX) >= .9))) {
-          checkoutLine.splice(index, 1);
+      for (const [lane, checkoutLine] of checkoutLines.entries()) {
+        for (let index = checkoutLine.length - 1; index >= 0; index--) {
+          const customer = checkoutLine[index];
+          if (!customer.alive || (customer.checkoutDone &&
+              (customer.pi <= 3 || Math.abs(customer.mesh.position.x - stationX(lane)) >= .9))) {
+            checkoutLine.splice(index, 1);
+          }
         }
       }
-      const serving = checkoutLine[0]?.phase === "pay" && !checkoutLine[0].checkoutDone;
+      const serving = checkoutLines.some(line => line[0]?.phase === "pay" && !line[0].checkoutDone);
       staffTime += U;
       staffModels.forEach((model, index) => {
         if (!model.visible) return;
@@ -34680,13 +34935,14 @@ void main() {
       });
 
       ge.forEach(Y => {
-        if (!Y.alive) return;
+        if (!Y.alive || e.userData.checkoutPaused?.()) return;
+        let checkoutLine = queueFor(Y);
         if (customerEntryClosed && !(Y.hold && Y.phase === "pay" && checkoutLine[0] === Y)) usherOut(Y,
           "We're closed");
         const waitingSpot = checkoutLine.indexOf(Y);
         if (waitingSpot > 0 && !Y.ushered) {
           if (Y.linePatience == null) {
-            Y.linePatienceMax = rollLinePatience(Y.customerType);
+            Y.linePatienceMax = e.userData.rollLinePatience(Y.customerType);
             Y.linePatience = Y.linePatienceMax
           }
           Y.linePatience -= U;
@@ -34695,7 +34951,7 @@ void main() {
           if (Y.linePatience <= 0) usherOut(Y, "Too long")
         } else if (Y.patienceBar && Y.phase !== "In line") Y.patienceBar.visible = false;
         if (Y.hold && !Y.checkoutDone) {
-          Y.mesh.position.y = Math.sin(performance.now() * .008) * .02, Y.mesh.rotation.y = 0;
+          Y.mesh.position.y = characterGround(Y.mesh.position.x,Y.mesh.position.z) + Math.sin(performance.now() * .008) * .02, Y.mesh.rotation.y = 0;
           if (Y.checkoutRemaining !== null) {
             Y.checkoutRemaining -= U;
             if (Y.checkoutRemaining <= 0) {
@@ -34706,7 +34962,7 @@ void main() {
           return
         }
         if (Y.wait > 0) {
-          Y.wait -= U, Y.mesh.position.y = Math.sin(performance.now() * .008) * .02;
+          Y.wait -= U, Y.mesh.position.y = characterGround(Y.mesh.position.x,Y.mesh.position.z) + Math.sin(performance.now() * .008) * .02;
           return
         }
         let queueIndex = -1;
@@ -34714,18 +34970,32 @@ void main() {
           if (Y.checkoutDone) {
             Y.pi++;
             Y.route76 = null
-          } else if (!Y.payload?.card) {
+          } else if (!Y.payload?.card || !(Y.checkoutPlan ||= e.userData.planCheckout?.(Y))) {
             Y.checkoutDone = true;
             Y.phase = "Leaving";
             Y.pi = 5;
             Y.route76 = null
           } else if (customerEntryClosed) usherOut(Y, "We're closed");
           else {
+            const reserved = checkoutLines.some(line => line.some(other => other !== Y && !other.checkoutDone &&
+              other.payload?.card?.id === Y.payload.card.id));
+            if (Y.checkoutLane === null && reserved) {
+              Y.checkoutDone = true;
+              Y.phase = "Leaving";
+              Y.pi = 5;
+              Y.route76 = null;
+              return;
+            }
+            if (Y.checkoutLane === null) {
+              Y.checkoutLane = ae.Register2 && checkoutLines[1].length < checkoutLines[0].length ? 1 : 0;
+              checkoutLine = queueFor(Y);
+              if (Y.checkoutLane) Y.path[4].x = -3.2;
+            }
             queueIndex = checkoutLine.indexOf(Y);
             if (queueIndex < 0) {
               if (checkoutLine.length >= 8) {
                 if (Y.linePatience == null) {
-                  Y.linePatienceMax = rollLinePatience(Y.customerType);
+                  Y.linePatienceMax = e.userData.rollLinePatience(Y.customerType);
                   Y.linePatience = Y.linePatienceMax
                 }
                 Y.linePatience -= U;
@@ -34736,7 +35006,7 @@ void main() {
               }
               queueIndex = checkoutLine.push(Y) - 1;
               if (Y.linePatience == null) {
-                Y.linePatienceMax = rollLinePatience(Y.customerType);
+                Y.linePatienceMax = e.userData.rollLinePatience(Y.customerType);
                 Y.linePatience = Y.linePatienceMax
               }
             }
@@ -34744,7 +35014,7 @@ void main() {
             showPatience(Y)
           }
         }
-        let Z = queueIndex < 0 ? Y.path[Y.pi] : {x: checkoutX, z: p - 4.1 - queueIndex * .92};
+        let Z = queueIndex < 0 ? Y.path[Y.pi] : {x: stationX(Y.checkoutLane), z: p - 4.1 - queueIndex * .92};
         if (!Z) {
           Y.alive = !1, Y.mesh.visible = !1, Oe(Y);
           return
@@ -34773,7 +35043,7 @@ void main() {
           if (path.length) return;
           if (queueIndex > 0) {
             Y.mesh.rotation.y = 0;
-            Y.mesh.position.y = 0;
+            Y.mesh.position.y = characterGround(V.x,V.z);
             showPatience(Y);
             return
           }
@@ -34786,8 +35056,8 @@ void main() {
             Y.phase = "pay";
             Y.hold = true;
             if (Y.patienceBar) Y.patienceBar.visible = false;
-            const clerks = (ae.Staff1 ? 1 : 0) + (ae.Staff2 ? 1 : 0);
-            Y.checkoutRemaining = (Y.payload?.card ? checkoutSeconds : 1.2) * (clerks ? 1 - clerks * .22 : 1)
+            const clerks = (ae.Staff1 ? 1 : 0) + (ae.Staff2 ? 1 : 0) + (ae.Staff3 ? 1 : 0) + (ae.Staff4 ? 1 : 0);
+            Y.checkoutRemaining = checkoutSeconds * Math.max(.48, 1 - clerks * .16)
           }
           return
         }
@@ -34798,7 +35068,7 @@ void main() {
           Y.wait = .2;
           return
         }
-        V.x = nx, V.z = nz, Y.mesh.rotation.y = Math.atan2(ue, Ce), V.y = Math.sin(performance.now() * .012) * .04
+        V.x = nx, V.z = nz, Y.mesh.rotation.y = Math.atan2(ue, Ce), V.y = characterGround(nx,nz) + Math.sin(performance.now() * .012) * .025
       })
     }
     let rn = !1,
@@ -34826,7 +35096,7 @@ void main() {
           .rotation.y = Math.atan2(H, Y))
       }
       ke.yaw += Te.lookX * .0055, ke.pitch = so.clamp(ke.pitch - Te.lookY * .004, .05, 1.15), Te.zoomDelta && (ke
-        .dist = so.clamp(ke.dist * Te.zoomDelta, 2.4, 14), Te.zoomDelta = 0), Te.lookX = 0, Te.lookY = 0
+        .dist = so.clamp(ke.dist * Te.zoomDelta, 2.4, 21), Te.zoomDelta = 0), Te.lookX = 0, Te.lookY = 0
     }
     let Bs = new Q,
       Xr = new Q;
@@ -35107,7 +35377,7 @@ void main() {
     let storeOccluders = [
         F, ...E, ...frontWall.children.filter(piece => piece.isMesh && !E.includes(piece) && piece !== threshold),
         ...facadeGroup.children, ...deluxeGroup.children, ...panels, ...rails,
-        ...officeRoom81.children.slice(1), ...lamps.map(lamp => lamp.mesh),
+        ...officeRoom81.children.slice(1),
         ...streetLamps.flatMap(lamp => lamp.children)
       ],
       occlusionSamples = [[0, .42], [0, 1.3], [0, 1.85], [-.32, 1.3], [.32, 1.3]],
@@ -35122,6 +35392,7 @@ void main() {
       let player = ce.position,
         camera = n.position;
       occlusionRight.set(player.z - camera.z, 0, camera.x - player.x).normalize();
+      for (const {mesh} of lamps) mesh.visible = camera.y < mesh.position.y + .12;
       for (let piece of storeOccluders) {
         // Upgrade visibility belongs to the parent. Only the render mesh is cut away.
         if (!piece.parent.visible) continue;
@@ -35175,6 +35446,8 @@ void main() {
           rt), Ze = ht(.5, .18, rt), pt = ht(.28, .12, rt), Lt = ht(16, 8, rt), _t = ht(6, -2, rt), Bt = ht(-10, -
           12, rt), Tt = ht(.35, st ? 1.85 : 1.45, rt)
       }
+      cloudMaterial.opacity = .75 - Y * .65;
+      cloudMaterial.color.setHex(ot(0xe4f0f6,0xa3818b,Y));
       e.background.setHex(Z), e.fog.color.setHex(V), o.color.setHex(ue), o.intensity = Ce, o.position.set(Lt, _t, Bt),
         a.intensity = Ze, r.intensity = pt, l.intensity = ae.VisualLighting2 ? Math.max(Tt, 3.0) : ae.VisualLighting ?
         Math.max(Tt, 2.2) : Tt
@@ -35182,7 +35455,9 @@ void main() {
     let graphicsDiagFrames = 0;
 
     function ii(U, H, commute) {
-      Iu(U), Wr(U), xi(U), Ru(U), ze(), !commute && Co(U, H), Ht(U), e.userData.lifeFrame84?.(), s.render(e, n), ++
+      Iu(U);
+      ce.position.y = characterGround(ce.position.x,ce.position.z);
+      Wr(U), xi(U), Ru(U), ze(), !commute && Co(U, H), Ht(U), e.userData.lifeFrame84?.(), s.render(e, n), ++
         graphicsDiagFrames % 180 === 0 && window.__cardStoreGraphicsReport && window.__cardStoreGraphicsReport(s
           .getContext().isContextLost() ? "WebGL context is lost" : "Renderer running")
     }
@@ -35247,6 +35522,7 @@ void main() {
       setMailboxOpen: bi,
       nearMailbox: L,
       pickMailbox: Mi,
+      nearWildboundTable: (x,z) => shopBattleTable.visible && Math.hypot(x-shopBattleTable.position.x,z-shopBattleTable.position.z)<2,
       nearOffice: (x, z) => office75.visible && Math.abs(x - officeRoom81.position.x) < 1.7 && Math.abs(z -
         officeRoom81.position.z) < 1.7 && Math.hypot(x - office75.position.x, z - office75.position.z) < 2.1,
       pickOffice: (x, y) => {
@@ -36406,10 +36682,14 @@ void main() {
       return nt("VisualExterior2") ? 1.45 : nt("VisualExterior") ? 1.2 : 1
     }
 
+    function patienceUpgrades() {
+      return 1 + (nt("Staff2") ? .12 : 0) + (nt("Staff4") ? .18 : 0) + (nt("VisualLighting") ? .08 : 0);
+    }
+
     function rollLinePatience(type) {
       const base = type?.id === "flipper" ? 18 : type?.id === "casual" ? 22 : type?.id === "collector" ? 28 :
         type?.id === "superfan" ? 32 : 24;
-      return Math.round(base * (.75 + Math.random() * .5) * 10) / 10
+      return Math.round(base * (.75 + Math.random() * .5) * patienceUpgrades() * 10) / 10
     }
 
     function h1() {
@@ -36533,7 +36813,7 @@ void main() {
       customerModal = null;
 
     function paused() {
-      return titleActive || manualPause || !!customerModal || !!re?.manual || !!z("wildboundDialog")?.open
+      return titleActive || manualPause || !!customerModal || !!re || !!Vt?.previewCard || !!z("wildboundDialog")?.open
     }
 
     function pauseLabel() {
@@ -37256,74 +37536,51 @@ void main() {
       Ue(e || "They walked away."), le.showBubble && le.showBubble(t, "No thanks"), uo(t), Et()
     }
 
-    function Sg(t) {
-      let e = t && t.payload;
-      if (re) {
-        if (staffCount() && e && e.card && w.shop.some(c => c.id === e.card.id)) {
-          customerProfile(t, e.type || B.customerTypes[0]);
-          let price = Math.min(zr(e.card), t.wallet);
-          if (price >= wt(e.card) * .85) {
-            let active = re;
-            mu(t, e, price, "Staff sale");
-            re = active;
-            ct(z(active.mode === "trade" ? "tradeOverlay" : "haggleOverlay"), true);
-            return
-          }
-        }
-        t.wait = .4, t.checkoutDone = !0, t.hold = !1;
-        return
+    function checkoutPlan(npc) {
+      const job = npc.payload;
+      if (!job?.card || !w.shop.some(card => card.id === job.card.id && !Pf(card))) return null;
+      const type = job.type || B.customerTypes[0];
+      const displayed = es().cases.some(card => card.id === job.card.id);
+      const asking = zr(job.card, displayed);
+      const market = wt(job.card);
+      const ceiling = sg(job.card, displayed, type);
+      customerProfile(npc, type);
+      if (npc.isVIP && !npc.vipTalked) return { mode: "vip", asking, type };
+      if (!$e(job.card) && market >= 25 && npc.wallet >= asking * 1.35 && Math.random() < .09) return { mode: "coin", asking, type };
+      const tradeScale = market < 10 ? 0 : market < 25 ? .10 : market < 75 ? .55 : market < 250 ? 1 : 1.35;
+      if (!$e(job.card) && npc.tradeCards.length && Math.random() < Math.min(.55, (type.tradeChance || 0) * .85 * tradeScale)) {
+        return { mode: "trade", asking, type };
       }
-      if (!e || !e.card) {
-        le.showBubble && le.showBubble(t, "Just looking"), t.checkoutDone = !0, t.hold = !1, t.wait = .6;
-        return
+      const haggleRate = (market < 10 ? 0 : market < 25 ? .04 : market < 75 ? .20 : market < 250 ? .38 : .55) *
+        Math.max(.4, 1 - .12 * staffCount()) * haggleMood();
+      if (!$e(job.card) && Math.random() < Math.min(.85, haggleRate) && npc.wallet >= Math.min(asking, market * .75)) {
+        return { mode: "haggle", asking, type };
       }
-      if (w.shop.findIndex(a => a.id === e.card.id) < 0) {
-        t.checkoutDone = !0, t.hold = !1;
-        return
-      }
-      let i = e.type || B.customerTypes[0],
-        {
-          cases: n
-        } = es(),
-        s = n.some(a => a.id === e.card.id),
-        r = zr(e.card, s);
-      customerProfile(t, i);
-      if (t.isVIP && !t.vipTalked) {
-        vipTalk(t, e, r);
-        return
-      }
-      let market = wt(e.card);
-      if (!$e(e.card) && market >= 25 && t.wallet >= r * 1.35 && Math.random() < .09) {
-        coinDeal87(t, e, r, i);
-        return
-      }
-      let tradeScale = market < 10 ? 0 : market < 25 ? .10 : market < 75 ? .55 : market < 250 ? 1 : 1.35;
-      if (!$e(e.card) && t.tradeCards.length && Math.random() < Math.min(.55, (i.tradeChance || 0) * .85 *
-          tradeScale)) {
-        rf(t, e, r);
-        return
-      }
-      let haggleRate = market < 10 ? 0 : market < 25 ? .04 : market < 75 ? .20 : market < 250 ? .38 : .55;
-      haggleRate *= Math.max(.4, 1 - .12 * staffCount()) * haggleMood();
-      let ceiling = sg(e.card, s, i);
-      if (!$e(e.card) && Math.random() < Math.min(.85, haggleRate) && t.wallet >= Math.min(r, market * .75)) {
-        nu(t, e, r, i);
-        return
-      }
-      if (t.wallet >= r && r <= ceiling * 1.03) {
-        mu(t, e, r, "Sold");
-        return
-      }
-      let offer = Math.min(t.wallet, ceiling, Math.round(r * .96 * 100) / 100);
-      if (offer >= market * .85) {
-        mu(t, e, offer, "Sold");
-        return
-      }
-      le.showBubble && le.showBubble(t, "Too much");
-      t.checkoutDone = true;
-      t.hold = false;
-      t.wait = .6
+      const price = npc.wallet >= asking && asking <= ceiling * 1.03 ? asking :
+        Math.min(npc.wallet, ceiling, Math.round(asking * .96 * 100) / 100);
+      return price >= market * .85 ? { mode: "buy", price } : null;
     }
+
+    function Sg(npc) {
+      const job = npc.payload;
+      const plan = npc.checkoutPlan || checkoutPlan(npc);
+      if (!plan || !w.shop.some(card => card.id === job?.card?.id && !Pf(card))) {
+        npc.checkoutDone = true;
+        npc.hold = false;
+        return;
+      }
+      switch (plan.mode) {
+        case "vip": vipTalk(npc, job, plan.asking); break;
+        case "coin": coinDeal87(npc, job, plan.asking, plan.type); break;
+        case "trade": rf(npc, job, plan.asking); break;
+        case "haggle": nu(npc, job, plan.asking, plan.type); break;
+        case "buy": mu(npc, job, plan.price, "Sold"); break;
+      }
+    }
+
+    le.scene.userData.planCheckout = checkoutPlan;
+    le.scene.userData.rollLinePatience = rollLinePatience;
+    le.scene.userData.checkoutPaused = paused;
 
     function makeFlipCoin() {
       const stage = document.createElement("div");
@@ -37460,8 +37717,8 @@ void main() {
         asking: i,
         offer: a,
         max: Math.round(r * 100) / 100,
-        patience: (n.patience || 2) + 1,
-        patienceMax: (n.patience || 2) + 1,
+        patience: Math.round(((n.patience || 2) + 1) * patienceUpgrades()),
+        patienceMax: Math.round(((n.patience || 2) + 1) * patienceUpgrades()),
         counter: Math.round(a * 100) / 100,
         type: n,
         perc: s,
@@ -37824,6 +38081,7 @@ void main() {
     var ho = !1;
 
     function xu() {
+      if (!nt("GradeStation") && !nt("GradePro")) { Ue("Unlock the Grading Mailbox in Upgrades."); return; }
       if (!ho) {
         if (!(w.mailWaiting && w.mailWaiting.length)) {
           let q = w.gradeQueue || [];
@@ -38083,7 +38341,7 @@ void main() {
         let tile = '<div>' + sportSelect + '<button style="width:100%" class="pack-tile" data-buypack="' + id +
           '"' + (og(id) && w.cash >= price ? "" : " disabled") +
           '><img class="product-art" alt="" src="' + Ji({
-            kind: "sealed", brand: product.brand, name: product.name, cards: product.cards
+            kind: "sealed", brand: product.brand, name: product.name, cards: product.cards, sport: productSportPrefs[id] || product.sport
           }, 120, 150) + '">' + product.name + '<span class="price">' + Pe(price) + ' · ' + product.cards +
           ' cards</span><span class="muted">' + Pe(price / product.cards) + '/card' +
           (product.bulkDiscount ? ' · ' + (product.bulkDiscount * 100).toFixed(1).replace(/\.0$/, '') + '% bulk savings' : '') +
@@ -38428,7 +38686,7 @@ void main() {
       n[e] = n[i], n[i] = s, Rt()
     }
 
-    function kf(t, e) {
+    function kf(t, e, previewCard = false) {
       if (!t) return;
       let i = (e && e.length ? e : [t]).filter(Boolean).map(s => ({
           cardId: s.id,
@@ -38442,7 +38700,8 @@ void main() {
         shelfId: "binder",
         index: n,
         list: i,
-        fromBinder: !0
+        fromBinder: !0,
+        previewCard
       }, Cn = !1, $n(), ct(z("inspectOverlay"), !0), Cu()
     }
 
@@ -38657,11 +38916,23 @@ void main() {
       id: "Staff2",
       name: "Hire sales assistant",
       cost: 650,
-      desc: "More assisted sales; $22 per day"
+      desc: "Faster checkout and more patient customers; $22 per day"
+    }, {
+      id: "Register2", name: "Second register", cost: 480,
+      desc: "Opens a second line so two customers can check out at once.", requires: "Staff1"
+    }, {
+      id: "WildboundTable", name: "Wildbound battle table", cost: 325,
+      desc: "Install an in-store arena table and start a match with your collection."
+    }, {
+      id: "Staff3", name: "Hire second cashier", cost: 780,
+      desc: "Speeds up both registers; $28 per day", requires: "Register2"
+    }, {
+      id: "Staff4", name: "Hire floor associate", cost: 925,
+      desc: "Faster checkout and more patient customers; $26 per day", requires: "Staff2"
     }];
 
     function staffCount() {
-      return +nt("Staff1") + +nt("Staff2")
+      return ["Staff1", "Staff2", "Staff3", "Staff4"].filter(nt).length
     }
 
     function finance() {
@@ -38687,7 +38958,7 @@ void main() {
       let f = finance();
       if (f.lastDay === day) return;
       f.lastDay = day;
-      let wages = (nt("Staff1") ? 12 : 0) + (nt("Staff2") ? 22 : 0);
+      let wages = (nt("Staff1") ? 12 : 0) + (nt("Staff2") ? 22 : 0) + (nt("Staff3") ? 28 : 0) + (nt("Staff4") ? 26 : 0);
       if (wages) {
         Is(-wages);
         Ag("Staff wages", wages)
@@ -38779,7 +39050,7 @@ void main() {
       (B.stockroom || []).concat(B.security || []).forEach(n => add("Storage & security", n));
       visualUpgrades.forEach(n => add(/Exterior/.test(n.id) ? "Building & expansion" : /Displays|Lighting/.test(n
         .id) ? "Displays & lighting" : "Interior & decor", n));
-      businessUpgrades.forEach(n => add(n.id.startsWith("Staff") ? "Employees" : "Advertising", n));
+      businessUpgrades.forEach(n => add(n.id.startsWith("Staff") ? "Employees" : ["Register2","WildboundTable"].includes(n.id) ? "Equipment" : "Advertising", n));
       let t =
         '<div class="sheet-head"><h2>Store management</h2><button class="close-btn" data-close="up">Close</button></div><p class="hint">Store tier ' +
         ((w.expansions || 0) + 1) + ' · Cash ' + Pe(w.cash) + ' · Traffic ' + pf().toFixed(1) +
@@ -38972,6 +39243,7 @@ void main() {
       let art = Ji({
         kind: 'sealed',
         brand: ripProduct.brand,
+        sport: ripProduct.sport,
         name: ripProduct.wildbound ? ripProduct.name : 'Single Pack',
         cards: Math.min(ripSize, Ms.length - Es)
       }, 150, 210);
@@ -39122,8 +39394,8 @@ void main() {
       overlay.querySelector('.pack-zoom-panel').append(Object.assign(document.createElement('p'), {
         textContent: Ci(card) + ' · ' + Pe(wt(card))
       }));
-      foil.style.opacity = card.parallel === 'Base' ? '.22' : card.parallel === 'Superfractor' || card
-        .parallel === 'Prism' ? '.85' : '.55';
+      foil.style.opacity = D1(card) !== 'holo' ? '.12' : card.parallel === 'Superfractor' || card
+        .parallel === 'Prism' ? '.8' : '.64';
 
       function paint() {
         surface.style.transform = 'rotateX(' + rx + 'deg) rotateY(' + ry + 'deg)';
@@ -39199,7 +39471,9 @@ void main() {
       row.innerHTML = '<div class="flip" id="flip1"><div class="flip-inner"><div class="card-face card-back"></div><div class="card-face card-front shine"></div></div></div><button class="flip-small" aria-label="Flip card" title="Flip card">↻</button>';
       const flip = z("flip1");
       flip.querySelector(".card-back").append(back);
-      flip.querySelector(".card-front").append(front);
+      const frontFace = flip.querySelector(".card-front");
+      frontFace.append(front);
+      if (D1(card) !== "holo") frontFace.classList.remove("shine");
       flip.setAttribute("aria-label", "Tap to inspect card");
       flip.onclick = () => packZoom(card);
       row.querySelector(".flip-small").onclick = () => flip.classList.toggle("show");
@@ -39401,7 +39675,7 @@ void main() {
     function I1(t) {
       let business = businessUpgrades.find(v => v.id === t);
       if (business) {
-        if (nt(t) || !xs(business.cost)) return;
+        if (nt(t) || (business.requires && !nt(business.requires)) || !xs(business.cost)) return;
         w.unlocks[t] = true;
         Et();
         Rt();
@@ -39720,7 +39994,7 @@ void main() {
     function Of() {
       if (!Vt) return null;
       let t = Vt.list[Vt.index];
-      return t ? k1(t.cardId) : null
+      return t ? (Vt.previewCard ? t.card : k1(t.cardId)) : null
     }
 
     function cf(t) {
@@ -39886,6 +40160,11 @@ void main() {
           '<button class="mini blue" id="inspKeep">Move to Collection</button>', h +=
           '<button class="mini" id="inspRemove">Remove from Shelf</button>'), h +=
         '<button class="ghost-btn span2" id="inspClose2">Close</button>', h += "</div>", e.innerHTML = h;
+      if (Vt.previewCard) {
+        for (const button of e.querySelectorAll(".inspect-actions button")) {
+          if (button.id !== "inspClose2") button.remove();
+        }
+      }
       function mountWildboundFace(showBack) {
         if (!t.wildboundPrintId || artworkIsGraded(t) || !window.Wildbound?.renderCopy) return false;
         const old = e.querySelector(".inspect-art");
@@ -41020,13 +41299,16 @@ void main() {
         walls.push(m);
         solids.push([x - 14 - dx / 2, x - 14 + dx / 2, z + hz - dz / 2, z + hz + dz / 2])
       }
-      box(root, 0, -.22, -83, 48, .25, 166, "#56874c");
-      box(root, 0, .11, -82, 8, .12, 144, "#41464b");
-      for (let z = -148; z < -15; z += 6) box(root, 0, .19, z, .12, .025, 2.6, "#e9d58a");
-      box(root, -8, .14, -138, 8, .13, 5, "#85858a");
-      box(root, -14, .14, -138, 4, .13, 5, "#85858a");
-      box(root, 8, .14, -8, 8, .13, 5, "#85858a");
-      box(root, -14.2, .14, -78.5, 19.6, .13, 6.2, "#5c6168");
+      box(root, -3, -.153, -77, 94, .28, 185, "#56874c");
+      box(root, 0, .055, -89.5, 8, .11, 133, "#41464b");
+      for (const sign of [-1,1]) box(root, sign*3.62,.114,-89.5,.06,.008,132,"#c1c1ae");
+      for (const sign of [-1,1]) box(root, sign*4.3,.043,-89.5,.6,.085,133,"#6f7775");
+      for (let z = -148; z < -15; z += 6) box(root, 0, .114, z, .12, .008, 2.6, "#e9d58a");
+      box(root, -9, .052, -138, 10, .104, 4.6, "#777f83");
+      box(root, -14, .052, -140.5 - Math.max(0, (9 - depth) / 2), 3.4, .104, 5.1, "#777f83");
+      box(root, -14, .052, (-142.9 + hz + depth / 2) / 2, 2.4, .104, Math.max(.5, -142.8 - (hz + depth / 2)), "#919083");
+      box(root, -13, .052, -78.5, 18, .104, 5.8, "#656d71");
+      box(root, -22, .052, -79.5, 7, .104, 7.6, "#656d71");
       let carpet95 = box(root, -22, .22, -91, 18, .24, 18, "#ffffff");
       let cc95 = document.createElement("canvas");
       cc95.width = cc95.height = 512;
@@ -41180,7 +41462,7 @@ void main() {
         solids.push([x - dx / 2, x + dx / 2, z - dz / 2, z + dz / 2]);
         return mesh;
       }
-      box(root, 5.1, .16, -52, 5.2, .14, 4.2, "#8d8478");
+      box(root, 5.53, .054, -52, 3.06, .108, 4.2, "#8d8478");
       box(root, 15, .14, -52, 15.7, .18, 17.5, "#1a2233");
       box(root, 15, .24, -52, 3.1, .04, 16.2, "#c6a15a");
       hallWall(7, -57.3, .34, 7.4);
@@ -41213,6 +41495,17 @@ void main() {
       root.add(hallLight);
       const hang = box(root, 15, 3.55, -52, 4.8, .7, .12, "#241c33");
       hang.material.emissive && hang.material.emissive.set("#ffd45e");
+      function vendorCanopy(table, index) {
+        const { x, z } = table;
+        const colors = [["#ac4549","#fff0d3"],["#385c9b","#dbe9fa"],["#237663","#e2f4ce"],["#865389","#f7e6b3"]][index];
+        for (const dx of [-.87, .87]) for (const dz of [-.52,.52]) box(root,x+dx,1.29,z+dz,.08,2.48,.08,"#665138");
+        for (let stripe=0; stripe<8; stripe++) box(root,x-.875+stripe*.25,2.48,z,.251,.11,1.42,colors[stripe%2]);
+        box(root,x,2.30,z+.74,1.98,.24,.08,colors[0]);
+        for (let slot=0;slot<3;slot++) {
+          box(root,x-.57+slot*.56,1.045,z+.13,.32,.09,.47,colors[1]);
+          box(root,x-.57+slot*.56,1.10,z+.13,.22,.045,.3,colors[0]);
+        }
+      }
       function hallNpc(x, z, shirt) {
         box(root, x, 1.05, z, .62, .82, .36, shirt);
         box(root, x, 1.62, z, .4, .42, .4, "#e0b090");
@@ -41235,7 +41528,8 @@ void main() {
         { kind: "battle", name: "Contender table", host: "Ren", skill: 1, x: 11.3, z: -52 },
         { kind: "battle", name: "Champion table", host: "Vesper", skill: 2, x: 11.3, z: -47.6 }
       ];
-      for (const table of hallVendors) {
+      for (const [index, table] of hallVendors.entries()) {
+        vendorCanopy(table, index);
         hallTable(table.x, table.z, "#efe6d2");
         hallNpc(table.x + 1.15, table.z, "#3d6ea8");
         box(root, table.x, 1.02, table.z, .28, .02, .4, "#f4efe4");
@@ -41297,6 +41591,11 @@ void main() {
       box(house, deskX - .15, .95, deskZ + .23, .75, .05, .24, "#24242b");
       box(house, deskX + .48, .97, deskZ + .23, .16, .09, .23, "#24242b");
       solids.push([deskX - 15, deskX - 13, deskZ + hz - .5, deskZ + hz + .5]);
+      const booksX = width/2 - 1.2, booksZ = depth/2 - 1.8;
+      box(house,booksX,.45,booksZ,1.14,.65,.72,"#71513e");
+      box(house,booksX-.23,.82,booksZ,.36,.1,.49,"#218068");
+      box(house,booksX+.23,.84,booksZ,.38,.14,.46,"#aa5c34");
+      solids.push([booksX-14-.57,booksX-14+.57,booksZ+hz-.36,booksZ+hz+.36]);
       let shelfWidth = Math.min(3.5, width - 5.6);
       for (let row = 0; row < 3; row++) box(house, 0, .65 + row * .75, -depth / 2 + .55, shelfWidth, .08, .6,
         "#513b2b");
@@ -41329,10 +41628,14 @@ void main() {
         width,
         depth,
         deskX: deskX - 14,
-        deskZ: deskZ + hz
+        deskZ: deskZ + hz,
+        booksX: booksX - 14,
+        booksZ: booksZ + hz
       };
       le.scene.userData.lifeCollision84 = (x, z) => solids.some(r => x + .38 > r[0] && x - .38 < r[1] && z + .38 >
         r[2] && z - .38 < r[3]) || (!driving84 && parkedCarCollision(car, x, z));
+      le.scene.userData.lifeFloorHeight = (x,z) => Math.abs(x+14)<width/2 && Math.abs(z-hz)<depth/2 ? .24:
+        x>-31 && x<-13 && z>-100 && z<-82 ? .34 : x>7 && x<23 && z>-61 && z<-43 ? .24 : 0;
       le.scene.userData.parkedCarBounds = () => {
         if (driving84) return null;
         const cos = Math.abs(Math.cos(car.rotation.y));
@@ -41405,6 +41708,7 @@ void main() {
       if (driving84 && Math.hypot(p.x - 3.2, p.z + 52) < 5.5) return "Park at convention";
       if (driving84) return p.x > 5.5 && Math.hypot(p.x - 8, p.z + 8) < 2.5 ? "Park at store" : p.x < -5.5 && Math
         .hypot(p.x + 8, p.z + 138) < 2.5 ? "Park at home" : "Exit car";
+      if (le.nearWildboundTable(p.x,p.z)) return "Wildbound battle table";
       if (Math.hypot(p.x - l.car.position.x, p.z - l.car.position.z) < 3) return "Enter car";
       if (p.x < -13 && p.x > -31 && p.z < -82 && p.z > -100) {
         if (Math.hypot(p.x + 16, p.z + 85) < 3) return "Casino rewards desk";
@@ -41427,14 +41731,108 @@ void main() {
       if (Math.hypot(p.x - 7, p.z + 52) < 3.4 && p.x < 8.2) return "Convention hall";
       if (Math.hypot(p.x + 14 + l.width / 2 - 1.4, p.z + 150 + l.depth / 2 - 1.5) < 2.1) return "Sleep · End day";
       if (Math.hypot(p.x - l.deskX, p.z - l.deskZ) < 2.5) return "Home computer";
+      if (Math.hypot(p.x - l.booksX,p.z - l.booksZ) < 1.8) return "Read comic or almanac";
       if (Math.hypot(p.x + 14, p.z + 150 + l.depth / 2 - .8) < 2.8) return "Personal collection";
       return "";
+    }
+
+    const wildboundComic = [
+      { title: "The lantern under the roots", art: [1], body: "Mosskip is supposed to be watching the edge of the grove. Then a lantern rolls out of the reeds, still lit, with no one holding it." },
+      { title: "A current going uphill", art: [73, 1], body: "Currenteel follows the lantern’s reflection against the flow. The water points uphill and into the old root gate. Something on the other side is pulling it." },
+      { title: "The snare", art: [24, 73], body: "Elderbough catches the river in a ring of living roots. Mosskip waits beside the ring. A Trap stays set until the right thing crosses it." },
+      { title: "The ember in the glass", art: [42, 24], body: "Fulgar steps out carrying a shard of trapped sunlight. They were trying to keep the last warm ember from going out. The river wasn’t stolen. It was coming to help." },
+      { title: "The seven colors", art: [151, 42, 73], body: "Crownmorrow breaks the shard into light and the river settles back into its bed. Mosskip carries the empty lantern home. By morning, there are seven reflections in it." }
+    ];
+    const almanacRecords = [
+      ["Football", "Fourth-quarter folklore", [["2023", "Krakens", "Steamrollers", "27–24"], ["2024", "Steamrollers", "Hellhounds", "31–20"], ["2025", "Hellhounds", "Rams", "28–27"]],
+        "The Steamrollers built their early identity behind an unusually deep line. The Hellhounds turned the rivalry around when they started throwing over it.",
+        "Gunner Ironsides sealed the 2024 final with a fourth-and-one conversion. Sorrel Emberly completed a 76-yard touchdown in the final minute the following year."],
+      ["Basketball", "The high courts", [["2023","Flares","Stratos","4–2"],["2024","Stratos","Alleycats","4–3"],["2025","Stratos","Flares","4–3"]],
+        "The Stratos developed a small, fast lineup and pushed the Flares into a series of narrow playoff rematches.",
+        "Jett Lightfoot hit a drifting corner three at the end of Game 7 in 2024. Phoenix Firestone answered with a 49-point game in the next final."],
+      ["Baseball", "The long summer", [["2023","Gators","Boilers","4–3"],["2024","Boilers","Moonshiners","4–2"],["2025","Boilers","Gators","4–3"]],
+        "The Boilers turned a shallow left field into a home-field advantage. Opponents adjusted by moving their outfielders in and pitching for ground balls.",
+        "Fenwick Brickhart fielded the final two outs of the 2025 championship, diving into the dirt for the second before throwing from a knee."],
+      ["Hockey", "Ice after midnight", [["2023","Mammoths","Berserkers","4–2"],["2024","Berserkers","Banshees","4–3"],["2025","Northern Lights","Berserkers","4–3"]],
+        "The Berserkers became known for long shifts and heavy forechecking. The Northern Lights built a faster breakout to counter it.",
+        "Soren Skyglow scored the 2025 overtime winner off a sharp-angle bank shot. Wolfgang Blackthorne set a postseason points record in the same series."],
+      ["Soccer", "From the harbor terraces", [["2023","Corsairs","Marisol","2–0"],["2024","Marisol","Wanderers","3–2"],["2025","Corsairs","Marisol","1–1 (5–4 pens)"]],
+        "The Corsairs drew supporters from the harbor warehouses. Marisol became their fiercest rival after hiring several of the club’s youth coaches.",
+        "Valor Castlemane scored the decisive 2025 penalty. Delmar Seabright had equalized with a bending free kick in stoppage time."],
+      ["MMA", "The championship cards", [["2023","Ransom Duskmoor","Mateo Vale","Decision"],["2024","Cruz Valiente","Ivo Sloan","Submission R4"],["2025","Knox Flintlock","Tariq Hale","TKO R5"]],
+        "Ironhide popularized a heavyweight training camp built around wrestling transitions, while Casa Fuego became a destination for lighter grapplers.",
+        "Knox Flintlock survived a second-round knockdown in the 2025 headline bout and finished late in the fifth. His corner retired the hand wraps to the gym wall."]
+    ];
+
+    function homeBooks() {
+      const box = customerShell("Books at home");
+      customerButton(box, "Read Wildbound comic", () => readHomeBook("Wildbound · The lantern under the roots", wildboundComic));
+      customerButton(box, "Read sports almanac", () => readHomeBook("Sports almanac", almanacRecords.map(([sport,title,scores,history,news]) => ({
+        title: sport + " · " + title, scores, history, news
+      }))));
+      customerButton(box, "Close", closeCustomer);
+    }
+
+    function readHomeBook(name, pages) {
+      const box = customerShell(name);
+      let index = 0;
+      const page = document.createElement("article");
+      page.className = "home-book-page";
+      page.setAttribute("aria-live", "polite");
+      box.append(page);
+      const controls = document.createElement("div");
+      controls.className = "home-book-controls";
+      box.append(controls);
+      const previous = customerButton(controls, "Previous page", () => { index--; paint(); });
+      const next = customerButton(controls, "Next page", () => { index++; paint(); });
+      customerButton(box, "Back to books", homeBooks);
+      function paint() {
+        const entry = pages[index];
+        page.replaceChildren();
+        const heading = document.createElement("h3");
+        heading.textContent = entry.title;
+        page.append(heading);
+        if (entry.art) {
+          const panel = document.createElement("div");
+          panel.className = "home-comic-panel";
+          for (const id of entry.art) {
+            const sprite = document.createElement("img");
+            sprite.src = "assets/wildbound/battle/" + id + ".webp";
+            sprite.alt = window.Wildbound.roster[id - 1].name;
+            panel.append(sprite);
+          }
+          page.append(panel);
+          customerText(page, entry.body);
+        } else {
+          const results = document.createElement("table");
+          for (const values of [["Year", "Champion", "Finalist", "Result"], ...entry.scores]) {
+            const row = results.insertRow();
+            for (const value of values) row.insertCell().textContent = value;
+          }
+          page.append(results);
+          customerText(page, "Team history · " + entry.history);
+          customerText(page, "From the sports desk · " + entry.news);
+        }
+        customerText(page, "Page " + (index + 1) + " of " + pages.length);
+        previous.disabled = index === 0;
+        next.disabled = index === pages.length - 1;
+      }
+      paint();
     }
 
     function lifeAction84() {
       let label = lifeLabel84();
       if (!label) return false;
       let l = lifeWorld84;
+      if (label === "Wildbound battle table") {
+        z("wildboundDialog").close();
+        document.querySelector(".view-btns .wb-brand-label")?.click();
+        return true;
+      }
+      if (label === "Read comic or almanac") {
+        homeBooks();
+        return true;
+      }
       if (label === "Casino rewards desk") {
         rewards96();
         return true
@@ -42082,16 +42480,16 @@ void main() {
       return Math.random() < .16 ? "reverse" : "standard";
     }
 
-    function nearestWildbound(target) {
+    function nearestWildbound(target, accept = () => true) {
       let best = null, bestGap = Infinity;
       const pool = vendorPrints("bulk").concat(vendorPrints("rare"), vendorPrints("chase"), vendorPrints("support"));
-      for (let n = 0; n < 40; n++) {
-        const print = pool[Math.floor(Math.random() * pool.length)];
+      for (const print of new Set(pool)) {
         const finish = Math.random() < .1 ? "holo" : Math.random() < .28 ? "reverse" : "standard";
         const card = mintWildboundCopy(print, finish);
+        if (!accept(wt(card))) continue;
         const gap = Math.abs(wt(card) - target) / Math.max(target, .3);
         if (gap < bestGap) { best = card; bestGap = gap; }
-        if (gap <= .15) break;
+        if (gap <= .015) break;
       }
       return best;
     }
@@ -42200,12 +42598,11 @@ void main() {
       customerButton(box, "Inspect", () => inspectConventionCard(name, item));
       customerButton(box, "Send to stock", () => placeConventionCard(name, item, "shop"));
       customerButton(box, "Send to collection", () => placeConventionCard(name, item, "collection"));
-      customerButton(box, "Decide later", closeCustomer);
     }
 
     function inspectConventionCard(name, item) {
       closeCustomer();
-      kf(item.card, [item.card]);
+      kf(item.card, [item.card], true);
       const overlay = z("inspectOverlay");
       overlay.style.zIndex = "10000";
       let done = false;
@@ -42375,7 +42772,8 @@ void main() {
       if (!table || !window.Wildbound) return;
       const cards = w.collection.filter(card => card && card.wildboundPrintId && !card.sealed && card.kind !== "sealed" && !card.grading && !card.gradePending);
       const box = customerShell(table.name);
-      customerText(box, table.host + " antes a Wildbound card close to yours. Winner takes both. A draw gives your card back.");
+      customerText(box, table.host + " antes a hidden Wildbound card. Winner takes both. A draw gives your card back.");
+      customerText(box, ["Rookie prizes are worth less than your ante.", "Contender prizes are worth more than your ante.", "Champion prizes offer the highest payout."][table.skill]);
       customerText(box, "Only Wildbound cards can be wagered. Sports cards stay in the binder.");
       if (!cards.length) {
         customerText(box, "No Wildbound cards in your collection. Buy from a vendor or open a pack first.");
@@ -42412,13 +42810,20 @@ void main() {
         Ue("Choose an owned squad and a separate card to wager.");
         return;
       }
-      const prize = nearestWildbound(wt(card));
+      const value = wt(card);
+      const multiplier = [.72, 1.27, 1.75][table.skill];
+      const prize = nearestWildbound(value * multiplier, price => table.skill === 0 ? price < value :
+        price >= value * (table.skill === 2 ? 1.35 : 1.05));
+      if (!prize) {
+        Ue("This table cannot match that ante. Choose another card.");
+        return;
+      }
       const box = customerShell("Ante · " + table.name);
       customerText(box, "You put up " + Ci(card) + " (" + Pe(wt(card)) + ").");
-      customerText(box, table.host + " puts up " + Ci(prize) + " (" + Pe(wt(prize)) + ").");
+      customerText(box, "Your rival’s card is revealed if you win.");
       const row = document.createElement("div");
       row.style.cssText = "display:flex;justify-content:space-around;gap:8px;margin:8px 0";
-      row.append(cardThumb(card), cardThumb(prize));
+      row.append(cardThumb(card));
       box.append(row);
       customerButton(box, "Play Wildbound", () => {
         if (stakePending) return;
@@ -42458,6 +42863,24 @@ void main() {
         w.collection.push(bet.wager);
         df();
         Ue(result === "cancel" ? "Bet called off. Your card is back." : "Draw. Your card is back.");
+      }
+      if (result === 0 || result === 1) {
+        const won = result === 0;
+        const revealed = won ? bet.prize : bet.wager;
+        const box = customerShell(won ? "Match won" : "Match lost");
+        const img = cardThumb(revealed);
+        img.style.cssText = "display:block;width:min(190px,55vw);aspect-ratio:5/7;object-fit:contain;margin:16px auto";
+        box.append(img);
+        customerText(box, (won ? "Won " : "Lost ") + Ci(revealed) + " · " + Pe(wt(revealed)));
+        if (won) {
+          window.cstAudio?.effect("win", 2);
+          if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            img.animate([{ transform: "scale(.55) rotate(-10deg)", opacity: 0 },
+              { transform: "scale(1.1) rotate(3deg)", opacity: 1, offset: .65 },
+              { transform: "scale(1) rotate(0)" }], { duration: 630, easing: "ease-out" });
+          }
+        }
+        customerButton(box, "Done", closeCustomer);
       }
     }
 
@@ -42634,8 +43057,8 @@ void main() {
       let e = Math.min(.05, (t - ig) / 1e3) * speed73;
       ig = t;
       if (paused()) {
-        if (customerModal && w.eventUntil) w.eventUntil += e / speed73;
-        if (customerModal && w.eventNextAt) w.eventNextAt += e / speed73;
+        if ((customerModal || re || Vt?.previewCard) && w.eventUntil) w.eventUntil += e / speed73;
+        if ((customerModal || re || Vt?.previewCard) && w.eventNextAt) w.eventNextAt += e / speed73;
         le.updateStoreOcclusion();
         le.renderer.render(le.scene, le.camera);
         requestAnimationFrame(Og);
@@ -43286,6 +43709,15 @@ void main() {
   })();
 </script>
 <style>
+.home-book-page { color:#2e231a;background:#f5e7c6;border:3px double #a37a49;border-radius:8px;padding:12px;min-height:210px; }
+.home-book-page h3 { margin:0 0 8px; }
+.home-book-page table { width:100%;border-collapse:collapse;font-size:.8rem; }
+.home-book-page td { padding:5px 3px;border-bottom:1px solid #c9aa7e; }
+.home-book-page tr:first-child { font-weight:800; }
+.home-comic-panel { display:flex;align-items:end;justify-content:space-evenly; min-height:124px;
+  background:radial-gradient(ellipse at 50% 72%,#538570,#244653 47%,#1d2f3f 85%); border:3px solid #293436;padding:10px; }
+.home-comic-panel img { width:min(29%,100px);height:100px;object-fit:contain;object-position:center bottom;image-rendering:pixelated; }
+.home-book-controls { display:flex;gap:6px; }
 .wb-dialog {
   box-sizing: border-box; width: min(720px, calc(100% - 20px)); max-height: 92dvh;
   background: #1a2131; color: #f3f0e5; border: 1px solid #536179; border-radius: 16px;
@@ -43769,7 +44201,7 @@ void main() {
       secondaryFamily, secondaryColors: familyColors[secondaryFamily],
       moves: Object.freeze([
         Object.freeze({ name: creature.name + " · " + basic, label: basic, damage: quick, cost: 0 }),
-        Object.freeze({ name: creature.name + " · " + signature, label: signature, damage: quick + bonus + (crown ? 6 : 0), cost, effect })
+        Object.freeze({ name: creature.name + " · " + signature, label: signature, damage: quick + bonus + (crown ? 6 : 0), cost: effect === "charge" ? Math.max(3, cost) : cost, effect })
       ])
     });
   }));
@@ -43838,33 +44270,33 @@ void main() {
     return Object.freeze({ id: "WB-" + number, number, creatureId, tier: "SIR", fullArtShift: sirFraming[number] });
   })));
   const originalSupport = Object.freeze([
-    ["mending", "Mending Current", "Magic", 1, "Heal your active creature for 12 HP.", ""],
-    ["tailwind", "Tailwind Sigil", "Magic", 2, "After you switch this turn, your incoming creature may attack.", ""],
-    ["prism", "Prism Ward", "Magic", 1, "Block 12 damage from the next attack before your next turn.", ""],
-    ["briar", "Briar Snare", "Trap", 1, "Deal 10 damage to the incoming creature.", "When your rival switches."],
-    ["faultline", "Faultline Plate", "Trap", 2, "Reduce that attack’s damage by 16.", "When your rival uses a move costing 3 or more charge."],
-    ["lantern", "Hollow Lantern", "Trap", 1, "Your rival loses 1 charge.", "After your rival uses a move that gains charge."],
-    ["cinder", "Cinder Relay", "Magic", 1, "Your next free attack this turn deals 14 extra damage.", ""],
+    ["mending", "Mending Current", "Magic", 1, "Heal your active creature for 20 HP.", ""],
+    ["tailwind", "Tailwind Sigil", "Magic", 1, "After you switch this turn, your incoming creature may attack.", ""],
+    ["prism", "Prism Ward", "Magic", 1, "Block 20 damage from the next attack before your next turn.", ""],
+    ["briar", "Briar Snare", "Trap", 1, "Deal 16 damage to the incoming creature.", "When your rival switches."],
+    ["faultline", "Faultline Plate", "Trap", 2, "Reduce that attack’s damage by 24.", "When your rival uses a move costing 3 or more charge."],
+    ["lantern", "Hollow Lantern", "Trap", 1, "Your rival loses up to 2 charge.", "After your rival uses a move that gains charge."],
+    ["cinder", "Cinder Relay", "Magic", 1, "Your next free attack this turn deals 20 extra damage.", ""],
     ["clear", "Clearwind Bell", "Magic", 1, "Remove Weakened from your active creature and heal it for 6 HP.", ""],
-    ["grove", "Grovefont", "Magic", 1, "Heal each living benched creature for 10 HP.", ""],
-    ["trip", "Tripwire Pulse", "Trap", 1, "Reduce that attack’s damage by 10.", "When your rival uses a free attack."],
-    ["siphon", "Siphon Shard", "Trap", 1, "Deal 10 damage to that creature.", "After your rival’s active creature recovers HP."],
-    ["aftershock", "Aftershock Seal", "Trap", 2, "Deal 12 damage to the attacker.", "After a rival attack knocks out your active creature."],
+    ["grove", "Grovefont", "Magic", 1, "Heal each living benched creature for 16 HP.", ""],
+    ["trip", "Tripwire Pulse", "Trap", 1, "Reduce that attack’s damage by 16.", "When your rival uses a free attack."],
+    ["siphon", "Siphon Shard", "Trap", 1, "Deal 16 damage to that creature.", "After your rival’s active creature recovers HP."],
+    ["aftershock", "Aftershock Seal", "Trap", 2, "Deal 22 damage to the attacker.", "After a rival attack knocks out your active creature."],
     ["breach", "Gale Chisel", "Magic", 1, "Your next attack this turn ignores Guard.", ""],
     ["reservoir", "Tide Reservoir", "Magic", 1, "Gain 2 charge at the start of your next turn.", ""],
     ["unravel", "Unravel", "Magic", 1, "Discard your rival’s set Trap without triggering it.", ""],
-    ["toll", "Tollgate Sigil", "Trap", 1, "Your rival loses 1 charge.", "After your rival plays a Magic card."],
-    ["glass", "Glass Deflector", "Trap", 1, "Reduce that attack’s damage by 12.", "When your rival uses an attack that ignores Guard."],
-    ["latch", "Lockjaw Latch", "Trap", 1, "Prevent Guard and deal it 6 damage.", "When a rival creature would gain Guard."]
+    ["toll", "Tollgate Sigil", "Trap", 1, "Your rival loses up to 2 charge.", "After your rival plays a Magic card."],
+    ["glass", "Glass Deflector", "Trap", 1, "Reduce that attack’s damage by 18.", "When your rival uses an attack that ignores Guard."],
+    ["latch", "Lockjaw Latch", "Trap", 1, "Prevent Guard and deal it 10 damage.", "When a rival creature would gain Guard."]
   ].map(([key, name, kind, cost, effect, trigger], index) => Object.freeze({
     id: "WB-" + (309 + index), number: 309 + index,
     tier: "U", key, name, kind, cost, effect, trigger
   })));
   const newSupport = [
-    {kind: "Magic", key: "confluence", name: "Aurora Confluence", cost: 3,
+    {kind: "Magic", key: "confluence", name: "Aurora Confluence", cost: 2,
       effect: "Heal your active creature for 18 HP and each living benched creature for 8 HP."},
     {kind: "Trap", key: "reprisal", name: "Prism Reprisal", cost: 2,
-      trigger: "When a rival attack has a 1.5× or 2× type advantage.", effect: "Reduce that attack’s damage by 24."}
+      trigger: "When a rival attack has a 1.5× or 2× type advantage.", effect: "Reduce that attack’s damage by 30."}
   ];
   const supportChases = newSupport.map((print, index) => Object.freeze({
     ...print, id: "WB-" + (331 + index), number: 331 + index, tier: "SIR", fullArtShift: .017
@@ -43974,7 +44406,7 @@ void main() {
   function healActive(battle, actor, enemy, amount) {
     const before = actor.hp;
     actor.hp = Math.min(roster[actor.id - 1].hp, actor.hp + amount);
-    if (actor.hp > before && springTrap(battle, enemy, "siphon")) actor.hp = Math.max(0, actor.hp - 10);
+    if (actor.hp > before && springTrap(battle, enemy, "siphon")) actor.hp = Math.max(0, actor.hp - 16);
     return actor.hp - before;
   }
 
@@ -44013,7 +44445,7 @@ void main() {
     battleSay(battle, "support", toneText("support", escapeBattle(print.name)) + " is played.");
     switch (print.key) {
       case "mending": {
-        const gained = healActive(battle, actor, enemy, 12);
+        const gained = healActive(battle, actor, enemy, 20);
         if (gained > 0) {
           tintSide(battle, side, "heal");
           battleSay(battle, "heal", toneText("heal", "+" + gained + " HP") + ".");
@@ -44022,13 +44454,13 @@ void main() {
       }
       case "tailwind": team.tailwind = true; break;
       case "prism":
-        team.ward = 12;
-        battleSay(battle, "guard", toneText("guard", "Ward 12") + ".");
+        team.ward = 20;
+        battleSay(battle, "guard", toneText("guard", "Ward 20") + ".");
         banner(battle, side, "guard", "WARD");
         break;
       case "cinder":
-        team.freeBonus = 14;
-        battleSay(battle, "damage", toneText("damage", "+14") + " on the next free attack.");
+        team.freeBonus = 20;
+        battleSay(battle, "damage", toneText("damage", "+20") + " on the next free attack.");
         break;
       case "clear": {
         actor.weakened = false;
@@ -44039,9 +44471,9 @@ void main() {
       }
       case "grove":
         team.cards.forEach((ally, slotIndex) => {
-          if (slotIndex !== team.active && ally.hp > 0) ally.hp = Math.min(roster[ally.id - 1].hp, ally.hp + 10);
+          if (slotIndex !== team.active && ally.hp > 0) ally.hp = Math.min(roster[ally.id - 1].hp, ally.hp + 16);
         });
-        battleSay(battle, "heal", toneText("heal", "Bench heals 10") + ".");
+        battleSay(battle, "heal", toneText("heal", "Bench heals 16") + ".");
         banner(battle, side, "heal", "HEAL");
         break;
       case "confluence": {
@@ -44068,8 +44500,9 @@ void main() {
         break;
     }
     if (springTrap(battle, enemy, "toll")) {
-      team.charge = Math.max(0, team.charge - 1);
-      banner(battle, side, "drain", "-1");
+      const lost = Math.min(2, team.charge);
+      team.charge -= lost;
+      banner(battle, side, "drain", "−" + lost);
     }
     resolveKnockouts(battle);
     return true;
@@ -44095,7 +44528,7 @@ void main() {
       battle.visualAction = { type: "switch", name: roster[incoming.id - 1].name, family: card.family };
       battleSay(battle, "switch", toneText("switch", escapeBattle(roster[incoming.id - 1].name)) + " takes the front.");
       if (springTrap(battle, enemy, "briar")) {
-        incoming.hp = Math.max(0, incoming.hp - 10);
+        incoming.hp = Math.max(0, incoming.hp - 16);
         tintSide(battle, side, "trap");
       }
       if (team.tailwind && incoming.hp > 0) {
@@ -44110,10 +44543,10 @@ void main() {
       const pierced = (move.effect === "pierce" || team.pierceNext) && (target.guard || enemy.ward);
       const mult = typeMultiplier(card.family, defender.family);
       let damage = attackDamage(move, actor, target, team, enemy);
-      if (mult >= 1.5 && springTrap(battle, enemy, "reprisal")) damage -= 24;
-      if (move.cost >= 3 && springTrap(battle, enemy, "faultline")) damage -= 16;
-      if (move.cost === 0 && springTrap(battle, enemy, "trip")) damage -= 10;
-      if ((move.effect === "pierce" || team.pierceNext) && springTrap(battle, enemy, "glass")) damage -= 12;
+      if (mult >= 1.5 && springTrap(battle, enemy, "reprisal")) damage -= 30;
+      if (move.cost >= 3 && springTrap(battle, enemy, "faultline")) damage -= 24;
+      if (move.cost === 0 && springTrap(battle, enemy, "trip")) damage -= 16;
+      if ((move.effect === "pierce" || team.pierceNext) && springTrap(battle, enemy, "glass")) damage -= 18;
       damage = Math.min(target.hp, Math.max(0, damage));
       actor.weakened = false;
       target.guard = 0;
@@ -44135,7 +44568,7 @@ void main() {
       }
       if (move.effect === "guard") {
         if (springTrap(battle, enemy, "latch")) {
-          actor.hp = Math.max(0, actor.hp - 6);
+          actor.hp = Math.max(0, actor.hp - 10);
           tintSide(battle, side, "trap");
         } else {
           actor.guard = 16;
@@ -44148,8 +44581,9 @@ void main() {
         battleSay(battle, "charge", toneText("charge", "+1 charge") + ".");
         banner(battle, side, "charge", "+1");
         if (springTrap(battle, enemy, "lantern")) {
-          team.charge = Math.max(0, team.charge - 1);
-          banner(battle, side, "drain", "-1");
+          const lost = Math.min(2, team.charge);
+          team.charge -= lost;
+          banner(battle, side, "drain", "−" + lost);
         }
       }
       if (move.effect === "drain") {
@@ -44170,7 +44604,7 @@ void main() {
         banner(battle, side, "heal", "RALLY");
       }
       if (!target.hp && springTrap(battle, enemy, "aftershock")) {
-        actor.hp = Math.max(0, actor.hp - 12);
+        actor.hp = Math.max(0, actor.hp - 22);
         tintSide(battle, side, "trap");
       }
     } else {
