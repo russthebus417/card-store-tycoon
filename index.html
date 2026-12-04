@@ -42390,8 +42390,6 @@ void main() {
 .wb-card[data-finish="holo"] .wb-art-frame::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
   background:
-    radial-gradient(circle,#ff4ecfdb 0 1px,transparent 1.8px) 3px 6px / 27px 21px,
-    radial-gradient(circle,#09edffe6 0 1px,transparent 1.8px) 8px 11px / 19px 29px,
     repeating-linear-gradient(122deg,transparent 0 9px,#4221c93d 10px 11px,transparent 12px 17px),
     linear-gradient(119deg,#7022e56e,#fd27a2b8 20%,#008df5b0 37%,#00c994a1 53%,#ffaa20bd 69%,#fc387d9c 82%,#7338ea70)
     var(--wb-tilt-foil-position,var(--wb-foil-position,48%)) center / 175% 100%;
@@ -43471,11 +43469,7 @@ void main() {
     const foilDefs = holo ? `<linearGradient id="foil" x2="100%" y2="55%">
       <stop stop-color="#7022e5" stop-opacity=".38"/><stop offset=".2" stop-color="#fd27a2" stop-opacity=".74"/>
       <stop offset=".4" stop-color="#008df5" stop-opacity=".72"/><stop offset=".6" stop-color="#00c994" stop-opacity=".66"/>
-      <stop offset=".8" stop-color="#ffaa20" stop-opacity=".72"/><stop offset="1" stop-color="#fc387d" stop-opacity=".54"/></linearGradient>
-      <pattern id="sparks" width="31" height="25" patternUnits="userSpaceOnUse">
-        <circle cx="8" cy="5" r="1.3" fill="#ff4ecf" opacity=".86"/>
-        <circle cx="22" cy="17" r="1" fill="#09edff" opacity=".88"/>
-      </pattern>` : reverse ? `<linearGradient id="foil" x2="100%" y2="100%">
+      <stop offset=".8" stop-color="#ffaa20" stop-opacity=".72"/><stop offset="1" stop-color="#fc387d" stop-opacity=".54"/></linearGradient>` : reverse ? `<linearGradient id="foil" x2="100%" y2="100%">
       <stop stop-color="#42297d"/><stop offset=".22" stop-color="#d04f9a"/><stop offset=".42" stop-color="#118fe0"/>
       <stop offset=".59" stop-color="#1ad3a6"/><stop offset=".75" stop-color="#ed982c"/><stop offset="1" stop-color="#993ac2"/>
       </linearGradient><pattern id="lattice" width="14" height="14" patternUnits="userSpaceOnUse">
@@ -43486,7 +43480,6 @@ void main() {
       <rect x="8" y="8" width="284" height="404" rx="11" fill="url(#lattice)"/>` : "";
     const holoArt = holo ? `<g clip-path="url(#art)" style="mix-blend-mode:color">
       <rect x="14" y="56" width="272" height="190" fill="url(#foil)"/>
-      <rect x="14" y="56" width="272" height="190" fill="url(#sparks)"/>
       </g>` : "";
     const finishBadge = holo || reverse ? `<rect x="146" y="379" width="140" height="13" rx="3" fill="#181b25"/>
       ${label(holo ? "HOLO FOIL" : "REVERSE HOLO", 216, 389, 9, "#ffe8bb", "middle")}` : "";
