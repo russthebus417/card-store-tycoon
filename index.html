@@ -425,7 +425,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.04-r194</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.04-r195</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -12157,16 +12157,13 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
   };
 
   function cardArtVariant(card, player) {
-    const sport = player.sport || Jo[player.teamId]?.sport || "football";
-    const artRoll = Wo(card.id + "|celebration|" + player.id) >>> 0;
-    if (featuredPlayerArt(player) && artRoll % 5 < 2) return artRoll % 2 ? -1 : sport === "football" ? -2 : -3;
-    if (["hockey","soccer","baseball","mma"].includes(sport) && artRoll % 7 === 3) return -4;
     if (handDrawnPortrait(player)) {
       const slot = Wo(card.id + "|portrait") % 4;
       if (slot < 2) return 0;
       if (featuredPlayerArt(player)) return slot - 1;
     }
 
+    const sport = player.sport || Jo[player.teamId]?.sport || "football";
     const {
       poses,
       venues
@@ -12179,7 +12176,6 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
 
   function aa(t, e, variant) {
     if (!t) return null;
-    if (variant < 0) return drawCelebration(t, e || Jo[t.teamId] || ts[0], variant);
     let i = handDrawnPortrait(t);
     if (i && (!variant || featuredPlayerArt(t))) {
       const alternate = variant && alternateChasePortraits[t.id];
@@ -13681,104 +13677,6 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
     }
     ctx.stroke();
     ctx.restore();
-  }
-
-  function drawCelebration(player, team, variant) {
-    const canvas = document.createElement("canvas");
-    canvas.width = Dt;
-    canvas.height = Li;
-    canvas.artReady = true;
-    const ctx = canvas.getContext("2d");
-    const pose = P0(player, team);
-    const sport = sportPackDesigns[pose.sport] ? pose.sport : "football";
-    const primary = team.primary, trim = team.secondary;
-    const skin = Ju[pose.skin], hair = $f[pose.hair];
-    const trophy = variant === -1;
-    const spike = variant === -2;
-    const action = variant === -4;
-    const fill = (color, x, y, w, h) => {ctx.fillStyle=color;ctx.fillRect(x,y,w,h);};
-    const poly = (color, vertices) => {
-      ctx.fillStyle=color;ctx.beginPath();
-      vertices.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
-      ctx.closePath();ctx.fill();
-    };
-    const limb = (points, color, width) => {
-      ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
-      ctx.lineJoin="bevel";ctx.lineCap="butt";
-      ctx.strokeStyle="#172131";ctx.lineWidth=width+3;ctx.stroke();
-      ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();
-    };
-    const gradient = ctx.createLinearGradient(0,0,0,Li);
-    gradient.addColorStop(0,"#101a2e");gradient.addColorStop(.7,"#43576b");gradient.addColorStop(1,"#191e2f");
-    fill(gradient,0,0,Dt,Li);
-    for(let i=0;i<84;i++){
-      const x=(i*19+7)%Dt,y=17+(i*29)%56;
-      fill(["#263244","#67738a","#a48267","#293c4b"][i%4], x,y,2+i%3,2);
-    }
-    const turf = sport === "hockey" ? "#94b5be" : sport === "basketball" ? "#a77750" :
-      sport === "baseball" ? "#795545" : "#375d54";
-    poly(turf,[[0,93],[96,84],[96,128],[0,128]]);
-    poly("#94a594",[[0,115],[96,100],[96,102],[0,117]]);
-    ctx.fillStyle="#18252b";ctx.beginPath();ctx.ellipse(49,115,23,4,0,0,Math.PI*2);ctx.fill();
-    if (!action) for(let i=0;i<23;i++) {
-      const x=(i*31+8)%93,y=11+(i*37)%72;
-      if(x<29 || x>67) fill(i%2?trim:"#fbd07c",x,y,2,3);
-    }
-    const torsoY = spike ? 57 : 52;
-    limb([[43,torsoY+23],[35,94],[36,108]],"#d8d9ca",10);
-    limb([[52,torsoY+23],[59,94],[64,109]],"#a9b7bb",10);
-    fill("#1b2535",29,106,11,4);fill("#1b2535",60,107,13,4);
-    fill(trim,30,110,9,2);fill(trim,60,111,11,2);
-    poly("#172131",[[30,torsoY],[63,torsoY],[59,torsoY+32],[39,torsoY+32]]);
-    poly(primary,[[32,torsoY+1],[62,torsoY+1],[56,torsoY+30],[41,torsoY+30]]);
-    fill(trim,34,torsoY+6,5,3);fill(trim,55,torsoY+6,6,3);
-    ctx.fillStyle="#f0e7cf";ctx.font="bold 12px monospace";ctx.textAlign="center";
-    ctx.fillText(String(player.number ?? 1).slice(0,2),47,torsoY+20);
-    fill(skin,43,torsoY-12,10,13);
-    poly("#152136",[[37,torsoY-23],[54,torsoY-24],[59,torsoY-13],[53,torsoY-5],[41,torsoY-6],[36,torsoY-15]]);
-    fill(skin,40,torsoY-21,15,13);
-    if (["football","hockey","baseball"].includes(sport)) {
-      fill(primary,37,torsoY-26,20,9);fill(trim,40,torsoY-25,15,2);fill(primary,50,torsoY-18,11,2);
-    } else fill(hair,39,torsoY-24,16,5);
-    fill("#272b31",51,torsoY-15,2,2);
-    if (trophy) {
-      limb([[35,torsoY+5],[27,38],[34,23]],skin,7);
-      limb([[59,torsoY+5],[68,37],[61,23]],skin,7);
-      poly("#ffdb73",[[34,10],[62,10],[58,20],[52,24],[52,30],[44,30],[44,24],[38,20]]);
-      fill("#ffefaf",30,11,7,4);fill("#ffefaf",59,11,7,4);
-      fill("#ffd271",40,29,16,4);fill("#b8793a",38,33,20,4);
-    } else if (spike) {
-      limb([[34,torsoY+6],[26,72],[21,59]],skin,7);
-      limb([[60,torsoY+5],[69,76],[73,87]],skin,7);
-      drawSportMark(ctx,"football",76,99,20);
-      poly("#f3d577",[[63,99],[68,95],[70,101],[80,90],[80,97],[91,100],[85,102],[92,107],[75,104],[65,110],[70,104]]);
-    } else if (action) {
-      if (sport === "baseball") {
-        limb([[35,torsoY+5],[26,64],[33,74]],skin,7);
-        limb([[58,torsoY+4],[68,40],[65,24]],skin,7);
-        drawSportMark(ctx,sport,65,20,15);
-      } else if (sport === "hockey") {
-        limb([[35,torsoY+5],[27,66],[33,74]],skin,7);
-        limb([[60,torsoY+5],[66,74],[55,82]],skin,7);
-        limb([[27,61],[73,104],[85,104]],"#f9dbab",3);
-        drawSportMark(ctx,sport,85,111,14);
-      } else if (sport === "soccer") {
-        limb([[34,torsoY+5],[27,58],[20,61]],skin,7);
-        limb([[60,torsoY+5],[68,65],[77,56]],skin,7);
-        limb([[52,78],[65,83],[78,91]],"#d8d9ca",10);
-        fill(trim,76,88,11,6);
-        drawSportMark(ctx,sport,83,101,18);
-      } else {
-        limb([[35,torsoY+5],[30,67],[34,49]],skin,7);
-        limb([[59,torsoY+5],[62,64],[72,49]],skin,7);
-        fill(trim,29,43,11,10);fill(trim,68,43,11,10);
-      }
-    } else {
-      limb([[35,torsoY+6],[24,39],[19,22]],skin,7);
-      limb([[59,torsoY+5],[70,37],[76,20]],skin,7);
-      if (sport === "soccer" || sport === "hockey") drawSportMark(ctx,sport,78,104,16);
-    }
-    return canvas;
   }
 
   function cS(t, e, i, n) {
