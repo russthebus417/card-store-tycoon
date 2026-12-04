@@ -42336,21 +42336,24 @@ void main() {
 .wb-dialog.wb-in-battle { width: min(900px,calc(100% - 16px)); padding: clamp(8px, 2vw, 16px); background: #111b21; }
 .wb-in-battle .wb-header { padding-bottom: 8px; }
 .wb-in-battle .wb-wordmark { font-size: clamp(1.05rem, 3vw, 1.45rem); }
-.wb-arena { position: relative; isolation: isolate; box-sizing: border-box; width: 100%; min-height: 260px; aspect-ratio: 2.05; overflow: hidden;
-  border: 1px solid #6a826c; border-radius: 12px; background: #21383b center / cover; }
+.wb-battle-stage { position: relative; }
+.wb-arena { position: relative; isolation: isolate; box-sizing: border-box; width: 100%; aspect-ratio: 2; overflow: hidden;
+  border: 1px solid #6a826c; border-radius: 12px; background: #21383b center / 100% 100%; }
 .wb-arena::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(155deg,#0b181525,transparent 46%,#101a2070); }
 .wb-combatant { position: absolute; inset: 0; pointer-events: none; }
-.wb-battler { position: absolute; display: block; object-fit: cover; width: clamp(140px, 39%, 310px);
+.wb-battle-position { position: absolute; transform: translate(-50%, -83%); }
+.wb-player .wb-battle-position { left: 31%; top: 75%; width: 35%; }
+.wb-rival .wb-battle-position { left: 74%; top: 51%; width: 26%; }
+.wb-battler { display: block; object-fit: cover; width: 100%;
   aspect-ratio: 1.44; image-rendering: pixelated;
   mask-image: radial-gradient(ellipse 54% 57% at 50% 48%,#000 43%,#000e 64%,transparent 96%);
   filter: saturate(1.1); }
-.wb-rival .wb-battler { right: 5%; top: 9%; width: clamp(125px, 34%, 270px); }
-.wb-player .wb-battler { left: 5%; bottom: 2%; }
+.wb-battle-readouts { position: absolute; inset: 0; pointer-events: none; }
 .wb-battle-hud { position: absolute; box-sizing: border-box; min-width: min(45%, 164px); max-width: 52%;
   padding: 6px 9px; border: 1px solid #879582; border-left: 3px solid #7be0b0; border-radius: 8px;
   display: grid; gap: 3px; color: #fff5e5; background: #111d21ed; }
-.wb-rival .wb-battle-hud { left: 2%; top: 4%; border-left-color: #f3ad7b; }
-.wb-player .wb-battle-hud { right: 2%; bottom: 4%; }
+.wb-battle-hud.wb-rival { left: 2%; top: 4%; border-left-color: #f3ad7b; }
+.wb-battle-hud.wb-player { right: 2%; bottom: 4%; }
 .wb-battle-side { color: #c2cfbe; font-size: .66rem; text-transform: uppercase; letter-spacing: .08em; }
 .wb-battle-hud strong { font-size: clamp(.8rem,2.5vw,1.05rem); }
 .wb-battle-health, .wb-team-status { display: flex; align-items: center; gap: 4px; }
@@ -42380,7 +42383,10 @@ void main() {
 .wb-command-tools, .wb-command-tray { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .wb-command-tray button { text-align: left; }
 .wb-battle-history { margin-top: 7px; color: #dad9c9; font-size: .76rem; }
-@media (max-width: 480px) { .wb-arena { min-height: 267px; } .wb-battle-hud { min-width: 41%; } }
+@media (max-width: 520px) {
+  .wb-battle-readouts { position: static; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; margin-top: 6px; }
+  .wb-battle-hud { position: static; min-width: 0; max-width: none; }
+}
 .wb-dialog::backdrop { background: #080a16cc; }
 .wb-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .wb-header h2 { margin: 0; }
@@ -43704,13 +43710,16 @@ void main() {
   function drawBattle() {
     dialog.classList.add("wb-in-battle");
     const historyOpen = screen.querySelector(".wb-battle-history")?.open ?? false;
-    const arena = element("section", "wb-arena");
-    arena.setAttribute("aria-label", "Battle arena");
+    const stage = element("section", "wb-battle-stage");
+    stage.setAttribute("aria-label", "Battle arena");
+    const arena = element("div", "wb-arena");
+    const readouts = element("div", "wb-battle-readouts");
+    stage.append(arena, readouts);
     arena.style.backgroundImage = `url("${arenaArtwork}")`;
     battle.teams.forEach((team, side) => {
       const combatant = element("div", "wb-combatant " + (side ? "wb-rival" : "wb-player"));
       const active = team.cards[team.active];
-      const hud = element("div", "wb-battle-hud");
+      const hud = element("div", "wb-battle-hud " + (side ? "wb-rival" : "wb-player"));
       hud.append(element("small", "wb-battle-side", side ? "Rival" : "Your squad"));
       if (active) {
         const card = roster[active.id - 1];
@@ -43721,7 +43730,9 @@ void main() {
           sprite.src = portraitSource;
           sprite.alt = "";
         }
-        combatant.append(sprite);
+        const position = element("div", "wb-battle-position");
+        position.append(sprite);
+        combatant.append(position);
         hud.append(element("strong", "", card.name));
         const health = element("div", "wb-battle-health");
         const meter = element("progress", "");
@@ -43741,8 +43752,8 @@ void main() {
       for (const slot of team.cards) teamStatus.append(element("i", slot.hp ? "standing" : ""));
       teamStatus.append(element("small", "", team.charge + "/5 charge"));
       hud.append(teamStatus);
-      combatant.append(hud);
       arena.append(combatant);
+      readouts.append(hud);
     });
 
     const command = element("section", "wb-command");
@@ -43817,7 +43828,7 @@ void main() {
     const log = element("ol", "wb-log");
     for (const line of battle.log.slice(-8)) log.append(element("li", "", line));
     history.append(log);
-    screen.replaceChildren(arena, command, history);
+    screen.replaceChildren(stage, command, history);
   }
 
   const launch = element("button", "pill", "Wildbound TCG");
