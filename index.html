@@ -1781,6 +1781,16 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
           buy: .1,
           after: 30
         }, {
+          id: "convention-double",
+          name: "Convention Double Rewards",
+          kind: "pos",
+          rate: .65
+        }, {
+          id: "casino-free-bets",
+          name: "Casino Free Bets",
+          kind: "pos",
+          rate: .55
+        }, {
           id: "sale",
           name: "Supplier Sale",
           kind: "pos",
@@ -36030,10 +36040,20 @@ void main() {
           wagered: Math.max(0, Number(t.casino96.wagered) || 0),
           tier: Math.max(0, Math.min(5, t.casino96.tier | 0)),
           day: typeof t.casino96.day === "number" ? t.casino96.day : -1,
-          credit: Math.max(0, Number(t.casino96.credit) || 0)
+          credit: Math.max(0, Number(t.casino96.credit) || 0),
+          eventCredit: Math.max(0, Math.min(100, Number(t.casino96.eventCredit) || 0))
         }),
         Array.isArray(t.pendingRips) && (e.pendingRips = t.pendingRips.map(i)),
         t.displaySports && typeof t.displaySports === "object" && (e.displaySports = t.displaySports);
+      if (t.wilds97 && typeof t.wilds97 === "object" && !Array.isArray(t.wilds97)) e.wilds97 = t.wilds97;
+      if (t.venueEventDays73 && typeof t.venueEventDays73 === "object") {
+        const ids = ["convention-double", "casino-free-bets"];
+        e.venueEventDays73 = Object.fromEntries(ids.flatMap(id =>
+          Number.isSafeInteger(t.venueEventDays73[id]) ? [[id, t.venueEventDays73[id]]] : []));
+      }
+      const wager = t.conventionStake?.wager;
+      if (wager && typeof wager.id === "string" &&
+          !e.collection.concat(e.shop).some(card => card?.id === wager.id)) e.collection.push(i(wager));
       if (t.wildbound && typeof t.wildbound === "object") {
         const sealed = t.wildbound.sealed;
         if (Number.isSafeInteger(sealed) && sealed > 0) {
@@ -38417,7 +38437,10 @@ void main() {
       });
       let i = w.expansions || 0,
         n = i ? " \xB7 " + i + " expansion" + (i > 1 ? "s" : "") : "",
-        s = w.event && (!w.eventUntil || Date.now() / 1e3 < w.eventUntil) ? " \xB7 " + w.event.name : "";
+        activeNames = B.events.list.filter(event => venueEventActive73(event.id)).map(event => event.name),
+        current = w.event && (!w.eventUntil || Date.now() / 1e3 < w.eventUntil) &&
+          !["convention-double", "casino-free-bets"].includes(w.event.id) ? w.event.name : "",
+        s = [current, ...activeNames].filter(Boolean).map(name => " · " + name).join("");
       z("metaLine").textContent = "Lvl " + po() + " \xB7 " + (iu() ? iu() + " sealed products" : "No packs") + n +
         s, z("openSub").textContent = iu() === 1 ? "1 ready" : iu() + " ready", z("btnOpen").disabled = iu() < 1;
       let r = mo() || Af();
@@ -41019,6 +41042,10 @@ void main() {
       customerButton(box, "Close & resume", closeCustomer)
     }
 
+    function venueEventActive73(id) {
+      return w.venueEventDays73?.[id] === If();
+    }
+
     function G1(t) {
       let e = B.events;
       if (!e) return;
@@ -41030,13 +41057,13 @@ void main() {
         s = (e.minGapMin || 4) * 60;
       if (w.playSeconds < n || w.event && w.eventUntil && i < w.eventUntil || w.eventNextAt && i < w.eventNextAt)
         return;
-      let r = (e.list || []).filter(c => !(c.needCase && !nt("CaseI") && !nt("CaseII")));
+      let r = (e.list || []).filter(c => !venueEventActive73(c.id) &&
+        !(c.needCase && !nt("CaseI") && !nt("CaseII")));
       if (!r.length) {
         w.eventNextAt = i + s;
         return
       }
-      let positive = r.filter(c => c.shock === "spike" || c.id === "autograph" || c.traffic > 1 || c.price > 1 ||
-          c.buy > 0 || c.pack < 1 || c.collector > 1),
+      let positive = r.filter(c => c.kind === "pos"),
         negative = r.filter(c => !positive.includes(c));
       if (positive.length && negative.length) r = Math.random() < .5 ? positive : negative;
       let a = 0;
@@ -41062,11 +41089,18 @@ void main() {
         ])
         if (t[k] != null) a.push(label + ": " + Math.round(t[k] * 100) + "% of normal");
       if (t.buy != null) a.push("Purchase chance bonus: " + Math.round(t.buy * 100) + " percentage points");
+      if (t.id === "convention-double") a.push("Win two prize cards per convention battle until the end of the in-game day.");
+      if (t.id === "casino-free-bets") a.push("$100 in free bets is ready at the casino. Unused credit expires at the end of the in-game day.");
       if (t.dur) a.push("Duration: " + t.dur + " minutes");
       return a.join(" · ")
     }
 
     function Dg(t) {
+      if (t.id === "convention-double" || t.id === "casino-free-bets") {
+        if (venueEventActive73(t.id)) return;
+        (w.venueEventDays73 ??= {})[t.id] = If();
+        if (t.id === "casino-free-bets") rewardsState96().eventCredit = 100;
+      }
       let e = Date.now() / 1e3,
         i = (t.dur || 0) * 60;
       if (w.event = t, w.eventUntil = i ? e + i : 0, w.eventNextAt = e + ((B.events.minGapMin || 4) + (t.after ||
@@ -41584,6 +41618,66 @@ void main() {
       staff96(-16, -86);
       solids.push([-17.6, -14.4, -85.6, -84.4]);
 
+      function venueBoard(x, y, z, width, height, title, line, colors, yaw = 0) {
+        const canvas = document.createElement("canvas");
+        canvas.width = 512;
+        canvas.height = 192;
+        const ctx = canvas.getContext("2d");
+        const [dark, light, accent] = colors;
+        const gradient = ctx.createLinearGradient(0, 0, 0, 192);
+        gradient.addColorStop(0, dark);
+        gradient.addColorStop(1, "#131421");
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, 512, 192);
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 3;
+        ctx.strokeRect(10, 10, 492, 172);
+        ctx.lineWidth = 1;
+        ctx.strokeRect(17, 17, 478, 158);
+        ctx.textAlign = "center";
+        ctx.fillStyle = light;
+        ctx.font = "bold 43px system-ui";
+        ctx.fillText(title, 256, 89, 446);
+        ctx.fillStyle = accent;
+        ctx.font = "bold 20px system-ui";
+        ctx.fillText(line, 256, 133, 424);
+        const texture = new zs(canvas);
+        texture.colorSpace = ri;
+        const sign = new Wt(new Jn(width, height, .065), new Vl({ map: texture, toneMapped: false }));
+        sign.position.set(x, y, z);
+        sign.rotation.y = yaw;
+        root.add(sign);
+        return sign;
+      }
+
+      const casinoBrass = ["#452438", "#ffecc6", "#dcb16b"];
+      const stationSigns = [
+        ["SLOTS", "THREE-REEL MACHINES"], ["ROULETTE", "EUROPEAN WHEEL"],
+        ["BLACKJACK", "CARD TABLE"], ["SPIN & WIN", "PRIZE WHEEL"]
+      ];
+      for (const [index, [title, line]] of stationSigns.entries()) {
+        const x = -28 + index * 4;
+        venueBoard(x, 3.25, -98.4, 2.85, .95, title, line, casinoBrass);
+        box(root, x, .21, -92.8, 2.4, .026, 1.1, "#421f38");
+        box(root, x, .225, -92.26, 2.4, .016, .045, "#c29852");
+      }
+      const casinoMarquee = venueBoard(-22, 4.65, -81.59, 7, 1.02, "CARD CASINO", "TABLE GAMES  •  CARD PRIZES", casinoBrass);
+      casinoMarquee.position.z = -81.48;
+      for (const x of [-25.7, -18.3]) {
+        box(root, x, 2.1, -81.54, .24, 4.15, .32, "#71513a");
+        box(root, x, 2.1, -81.34, .07, 3.65, .08, "#dcb16b");
+        box(root, x, 3.77, -81.27, .29, .48, .23, "#ffe3a3");
+      }
+      for (const x of [-25.8, -18.2]) {
+        box(root, x, 3.95, -89, .1, .65, .1, "#9b7947");
+        box(root, x, 3.58, -89, 1.55, .1, .55, "#bd9050");
+        for (const dx of [-.55, 0, .55]) {
+          const lamp = box(root, x + dx, 3.43, -89, .32, .22, .32, "#f4d3a0");
+          lamp.material.emissive.set("#a86d33");
+        }
+      }
+      venueBoard(-16, 2.6, -86.05, 2.55, .63, "REWARDS", "PLAYER SERVICES", casinoBrass);
+
       const hallWalls = [];
       function hallWall(x, z, dx, dz, y, h) {
         y = y || 2.15;
@@ -41626,6 +41720,23 @@ void main() {
       root.add(hallLight);
       const hang = box(root, 15, 3.55, -52, 4.8, .7, .12, "#241c33");
       hang.material.emissive && hang.material.emissive.set("#ffd45e");
+      const hallBlue = ["#233653", "#e7f4ff", "#8dd7d8"];
+      venueBoard(6.57, 3.19, -52, 6.55, 1.02, "CARD CONVENTION", "VENDORS  •  WILDBOUND ARENA", hallBlue, -Math.PI / 2);
+      for (const dz of [-2.35, 2.35]) {
+        box(root, 6.64, 1.73, -52 + dz, .5, 3.45, .4, "#263850");
+        box(root, 6.34, 1.75, -52 + dz, .1, 2.87, .24, "#83b9bd");
+      }
+      for (const x of [13.55, 16.45])
+        box(root, x, .273, -52, .08, .045, 15.9, "#f5d48d");
+      for (const z of [-58.4, -52, -45.6]) {
+        box(root, 15, 3.82, z, 6.3, .09, .12, "#30425e");
+        for (const x of [12.25, 17.75]) {
+          const fixture = box(root, x, 3.73, z, .68, .12, .38, "#d3edf4");
+          fixture.material.emissive.set("#426a78");
+        }
+      }
+      venueBoard(15, 3.53, -52, 4.95, .79, "WILDBOUND", "←  ARENA       VENDORS  →", hallBlue, -Math.PI / 2);
+
       function vendorCanopy(table, index) {
         const { x, z } = table;
         const colors = [["#ac4549","#fff0d3"],["#385c9b","#dbe9fa"],["#237663","#e2f4ce"],["#865389","#f7e6b3"]][index];
@@ -41661,12 +41772,19 @@ void main() {
       ];
       for (const [index, table] of hallVendors.entries()) {
         vendorCanopy(table, index);
+        venueBoard(table.x + .09, 2.69, table.z, 1.9, .53, table.name.toUpperCase(),
+          ["COMMONS", "RARES & HOLOS", "MAGIC & TRAPS", "CHASE PRINTS"][index], hallBlue, -Math.PI / 2);
         hallTable(table.x, table.z, "#efe6d2");
         hallNpc(table.x + 1.15, table.z, "#3d6ea8");
         box(root, table.x, 1.02, table.z, .28, .02, .4, "#f4efe4");
       }
       for (const table of hallBattles) {
-        hallTable(table.x, table.z, "#1f6b4a");
+        const arenaColors = [["#173f39", "#d9f4dd", "#9bd7a9"], ["#293c65", "#e9edff", "#91abe9"],
+          ["#522c46", "#fff1d9", "#e2b873"]][table.skill];
+        hallTable(table.x, table.z, arenaColors[0]);
+        venueBoard(table.x - 1.43, 2.62, table.z, 1.9, .64, table.name.toUpperCase(),
+          "HOSTED BY " + table.host.toUpperCase(), arenaColors, Math.PI / 2);
+        for (const dz of [-.47, .47]) box(root, table.x, .99, table.z + dz, 1.72, .015, .04, arenaColors[2]);
         hallNpc(table.x - 1.25, table.z, "#8b3d4a");
         box(root, table.x - .28, 1.02, table.z, .22, .02, .32, "#f6f1e8");
         box(root, table.x + .28, 1.02, table.z, .22, .02, .32, "#f6f1e8");
@@ -41888,17 +42006,30 @@ void main() {
       { family: "Gale", lore: "The Gale Well drove the seed winds. Loose leaves circle it even on still days." },
       { family: "Dusk", lore: "The Dusk Well drew tired magic back into the earth. It is darker than the night around it." }
     ];
+    const WILDS_NPCS97 = [
+      { id: "scout", name: "Scout Mara", x: -6, z: -484, coat: "#305e70" },
+      { id: "keeper", name: "Keeper Rowan", x: 7, z: -520, coat: "#715335" }
+    ];
+    const WILDS_CACHES97 = [
+      { id: "west", x: -43, z: -493, turn: .7 },
+      { id: "east", x: 42, z: -547, turn: -1.3 },
+      { id: "south", x: -24, z: -565, turn: 2.1 }
+    ];
     let wildsWorld97 = null;
 
     function wildsState97() {
       const day = If();
       if (!w.wilds97 || typeof w.wilds97 !== "object") w.wilds97 = { day, beaten: [], crownWon: false, crownDay: -1 };
       const state = w.wilds97;
+      if (!Array.isArray(state.beaten)) state.beaten = [];
+      state.caches ??= [];
+      state.passThrough ??= -1;
+      state.keeperWells ??= [...new Set(state.beaten)];
+      state.missionRewards ??= [];
       if (state.day !== day) {
         state.day = day;
         state.beaten = [];
       }
-      if (!Array.isArray(state.beaten)) state.beaten = [];
       return state;
     }
 
@@ -41913,16 +42044,17 @@ void main() {
       }
     }
 
-    // Each day every well has its own wild creature and a pair of companions from the same family.
+    // Keep the well's roaming leader and draw companions from two different families.
     function wildsSquad97(wellIndex, day) {
       const rand = wildsRandom97(day * 977 + wellIndex * 131 + 7);
-      const base = wellIndex * 25 + 1;
-      const ids = [];
-      while (ids.length < 3) {
-        const id = base + Math.floor(rand() * 25);
-        if (!ids.includes(id)) ids.push(id);
-      }
-      return ids;
+      const familyCount = WILDS_WELLS97.length;
+      const crown = wellIndex === familyCount;
+      const creature = family => family * 25 + 1 + Math.floor(rand() * 25);
+      const leader = crown ? 151 : creature(wellIndex);
+      const families = WILDS_WELLS97.map((_, index) => index).filter(index => index !== wellIndex);
+      const [first] = families.splice(Math.floor(rand() * families.length), 1);
+      const second = families[Math.floor(rand() * families.length)];
+      return [leader, creature(first), creature(second)];
     }
 
     function wildsInside97(x, z) {
@@ -42102,6 +42234,44 @@ void main() {
       crownLight.position.set(0, 3, 0);
       shrine.add(crownLight);
 
+      const guides = WILDS_NPCS97.map(npc => {
+        const group = new Ot;
+        group.position.set(npc.x, 0, npc.z);
+        wilds.add(group);
+        for (const side of [-1, 1]) {
+          box(group, side * .17, .35, 0, .24, .7, .3, "#282633");
+          box(group, side * .44, 1, 0, .2, .65, .23, npc.coat);
+          ball(group, side * .44, .66, 0, .11, "#be895f");
+        }
+        box(group, 0, 1, 0, .72, .78, .43, npc.coat);
+        box(group, 0, .83, .225, .73, .1, .05, "#a57542");
+        ball(group, 0, 1.64, 0, .26, "#be895f");
+        cyl(group, 0, 1.83, 0, .35, .35, .08, "#352c29");
+        cyl(group, 0, 1.94, 0, .21, .28, .19, npc.coat);
+        const marker = box(group, 0, 2.53, 0, .22, .22, .22, "#ffdd82");
+        marker.rotation.z = Math.PI / 4;
+        solid(npc.x, npc.z, .53, .4);
+        return { ...npc, marker };
+      });
+      const caches = WILDS_CACHES97.map(cache => {
+        const group = new Ot;
+        group.position.set(cache.x, 0, cache.z);
+        group.rotation.y = cache.turn;
+        wilds.add(group);
+        box(group, 0, .23, 0, .84, .46, .61, "#4a4531");
+        box(group, 0, .47, 0, .89, .1, .66, "#595c3e");
+        for (const side of [-1, 1]) box(group, side * .28, .53, 0, .1, .05, .66, "#68573c");
+        box(group, 0, .35, .32, .13, .13, .035, "#aa8b52");
+        const cover = new Ot;
+        cover.position.copy(group.position);
+        cover.rotation.y = cache.turn;
+        wilds.add(cover);
+        ball(cover, -.64, .44, -.48, .67, "#63725e", 6);
+        ball(cover, .72, .36, -.31, .55, "#596552", 6);
+        for (const side of [-1, 1]) cone(cover, side * .64, .54, .25, .43, .85, "#365a39");
+        return { ...cache, group };
+      });
+
       // Trees, rocks and flowers, placed the same way every time.
       const rand = wildsRandom97(97);
 
@@ -42115,6 +42285,8 @@ void main() {
           if (Math.hypot(x - well.homeX, z - well.homeZ) < 5 + pad) return false;
         }
         if (Math.hypot(x - WILDS_RETURN97.x, z - WILDS_RETURN97.z) < 7 + pad) return false;
+        if (guides.some(npc => Math.hypot(x - npc.x, z - npc.z) < 3 + pad)) return false;
+        if (caches.some(cache => Math.hypot(x - cache.x, z - cache.z) < 2.5 + pad)) return false;
         return true
       }
       const leafColors = ["#2f6b3a", "#3b7a3f", "#2a5e37", "#4a8640", "#5c8f3c"];
@@ -42238,6 +42410,8 @@ void main() {
         gateGlow,
         solids,
         wells,
+        guides,
+        caches,
         creatures,
         crown,
         crownLight,
@@ -42276,6 +42450,8 @@ void main() {
         const beaten = state.beaten.includes(creature.well.index);
         creature.sprite.visible = creature.shadow.visible = !beaten;
       }
+      for (const cache of world.caches) cache.group.visible = !state.caches.includes(cache.id);
+      for (const npc of world.guides) npc.marker.visible = !state.missionRewards.includes(npc.id);
       const awake = state.beaten.length >= 6 && state.crownDay !== state.day;
       world.crown.visible = awake;
       world.crownLight.intensity = awake ? 3 : 0;
@@ -42316,6 +42492,7 @@ void main() {
         creature.sprite.position.set(x, hop, z);
         creature.shadow.position.set(x, .02, z);
       }
+      for (const npc of world.guides) npc.marker.rotation.y = t;
       world.crystal.rotation.y = t * .5;
       world.crystal.position.y = 2.2 + Math.sin(t * 1.4) * .15;
       if (world.crown.visible) world.crown.position.y = .2 + Math.sin(t * 2) * .12;
@@ -42332,6 +42509,10 @@ void main() {
       if (Math.hypot(p.x - WILDS_RETURN97.x, p.z - (WILDS_RETURN97.z - 1.6)) < 3.2) return "Return to town";
       if (world.crown.visible && Math.hypot(p.x - world.crown.position.x, p.z - world.crown.position.z) < 4.6)
         return "Challenge Crownmorrow";
+      for (const npc of world.guides)
+        if (Math.hypot(p.x - npc.x, p.z - npc.z) < 3.2) return "Talk to " + npc.name;
+      for (const cache of world.caches)
+        if (cache.group.visible && Math.hypot(p.x - cache.x, p.z - cache.z) < 1.7) return "Recover supply crate";
       let best = null,
         bestDist = 3.4;
       for (const creature of world.creatures) {
@@ -42374,10 +42555,48 @@ void main() {
       }, 360);
     }
 
+    function wildsAdmission97() {
+      const state = wildsState97();
+      const day = state.day;
+      if (state.passThrough >= day) {
+        wildsEnter97();
+        return;
+      }
+      const box = customerShell("Wilds admission");
+      customerText(box, "Re-enter all you like while your pass is valid. The week pass includes today and the next six in-game days.");
+      customerText(box, "Cash · " + Pe(w.cash));
+      for (const [label, price, days] of [["Day pass", 20, 1], ["Week pass", 90, 7]]) {
+        const purchase = customerButton(box, label + " · " + Pe(price), () => {
+          const current = wildsState97();
+          if (current.day !== day) return wildsAdmission97();
+          if (current.passThrough >= day) return;
+          const cash = w.cash;
+          if (!xs(price)) return Ue("You don’t have enough cash for that pass.");
+          const previous = current.passThrough;
+          current.passThrough = day + days - 1;
+          if (!df()) {
+            current.passThrough = previous;
+            w.cash = cash;
+            Et();
+            return;
+          }
+          Et();
+          closeCustomer();
+          wildsEnter97();
+        });
+        purchase.disabled = w.cash < price;
+      }
+      customerButton(box, "Back", closeCustomer);
+    }
+
     function wildsEnter97() {
       const world = wildsWorld97;
+      const state = wildsState97();
+      if (!(state.passThrough >= state.day) || world.entering || world.saved) return;
       const scene = le.scene;
+      world.entering = true;
       wildsFade97(() => {
+        world.entering = false;
         world.saved = {
           commute: commute84,
           background: scene.background.getHex(),
@@ -42402,8 +42621,8 @@ void main() {
         const state = wildsState97();
         const left = 6 - state.beaten.length;
         Ue(left > 0 ? "The Wilds · " + left + " wild creature" + (left === 1 ? "" : "s") +
-          " roam near the wells today. Beat all six to wake the Crown shrine." :
-          "The Wilds · Every well is calm today. Come back tomorrow.");
+          " roam near the wells today. Scout Mara is by the entry path." :
+          "The Wilds · Every well is calm today. Scout Mara is by the entry path.");
       });
     }
 
@@ -42446,6 +42665,75 @@ void main() {
       customerButton(box, "Leave", closeCustomer);
     }
 
+    function wildsMission97(npc) {
+      const state = wildsState97();
+      const supplies = npc.id === "scout";
+      const title = supplies ? "Lost supplies" : "Keep the wells";
+      const box = customerShell(npc.name);
+      customerText(box, title);
+      customerText(box, supplies ?
+        "Three supply crates went missing at the edges of the Wilds. Search the northwest scrub, the southeast rocks, and the southern tree line. Look under the brush. Keep the boosters you find." :
+        "Calm three different wells and I’ll give you a foil Wildbound support card. You can bring it into battle or put it up for sale at your shop.");
+      const progress = supplies ? state.caches.length : state.keeperWells.length;
+      customerText(box, (supplies ? "Crates found" : "Different wells calmed") + " · " + Math.min(3, progress) + " / 3");
+      if (state.missionRewards.includes(npc.id)) {
+        customerText(box, "Reward claimed");
+      } else {
+        const claim = customerButton(box, supplies ? "Claim $45 recovery fee" : "Claim foil support card", () => {
+          if (state.missionRewards.includes(npc.id)) return;
+          const cash = w.cash;
+          let card;
+          if (supplies) {
+            if (state.caches.length < 3) return;
+            Is(45, true);
+          } else {
+            if (state.keeperWells.length < 3) return;
+            if (So() >= ws().cards) {
+              Ue("Make room in your card inventory first.");
+              return;
+            }
+            const print = window.Wildbound.supportPrints.find(print => print.key === "trip");
+            if (!print) return;
+            card = mintWildboundCopy(print, "holo");
+            w.collection.push(card);
+          }
+          state.missionRewards.push(npc.id);
+          if (!df()) {
+            state.missionRewards.pop();
+            if (card) w.collection.pop();
+            else w.cash = cash;
+            Et();
+            return;
+          }
+          Et();
+          wildsRefresh97();
+          window.cstAudio?.effect("win", 1);
+          Ue(card ? Ci(card) + " added to your collection." : "Recovered supplies · $45 added to your cash.");
+          wildsMission97(npc);
+        });
+        claim.disabled = progress < 3;
+      }
+      customerButton(box, "Leave", closeCustomer);
+    }
+
+    function wildsOpenCache97(cache) {
+      const state = wildsState97();
+      if (state.caches.includes(cache.id)) return;
+      const key = wildboundBooster.id;
+      const count = w.packs[key] || 0;
+      state.caches.push(cache.id);
+      w.packs[key] = count + 1;
+      if (!df()) {
+        state.caches.pop();
+        w.packs[key] = count;
+        return;
+      }
+      Et();
+      wildsRefresh97();
+      window.cstAudio?.effect("win", 1);
+      Ue("Supply crate recovered · Wildbound Booster added to your sealed packs.");
+    }
+
     function wildsShrine97() {
       const state = wildsState97();
       const box = customerShell("Crown shrine");
@@ -42475,25 +42763,11 @@ void main() {
         if (!creature) return;
       }
       const name = crownFight ? "Crownmorrow" : game.roster[creature.id - 1].name;
-      const rival = crownFight ? [151, ...[0, 1].map(k => {
-        const rand = wildsRandom97(wildsState97().day * 31 + k);
-        return 1 + Math.floor(rand() * 150);
-      })] : creature.squad;
-      if (crownFight && rival[1] === rival[2]) rival[2] = rival[2] % 150 + 1;
       const box = customerShell((crownFight ? "" : "Wild ") + name);
-      const row = document.createElement("div");
-      row.style.cssText = "display:flex;justify-content:center;gap:10px;margin:8px 0";
-      for (const id of rival) {
-        const img = document.createElement("img");
-        img.src = (window.WB_SPRITES && window.WB_SPRITES[id] || "assets/wildbound/battle/" + id + ".webp");
-        img.alt = game.roster[id - 1].name;
-        img.style.cssText = "width:72px;height:64px;object-fit:contain";
-        row.append(img);
-      }
-      box.append(row);
       customerText(box, crownFight ?
-        "The Crownmorrow and two guardians block the shrine. They fight with full support cards." :
-        "A wild " + name + " and two " + creature.well.family + " companions want to test your squad.");
+        "The Crownmorrow guards the shrine. Its party brings support cards." :
+        "A wild " + name + " challenges your squad.");
+      customerText(box, "Its companions are hidden until they enter the fight. Expect Magic and Trap cards.");
       customerText(box, "No ante. Win and the " + name + " leaves you its card. Lose and nothing is taken.");
       const owned = w.collection.filter(card => card && card.wildboundPrintId && !card.sealed && card.kind !== "sealed" &&
         !card.grading && !card.gradePending);
@@ -42502,7 +42776,7 @@ void main() {
         customerButton(box, "Leave", closeCustomer);
         return
       }
-      customerButton(box, "Inspect and choose squad", () => game.chooseStakeSquad(world.squad || [], copies => {
+      customerButton(box, "Choose your squad", () => game.chooseStakeSquad(world.squad || [], copies => {
         world.squad = copies;
         wildsChallenge97(crownFight);
       }, "Choose squad"));
@@ -42520,8 +42794,7 @@ void main() {
         game.playStake({
           copies: [...world.squad],
           skill: crownFight ? 2 : 0,
-          rival,
-          rivalSupport: crownFight ? undefined : [],
+          rival: crownFight ? wildsSquad97(WILDS_WELLS97.length, day) : creature.squad,
           endLabels: ["Claim the card", "Head back", "Call it a draw"],
           onFinish(result) {
             wildsSettle97(result, crownFight ? null : creature, day)
@@ -42542,9 +42815,13 @@ void main() {
         return
       }
       if (state.day !== day) return;
+      if (creature ? state.beaten.includes(creature.well.index) : state.crownDay === day) return;
+      const previous = { crownDay: state.crownDay, crownWon: state.crownWon };
+      const newKeeperWell = creature && !state.keeperWells.includes(creature.well.index);
       let print, title;
       if (creature) {
-        if (!state.beaten.includes(creature.well.index)) state.beaten.push(creature.well.index);
+        state.beaten.push(creature.well.index);
+        if (newKeeperWell) state.keeperWells.push(creature.well.index);
         print = game.prints.find(entry => entry.creatureId === creature.id);
         title = "Wild " + game.roster[creature.id - 1].name + " beaten";
       } else {
@@ -42559,17 +42836,25 @@ void main() {
         }
         title = "The Crownmorrow bows";
       }
-      const finish = Math.random() < .1 ? "holo" : Math.random() < .25 ? "reverse" : "standard";
+      const roll = print.fullArtShift ? 0 : Math.random();
+      const finish = roll < .10 ? "holo" : roll < .35 ? "reverse" : "standard";
       const card = mintWildboundCopy(print, finish);
       w.collection.push(card);
-      df();
+      if (!df()) {
+        w.collection.pop();
+        if (creature) state.beaten.pop();
+        if (newKeeperWell) state.keeperWells.pop();
+        Object.assign(state, previous);
+        return;
+      }
       wildsRefresh97();
       window.cstAudio?.effect("win", 2);
       const box = customerShell(title);
       const img = cardThumb(card);
       img.style.cssText = "display:block;width:min(190px,55vw);aspect-ratio:5/7;object-fit:contain;margin:16px auto";
       box.append(img);
-      customerText(box, "Added " + Ci(card) + " (" + Pe(wt(card)) + ") to your collection.");
+      const parallel = !print.fullArtShift && finish !== "standard" ? (finish === "holo" ? "Holo parallel · " : "Reverse Holo parallel · ") : "";
+      customerText(box, parallel + "Added " + Ci(card) + " (" + Pe(wt(card)) + ") to your collection.");
       const left = 6 - state.beaten.length;
       customerText(box, creature ? (left > 0 ? left + " well" + (left === 1 ? "" : "s") + " still have wild creatures today." :
         "Every well is calm. The Crown shrine is humming.") : "Come back tomorrow for new wild creatures.");
@@ -42584,12 +42869,25 @@ void main() {
     function wildsAction97(label) {
       if (!wildsWorld97) return false;
       if (label === "Enter the Wilds") {
-        wildsEnter97();
+        wildsAdmission97();
         return true
       }
       if (label === "Return to town") {
         wildsLeave97();
         return true
+      }
+      if (label.startsWith("Talk to ")) {
+        const npc = wildsWorld97.guides.find(npc => label === "Talk to " + npc.name);
+        if (!npc) return false;
+        wildsMission97(npc);
+        return true;
+      }
+      if (label === "Recover supply crate") {
+        const p = le.player.position;
+        const cache = wildsWorld97.caches.find(cache => cache.group.visible &&
+          Math.hypot(p.x - cache.x, p.z - cache.z) < 1.7);
+        if (cache) wildsOpenCache97(cache);
+        return true;
       }
       if (label === "Challenge Crownmorrow") {
         wildsChallenge97(true);
@@ -42895,6 +43193,10 @@ void main() {
       })
     }
 
+    function casinoEventCredit96() {
+      return venueEventActive73("casino-free-bets") ? rewardsState96().eventCredit || 0 : 0;
+    }
+
     function rewards96() {
       let a = rewardsState96(),
         tiers = [
@@ -42926,7 +43228,8 @@ void main() {
         rewards96()
       });
       b.disabled = a.day === If();
-      customerText(box, "Available today: " + Pe(a.day === If() ? a.credit : 0));
+      customerText(box, "Available today: " + Pe((a.day === If() ? a.credit : 0) + casinoEventCredit96()));
+      if (venueEventActive73("casino-free-bets")) customerText(box, "Event free bets remaining · " + Pe(casinoEventCredit96()));
       customerButton(box, "Return to casino", closeCustomer)
     }
 
@@ -42989,8 +43292,11 @@ void main() {
       box.style.cssText =
         "box-sizing:border-box;width:100%;min-height:100%;max-height:none;max-width:760px;margin:auto;padding:12px 20px;color:white;background:linear-gradient(145deg,#173d30,#201522);border-left:2px solid #d6ad58;border-right:2px solid #d6ad58";
       let rewards = rewardsState96();
-      let free = rewards.day === If() ? rewards.credit : 0;
-      customerText(box, "Rewards free play: " + Pe(free));
+      const loyalty = rewards.day === If() ? rewards.credit : 0;
+      const eventCredit = casinoEventCredit96();
+      const free = loyalty + eventCredit;
+      customerText(box, "Rewards free play: " + Pe(loyalty));
+      if (venueEventActive73("casino-free-bets")) customerText(box, "Event free bets remaining · " + Pe(eventCredit));
       customerText(box, "Cash " + Pe(w.cash) + " · In-game cards only");
       if (last?.card && w.collection.includes(last.card)) {
         let card = last.card,
@@ -43160,18 +43466,22 @@ void main() {
         }
         let cash = w.cash,
           oldCredit = rewards.credit,
+          oldEventCredit = rewards.eventCredit,
           oldWager = rewards.wagered;
         let used = Math.min(free, bet),
           paid = bet - used;
         if (!push) {
           if (paid && !xs(paid)) return casino94(game);
-          if (used) rewards.credit -= used;
+          const eventUsed = Math.min(eventCredit, used);
+          if (eventUsed) rewards.eventCredit -= eventUsed;
+          if (used > eventUsed) rewards.credit -= used - eventUsed;
           rewards.wagered += paid;
         } else rewards.wagered += paid;
         if (card) w.collection.push(card);
         if (!df()) {
           w.cash = cash;
           rewards.credit = oldCredit;
+          rewards.eventCredit = oldEventCredit;
           rewards.wagered = oldWager;
           if (card) w.collection.pop();
           Et();
@@ -43968,6 +44278,7 @@ void main() {
       const box = customerShell(table.name);
       customerText(box, table.host + " antes a hidden Wildbound card. Winner takes both. A draw gives your card back.");
       customerText(box, ["Rookie prizes are worth less than your ante.", "Contender prizes are worth more than your ante.", "Champion prizes offer the highest payout."][table.skill]);
+      if (venueEventActive73("convention-double")) customerText(box, "Double Rewards today · Win two copies of the prize card.");
       customerText(box, "Only Wildbound cards can be wagered. Sports cards stay in the binder.");
       if (!cards.length) {
         customerText(box, "No Wildbound cards in your collection. Buy from a vendor or open a pack first.");
@@ -44026,14 +44337,21 @@ void main() {
           Ue("The ante or a squad card is no longer in your collection.");
           return;
         }
+        const print = window.Wildbound.printsById[prize.wildboundPrintId];
+        const bonus = venueEventActive73("convention-double") ? mintWildboundCopy(print, prize.finish) : null;
         w.collection.splice(index, 1);
-        w.conventionStake = { wager: card, prize: prize };
-        df();
-        stakePending = { wager: card, prize, settled: false };
+        w.conventionStake = { wager: card, prize, bonus };
+        if (!df()) {
+          w.collection.splice(index, 0, card);
+          w.conventionStake = null;
+          return;
+        }
+        stakePending = { wager: card, prize, bonus, settled: false };
         closeCustomer();
         window.Wildbound.playStake({
           copies,
           skill: table.skill,
+          rookie: table.skill === 0,
           onFinish(result) { settleConventionBet(result); }
         });
       });
@@ -44048,8 +44366,9 @@ void main() {
       w.conventionStake = null;
       if (result === 0) {
         w.collection.push(bet.wager, bet.prize);
+        if (bet.bonus) w.collection.push(bet.bonus);
         df();
-        Ue("You won " + Ci(bet.prize) + " (" + Pe(wt(bet.prize)) + ") and kept your ante.");
+        Ue("You won " + (bet.bonus ? "two copies of " : "") + Ci(bet.prize) + " and kept your ante.");
       } else if (result === 1) {
         df();
         Ue(Ci(bet.wager) + " stays with the table.");
@@ -44066,6 +44385,7 @@ void main() {
         img.style.cssText = "display:block;width:min(190px,55vw);aspect-ratio:5/7;object-fit:contain;margin:16px auto";
         box.append(img);
         customerText(box, (won ? "Won " : "Lost ") + Ci(revealed) + " · " + Pe(wt(revealed)));
+        if (won && bet.bonus) customerText(box, "Double Rewards · A second copy was added to your collection.");
         if (won) {
           window.cstAudio?.effect("win", 2);
           if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -44080,11 +44400,6 @@ void main() {
 
 
     function initLife84() {
-      if (w.conventionStake && w.conventionStake.wager) {
-        if (!w.collection.includes(w.conventionStake.wager)) w.collection.push(w.conventionStake.wager);
-        w.conventionStake = null;
-        df();
-      }
       buildLife84();
       let b = document.createElement("button");
       b.id = "btnLife84";
@@ -46650,10 +46965,14 @@ void main() {
     filter();
   }
 
+  function npcSupportIds(skill = 0, rookie = false) {
+    const keys = skill >= 2 ? ["faultline", "prism", "briar", "cinder"] : ["trip", "prism", "faultline", "cinder"];
+    return keys.slice(0, rookie ? 2 : 4).map(key => supportPrints.find(print => print.key === key).id);
+  }
+
   function drawLobby() {
     drawBattlePicker(practicePicks, "Start practice", (_, loadout) => {
-      const rivalSupport = ["trip", "prism", "faultline", "cinder"].slice(0, loadout.support.length)
-        .map(key => supportPrints.find(print => print.key === key).id);
+      const rivalSupport = npcSupportIds();
       battle = createBattle(loadout.creatures, rivals[match++ % rivals.length], loadout.support, rivalSupport);
       battleTray = "";
       drawBattle();
@@ -47149,8 +47468,7 @@ void main() {
       if (!loadout) throw new Error("The squad must be in your collection.");
       const skill = Math.abs(options.skill || 0);
       const rivalSquad = options.rival || rivals[skill % rivals.length];
-      const rivalKeys = options.rivalSupport ? options.rivalSupport : skill >= 2 ? ["faultline", "briar", "prism", "cinder"] : skill === 1 ? ["trip", "prism"] : [];
-      const rivalSupport = rivalKeys.map(key => supportPrints.find(print => print.key === key).id);
+      const rivalSupport = npcSupportIds(skill, options.rookie);
       battle = createBattle(loadout.creatures, rivalSquad, loadout.support, rivalSupport);
       battle.onStake = options.onFinish;
       battle.endLabels = options.endLabels || null;
