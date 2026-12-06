@@ -14035,11 +14035,18 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
 
   const slabCardWell = { x: 39, y: 89, width: 222, height: 310.8 };
 
+  const gradingCompanyColors = {
+    value: { accent: "#1679ad", label: "#eaf7ff", booth: "#19435e" },
+    standard: { accent: "#c52b43", label: "#f9fafb", booth: "#6e2030" },
+    elite: { accent: "#e5c477", label: "#111720", booth: "#252b35" }
+  };
+
   function slabRender(t, e, back = false, frameOnly = false) {
     let g = t.getContext("2d"),
       v = e.grader === "value",
       z = e.grader === "elite",
-      accent = v ? "#1679ad" : z ? "#e5c477" : "#c52b43",
+      colors = gradingCompanyColors[e.grader] || gradingCompanyColors.standard,
+      accent = colors.accent,
       ink = z ? "#f8e8bc" : "#14263c";
     g.save();
     g.clearRect(0, 0, t.width, t.height);
@@ -14099,7 +14106,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       const { x, y, width, height } = slabCardWell;
       g.drawImage(raw, x, y, width, height);
     }
-    panel(18, 17, 264, 58, v ? 10 : 2, z ? "#111720" : v ? "#eaf7ff" : "#f9fafb", accent);
+    panel(18, 17, 264, 58, v ? 10 : 2, colors.label, accent);
     if (v) {
       g.fillStyle = accent;
       g.beginPath();
@@ -36075,7 +36082,7 @@ void main() {
       if (Number.isSafeInteger(t.convention97?.day) && t.convention97.tables && typeof t.convention97.tables === "object") {
         const tables = Object.fromEntries(Object.entries(t.convention97.tables).flatMap(([name, stock]) => {
           if (!Array.isArray(stock?.items)) return [];
-          const items = stock.items.filter(item => item?.card?.wildboundPrintId).map(item => ({ ...item, card: i(item.card) }));
+          const items = stock.items.filter(item => (item?.card?.wildboundPrintId || item?.card?.playerId)).map(item => ({ ...item, card: i(item.card) }));
           return [[name, { items }]];
         }));
         e.convention97 = { day: t.convention97.day, tables };
@@ -38225,6 +38232,19 @@ void main() {
       }
     }
 
+    const gradingCompanies = {
+      value: { name: "VGS · Value", fee: .65, time: 240, premium: "Lower resale premium" },
+      standard: { name: "PCA · Premier", fee: 1, time: 180, premium: "Standard grading" },
+      elite: { name: "EGC · Elite", fee: 1.4, time: 300, premium: "Stricter grading, higher resale premium" }
+    };
+
+    function gradingCompanyResult(card, grader) {
+      let grade = up(card, !grader && nt("GradePro"));
+      if (grader === "elite" && Math.random() < .18) grade = Math.max(5, grade - 1);
+      if (grader === "value" && Math.random() < .12) grade = Math.min(10, grade + 1);
+      return grade;
+    }
+
     function S1(t) {
       let e = !1;
       w.gradeQueue = w.gradeQueue.filter(i => {
@@ -38233,9 +38253,7 @@ void main() {
             trueCond: 8,
             condObs: 8
           },
-          s = up(n, i.grader ? false : nt("GradePro"));
-        if (i.grader === "elite" && Math.random() < .18) s = Math.max(5, s - 1);
-        if (i.grader === "value" && Math.random() < .12) s = Math.min(10, s + 1);
+          s = gradingCompanyResult(n, i.grader);
         return w.mailWaiting = w.mailWaiting || [], w.mailWaiting.push({
           cardId: i.cardId,
           grade: s,
@@ -39759,11 +39777,7 @@ void main() {
       if (capacity() <= 0) return Ue("No grading slots available.");
       let box = customerShell("Send to Grading");
       customerText(box, Ci(t) + " · " + Pe(wt(t)));
-      for (let [id, name, mult, time] of [
-          ["value", "VGS · Value", .65, 240],
-          ["standard", "PCA · Premier", 1, 180],
-          ["elite", "EGC · Elite", 1.4, 300]
-        ]) {
+      for (const [id, {name, fee: mult, time}] of Object.entries(gradingCompanies)) {
         let fee = Math.round(th(t) * mult * 100) / 100,
           seconds = time * (nt("GradePro") ? .5 : 1);
         customerButton(box, name + " · " + Pe(fee) + " · " + seconds + "s", () => {
@@ -39988,26 +40002,7 @@ void main() {
         first = cards.find(c => c.id === t),
         selected = new Set(first ? [first.id] : []),
         company = "standard",
-        companies = {
-          value: {
-            name: "VGS · Value",
-            fee: .65,
-            time: 240,
-            premium: "Lower resale premium"
-          },
-          standard: {
-            name: "PCA · Premier",
-            fee: 1,
-            time: 180,
-            premium: "Standard grading"
-          },
-          elite: {
-            name: "EGC · Elite",
-            fee: 1.4,
-            time: 300,
-            premium: "Stricter grading, higher resale premium"
-          }
-        };
+        companies = gradingCompanies;
       let box = customerShell("Grading submissions"),
         cap = (nt("GradePro") ? B.gradeSlotsPro : B.gradeSlots) - w.gradeQueue.length;
       customerText(box, Math.max(0, cap) + " available slots · Select up to 20 cards");
@@ -41734,8 +41729,10 @@ void main() {
       }
       venueBoard(-16, 2.6, -86.05, 2.55, .63, "REWARDS", "PLAYER SERVICES", casinoBrass);
 
-      const hallRoof = box(root, 15, 4.45, -52, 16.6, .28, 18.6, "#1b2436");
-      const hallCutaway = buildingCutaway(root, hallRoof, 7, 23, -61, -43);
+      const hallNorth = -75, hallSouth = -43;
+      const hallCenter = (hallNorth + hallSouth) / 2, hallLength = hallSouth - hallNorth;
+      const hallRoof = box(root, 15, 4.45, hallCenter, 16.6, .28, hallLength + .6, "#1b2436");
+      const hallCutaway = buildingCutaway(root, hallRoof, 7, 23, hallNorth, hallSouth);
       hallCutaway.roofPieces = [hallRoof];
       const hallFront = hallCutaway.walls.west[0];
 
@@ -41745,28 +41742,31 @@ void main() {
         solids.push([x - dx / 2, x + dx / 2, z - dz / 2, z + dz / 2]);
       }
       box(root, 5.53, .054, -52, 3.06, .108, 4.2, "#8d8478");
-      box(root, 15, .14, -52, 15.7, .18, 17.5, "#1a2233");
-      box(root, 15, .24, -52, 3.1, .04, 16.2, "#c6a15a");
-      hallWall("west", 7, -57.3, .34, 7.4);
+      box(root, 15, .14, hallCenter, 15.7, .18, hallLength - .5, "#1a2233");
+      box(root, 15, .24, hallCenter, 3.1, .04, hallLength - 1.8, "#c6a15a");
+      hallWall("west", 7, (hallNorth - 53.6) / 2, .34, -53.6 - hallNorth);
       hallWall("west", 7, -46.7, .34, 7.4);
       hallCutaway.walls.west[1].push(box(hallFront, 7, 3.75, -52, .34, 1.5, 3.2, "#d9c7a4"));
-      hallWall("north", 15, -61, 16.2, .34);
-      hallWall("south", 15, -43, 16.2, .34);
-      hallWall("east", 23, -52, .34, 18.2);
+      hallWall("north", 15, hallNorth, 16.2, .34);
+      hallWall("south", 15, hallSouth, 16.2, .34);
+      hallWall("east", 23, hallCenter, .34, hallLength + .2);
       const hallLight = new Qs("#ffe7c2", 1.35, 20, 1.15);
       hallLight.position.set(15, 3.5, -52);
       root.add(hallLight);
+      const annexLight = new Qs("#e2f1ff", 1.4, 19, 1.15);
+      annexLight.position.set(15, 3.5, -68);
+      root.add(annexLight);
       const hallBlue = ["#233653", "#e7f4ff", "#8dd7d8"];
       venueBoard(6.57, 3.48, -52, 6.55, 1.02, "CARD CONVENTION",
-        "VENDORS  •  WILDBOUND ARENA", hallBlue, -Math.PI / 2, hallFront);
+        "SPORTS  •  GRADING  •  WILDBOUND", hallBlue, -Math.PI / 2, hallFront);
       for (const dz of [-2.35, 2.35]) {
         box(hallFront, 6.64, 1.46, -52 + dz, .5, 2.92, .4, "#263850");
         box(hallFront, 6.34, 1.46, -52 + dz, .1, 2.54, .24, "#83b9bd");
       }
       for (const x of [13.55, 16.45])
-        box(root, x, .273, -52, .08, .045, 15.9, "#f5d48d");
+        box(root, x, .273, hallCenter, .08, .045, hallLength - 2.1, "#f5d48d");
       for (const x of [7.28, 22.72]) {
-        for (const z of [-58.4, -55, -49, -45.6]) {
+        for (const z of [-72.5, -68.5, -64.5, -58.4, -55, -49, -45.6]) {
           const inward = x < 15 ? 1 : -1;
           const [wall] = hallCutaway.walls[inward > 0 ? "west" : "east"];
           box(wall, x, 1.58, z, .28, 2.88, .33, "#30425e");
@@ -41774,8 +41774,9 @@ void main() {
           fixture.material.emissive.set("#426a78");
         }
       }
-      venueBoard(15, 3.50, -60.76, 4.95, .79, "WILDBOUND",
-        "←  ARENA       VENDORS  →", hallBlue, 0, hallCutaway.walls.north[0]);
+      venueBoard(15, 3.50, hallNorth + .24, 5.6, .84, "SPORTS ANNEX",
+        "←  INSTANT GRADING       SPORTS SINGLES  →", hallBlue, 0, hallCutaway.walls.north[0]);
+      box(root, 15, .271, -60.4, 3.1, .026, .17, "#eae0bf");
 
       function vendorCanopy(table, index) {
         const { x, z } = table;
@@ -41783,7 +41784,7 @@ void main() {
         booth.position.set(x, 0, z);
         booth.rotation.y = -Math.PI / 2;
         root.add(booth);
-        const colors = [["#ac4549","#fff0d3"],["#385c9b","#dbe9fa"],["#237663","#e2f4ce"],["#865389","#f7e6b3"]][index];
+        const colors = [["#ac4549","#fff0d3"],["#385c9b","#dbe9fa"],["#237663","#e2f4ce"],["#865389","#f7e6b3"]][index % 4];
         for (const dx of [-.87, .87])
           for (const dz of [-.52, .52]) box(booth, dx, 1.29, dz, .08, 2.48, .08, "#665138");
         for (let stripe = 0; stripe < 8; stripe++)
@@ -41822,15 +41823,29 @@ void main() {
         { kind: "vendor", name: "Nia Moss", host: "Nia", blurb: "Magic and Trap pulls for the binder.", specialty: "support", x: 18.7, z: -48.8 },
         { kind: "vendor", name: "Vera Holt", host: "Vera", blurb: "Premium singles and clean foils. A chase might turn up someday.", specialty: "chase", x: 18.7, z: -44.6 }
       ];
+      const sportsVendors = [
+        { kind: "vendor", name: "Cageside Cards", specialty: "sports", sports: ["mma"], sign: "MMA SINGLES",
+          blurb: "MMA fighter singles, from prospects to champions.", x: 18.7, z: -60.05 },
+        { kind: "vendor", name: "Diamond Dugout", specialty: "sports", sports: ["baseball"], sign: "BASEBALL SINGLES",
+          blurb: "Baseball singles, including rookies and the occasional parallel.", x: 18.7, z: -63.1 },
+        { kind: "vendor", name: "Gridiron & Ice", specialty: "sports", sports: ["football", "hockey"], sign: "FOOTBALL & HOCKEY",
+          blurb: "Football and hockey singles.", x: 18.7, z: -67.4 },
+        { kind: "vendor", name: "Courtside & Club", specialty: "sports", sports: ["basketball", "soccer"], sign: "BASKETBALL & SOCCER",
+          blurb: "Basketball and soccer singles.", x: 18.7, z: -71.7 }
+      ];
+      const hallGraders = Object.entries(gradingCompanies).map(([company, info], index) => ({
+        kind: "grader", company, name: info.name, x: 11.3, z: -63.1 - index * 4.3
+      }));
       const hallBattles = [
         { kind: "battle", name: "Rookie table", host: "Jules", skill: 0, x: 11.3, z: -56.4 },
         { kind: "battle", name: "Contender table", host: "Ren", skill: 1, x: 11.3, z: -52 },
         { kind: "battle", name: "Champion table", host: "Vesper", skill: 2, x: 11.3, z: -47.6 }
       ];
+      hallVendors.push(...sportsVendors);
       for (const [index, table] of hallVendors.entries()) {
         vendorCanopy(table, index);
         venueBoard(table.x - .63, 2.84, table.z, 1.9, .53, table.name.toUpperCase(),
-          ["COMMONS", "RARES & HOLOS", "MAGIC & TRAPS", "PREMIUM SINGLES"][index], hallBlue, -Math.PI / 2);
+          table.sign || ["COMMONS", "RARES & HOLOS", "MAGIC & TRAPS", "PREMIUM SINGLES"][index], hallBlue, -Math.PI / 2);
         hallNpc(table.x + 1.15, table.z, "#3d6ea8", -1);
       }
       for (const table of hallBattles) {
@@ -41844,7 +41859,23 @@ void main() {
         box(root, table.x - .28, 1.02, table.z, .22, .02, .32, "#f6f1e8");
         box(root, table.x + .28, 1.02, table.z, .22, .02, .32, "#f6f1e8");
       }
-      root.userData.hall = { vendors: hallVendors, battles: hallBattles };
+      for (const table of hallGraders) {
+        const {x, z} = table;
+        const colors = gradingCompanyColors[table.company];
+        const palette = [colors.booth, table.company === "elite" ? "#f8e8bc" : colors.label, colors.accent];
+        box(root, x, .55, z, 1.04, .95, 1.85, palette[0]);
+        box(root, x, 1.06, z, 1.18, .10, 2.04, palette[2]);
+        for (const dz of [-.55, 0, .55]) {
+          box(root, x + .1, 1.15, z + dz, .50, .07, .34, "#bed6de");
+          box(root, x + .1, 1.19, z + dz, .32, .025, .23, colors.label);
+          box(root, x + .1, 1.207, z + dz - .075, .32, .01, .055, colors.accent);
+        }
+        box(root, x - .49, 1.68, z, .13, 1.13, .13, palette[0]);
+        venueBoard(x - .43, 2.43, z, 2.15, .63, table.name.toUpperCase(), "INSTANT GRADING", palette, Math.PI / 2);
+        hallNpc(x - 1.16, z, palette[0], 1);
+        solids.push([x - .7, x + .7, z - 1.07, z + 1.07]);
+      }
+      root.userData.hall = { vendors: hallVendors, battles: hallBattles, graders: hallGraders, bounds: hallCutaway.bounds };
       box(house, 0, .12, 0, width, .24, depth, "#b38d68");
       wall("north", 0, -depth / 2, width, .22);
       wall("west", -width / 2, 0, .22, depth);
@@ -41934,7 +41965,7 @@ void main() {
       le.scene.userData.lifeCollision84 = (x, z) => solids.some(r => x + .38 > r[0] && x - .38 < r[1] && z + .38 >
         r[2] && z - .38 < r[3]) || (!driving84 && parkedCarCollision(car, x, z));
       le.scene.userData.lifeFloorHeight = (x,z) => Math.abs(x+14)<width/2 && Math.abs(z-hz)<depth/2 ? .24:
-        x>-31 && x<-13 && z>-100 && z<-82 ? .34 : x>7 && x<23 && z>-61 && z<-43 ? .24 : 0;
+        x>-31 && x<-13 && z>-100 && z<-82 ? .34 : le.insideCutawayBounds({x,z}, hallCutaway.bounds) ? .24 : 0;
       le.scene.userData.parkedCarBounds = () => {
         if (driving84) return null;
         const cos = Math.abs(Math.cos(car.rotation.y));
@@ -41988,13 +42019,13 @@ void main() {
         return "";
       }
       const hall = l.root.userData.hall;
-      if (hall && p.x > 7.15 && p.x < 22.85 && p.z < -43.15 && p.z > -60.85) {
+      if (hall && le.insideCutawayBounds(p, hall.bounds)) {
         let best = null, dist = 2.35;
-        for (const table of hall.vendors.concat(hall.battles)) {
+        for (const table of hall.vendors.concat(hall.battles, hall.graders)) {
           const d = Math.hypot(p.x - table.x, p.z - table.z);
           if (d < dist) { dist = d; best = table; }
         }
-        if (best) return (best.kind === "battle" ? "Battle · " : "Buy · ") + best.name;
+        if (best) return {battle: "Battle · ", vendor: "Buy · ", grader: "Grade · "}[best.kind] + best.name;
         return "";
       }
       if (Math.hypot(p.x - 7, p.z + 52) < 3.4 && p.x < 8.2) return "Convention hall";
@@ -43109,12 +43140,18 @@ void main() {
         return true
       }
       if (label === "Convention hall") {
-        Ue("Vendors are on the right. Card authenticity is checked after purchase. Battle tables ante one Wildbound card.");
+        Ue("Follow the aisle north for sports-card sellers and instant grading. Wildbound vendors and battles are near the entrance.");
         return true
       }
       if (label.startsWith("Buy · ")) {
         openConventionVendor(label.slice(6));
         return true
+      }
+      if (label.startsWith("Grade · ")) {
+        const stand = l.root.userData.hall.graders.find(stand => label === "Grade · " + stand.name);
+        if (!stand) return false;
+        openConventionGrader(stand.company);
+        return true;
       }
       if (label.startsWith("Battle · ")) {
         openConventionBattle(label.slice(9));
@@ -43301,6 +43338,33 @@ void main() {
       return dealer;
     }
 
+    const slotPaytable94 = [
+      { upper: .002, symbol: 2, gross: 4 },
+      { upper: .012, symbol: 4, gross: 3.5 },
+      { upper: .06, symbol: 1, gross: 3 },
+      { upper: .20, symbol: 3, gross: 2.6 },
+      { upper: .50, symbol: 0, gross: 1.5 }
+    ];
+    const spinPrizes94 = [
+      { value: 0, label: "LOSE", weight: 45, color: "#97364a" },
+      { value: 1, label: "PUSH", weight: 5, color: "#505d69" },
+      { value: 1.7, label: "1.7×", weight: 35, color: "#267859" },
+      { value: 2.12, label: "2.12×", weight: 13, color: "#3c5b9a" },
+      { value: 4, label: "4×", weight: 2, color: "#9a6b24" }
+    ];
+    const blackjackPay94 = { normal: 2.025, natural: 2.35 };
+
+    function spinPrizeIndex94(roll) {
+      let stop = roll * 100;
+      return spinPrizes94.findIndex(prize => (stop -= prize.weight) < 0);
+    }
+
+    function casinoPayout94(bet, multiplier, random = Math.random) {
+      const exact = bet * 100 * multiplier;
+      const whole = Math.floor(exact);
+      return (whole + (random() < exact - whole ? 1 : 0)) / 100;
+    }
+
     function casino94(game = "Slots", last = null) {
       let box = customerShell(game);
       customerModal.style.cssText =
@@ -43316,7 +43380,7 @@ void main() {
       customerText(box, "Cash " + Pe(w.cash) + " · In-game cards only");
       if (last?.card && w.collection.includes(last.card)) {
         let card = last.card,
-          ratio = wt(card) / last.bet,
+          ratio = last.payout / last.bet,
           level = ratio >= 20 ? 2 : ratio >= 4 ? 1 : 0;
         let banner = document.createElement("h1");
         banner.textContent = ["WIN!", "BIG WIN!", "JACKPOT!"][level];
@@ -43368,7 +43432,8 @@ void main() {
             } catch {}
           }, 800)
         } catch {}
-        customerText(box, Ci(card) + " · " + Pe(wt(card)) + " · " + ratio.toFixed(1) + "× wager");
+        customerText(box, Ci(card) + " · Book " + Pe(wt(card)) +
+          (last.cashReward ? " · " + Pe(last.cashReward) + " cash added" : ""));
         customerText(box, "Estimated condition · " + Wi(card) + " (" + ks(card) + ")");
         let chosen = false;
 
@@ -43427,7 +43492,7 @@ void main() {
       }
       let min = game === "Slots" || game === "Roulette" ? 1 : 5;
       customerText(box, game === "Roulette" ? "$1 minimum straight up · $5 other bets" : "Minimum " + Pe(min) +
-        " · Variable card prizes");
+        " · Card and cash prizes");
       let input = document.createElement("input");
       input.type = "number";
       input.min = min;
@@ -43447,10 +43512,6 @@ void main() {
           Ue("Enter a valid bet.");
           return false
         }
-        if (So() >= ws().cards) {
-          Ue("Make room in your card inventory first.");
-          return false
-        }
         busy = true;
         input.disabled = true;
         buttons.forEach(b => b.disabled = true);
@@ -43460,26 +43521,19 @@ void main() {
       function finish(win, mult, msg, push = false) {
         if (!busy) return;
         busy = false;
-        let card = null;
-        if (win) {
-          let target = bet * mult * (.8 + Math.random() * .4),
-            best = Infinity;
+        const payout = win ? casinoPayout94(bet, mult) : 0;
+        let card = null, cardValue = 0;
+        if (win && So() < ws().cards) {
           for (let i = 0; i < 450; i++) {
-            let c = Dn(Math.random),
-              v = wt(c);
-            if (!(v > 0)) continue;
-            let diff = Math.abs(Math.log(v / target));
-            if (diff < best) {
-              best = diff;
-              card = c
-            }
-            if (diff < .025) break
-          }
-          if (!card) {
-            Ue("No reward available.");
-            return casino94(game)
+            const candidate = Dn(Math.random);
+            const value = wt(candidate);
+            if (value <= bet || value > payout || value <= cardValue) continue;
+            card = candidate;
+            cardValue = value;
+            if (cardValue >= payout * .975) break;
           }
         }
+        const cashReward = Math.round((payout - cardValue) * 100) / 100;
         let cash = w.cash,
           oldCredit = rewards.credit,
           oldEventCredit = rewards.eventCredit,
@@ -43494,6 +43548,7 @@ void main() {
           rewards.wagered += paid;
         } else rewards.wagered += paid;
         if (card) w.collection.push(card);
+        if (cashReward) Is(cashReward, true);
         if (!df()) {
           w.cash = cash;
           rewards.credit = oldCredit;
@@ -43508,8 +43563,10 @@ void main() {
         casino94(game, {
           bet,
           card,
-          message: msg + " · " + (push ? "Push · bet returned" : win ? "WIN · " + Pe(wt(card)) : "Lost " + Pe(
-            bet))
+          payout,
+          cashReward,
+          message: msg + " · " + (push ? "Break-even · stake returned" :
+            win ? "WIN · " + Pe(payout) + " returned · " + Pe(payout - bet) + " profit" : "Lost " + Pe(bet))
         });
       }
       const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -43676,8 +43733,8 @@ void main() {
           label: n, weight: 1, color: n === 0 ? "#267b49" : red.includes(n) ? "#a62235" : "#24212a"
         })), true);
 
-        async function wager(label, mult, test) {
-          if (!begin(mult === 36 ? 1 : 5)) return;
+        async function wager(label, winningPockets, test) {
+          if (!begin(winningPockets === 1 ? 1 : 5)) return;
           const n = Math.floor(Math.random() * 37);
           const color = n === 0 ? "Green" : red.includes(n) ? "Red" : "Black";
           result.textContent = "No more bets";
@@ -43686,14 +43743,14 @@ void main() {
           await spin(order.indexOf(n));
           result.textContent = n + " " + color;
           await delay(750);
-          finish(test(n, color), mult, label + " · " + n + " " + color);
+          finish(test(n, color), 37 / winningPockets, label + " · " + n + " " + color);
         }
-        customerText(box, "Straight up · 35:1 profit · 36× card value");
+        customerText(box, "Single number 37× · Dozen 3.083× · Outside bet 2.056× total return");
         const grid = document.createElement("div");
         grid.style.cssText = "display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin:8px 0";
         actions.before(grid);
         for (let k = 0; k <= 36; k++) {
-          const b = customerButton(grid, String(k), () => wager("Number " + k, 36, n => n === k));
+          const b = customerButton(grid, String(k), () => wager("Number " + k, 1, n => n === k));
           buttons.push(b);
           b.style.cssText =
             "min-width:0;width:100%;min-height:42px;padding:4px;margin:0;border:1px solid #d6ad58;border-radius:5px;color:white;font-weight:bold;background:" +
@@ -43701,37 +43758,32 @@ void main() {
           if (k === 0) b.style.gridColumn = "1 / -1";
         }
         for (const choice of ["Red", "Black"])
-          button("Bet " + choice + " · 2×", () => wager(choice, 2, (n, c) => c === choice));
+          button("Bet " + choice + " · 2.056×", () => wager(choice, 18, (n, c) => c === choice));
         for (const [label, test] of [
           ["Odd", n => n > 0 && n % 2 === 1], ["Even", n => n > 0 && n % 2 === 0],
           ["1–18", n => n >= 1 && n <= 18], ["19–36", n => n >= 19]
-        ]) button(label + " · 2×", () => wager(label, 2, test));
+        ]) button(label + " · 2.056×", () => wager(label, 18, test));
         for (let i = 0; i < 3; i++) {
           const label = (i * 12 + 1) + "–" + (i * 12 + 12);
-          button(label + " · 3×", () => wager(label, 3, n => n > i * 12 && n <= i * 12 + 12));
+          button(label + " · 3.083×", () => wager(label, 12, n => n > i * 12 && n <= i * 12 + 12));
         }
       } else if (game === "Spin & Win") {
-        // Group the original twelve stops without changing the weight of any outcome.
-        const sections = [
-          { value: 0, label: "LOSE", weight: 6, color: "#97364a" },
-          { value: 1, label: "1×", weight: 3, color: "#267859" },
-          { value: 2, label: "2×", weight: 2, color: "#3c5b9a" },
-          { value: 4, label: "4×", weight: 1, color: "#9a6b24" }
-        ];
-        const spin = wheel(sections, false);
+        const spin = wheel(spinPrizes94, false);
+        customerText(box, "50% profit · 5% break-even · 45% loss");
         button("Spin wheel", async () => {
           if (!begin()) return;
-          const stop = Math.floor(Math.random() * 12);
-          const index = stop < 6 ? 0 : stop < 9 ? 1 : stop < 11 ? 2 : 3;
-          const multiplier = sections[index].value;
+          const index = spinPrizeIndex94(Math.random());
+          const prize = spinPrizes94[index];
           await spin(index);
-          result.textContent = multiplier ? multiplier + "× landed" : "No prize";
+          result.textContent = prize.value === 1 ? "Stake returned" : prize.value > 1 ? prize.label + " landed" : "No prize";
           await delay(750);
-          finish(multiplier > 0, multiplier, "Wheel " + multiplier + "×");
+          finish(prize.value > 1, prize.value, "Wheel " + prize.label, prize.value === 1);
         });
       } else if (game === "Slots") {
         const symbols = ["🍒", "★", "7", "🔔", "💎"];
         const strikes = ["#95263f", "#ad7024", "#a42239", "#946f25", "#356994"];
+        customerText(box, "50% chance of profit · " + slotPaytable94.map(prize =>
+          symbols[prize.symbol] + " " + prize.gross + "×").join(" · "));
         const cabinet = document.createElement("div");
         cabinet.className = "casino-slot-cabinet";
         const canvas = document.createElement("canvas");
@@ -43788,9 +43840,9 @@ void main() {
         button("Spin reels", async () => {
           if (!begin()) return;
           const roll = Math.random();
-          const mult = roll < .002 ? 50 : roll < .012 ? 10 : roll < .06 ? 4 : roll < .20 ? 2 : roll < .5 ? 1.5 : 0;
-          const index = mult === 50 ? 2 : mult === 10 ? 4 : mult === 4 ? 1 : mult === 2 ? 3 : 0;
-          const landing = mult ? [index, index, index] : [0, 2, 1];
+          const prize = slotPaytable94.find(entry => roll < entry.upper);
+          const mult = prize?.gross || 0;
+          const landing = prize ? Array(3).fill(prize.symbol) : [0, 2, 1];
           const targets = landing.map((symbol, i) => (5 + i * 2) * symbols.length + symbol);
           result.textContent = "Reels spinning";
           await motion(2700, progress => {
@@ -43807,6 +43859,7 @@ void main() {
           finish(mult > 0, mult, line);
         });
       } else {
+        customerText(box, "Win " + blackjackPay94.normal + "× · Blackjack " + blackjackPay94.natural + "× · Push returns stake");
         const deck = casinoDeck94();
         const player = [], dealerHand = [];
         const dealer = casinoDealer94(stage);
@@ -43898,7 +43951,7 @@ void main() {
           const win = p <= 21 && !push && (natural || !dealerNatural && (d > 21 || p > d));
           result.textContent = "Player " + p + " · Dealer " + d;
           await delay(fast ? 150 : 800);
-          finish(win, natural ? 2.5 : 2, result.textContent, push);
+          finish(win, natural ? blackjackPay94.natural : blackjackPay94.normal, result.textContent, push);
         }
 
         button("Deal hand", async () => {
@@ -44014,7 +44067,7 @@ void main() {
       return best;
     }
 
-    const vendorCounterfeitOdds = { bulk: .04, rare: .06, support: .06, chase: .08 };
+    const vendorCounterfeitOdds = { bulk: .04, rare: .06, support: .06, chase: .08, sports: .04 };
     const premiumChaseChance = .04;
     const authenticChaseChance = .25;
 
@@ -44038,7 +44091,7 @@ void main() {
     }
 
     function vendorMarkup(specialty) {
-      return { bulk: 1.2, rare: 1.45, support: 1.35, chase: 1.75 }[specialty] || 1.3;
+      return { bulk: 1.2, rare: 1.45, support: 1.35, chase: 1.75, sports: 1.25 }[specialty] || 1.3;
     }
 
     function cents(amount) {
@@ -44086,13 +44139,25 @@ void main() {
       const book = conventionBook();
       const stock = book.tables[table.name] ??= { items: [] };
       if (stock.items.some(item => item.listedDay === book.day)) return stock;
+      if (table.sports) {
+        const parallels = ["Base", "Base", "Base", "Silver", "Blue"];
+        for (let slot = 0; slot < 4; slot++) {
+          const sport = table.sports[slot % table.sports.length];
+          const player = fp(Math.random, "retail", sport);
+          const parallel = parallels[Math.floor(Math.random() * parallels.length)];
+          const brand = ["fleetwood", "topline", "donmore", "neon"][slot];
+          const card = dp(player, { parallel, brand }, Math.random);
+          addCard(card, Math.random() < vendorCounterfeitOdds.sports);
+        }
+        df();
+        return stock;
+      }
       const premium = table.specialty === "chase";
       const prints = vendorPrints(premium ? "rare" : table.specialty);
       const count = table.specialty === "bulk" ? 5 : 3;
       const pool = [...prints];
 
-      function addListing(print, counterfeit) {
-        const card = mintWildboundCopy(print, vendorFinish(table.specialty));
+      function addCard(card, counterfeit) {
         stock.items.push({
           card,
           price: cents(wt(card) * vendorMarkup(table.specialty)),
@@ -44100,6 +44165,10 @@ void main() {
           counterfeit,
           listedDay: book.day
         });
+      }
+
+      function addListing(print, counterfeit) {
+        addCard(mintWildboundCopy(print, vendorFinish(table.specialty)), counterfeit);
       }
 
       const hasChase = premium && Math.random() < premiumChaseChance;
@@ -44227,7 +44296,7 @@ void main() {
         return;
       }
       Et();
-      Ue(Ci(card) + (stocking ? " is in shop stock." : " is in your collection. Open the binder and choose Wildbound."));
+      Ue(Ci(card) + (stocking ? " is in shop stock." : " is in your collection."));
       openConventionVendor(name);
     }
 
@@ -44343,6 +44412,100 @@ void main() {
         }
       }
       customerButton(box, "Leave table", closeCustomer);
+    }
+
+    function openConventionGrader(id) {
+      const company = gradingCompanies[id];
+      if (!company) return;
+      const box = customerShell(company.name + " · Instant grading");
+      customerText(box, "Twice the standard single-card fee · No wait");
+      customerText(box, company.premium + " · Cash " + Pe(w.cash));
+      const eligible = w.collection.concat(w.shop).filter(conventionGradeEligible);
+      if (!eligible.length) customerText(box, "Bring an ungraded card from your collection or shop stock.");
+      else {
+        const search = document.createElement("input");
+        search.type = "search";
+        search.placeholder = "Search your cards";
+        search.setAttribute("aria-label", "Search your cards");
+        search.style.cssText = "width:100%;padding:10px;background:#191424;color:white";
+        const list = document.createElement("div");
+        list.style.cssText = "max-height:42vh;overflow:auto";
+        box.append(search, list);
+        function render() {
+          list.replaceChildren();
+          const query = search.value.trim().toLowerCase();
+          for (const card of eligible) {
+            const name = Ci(card);
+            if (query && !name.toLowerCase().includes(query)) continue;
+            const fee = conventionGradeFee(card, company);
+            const button = customerButton(list, name + " · " + ks(card) + " · " + Pe(fee), () => {
+              confirmConventionGrade(id, card);
+            });
+            button.style.textAlign = "left";
+          }
+          if (!list.childElementCount) customerText(list, "No matching cards.");
+        }
+        search.oninput = render;
+        render();
+      }
+      customerButton(box, "Leave stand", closeCustomer);
+    }
+
+    function conventionGradeEligible(card) {
+      return cu(card) && !card.grading && !card.gradePending;
+    }
+
+    function conventionGradeFee(card, company) {
+      return Math.round(th(card) * company.fee * 200) / 100;
+    }
+
+    function confirmConventionGrade(id, card) {
+      const company = gradingCompanies[id];
+      if (!company) return;
+      const box = customerShell("Grade with " + company.name);
+      const fee = conventionGradeFee(card, company);
+      customerText(box, Ci(card) + " · Estimated condition " + ks(card));
+      customerText(box, "Raw book " + Pe(wt(card)) + " · Instant fee " + Pe(fee));
+      customerText(box, "Your slab goes straight back to your collection or shop stock.");
+      const thumb = cardThumb(card);
+      thumb.style.cssText = "display:block;width:125px;height:auto;margin:10px auto";
+      box.append(thumb);
+      const submit = customerButton(box, "Grade now · " + Pe(fee), () => {
+        const inShop = w.shop.includes(card);
+        if (!conventionGradeEligible(card) || !inShop && !w.collection.includes(card))
+          return Ue("This card is no longer available for grading.");
+        const price = conventionGradeFee(card, company);
+        if (price !== fee) return confirmConventionGrade(id, card);
+        const cash = w.cash, deals = w.deals;
+        if (!xs(price)) return Ue("Not enough cash.");
+        const before = wt(card);
+        const fields = ["graded", "grade", "grader", "ask"];
+        const previous = Object.fromEntries(fields.filter(key => Object.hasOwn(card, key)).map(key => [key, card[key]]));
+        card.grade = gradingCompanyResult(card, id);
+        card.graded = true;
+        card.grader = id;
+        if (inShop) delete card.ask;
+        w.deals = Ym(w.deals, card);
+        if (!df()) {
+          w.cash = cash;
+          w.deals = deals;
+          for (const field of fields) delete card[field];
+          Object.assign(card, previous);
+          Et();
+          return;
+        }
+        Et();
+        const result = customerShell("Slab ready");
+        const slab = cardThumb(card);
+        slab.style.cssText = "display:block;width:min(185px,50vw);height:auto;margin:12px auto";
+        result.append(slab);
+        customerText(result, Ci(card) + " · " + gradeLabel(card) + " " + card.grade);
+        customerText(result, "Raw book " + Pe(before) + " · Graded book " + Pe(wt(card)) + " · Fee " + Pe(price));
+        customerButton(result, "Grade another card", () => openConventionGrader(id));
+        customerButton(result, "Done", closeCustomer);
+      });
+      submit.disabled = w.cash < fee;
+      customerButton(box, "Back", () => openConventionGrader(id));
     }
 
     function openConventionBattle(name) {
