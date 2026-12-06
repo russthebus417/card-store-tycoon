@@ -103,8 +103,51 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
 .ghost-btn { background: #433556; }
 .progress { height: 8px; background: #1c1428; border-radius: 99px; overflow: hidden; margin-top: 4px; }
 .bar { height: 100%; background: linear-gradient(90deg,#5cffd8,#ffd45e); width: 0; }
-.card-row { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; perspective: 900px; }
+.card-row { isolation: isolate; display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; perspective: 900px; }
 .flip { position: relative; width: 150px; height: 210px; perspective: 800px; }
+.pull-glow { border-radius: 10px; animation: pullGlow 1.6s ease-in-out infinite; }
+.pull-t1 { --pull: #7de2ff; }
+.pull-t2 { --pull: #ffd45e; }
+.pull-t3 { --pull: #ff62b6; }
+.pull-t4 { --pull: #ffd45e; animation: pullRainbow 2.4s linear infinite; }
+@keyframes pullGlow { 0%, 100% { box-shadow: 0 0 12px 2px var(--pull); } 50% { box-shadow: 0 0 30px 8px var(--pull); } }
+@keyframes pullRainbow { 0%, 100% { box-shadow: 0 0 34px 10px #ffd45e; } 25% { box-shadow: 0 0 22px 6px #ff62b6; } 50% { box-shadow: 0 0 34px 10px #7de2ff; } 75% { box-shadow: 0 0 22px 6px #9dff7d; } }
+.pull-charging .card-back { filter: brightness(1.15); }
+.pull-charge-t2 { box-shadow: 0 0 22px 4px #ffd45e88; border-radius: 10px; }
+.pull-charge-t3 { box-shadow: 0 0 30px 8px #ff62b699; border-radius: 10px; }
+.pull-charge-t4 { box-shadow: 0 0 40px 12px #fff6c9cc; border-radius: 10px; }
+.pull-rays { position: absolute; left: 50%; top: 50%; width: 520px; height: 520px; margin: -260px 0 0 -260px; z-index: -1;
+  pointer-events: none; border-radius: 50%; animation: pullSpin 9s linear infinite, pullFadeIn .6s ease-out;
+  -webkit-mask: radial-gradient(circle, #000 18%, transparent 68%); mask: radial-gradient(circle, #000 18%, transparent 68%); }
+.pull-rays-t2 { background: repeating-conic-gradient(#ffd45e55 0 8deg, transparent 8deg 22deg); }
+.pull-rays-t3 { background: repeating-conic-gradient(#ff62b666 0 7deg, transparent 7deg 15deg, #7de2ff55 15deg 22deg, transparent 22deg 30deg); }
+.pull-rays-t4 { background: repeating-conic-gradient(#ffd45e88 0 6deg, transparent 6deg 12deg, #ff62b677 12deg 18deg, transparent 18deg 24deg, #7de2ff77 24deg 30deg, transparent 30deg 36deg);
+  animation: pullSpin 4s linear infinite, pullFadeIn .4s ease-out; }
+@keyframes pullSpin { to { transform: rotate(360deg); } }
+@keyframes pullFadeIn { from { opacity: 0; transform: scale(.4); } }
+.pull-suspense { color: #ffd45e; letter-spacing: .2em; animation: wbDnaHint .4s ease-in-out infinite alternate; }
+.pull-title { display: inline-block; font-weight: 900; letter-spacing: .03em; color: var(--pt, #7de2ff); text-shadow: 0 0 12px var(--pt, #7de2ff); }
+.pull-sub { font-size: .72rem; font-weight: 800; letter-spacing: .08em; color: var(--pt, #7de2ff); margin-top: 2px; opacity: .9; }
+.pull-title-t1 { --pt: #7de2ff; }
+.pull-title-t2 { --pt: #ffd45e; }
+.pull-title-t3 { --pt: #ff62b6; font-size: 1.15em; }
+.pull-title-t4 { --pt: #ffd45e; font-size: 1.3em; }
+.pull-title.pull-title-t3, .pull-title.pull-title-t4 { background: linear-gradient(90deg, #ffd45e, #ff62b6, #7de2ff, #ffd45e); background-size: 200% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent; animation: pullShimmer 1.6s linear infinite; text-shadow: none;
+  filter: drop-shadow(0 0 8px var(--pt)); }
+@keyframes pullShimmer { to { background-position: 200% 0; } }
+.pull-label { position: absolute; left: 50%; bottom: -16px; transform: translateX(-50%); z-index: 6; pointer-events: none;
+  display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 14px; border-radius: 12px; white-space: nowrap;
+  background: #141414ee; border: 2px solid var(--pull-label, #7de2ff); box-shadow: 0 4px 16px #000a; text-align: center; }
+.pull-label strong { font-size: .95rem; font-weight: 900; letter-spacing: .04em; color: var(--pull-label, #7de2ff); }
+.pull-label small { font-size: .62rem; font-weight: 800; color: #fff; letter-spacing: .05em; }
+.pull-label-t2 { --pull-label: #ffd45e; }
+.pull-label-t3 { --pull-label: #ff62b6; background: linear-gradient(120deg, #2a0f2a, #141414 55%, #0f2430); }
+.pull-label-t3 strong { font-size: 1.1rem; }
+.pull-label-t4 { --pull-label: #ffd45e; background: linear-gradient(120deg, #6c3600, #c18a12, #45236d); border-color: #fff6c9; }
+.pull-label-t4 strong { font-size: 1.3rem; color: #fff6c9; text-shadow: 0 0 10px #ffd45e; }
+.pull-bit { position: fixed; z-index: 40; pointer-events: none; border-radius: 2px; }
+.pull-flash { position: fixed; inset: 0; z-index: 39; pointer-events: none; background: radial-gradient(circle, #fff, #fff6c9 60%, #ffd45e); }
 .owned-badge { position: absolute; top: -10px; left: -10px; z-index: 5; min-width: 34px; padding: 4px 8px; border-radius: 99px;
   background: #141414; color: #ffd45e; border: 2px solid #ffd45e; font-weight: 900; font-size: 0.85rem; text-align: center;
   box-shadow: 0 3px 10px #000a; pointer-events: none; }
@@ -562,7 +605,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
         <div class="cash" id="cash">$250</div>
         <div class="meta" id="dayClock">Day 1, 8:00 AM</div>
         <div class="meta" id="rentLine">Rent $75 in 7 days</div>
-        <div class="meta" id="metaLine">Packs: 0</div>
+        <div class="meta" id="metaLine" hidden></div>
       </div>
       <div class="view-btns">
         <button class="pill" id="btnOutside" hidden style="display:none!important">Outside</button>
@@ -577,7 +620,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.06-r207</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.06-r211</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -38694,8 +38737,10 @@ void main() {
         current = w.event && (!w.eventUntil || Date.now() / 1e3 < w.eventUntil) &&
           !["convention-double", "casino-free-bets"].includes(w.event.id) ? w.event.name : "",
         s = [current, ...activeNames].filter(Boolean).map(name => " · " + name).join("");
-      z("metaLine").textContent = "Lvl " + po() + " \xB7 " + (iu() ? iu() + " sealed products" : "No packs") + n +
-        s, z("openSub").textContent = iu() === 1 ? "1 ready" : iu() + " ready", z("btnOpen").disabled = iu() < 1;
+      const eventsNow = [current, ...activeNames].filter(Boolean);
+      z("metaLine").textContent = eventsNow.length ? "\u{1F389} " + eventsNow.join(" \xB7 ") : "";
+      z("metaLine").hidden = !eventsNow.length;
+      z("openSub").textContent = iu() === 1 ? "1 ready" : iu() + " ready", z("btnOpen").disabled = iu() < 1;
       let r = mo() || Af();
       z("upSub").textContent = r ? Pe(r.cost) : "done", z("buySub").textContent = "from " + Pe(B.packs[Eu()]
         .cost), le.applyUnlocks(w.unlocks, w.expansions || 0), le.setApparel(w.apparel && w.apparel.equipped), le
@@ -38703,8 +38748,12 @@ void main() {
           .length)), Qr()
     }
 
+    // Wild DNA reveals replay each time the binder (or a stand-alone card view) is opened again.
+    const dnaSeenSession = new Set();
+
     function ct(t, e) {
-      t.classList.toggle("show", !!e)
+      t.classList.toggle("show", !!e);
+      if (!e && t.id === "bookOverlay") dnaSeenSession.clear()
     }
     let productSportPrefs = {};
 
@@ -39785,6 +39834,129 @@ void main() {
       return a
     }
     let hitSeen = new WeakSet();
+    // Pull excitement tiers (0 none → 4 jackpot) shared by sports and Wildbound.
+    function pullTier(c) {
+      // Excitement follows value; special features only guarantee the card gets noticed.
+      const value = wt(c);
+      let tier = value >= 500 ? 4 : value >= 100 ? 3 : value >= 40 ? 2 : value >= 8 ? 1 : 0;
+      let special = false;
+      if (c.wildboundPrintId) {
+        const print = window.Wildbound?.printsById[c.wildboundPrintId];
+        special = !!(print && !print.kind && !["C", "U", "R"].includes(print.tier)) || c.finish === "holo" || c.finish === "reverse" && print?.tier === "R";
+      } else {
+        const parallel = Bn(c.parallel);
+        special = pullKinds(c).length > 0 || !!(parallel && parallel.id !== "Base") || !!c.insert;
+        if (rh(c) || ["logoman", "leagueLogo"].includes(c.hit)) tier = Math.max(tier, 3);
+      }
+      return special ? Math.max(tier, 1) : tier
+    }
+
+    function pullLabels(c, tier) {
+      const value = wt(c),
+        lines = [];
+      if (c.wildboundPrintId) {
+        const print = window.Wildbound?.printsById[c.wildboundPrintId];
+        if (print && !print.kind && !["C", "U", "R"].includes(print.tier)) lines.push(window.Wildbound.rarity[print.tier].label.toUpperCase());
+        if (c.finish === "holo" && !print?.fullArtShift) lines.push("HOLO");
+        if (c.finish === "reverse") lines.push("REVERSE HOLO");
+      } else {
+        const parallel = Bn(c.parallel);
+        pullKinds(c).forEach(kind => lines.push(kind === "RARE PARALLEL" ? c.parallel.toUpperCase() + " /" + parallel.serialTo : kind));
+        if (!lines.length && parallel && parallel.id !== "Base") lines.push(c.parallel.toUpperCase());
+        if (!lines.length && c.insert) lines.push(String(c.insert).toUpperCase());
+      }
+      if (value >= 40) lines.unshift(value >= 500 ? "JACKPOT " + Pe(value) : "BIG PULL " + Pe(value));
+      if (!lines.length) lines.push(["", "NICE PULL", "BIG HIT", "HUGE HIT", "INCREDIBLE"][tier]);
+      return [...new Set(lines)].slice(0, 3)
+    }
+
+    function pullBuildUp(card, tier, duration) {
+      if (tier < 2 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      card.classList.add("pull-charging", "pull-charge-t" + tier);
+      card.animate([
+        { transform: "none" },
+        { transform: "translate(-2px,1px) rotate(-1deg)", offset: .2 },
+        { transform: "translate(2px,-1px) rotate(1deg)", offset: .4 },
+        { transform: "translate(-3px,0) rotate(-1.5deg)", offset: .6 },
+        { transform: "translate(3px,1px) rotate(1.5deg) scale(1.03)", offset: .8 },
+        { transform: "scale(1.05)" }
+      ], { duration, easing: "ease-in" });
+      setTimeout(() => card.classList.remove("pull-charging", "pull-charge-t" + tier), duration)
+    }
+
+    function pullCelebrate(card, row, c, tier) {
+      if (!tier || !card.isConnected) return;
+      const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      card.classList.add("pull-glow", "pull-t" + tier);
+      const title = z("revealTitle"),
+        [main, ...extra] = pullLabels(c, tier),
+        prefix = title.textContent.split(" \u2014 ")[0],
+        label = document.createElement("span");
+      label.className = "pull-title pull-title-t" + tier;
+      label.textContent = main + "!";
+      title.replaceChildren(prefix + " \u2014 ", label);
+      if (extra.length) {
+        const sub = document.createElement("div");
+        sub.className = "pull-sub";
+        sub.style.setProperty("--pt", ["#7de2ff", "#7de2ff", "#ffd45e", "#ff62b6", "#ffd45e"][tier]);
+        sub.textContent = extra.join(" \xB7 ");
+        title.append(sub)
+      }
+      if (calm) return;
+      label.animate([{ transform: "scale(2.6)", opacity: 0 }, { transform: "scale(.9)", opacity: 1, offset: .6 },
+        { transform: "scale(1)", opacity: 1 }], { duration: 420 + tier * 60, easing: "cubic-bezier(.2,.9,.3,1.2)" });
+      if (tier >= 2) {
+        const rays = document.createElement("div");
+        rays.className = "pull-rays pull-rays-t" + tier;
+        row.prepend(rays);
+      }
+      const box = card.getBoundingClientRect(),
+        cx = box.left + box.width / 2,
+        cy = box.top + box.height / 2,
+        palette = [[], ["#7de2ff", "#ffffff"], ["#ffd45e", "#fff6c9", "#ffffff"], ["#ffd45e", "#ff62b6", "#7de2ff", "#ffffff"],
+          ["#ffd45e", "#ff62b6", "#7de2ff", "#9dff7d", "#ffffff", "#ff9a3c"]][tier];
+      const burst = (count, spread, fromTop) => {
+        for (let i = 0; i < count; i++) {
+          const bit = document.createElement("i");
+          bit.className = "pull-bit";
+          bit.style.background = palette[i % palette.length];
+          const size = 4 + Math.random() * (tier * 2 + 3);
+          bit.style.width = size + "px";
+          bit.style.height = size * (Math.random() < .5 ? 1 : 1.8) + "px";
+          const x0 = fromTop ? Math.random() * innerWidth : cx,
+            y0 = fromTop ? -20 : cy;
+          bit.style.left = x0 + "px";
+          bit.style.top = y0 + "px";
+          document.body.append(bit);
+          const angle = Math.random() * Math.PI * 2,
+            dist = spread * (.4 + Math.random() * .8),
+            dx = fromTop ? (Math.random() - .5) * 120 : Math.cos(angle) * dist,
+            dy = fromTop ? innerHeight + 40 : Math.sin(angle) * dist * .8 + 120 + Math.random() * 160;
+          bit.animate([{ transform: "translate(0,0) rotate(0)", opacity: 1 },
+            { transform: `translate(${dx * .7}px,${fromTop ? dy * .5 : Math.sin(angle) * dist * .6 - 30}px) rotate(${360 * Math.random()}deg)`, opacity: 1, offset: .45 },
+            { transform: `translate(${dx}px,${dy}px) rotate(${720 * Math.random()}deg)`, opacity: 0 }
+          ], { duration: (fromTop ? 2200 : 1100) + Math.random() * 700, delay: fromTop ? Math.random() * 1800 : Math.random() * 120,
+            easing: "cubic-bezier(.2,.6,.4,1)", fill: "forwards" }).finished.then(() => bit.remove(), () => bit.remove());
+        }
+      };
+      burst([0, 12, 26, 50, 90][tier], [0, 120, 170, 240, 320][tier], false);
+      if (tier >= 3) {
+        const flash = document.createElement("div");
+        flash.className = "pull-flash";
+        document.body.append(flash);
+        flash.animate([{ opacity: tier === 4 ? .95 : .55 }, { opacity: 0 }], { duration: tier === 4 ? 900 : 550, easing: "ease-out" })
+          .finished.then(() => flash.remove(), () => flash.remove());
+        const wrap = z("reveal").querySelector(".reveal-wrap");
+        const m = tier === 4 ? 9 : 4;
+        wrap && wrap.animate([{ transform: "none" }, { transform: `translate(${-m}px,${m / 2}px)` }, { transform: `translate(${m}px,${-m / 2}px)` },
+          { transform: `translate(${-m / 2}px,${m}px)` }, { transform: `translate(${m / 2}px,${-m}px)` }, { transform: "none" }],
+        { duration: tier === 4 ? 650 : 420 });
+      }
+      if (tier === 4) burst(110, 0, true);
+      if (tier >= 3) window.cstAudio?.effect?.("win", tier === 4 ? 2 : 1);
+      if (tier >= 2) window.cstAudio?.effect?.("rare");
+    }
+
 
     function hitPopup(c) {
       let kinds = pullKinds(c),
@@ -39929,7 +40101,10 @@ void main() {
         if (e.key === 'Escape') close()
       }
       document.addEventListener('keydown', key);
-      overlay.querySelector('[data-zoom-close]').onclick = close;
+      overlay.querySelector('[data-zoom-close]').onclick = () => {
+        dnaSeenSession.clear();
+        close()
+      };
       overlay.querySelector('[data-zoom-flip]').onclick = () => {
         back = !back;
         setFace();
@@ -39972,11 +40147,8 @@ void main() {
     function wildboundFace(copy, back, inspect = false) {
       if (back && inspect && window.Wildbound.renderDnaBack && window.Wildbound.dna?.(copy)) {
         return window.Wildbound.renderDnaBack(copy, {
-          revealed: !!copy.dnaRevealed,
-          onReveal: () => {
-            copy.dnaRevealed = true;
-            df()
-          }
+          revealed: dnaSeenSession.has(copy.id),
+          onReveal: () => dnaSeenSession.add(copy.id)
         });
       }
       return back ? window.Wildbound.renderBack() : window.Wildbound.renderCopy(copy);
@@ -40011,7 +40183,23 @@ void main() {
       badge.title = owned ? "You already own " + owned + " of this parallel" : "First copy of this parallel";
       flip.append(badge);
       row.querySelector(".flip-small").onclick = () => flip.classList.toggle("show");
-      requestAnimationFrame(() => setTimeout(() => flip.classList.add("show"), 80));
+      const fresh = !hitSeen.has(card),
+        tier = fresh ? pullTier(card) : 0,
+        suspense = [80, 80, 650, 1100, 1700][tier];
+      hitSeen.add(card);
+      if (tier >= 2) {
+        const title = z("revealTitle");
+        title.textContent = title.textContent.split(" \u2014 ")[0] + " \u2014 ";
+        const dots = document.createElement("span");
+        dots.className = "pull-suspense";
+        dots.textContent = "\u2726 \u2726 \u2726";
+        title.append(dots)
+      }
+      pullBuildUp(flip, tier, suspense);
+      requestAnimationFrame(() => setTimeout(() => {
+        flip.classList.add("show");
+        tier && setTimeout(() => pullCelebrate(flip, row, card, tier), 480)
+      }, suspense));
     }
 
     function Cg() {
@@ -40025,7 +40213,6 @@ void main() {
         revealWildbound(t);
         return;
       }
-      hitPopup(t);
       let e = $t(t.playerId),
         i = Ji(t, 300, 420),
         n = Ji(t, 300, 420, !0),
@@ -40044,8 +40231,7 @@ void main() {
         "</strong> <span class='muted'>(" + o + ")</span></div>", r && c && (u +=
           '<div class="hint">A real hit \u2014 but the pull came in rough. Value will follow condition and grade.</div>'
           ), r && l && (u += '<div class="hint">Gem Mint pull. This one came out clean.</div>'), z("revealInfo")
-        .innerHTML = u, r && (z("revealTitle").textContent = Es + 1 + " / " + Ms.length + " \u2014 " + r
-          .toUpperCase() + "!"), z("revealActions").innerHTML = revealActionsHtml(Ms.length - Es > 1), ct(z("reveal"), !0);
+        .innerHTML = u, z("revealActions").innerHTML = revealActionsHtml(Ms.length - Es > 1), ct(z("reveal"), !0);
       z("packGradeBtn").onclick = () => packGrade105(t);
       z("keepBtn").onclick = () => tu(t, "collection", !1), z("stockBtn").onclick = () => tu(t, "shop", !1);
       let d = z("keepRest");
@@ -40122,7 +40308,6 @@ void main() {
       let n = i ? Ms.slice(Es) : [t],
         s = ws();
       n.forEach(r => {
-        if (i) hitPopup(r);
         let a = e;
         a === "collection" && !$e(r) && So() >= s.cards && (a = "shop", Ue(
             "Backroom full \u2014 stocked in the shop.")), a === "collection" && $e(r) && Hr() >= s.sealed &&
@@ -40161,6 +40346,11 @@ void main() {
         img.style.cssText = "width:min(132px,35vw);height:auto;border-radius:7px;object-fit:contain";
       }
       row.append(img);
+      if (!hitSeen.has(best)) {
+        hitSeen.add(best);
+        const bestTier = pullTier(best);
+        bestTier && setTimeout(() => pullCelebrate(img, row, best, bestTier), 250);
+      }
       let info = z("revealInfo");
       info.replaceChildren();
       let add = (text, style) => {
@@ -40489,6 +40679,7 @@ void main() {
     }
 
     function Cs() {
+      Vt && !Vt.fromBinder && dnaSeenSession.clear();
       P1(), Vt = null, Cn = !1, ct(z("inspectOverlay"), !1), Cu()
     }
 
