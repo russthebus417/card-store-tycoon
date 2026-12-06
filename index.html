@@ -125,6 +125,17 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
   animation: pullSpin 4s linear infinite, pullFadeIn .4s ease-out; }
 @keyframes pullSpin { to { transform: rotate(360deg); } }
 @keyframes pullFadeIn { from { opacity: 0; transform: scale(.4); } }
+.pull-suspense { color: #ffd45e; letter-spacing: .2em; animation: wbDnaHint .4s ease-in-out infinite alternate; }
+.pull-title { display: inline-block; font-weight: 900; letter-spacing: .03em; color: var(--pt, #7de2ff); text-shadow: 0 0 12px var(--pt, #7de2ff); }
+.pull-sub { font-size: .72rem; font-weight: 800; letter-spacing: .08em; color: var(--pt, #7de2ff); margin-top: 2px; opacity: .9; }
+.pull-title-t1 { --pt: #7de2ff; }
+.pull-title-t2 { --pt: #ffd45e; }
+.pull-title-t3 { --pt: #ff62b6; font-size: 1.15em; }
+.pull-title-t4 { --pt: #ffd45e; font-size: 1.3em; }
+.pull-title.pull-title-t3, .pull-title.pull-title-t4 { background: linear-gradient(90deg, #ffd45e, #ff62b6, #7de2ff, #ffd45e); background-size: 200% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent; animation: pullShimmer 1.6s linear infinite; text-shadow: none;
+  filter: drop-shadow(0 0 8px var(--pt)); }
+@keyframes pullShimmer { to { background-position: 200% 0; } }
 .pull-label { position: absolute; left: 50%; bottom: -16px; transform: translateX(-50%); z-index: 6; pointer-events: none;
   display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 14px; border-radius: 12px; white-space: nowrap;
   background: #141414ee; border: 2px solid var(--pull-label, #7de2ff); box-shadow: 0 4px 16px #000a; text-align: center; }
@@ -609,7 +620,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.06-r208</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.06-r209</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -39877,17 +39888,23 @@ void main() {
       if (!tier || !card.isConnected) return;
       const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
       card.classList.add("pull-glow", "pull-t" + tier);
-      const label = document.createElement("div");
-      label.className = "pull-label pull-label-t" + tier;
-      pullLabels(c, tier).forEach((text, i) => {
-        const line = document.createElement(i ? "small" : "strong");
-        line.textContent = text + (i ? "" : "!");
-        label.append(line)
-      });
-      row.append(label);
+      const title = z("revealTitle"),
+        [main, ...extra] = pullLabels(c, tier),
+        prefix = title.textContent.split(" \u2014 ")[0],
+        label = document.createElement("span");
+      label.className = "pull-title pull-title-t" + tier;
+      label.textContent = main + "!";
+      title.replaceChildren(prefix + " \u2014 ", label);
+      if (extra.length) {
+        const sub = document.createElement("div");
+        sub.className = "pull-sub";
+        sub.style.setProperty("--pt", ["#7de2ff", "#7de2ff", "#ffd45e", "#ff62b6", "#ffd45e"][tier]);
+        sub.textContent = extra.join(" \xB7 ");
+        title.append(sub)
+      }
       if (calm) return;
-      label.animate([{ transform: "translateX(-50%) scale(2.4)", opacity: 0 }, { transform: "translateX(-50%) scale(.92)", opacity: 1, offset: .6 },
-        { transform: "translateX(-50%) scale(1)", opacity: 1 }], { duration: 420 + tier * 60, easing: "cubic-bezier(.2,.9,.3,1.2)" });
+      label.animate([{ transform: "scale(2.6)", opacity: 0 }, { transform: "scale(.9)", opacity: 1, offset: .6 },
+        { transform: "scale(1)", opacity: 1 }], { duration: 420 + tier * 60, easing: "cubic-bezier(.2,.9,.3,1.2)" });
       if (tier >= 2) {
         const rays = document.createElement("div");
         rays.className = "pull-rays pull-rays-t" + tier;
@@ -40170,6 +40187,14 @@ void main() {
         tier = fresh ? pullTier(card) : 0,
         suspense = [80, 80, 650, 1100, 1700][tier];
       hitSeen.add(card);
+      if (tier >= 2) {
+        const title = z("revealTitle");
+        title.textContent = title.textContent.split(" \u2014 ")[0] + " \u2014 ";
+        const dots = document.createElement("span");
+        dots.className = "pull-suspense";
+        dots.textContent = "\u2726 \u2726 \u2726";
+        title.append(dots)
+      }
       pullBuildUp(flip, tier, suspense);
       requestAnimationFrame(() => setTimeout(() => {
         flip.classList.add("show");
@@ -40206,8 +40231,7 @@ void main() {
         "</strong> <span class='muted'>(" + o + ")</span></div>", r && c && (u +=
           '<div class="hint">A real hit \u2014 but the pull came in rough. Value will follow condition and grade.</div>'
           ), r && l && (u += '<div class="hint">Gem Mint pull. This one came out clean.</div>'), z("revealInfo")
-        .innerHTML = u, r && (z("revealTitle").textContent = Es + 1 + " / " + Ms.length + " \u2014 " + r
-          .toUpperCase() + "!"), z("revealActions").innerHTML = revealActionsHtml(Ms.length - Es > 1), ct(z("reveal"), !0);
+        .innerHTML = u, z("revealActions").innerHTML = revealActionsHtml(Ms.length - Es > 1), ct(z("reveal"), !0);
       z("packGradeBtn").onclick = () => packGrade105(t);
       z("keepBtn").onclick = () => tu(t, "collection", !1), z("stockBtn").onclick = () => tu(t, "shop", !1);
       let d = z("keepRest");
