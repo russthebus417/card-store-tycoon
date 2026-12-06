@@ -623,7 +623,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.06-r214</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.06-r215</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -38057,6 +38057,17 @@ void main() {
         section("Club history", lore[1]);
         section("Home atmosphere", lore[2])
       }
+      const record = almanacTeamRecord(team);
+      if (record) {
+        const titleWord = team.sport === "mma" ? "Title wins" : "Championships";
+        const lines = [];
+        if (record.titles.length) lines.push(titleWord + " · " + record.titles.map(season => season[0] +
+          (record.league.individual ? " (" + almanacSide(record.league, season[1]) + ")" : " (MVP " + almanacName(season[4]) + ")")).join(", "));
+        else lines.push("No " + titleWord.toLowerCase() + " yet.");
+        if (record.finals.length) lines.push((team.sport === "mma" ? "Lost title fights · " : "Lost finals · ") +
+          record.finals.map(season => season[0] + " vs " + almanacSide(record.league, season[1])).join(", "));
+        section("Championship record", lines.join(" · "));
+      }
       let roster = Ri.filter(p => p.teamId === team.id).sort((a, b) => (b.rating || 0) - (a.rating || 0));
       section("Roster • " + roster.length + " players", "Meet the stars, prospects and veterans representing " +
         team.city + ".");
@@ -41313,7 +41324,14 @@ void main() {
       let m = $e(t) ? "" : Go(t);
       h += '<div class="muted">' + (n ? n.name + " \xB7 " : "") + s + " \xB7 " + r + (m ? " \xB7 " + m : "") +
         "</div>", h += '<div class="muted">' + Wi(t) + " (" + ks(t) + ")</div>", $e(t) || (h += "<div>" + pu(t) +
-          "</div>"), h += "</div>";
+          "</div>");
+      {
+        const print = t.wildboundPrintId && window.Wildbound?.printsById[t.wildboundPrintId];
+        const creature = print && !print.kind && window.Wildbound.roster[print.creatureId - 1];
+        const note = creature && window.Wildbound.fieldNotes?.[creature.name];
+        if (note) h += '<div class="muted wb-field-note">\u201C' + note + '\u201D</div>';
+      }
+      h += "</div>";
       let S = !!(Vt && Vt.fromBinder);
       S ? h += '<div class="inspect-prices"><span><em>Book value</em>' + Pe(o) + "</span></div>" : h +=
         '<div class="inspect-prices"><span><em>Book value</em>' + Pe(o) +
@@ -41342,7 +41360,7 @@ void main() {
       e.classList.toggle("inspect-ghost", !!t.ghost);
       if (t.ghost) {
         e.querySelector(".sheet-head h2").textContent = "Not collected yet";
-        e.querySelectorAll("#flipInspect, .inspect-prices, .inspect-meta > .muted ~ .muted, .inspect-meta > div:not(.who):not(.muted)")
+        e.querySelectorAll("#flipInspect, .inspect-prices, .inspect-meta > .muted ~ .muted:not(.wb-field-note), .inspect-meta > div:not(.who):not(.muted)")
           .forEach(el => el.remove());
         const note = document.createElement("div");
         note.className = "inspect-ghost-note";
@@ -43970,25 +43988,99 @@ void main() {
       return false
     }
 
-    const almanacRecords = [
-      ["Football", "Fourth-quarter folklore", [["2023", "Krakens", "Steamrollers", "27–24"], ["2024", "Steamrollers", "Hellhounds", "31–20"], ["2025", "Hellhounds", "Rams", "28–27"]],
-        "The Steamrollers built their early identity behind an unusually deep line. The Hellhounds turned the rivalry around when they started throwing over it.",
-        "Gunner Ironsides sealed the 2024 final with a fourth-and-one conversion. Sorrel Emberly completed a 76-yard touchdown in the final minute the following year."],
-      ["Basketball", "The high courts", [["2023","Flares","Stratos","4–2"],["2024","Stratos","Alleycats","4–3"],["2025","Stratos","Flares","4–3"]],
-        "The Stratos developed a small, fast lineup and pushed the Flares into a series of narrow playoff rematches.",
-        "Jett Lightfoot hit a drifting corner three at the end of Game 7 in 2024. Phoenix Firestone answered with a 49-point game in the next final."],
-      ["Baseball", "The long summer", [["2023","Gators","Boilers","4–3"],["2024","Boilers","Moonshiners","4–2"],["2025","Boilers","Gators","4–3"]],
-        "The Boilers turned a shallow left field into a home-field advantage. Opponents adjusted by moving their outfielders in and pitching for ground balls.",
-        "Fenwick Brickhart fielded the final two outs of the 2025 championship, diving into the dirt for the second before throwing from a knee."],
-      ["Hockey", "Ice after midnight", [["2023","Mammoths","Berserkers","4–2"],["2024","Berserkers","Banshees","4–3"],["2025","Northern Lights","Berserkers","4–3"]],
-        "The Berserkers became known for long shifts and heavy forechecking. The Northern Lights built a faster breakout to counter it.",
-        "Soren Skyglow scored the 2025 overtime winner off a sharp-angle bank shot. Wolfgang Blackthorne set a postseason points record in the same series."],
-      ["Soccer", "From the harbor terraces", [["2023","Corsairs","Marisol","2–0"],["2024","Marisol","Wanderers","3–2"],["2025","Corsairs","Marisol","1–1 (5–4 pens)"]],
-        "The Corsairs drew supporters from the harbor warehouses. Marisol became their fiercest rival after hiring several of the club’s youth coaches.",
-        "Valor Castlemane scored the decisive 2025 penalty. Delmar Seabright had equalized with a bending free kick in stoppage time."],
-      ["MMA", "The championship cards", [["2023","Ransom Duskmoor","Mateo Vale","Decision"],["2024","Cruz Valiente","Ivo Sloan","Submission R4"],["2025","Knox Flintlock","Tariq Hale","TKO R5"]],
-        "Ironhide popularized a heavyweight training camp built around wrestling transitions, while Casa Fuego became a destination for lighter grapplers.",
-        "Knox Flintlock survived a second-round knockdown in the 2025 headline bout and finished late in the fifth. His corner retired the hand wraps to the gym wall."]
+    // Sports almanac. Player names are filled in from the roster by id ({player-id}),
+    // so the text always matches the cards.
+    const almanacLeagues = [
+      { sport: "football", title: "Fourth-quarter folklore",
+        seasons: [
+          ["2016", "bison", "outlaws", "17–13", "bison-exp-5", "Prairie Falls won the lowest-scoring final in league history. {bison-exp-5} finished with four sacks, and {bison-exp-4} kept the Outlaws' pass rush away from the quarterback all night."],
+          ["2017", "outlaws", "rams", "24–21", "outlaws-laramie-dustwhip", "{outlaws-laramie-dustwhip} jumped a short route late in the fourth and returned it for the winning touchdown. New Brimstone had been a barnstorming side only a decade earlier."],
+          ["2018", "rams", "mantises", "20–16", "rams-lachlan-frostridge", "The Blizzard Final. Snow fell so hard the yard lines vanished by halftime. {rams-lachlan-frostridge} led two scoring drives without a single incompletion in the fourth quarter."],
+          ["2019", "stormhawks", "krakens", "34–30", "stormhawks-exp-5", "The highest-scoring final in league history ended on defense: {stormhawks-exp-5} stripped the ball on Thunderjaw Bay's last drive. A young {krakens-caspian-wavecrest} threw for three touchdowns in the loss."],
+          ["2020", "mantises", "stormhawks", "23–20 (OT)", "mantises-exp-0", "Copperfield finally broke through in its second final in three years. {mantises-exp-0} converted three third downs in overtime, and {mantises-exp-11} sacked the Stormhawks twice in the fourth quarter."],
+          ["2021", "outlaws", "bison", "27–17", "outlaws-cutter-sagebrush", "{outlaws-cutter-sagebrush} ran for 181 yards in a rematch of the 2016 final. The Outlaws' second title made New Brimstone the first club to win two championships after joining as independents."],
+          ["2022", "hellhounds", "mantises", "21–14", "hellhounds-grimm-ashgrove", "Cinder Valley stopped the Mantises four times inside the two-yard line. {hellhounds-grimm-ashgrove} made three of the four tackles, and the Hellhounds lit the tunnel flares for a title for the first time."],
+          ["2023", "krakens", "steamrollers", "27–24", "krakens-caspian-wavecrest", "{krakens-caspian-wavecrest} managed two drives in the final four minutes on the rainiest night of the playoffs. {krakens-brandt-undertow} sealed it with a sack on Rustmoor's final snap."],
+          ["2024", "steamrollers", "hellhounds", "31–20", "star-gunner", "{star-gunner} converted fourth-and-one to finish the game. {steamrollers-ozias-boilerman} threw only nine passes, and Rustmoor did not need any more."],
+          ["2025", "hellhounds", "rams", "28–27", "hellhounds-sorrel-emberly", "{hellhounds-sorrel-emberly} broke a 76-yard touchdown in the final minute. {rams-corvin-hailstone} had kept Emberly without a catch for three quarters."]
+        ],
+        history: "The league's early championships went to clubs from the plains and the desert. The Bison and the Outlaws met twice in the final, five years apart. The Rams won in snow, the Stormhawks in a shootout, and the Mantises in overtime. Then the industrial north took over: Rustmoor, Cinder Valley and Thunderjaw Bay traded the last three titles.",
+        rivalries: "Steamrollers–Hellhounds is the oldest grudge in the sport, born when mill workers and miners shared a rail line. Outlaws–Bison started in the 2016 final and was settled for a while in 2021. The Mantises reached three finals in five years and still talk about the goal-line stand of 2022." },
+      { sport: "basketball", title: "The high courts",
+        seasons: [
+          ["2016", "monarchs", "reverb", "4–1", "monarchs-exp-4", "Crownpoint's development program produced its first champion. {monarchs-exp-4} averaged a double-double, and the Monarchs lost only one game in the series."],
+          ["2017", "alleycats", "comets", "4–3", "alleycats-montague-velour", "{alleycats-montague-velour} held the Comets' top scorer to eleven points in Game 7. The Alley Cats' brass band played until two in the morning."],
+          ["2018", "comets", "glowworms", "4–2", "comets-exp-5", "{comets-exp-5} pushed the pace in every game, and the Glowworms never set their half-court defense. Meteor City's light streak crossed the court for the first time as champions."],
+          ["2019", "glowworms", "tides", "4–3", "glowworms-lumen-brightwater", "{glowworms-lumen-brightwater} grabbed nine offensive rebounds in Game 7. Neon Harbor's night market stayed open until sunrise."],
+          ["2020", "tides", "monarchs", "4–2", "tides-exp-5", "Coral Bay's streetball recruits beat the league's most polished program. {tides-exp-5} hit eleven three-pointers across the last two games."],
+          ["2021", "reverb", "comets", "4–3", "reverb-brixton-loudermilk", "Echo Canyon's pass-first style won on the road in Game 7. {reverb-brixton-loudermilk} scored on the final possession after five passes, and the crowd chanted in waves from both ends."],
+          ["2022", "flares", "tides", "4–1", "star-phoenix", "Rookie {star-phoenix} took over the final. Solar Flats needed only five games, and the reflective discs came out for every long shot."],
+          ["2023", "flares", "stratos", "4–2", "star-phoenix", "{star-phoenix} beat the Stratos for back-to-back titles. Skyreach went home convinced it needed one more ball-handler. It already had {star-jett}."],
+          ["2024", "stratos", "alleycats", "4–3", "star-jett", "{star-jett} hit a drifting corner three to end Game 7. {alleycats-montague-velour} had guarded the play perfectly until the last step."],
+          ["2025", "stratos", "flares", "4–3", "star-jett", "{star-phoenix} scored 49 in Game 7 and still lost. {star-jett} answered with fourteen assists, and the Stratos repeated."]
+        ],
+        history: "No club won back-to-back titles until the Flares, and then the Stratos did it straight after. Before that the trophy went somewhere new nearly every spring: Crownpoint, Velvet City, Meteor City, Neon Harbor, Coral Bay and Echo Canyon each lifted it once.",
+        rivalries: "Flares–Stratos is the rivalry of the decade: three straight finals, two seven-game series, and a chase-card star on each side. Comets–Reverb and Tides–Monarchs both turned bitter after narrow finals." },
+      { sport: "baseball", title: "The long summer",
+        seasons: [
+          ["2016", "keepers", "hornets", "4–1", "keepers-marlow-tidewell", "Lighthouse Point's pitching allowed six runs in five games. {keepers-marlow-tidewell} made a diving catch against the wall in left to close it out."],
+          ["2017", "oaks", "moonshiners", "4–3", "oaks-exp-5", "Oak Valley's homegrown staff carried the series, and {oaks-exp-5} doubled home the winning run in Game 7. The brass acorn went to a new generation of season-ticket holders."],
+          ["2018", "hornets", "pelicans", "4–2", "hornets-quillon-hivemark", "{hornets-quillon-hivemark} hit .480 in the series, and {hornets-barnaby-stingwell} won two starts. Honeyfield buzzed for a week."],
+          ["2019", "moonshiners", "foxes", "4–3", "moonshiners-abner-copperpot", "{moonshiners-abner-copperpot} threw a complete game in Game 7 on three days' rest. The Foxes had bunted their way back from 3–1 down."],
+          ["2020", "foxes", "keepers", "4–2", "foxes-exp-5", "Maple Junction finished what it started a year earlier. {foxes-exp-5} stole home in Game 6, and the fox masks came out in the eighth."],
+          ["2021", "pelicans", "oaks", "4–3", "pelicans-exp-5", "{pelicans-exp-5} turned three double plays in the deciding game. Fans on the Saltmarsh boardwalk could hear the final out from the water."],
+          ["2022", "moonshiners", "hornets", "4–1", "moonshiners-cornelius-kegworth", "{moonshiners-cornelius-kegworth} homered in four straight games. Old Kettle tapped its barrels for a second title in four years."],
+          ["2023", "gators", "boilers", "4–3", "gators-teague-marshmont", "{gators-teague-marshmont} scored from first on a single in the ninth inning of Game 7. Sweetwater's jaw clappers have never been louder."],
+          ["2024", "boilers", "moonshiners", "4–2", "boilers-ambrose-kilnworth", "{boilers-ambrose-kilnworth} took a short-rest start that saved the bullpen, then closed Game 6 himself. Brickyard's steam whistle blew for twenty minutes."],
+          ["2025", "boilers", "gators", "4–3", "boilers-fenwick-brickhart", "{boilers-fenwick-brickhart} made the last two outs, the second with a dive and a throw from one knee. A rematch of 2023 went Brickyard's way."]
+        ],
+        history: "Pitching ruled the early years: Lighthouse Point, Oak Valley and Honeyfield all won on the mound. The Moonshiners won twice in four years by out-hitting everyone. The game then sped up with the Foxes' base-running and the Gators' aggression, until the Boilers' patient lineup won two of the last three.",
+        rivalries: "Boilers–Gators finals have gone seven games twice. Foxes–Moonshiners has carried bad blood since 2019, and Hornets fans still haven't forgiven Old Kettle for 2022." },
+      { sport: "hockey", title: "Ice after midnight",
+        seasons: [
+          ["2016", "glaciers", "lumberjacks", "4–1", "glaciers-exp-5", "{glaciers-exp-5} allowed four goals in five games. Crystal Coast hung its ice-blue lanterns for a champion for the first time."],
+          ["2017", "banshees", "wolves", "4–3", "banshees-lorcan-gravesend", "The supporters' cooperative that saved the Banshees watched them win it all. {banshees-lorcan-gravesend} scored twice in Game 7, and the siren ran until the lake fog rolled in."],
+          ["2018", "wolves", "glaciers", "4–2", "wolves-exp-5", "{wolves-exp-5} out-dueled the defending champions in net. Frosthaven howled from the train platforms all the way home."],
+          ["2019", "lumberjacks", "scorpions", "4–3", "lumberjacks-burl-pinecrest", "{lumberjacks-burl-pinecrest} won 68 percent of his faceoffs in the series. Timberline marked a second log on the ceremonial stump."],
+          ["2020", "scorpions", "mammoths", "4–2", "scorpions-exp-5", "A desert club won the cup. {scorpions-exp-5} made 51 saves in the clincher, and Red Mesa's segmented tail lit up the cliffs."],
+          ["2021", "glaciers", "banshees", "4–3", "glaciers-exp-4", "{glaciers-exp-4} scored the series winner in double overtime. Crystal Coast became the first club to win two cups."],
+          ["2022", "lumberjacks", "wolves", "4–2", "lumberjacks-burl-pinecrest", "{lumberjacks-burl-pinecrest} won his second finals MVP. {wolves-exp-4} logged thirty minutes a night for Frosthaven in defeat."],
+          ["2023", "mammoths", "berserkers", "4–2", "mammoths-halvard-icemantle", "{mammoths-halvard-icemantle} stopped {star-wolfgang} on a penalty shot in Game 6. Polar Gate finally won after losing the 2020 final."],
+          ["2024", "berserkers", "banshees", "4–3", "star-wolfgang", "{star-wolfgang} scored in overtime of Game 7. Ironfjord pounded its shields until the arena lights came up."],
+          ["2025", "northernlights", "berserkers", "4–3", "northernlights-soren-skyglow", "{northernlights-soren-skyglow} banked the overtime winner in off the goalie from the goal line. {star-wolfgang} set a postseason points record in the same series."]
+        ],
+        history: "Goaltending decided most early cups: the Glaciers, Wolves and Scorpions all won behind a hot goalie. The Lumberjacks won twice on faceoffs. The Berserkers' heavy forecheck reached three straight finals, until the Northern Lights' fast breakout beat it.",
+        rivalries: "Berserkers–Northern Lights is power against speed. Glaciers–Wolves is the oldest rivalry in the northern rinks. The Banshees have lost two finals in seven games and blame Ironfjord for one of them." },
+      { sport: "soccer", title: "From the harbor terraces",
+        seasons: [
+          ["2016", "velhaven", "soldorado", "1–0", "velhaven-percival-argent", "{velhaven-percival-argent} saved a penalty in the 88th minute. Families on the terraces held up their handmade scarves."],
+          ["2017", "soldorado", "herons", "3–1", "soldorado-benedicto-sunfire", "{soldorado-benedicto-sunfire} set up all three goals from midfield. The golden mosaic covered the whole south stand."],
+          ["2018", "rovers", "velhaven", "2–1", "rovers-exp-4", "{rovers-exp-4} scored both goals as Westmere won its first title. {rovers-exp-5} kept Velhaven out for the final twenty minutes."],
+          ["2019", "wanderers", "falcons", "2–2 (4–3 pens)", "wanderers-dragomir-wyrmwood", "{wanderers-dragomir-wyrmwood} scored the last penalty. A club that had spent years without a home ground lifted the trophy beneath its dragon banners."],
+          ["2020", "falcons", "rovers", "2–0", "falcons-exp-5", "{falcons-exp-5} kept a clean sheet, and Eastport's high press forced both goals. The falcon flag circled the stadium three times."],
+          ["2021", "herons", "wanderers", "1–0", "herons-exp-7", "{herons-exp-7} scored the only goal with a volley from outside the box. The rowing club's winter side had become champions."],
+          ["2022", "velhaven", "soldorado", "3–1", "velhaven-lysander-ravelle", "A rematch of 2016 went the same way. {velhaven-lysander-ravelle} scored twice down the wing, and {soldorado-amadeo-solvane} saved a penalty in a losing cause."],
+          ["2023", "corsairs", "marisol", "2–0", "star-valor", "{star-valor} scored and set up the second goal. The ceremonial cannon fired three times."],
+          ["2024", "marisol", "wanderers", "3–2", "marisol-delmar-seabright", "{marisol-delmar-seabright} was the creative center of the final. {marisol-corentin-saltmarsh} scored the winner, and {wanderers-emrys-fernhallow} hit the post in stoppage time."],
+          ["2025", "corsairs", "marisol", "1–1 (5–4 pens)", "star-valor", "{marisol-delmar-seabright} forced penalties with a stoppage-time free kick. {star-valor} scored the fifth kick to win it, and {corsairs-bastian-cutlass} won the ball back eleven times."]
+        ],
+        history: "Velhaven's disciplined possession won the first and the seventh titles in this run. In between, the cup went somewhere new every year: Sol Dorado, Westmere, Dragonmoor, Eastport and Lakecrest. The harbor clubs, Castellmar and Marisol, have met in two of the last three finals.",
+        rivalries: "Corsairs–Marisol started over youth coaches and now decides titles. Velhaven–Sol Dorado has met in two finals with the same result. The Rovers and Falcons have played each other in back-to-back finals and in nearly every cup run since." },
+      { sport: "mma", title: "The championship cards", individual: true,
+        seasons: [
+          ["2016", "onyxcombat-exp-5", "venom-draven-toxley", "KO R2", "onyxcombat-exp-5", "Middleweight. {onyxcombat-exp-5} landed a counter right in the second round. Onyx Combat awarded its first black stone."],
+          ["2017", "venom-draven-toxley", "onyxcombat-exp-5", "Submission R3", "venom-draven-toxley", "Middleweight rematch. {venom-draven-toxley} trapped an arm triangle off a scramble. Venom Lab still teaches the entry in its first class."],
+          ["2018", "mma-leif", "Paz Moreno", "Decision", "mma-leif", "Featherweight. {mma-leif} won every round on the mat. Northstar's pre-dawn open mat had produced its first champion."],
+          ["2019", "granitecombat-exp-2", "mma-ransom", "TKO R4", "granitecombat-exp-2", "Welterweight. {granitecombat-exp-2} broke {mma-ransom}'s footwork with leg kicks. Granite Forge carved its first name into the plaque."],
+          ["2020", "summitfight-exp-5", "venom-draven-toxley", "Decision", "summitfight-exp-5", "Middleweight. {summitfight-exp-5} outlasted {venom-draven-toxley} over five rounds. The Summit City hill climb looked like a good idea after all."],
+          ["2021", "mma-ransom", "granitecombat-exp-2", "Decision", "mma-ransom", "Welterweight rematch. {mma-ransom} kept the fight at range for twenty-five minutes. Redline counted down every walkout of that year from a race clock."],
+          ["2022", "mma-knox", "Bram Okafor", "TKO R3", "mma-knox", "Heavyweight. {mma-knox} wrestled for two rounds, then finished on the ground in the third. Ironhide signed the beam."],
+          ["2023", "mma-ransom", "Mateo Vale", "Decision", "mma-ransom", "Welterweight. {mma-ransom} denied every clinch for five rounds to win the title a second time."],
+          ["2024", "mma-cruz", "Ivo Sloan", "Submission R4", "mma-cruz", "Lightweight. {mma-cruz} kept going back to the same grip until the angle opened. Casa Fuego's drummers played the camp home."],
+          ["2025", "mma-knox", "Tariq Hale", "TKO R5", "mma-knox", "Heavyweight. {mma-knox} got up from a second-round knockdown and finished late in the fifth. His wraps hang on the Ironhide wall."]
+        ],
+        history: "The headline belt moved between camps more than any trophy in sport. Onyx Combat and Venom Lab traded the middleweight title in back-to-back years. Granite Forge, Summit and Northstar each crowned a champion. Lately the strongest names have come from Redline, Ironhide and Casa Fuego.",
+        rivalries: "Venom Lab–Onyx Combat is a feud between two camps with opposite ideas about striking. Redline–Granite Forge produced two welterweight title fights two years apart, and each camp won one." }
     ];
 
     const wildboundHistory = [
@@ -44009,47 +44101,183 @@ void main() {
     ];
 
     const athleteStories = {
-      "star-gunner": ["Ironsides takes the hard yard", "Rustmoor’s 2024 championship turned on fourth-and-one. Cinder Valley crowded the middle and forced Gunner Ironsides to cut back. His conversion let the Steamrollers run out the clock. Coaches still use the replay to teach runners how to read a crowded front."],
-      "hellhounds-sorrel-emberly": ["Seventy-six yards to the title", "Sorrel Emberly changed the 2025 final in the last minute. The Rams showed the same coverage they had used all night. Emberly waited for their safety to move, then broke the play open for a 76-yard touchdown and a 28–27 win."],
-      "krakens-caspian-wavecrest": ["The quarterback who kept the clock", "Caspian Wavecrest won Thunderjaw Bay’s trust on the rainiest night of the 2023 playoffs. He managed two possessions inside the final four minutes and left the Steamrollers only seconds to answer. His late-game composure became a model for the Krakens’ young quarterbacks."],
-      "star-jett": ["Lightfoot’s last corner", "The Stratos had one possession left in Game 7 in 2024. Jett Lightfoot drifted into the corner as the defense closed the lane. The shot won the title. Skyreach repeated the following year, and the long corner shot became a fixture in the club’s youth clinics."],
-      "star-phoenix": ["Forty-nine and a new way to guard", "Phoenix Firestone scored 49 against the Stratos in the 2025 final. The Flares kept finding him above the break, even after Skyreach sent a second defender. Teams spent the next offseason reworking how they covered long-range shooters."],
-      "glowworms-lumen-brightwater": ["Brightwater owns the weak side", "Lumen Brightwater made the Glowworms tougher to beat by turning missed shots into second possessions. In a playoff elimination game, his late offensive rebounds kept three consecutive possessions alive. The club rebuilt its frontcourt around his timing."],
-      "boilers-fenwick-brickhart": ["Two outs in the dirt", "With the tying run threatening in 2025, Fenwick Brickhart handled both of the last two outs. The second required a dive and a throw from one knee. Brickyard’s fielding coaches still teach the footwork from his first out as often as they show the spectacular finish."],
-      "boilers-ambrose-kilnworth": ["Kilnworth holds the rotation together", "Ambrose Kilnworth took a short-rest start in the 2024 playoffs and carried the Boilers deep enough to preserve their bullpen for the final. Brickyard’s younger pitchers studied how he got outs late with fewer pitches, even when his best offering had faded."],
-      "star-wolfgang": ["Blackthorne rewrites the record book", "Wolfgang Blackthorne set a postseason points record during Ironfjord’s run to the 2025 final. Teams could prepare for his heavy shifts. They had a harder time preparing for how quickly he found a pass after pulling defenders to the boards."],
-      "northernlights-soren-skyglow": ["Skyglow finds the impossible angle", "Soren Skyglow finished the 2025 final with an overtime bank shot from near the goal line. The play capped a series in which Northern Lights used quick exits to escape Ironfjord’s forecheck. Teams around the league copied the breakout the next season."],
-      "lumberjacks-burl-pinecrest": ["Pinecrest wins the next shift", "Burl Pinecrest became the Lumberjacks’ first choice for defensive-zone faceoffs late in close games. In their playoff upset, his line repeatedly won the draw and cleared the puck under pressure. The club made his faceoff work part of its academy program."],
-      "star-valor": ["Castlemane takes the fifth kick", "Valor Castlemane took the Corsairs’ decisive penalty in the 2025 final. He had helped carry the club to its 2023 title as well, making him the defining player in the rivalry’s first championship era. Harbor supporters still count to five before the team’s introductions."],
-      "marisol-delmar-seabright": ["Seabright bends the final back", "Down a goal in stoppage time in 2025, Delmar Seabright curled a free kick past the wall to force penalties. Marisol had already won the 2024 final with him as its creative center. The two runs made set-piece training a pillar of the club’s academy."],
-      "corsairs-bastian-cutlass": ["Cutlass gives the harbor room to play", "Bastian Cutlass spent the 2025 run covering the space left by the Corsairs’ attackers. His late interceptions turned several dangerous breaks into possessions for his own side. The club’s coaches credit his positioning with giving its forwards the freedom to attack."],
-      "mma-knox": ["Flintlock survives the second", "Tariq Hale knocked Knox Flintlock down in the second round of the 2025 headline bout. Flintlock altered his entries, pushed Hale into longer grappling exchanges, and finished in the fifth. Ironhide still displays his wraps from the fight."],
-      "mma-ransom": ["Duskmoor wins a fight on the margins", "Ransom Duskmoor took the 2023 title by decision after denying his opponent’s clinch for five rounds. Redline turned his cage footwork into the first lesson it taught new welterweights."],
-      "mma-cruz": ["Valiente sees the opening", "Cruz Valiente took the 2024 title by submission in the fourth. Rather than chase the early finish, he kept returning to the same grip until his opponent gave him the angle. Casa Fuego’s younger fighters still drill the sequence."]
+      // Football
+      "star-gunner": ["Ironsides takes the hard yard", "Rustmoor's 2024 championship came down to fourth-and-one. Cinder Valley crowded the middle and forced {star-gunner} to cut back. His conversion let the Steamrollers run out the clock. Coaches still use the replay to teach runners how to read a crowded front."],
+      "hellhounds-sorrel-emberly": ["Seventy-six yards to the title", "{hellhounds-sorrel-emberly} changed the 2025 final in the last minute. The Rams showed the same coverage they had used all night. Emberly waited for their safety to move, then broke the play for a 76-yard touchdown and a 28–27 win."],
+      "krakens-caspian-wavecrest": ["The quarterback who kept the clock", "{krakens-caspian-wavecrest} lost the 2019 shootout to the Stormhawks despite three touchdown passes. Four years later he won the trust of Thunderjaw Bay on the rainiest night of the playoffs, managing two drives in the final four minutes to win the 2023 title."],
+      "krakens-brandt-undertow": ["Undertow ends it", "The Steamrollers needed one snap in the 2023 final. {krakens-brandt-undertow} beat a double team off the edge and sacked the quarterback as time expired. The ship bell rang for a defensive play for the first time anyone could remember."],
+      "steamrollers-ozias-boilerman": ["Boilerman's nine passes", "{steamrollers-ozias-boilerman} threw nine times in the 2024 final and completed eight. Rustmoor's quarterback made his name by not needing more: he changed protections, set up the run and handed the ball to {star-gunner}."],
+      "hellhounds-grimm-ashgrove": ["The goal-line stand", "In the 2022 final, the Mantises had four tries from inside the two-yard line. {hellhounds-grimm-ashgrove} made three of the four tackles. Cinder Valley won its first title, and the tunnel flares became a tradition."],
+      "rams-lachlan-frostridge": ["Quarterback of the Blizzard Final", "Snow erased the yard lines by halftime of the 2018 final. {rams-lachlan-frostridge} threw short, fast passes that his receivers could hold, and Granite Peak won 20–16. The avalanche horn sounded across the valley until midnight."],
+      "rams-corvin-hailstone": ["Three quarters of silence", "{rams-corvin-hailstone} kept {hellhounds-sorrel-emberly} without a catch for three quarters of the 2025 final. One missed assignment in the last minute decided the title. The Rams built their next defense around Hailstone anyway."],
+      "outlaws-cutter-sagebrush": ["One hundred eighty-one yards", "{outlaws-cutter-sagebrush} ran for 181 yards in the 2021 final, a rematch of the Bison's 2016 win. New Brimstone became the first club that joined as independents to win two championships."],
+      "outlaws-laramie-dustwhip": ["Dustwhip jumps the route", "With the 2017 final tied late, {outlaws-laramie-dustwhip} read a short route from the Rams' quarterback and ran the interception back for the winning score. The railway bell rang in New Brimstone all night."],
+      "stormhawks-exp-5": ["The strip that ended a shootout", "The 2019 final was the highest-scoring in league history. With Thunderjaw Bay driving for the win, {stormhawks-exp-5} ripped the ball loose at the Silver Ridge 20. The wind siren announced the title instead of the opening drive."],
+      "stormhawks-exp-4": ["Anchor of the deep-passing line", "Silver Ridge throws deep because {stormhawks-exp-4} gives its quarterbacks time. In the 2019 and 2020 finals he did not allow a sack."],
+      "stormhawks-exp-11": ["Ortega-Bloom chases the edge", "{stormhawks-exp-11} became the Stormhawks' pass rusher after the 2020 overtime loss. He studied that game for a year and led the league in sacks the next season."],
+      "bison-exp-5": ["Four sacks in the cold", "{bison-exp-5} sacked the Outlaws' quarterback four times in the 2016 final, still a league record. Prairie Falls won 17–13 in the lowest-scoring final ever played."],
+      "bison-exp-4": ["The wall in front of the wagon", "{bison-exp-4} anchored the line that made Prairie Falls famous. In the 2016 final the Outlaws' pass rush did not touch the quarterback."],
+      "bison-exp-11": ["Hartigan's long road back", "{bison-exp-11} was a rookie on the Bison side that lost the 2021 final. He has played every game since as though he owes the covered wagon a parade."],
+      "mantises-exp-0": ["Achebe's overtime", "Copperfield lost the 2018 Blizzard Final. Two years later {mantises-exp-0} converted three third downs in overtime and won the 2020 title, 23–20 over the Stormhawks."],
+      "mantises-exp-11": ["The angular edge", "{mantises-exp-11} sacked the Stormhawks twice in the fourth quarter of the 2020 final. The Mantises have reached three finals in five years with him on the edge."],
+      // Basketball
+      "star-jett": ["Lightfoot's last corner", "The Stratos had one possession left in Game 7 in 2024. {star-jett} drifted into the corner as the defense closed the lane, and the shot won the title. In 2025 he answered a 49-point night from {star-phoenix} with fourteen assists, and Skyreach repeated."],
+      "star-phoenix": ["Forty-nine and a new way to guard", "{star-phoenix} won the 2022 final as a rookie and the 2023 final against Skyreach. In Game 7 of 2025 he scored 49 and still lost to the Stratos. Teams spent the next offseason reworking how they cover long-range shooters."],
+      "glowworms-lumen-brightwater": ["Brightwater owns the weak side", "{glowworms-lumen-brightwater} grabbed nine offensive rebounds in Game 7 of the 2019 final. Neon Harbor's night market stayed open until sunrise, and the club rebuilt its frontcourt around his timing."],
+      "alleycats-montague-velour": ["Velour, one step short", "{alleycats-montague-velour} won the 2017 title by holding the Comets' top scorer to eleven points in Game 7. Seven years later he guarded {star-jett} perfectly, until the last step of the shot that ended the 2024 final."],
+      "reverb-brixton-loudermilk": ["Five passes, one shot", "Game 7 of the 2021 final was tied with seconds left. Echo Canyon passed five times before {reverb-brixton-loudermilk} scored at the rim. The crowd repeated the chant from both stands for an hour."],
+      "comets-exp-5": ["Firestone pushes the pace", "{comets-exp-5} ran the Glowworms out of the 2018 final. Meteor City scored in transition on almost half its possessions, and the light streak crossed the court for a champion."],
+      "tides-exp-5": ["Eleven threes on the beach courts", "{tides-exp-5} hit eleven three-pointers in the last two games of the 2020 final. Coral Bay's streetball recruits beat Crownpoint's polished program, and the crowd waved after every one."],
+      "monarchs-exp-4": ["The first Monarch", "{monarchs-exp-4} came up through Crownpoint's development program and won the 2016 final in five games. The ceremonial crown has sat at home fixtures ever since."],
+      // Baseball
+      "boilers-fenwick-brickhart": ["Two outs in the dirt", "With the tying run on base in 2025, {boilers-fenwick-brickhart} made both of the last two outs. The second needed a dive and a throw from one knee. Brickyard's fielding coaches teach the footwork from his first out as often as they show the finish."],
+      "boilers-ambrose-kilnworth": ["Kilnworth holds the rotation together", "{boilers-ambrose-kilnworth} took a short-rest start in the 2024 final and went deep enough to save the bullpen, then closed Game 6 himself. Brickyard's younger pitchers studied how he got outs late after his best pitch had faded."],
+      "gators-teague-marshmont": ["First to home", "{gators-teague-marshmont} scored from first on a single in the ninth inning of Game 7 in 2023. Two years later the Gators lost a rematch to the Boilers. Sweetwater still clacks the wooden jaw when he takes a lead off first."],
+      "keepers-marlow-tidewell": ["The catch against the wall", "{keepers-marlow-tidewell} ended the 2016 final with a diving catch against the left-field wall. Lighthouse Point's pitchers had allowed six runs in five games, and the beam swept the stands."],
+      "hornets-quillon-hivemark": ["Hivemark's hot October", "{hornets-quillon-hivemark} hit .480 in the 2018 final. Honeyfield's farm-league club won its first title, and the opposing pitchers heard the buzzing in their sleep."],
+      "hornets-barnaby-stingwell": ["Stingwell's two starts", "{hornets-barnaby-stingwell} won Games 2 and 6 of the 2018 final. He reached the final again in 2022 and lost to Old Kettle, but Honeyfield still names its pitching clinic after him."],
+      "moonshiners-abner-copperpot": ["Complete game on three days' rest", "The Foxes had come back from 3–1 down to force Game 7 of the 2019 final. {moonshiners-abner-copperpot} threw a complete game anyway, and Old Kettle tapped its barrels for a title."],
+      "moonshiners-cornelius-kegworth": ["Four straight", "{moonshiners-cornelius-kegworth} homered in four straight games of the 2022 final. Old Kettle won its second title in four years."],
+      "foxes-exp-5": ["Castlemane steals home", "Maple Junction lost the 2019 final in seven games. A year later {foxes-exp-5} stole home in Game 6 of the 2020 final, and the Foxes won the trophy at last."],
+      "foxes-exp-4": ["Hollowell at the hot corner", "{foxes-exp-4} turned bunts into outs all through the 2020 final. The Foxes' clever shifts worked because their third baseman could reach anything."],
+      "oaks-exp-5": ["The acorn double", "{oaks-exp-5} doubled home the winning run in Game 7 of the 2017 final. Oak Valley's donated pasture now holds a championship banner."],
+      "oaks-exp-4": ["Schneider and the 2021 near miss", "{oaks-exp-4} hit three home runs in the 2021 final, and the Oaks still lost to Saltmarsh in seven games. He has promised the brass acorn another title."],
+      "pelicans-exp-5": ["Three double plays", "{pelicans-exp-5} turned three double plays in the deciding game of the 2021 final. Fans on the Saltmarsh boardwalk could hear the final out from the water."],
+      "pelicans-exp-0": ["Costa takes the ball", "{pelicans-exp-0} started Games 1, 4 and 7 of the 2021 final. Saltmarsh's coastal summer club had found its ace."],
+      // Hockey
+      "star-wolfgang": ["Blackthorne rewrites the record book", "{star-wolfgang} scored the 2024 overtime winner and set a postseason points record in the 2025 final. Teams could prepare for his heavy shifts. They had a harder time preparing for how quickly he found a pass after pulling defenders to the boards."],
+      "northernlights-soren-skyglow": ["Skyglow finds the impossible angle", "{northernlights-soren-skyglow} won the 2025 final with an overtime bank shot from near the goal line. The Northern Lights had used quick breakouts all series to escape Ironfjord's forecheck, and teams copied the breakout the next season."],
+      "lumberjacks-burl-pinecrest": ["Pinecrest wins the next shift", "{lumberjacks-burl-pinecrest} won 68 percent of his faceoffs in the 2019 final and was finals MVP again in 2022. Timberline made his faceoff work part of its academy program."],
+      "mammoths-halvard-icemantle": ["Icemantle stops the penalty shot", "Polar Gate lost the 2020 final to a desert club. In Game 6 of the 2023 final, {mammoths-halvard-icemantle} stopped {star-wolfgang} on a penalty shot, and the Mammoths won the cup under the tusk arch."],
+      "banshees-lorcan-gravesend": ["The cooperative's captain", "{banshees-lorcan-gravesend} scored twice in Game 7 of the 2017 final. The Banshees had nearly folded a decade earlier, and the supporters who saved them sang through the lake fog."],
+      "wolves-exp-5": ["Schmidt out-duels the champions", "{wolves-exp-5} beat the defending Glaciers in net in the 2018 final. Frosthaven howled from the train platforms all the way home."],
+      "wolves-exp-4": ["Thirty minutes a night", "{wolves-exp-4} played thirty minutes a night in the 2022 final. The Wolves lost to Timberline, but their coordinated defense started with him."],
+      "glaciers-exp-5": ["Cattaneo's lanterns", "{glaciers-exp-5} allowed four goals in five games of the 2016 final. Crystal Coast hung its ice-blue lanterns for a champion for the first time."],
+      "glaciers-exp-4": ["Double overtime at the inlet", "{glaciers-exp-4} scored in double overtime of Game 7 in 2021. Crystal Coast became the first club with two cups."],
+      "scorpions-exp-5": ["Fifty-one saves in the desert", "{scorpions-exp-5} made 51 saves in the deciding game of the 2020 final. A converted exhibition hall in Red Mesa became home to a champion, and the segmented tail lit up the cliffs."],
+      // Soccer
+      "star-valor": ["The fifth kick", "{star-valor} scored and set up the second goal in the 2023 final. Two years later he took the Corsairs' fifth penalty and won it again. Harbor supporters still count to five before the team is introduced."],
+      "marisol-delmar-seabright": ["Seabright bends the final back", "{marisol-delmar-seabright} was Marisol's creative center in the 2024 title run. Down a goal in stoppage time of the 2025 final, he curled a free kick past the wall to force penalties."],
+      "marisol-corentin-saltmarsh": ["The winner from the six-yard box", "{marisol-corentin-saltmarsh} scored the winning goal of the 2024 final from a {marisol-delmar-seabright} corner. Marisol's academy has run the routine ever since."],
+      "corsairs-bastian-cutlass": ["Cutlass gives the harbor room to play", "{corsairs-bastian-cutlass} won the ball back eleven times in the 2025 final. His positioning gave the Corsairs' forwards the freedom to attack."],
+      "velhaven-percival-argent": ["The 88th-minute save", "{velhaven-percival-argent} saved a penalty two minutes from time to win the 2016 final 1–0. Velhaven's disciplined possession had its first trophy."],
+      "velhaven-lysander-ravelle": ["Ravelle down the wing", "{velhaven-lysander-ravelle} scored twice in the 2022 final, a rematch with Sol Dorado that went the same way as 2016."],
+      "soldorado-benedicto-sunfire": ["Three assists and a mosaic", "{soldorado-benedicto-sunfire} set up all three goals of the 2017 final. The golden mosaic covered the whole south stand."],
+      "soldorado-amadeo-solvane": ["Saves in a losing cause", "{soldorado-amadeo-solvane} saved a penalty in the 2022 final and still lost to Velhaven. Sol Dorado's supporters gave him a standing ovation anyway."],
+      "wanderers-dragomir-wyrmwood": ["The last penalty", "{wanderers-dragomir-wyrmwood} scored the final kick of the 2019 shootout. A club that spent years without a home ground lifted the trophy beneath its dragon banners."],
+      "wanderers-emrys-fernhallow": ["The post in stoppage time", "{wanderers-emrys-fernhallow} hit the post in stoppage time of the 2024 final. Dragonmoor lost 3–2, and the shot is still argued over on the old stone bridges."],
+      "rovers-exp-4": ["Both goals for Westmere", "{rovers-exp-4} scored both goals in the 2018 final. A club founded by traveling mill workers won its first title."],
+      "rovers-exp-5": ["Lionheart shuts the door", "{rovers-exp-5} kept Velhaven out for the last twenty minutes of the 2018 final. The Rovers' away fans added a new patch to their collection."],
+      "falcons-exp-5": ["Battlefield's clean sheet", "{falcons-exp-5} kept a clean sheet in the 2020 final while Eastport's high press forced both goals. The falcon flag circled the stadium three times."],
+      "herons-exp-7": ["The volley at Lakecrest", "{herons-exp-7} scored the only goal of the 2021 final with a volley from outside the box. The rowing club's winter side had become champions."],
+      // MMA
+      "mma-knox": ["Flintlock survives the second", "{mma-knox} won the heavyweight title in 2022. In the 2025 headline bout he got up from a second-round knockdown, switched to longer grappling exchanges and finished in the fifth. Ironhide still displays his wraps."],
+      "mma-ransom": ["Duskmoor wins on the margins", "{mma-ransom} lost the 2019 welterweight title fight to {granitecombat-exp-2}, then won the 2021 rematch and the 2023 title by denying every clinch. Redline teaches his footwork first."],
+      "mma-cruz": ["Valiente sees the opening", "{mma-cruz} won the 2024 lightweight title by submission in the fourth. He kept going back to the same grip until his opponent gave him the angle. Casa Fuego's younger fighters still drill the sequence."],
+      "venom-draven-toxley": ["Toxley's arm triangle", "{venom-draven-toxley} lost the 2016 middleweight title fight, then won the 2017 rematch with an arm triangle off a scramble. He lost again in 2020, but Venom Lab still teaches the entry in its first class."],
+      "mma-leif": ["Before sunrise", "{mma-leif} won the 2018 featherweight title by decision, winning every exchange on the mat. Northstar's pre-dawn open mat had produced its first champion."],
+      "onyxcombat-exp-5": ["The first black stone", "{onyxcombat-exp-5} knocked out {venom-draven-toxley} with a counter right in 2016 and lost the rematch a year later. The black stone he earned sits at the entrance of Onyx Combat."],
+      "summitfight-exp-5": ["Five rounds at altitude", "{summitfight-exp-5} outlasted {venom-draven-toxley} over five rounds in 2020. Summit City's hill climb suddenly looked like a good idea."],
+      "granitecombat-exp-2": ["Leg kicks at the quarry", "{granitecombat-exp-2} broke {mma-ransom}'s footwork with leg kicks to win the 2019 welterweight title. Granite Forge carved its first name into the plaque. Duskmoor took the belt back two years later."]
     };
+
+    const wildboundRegions = [
+      { title: "The Grove · Country of root bridges", art: ["Elderbough", "Vineruff", "Mosskip"], body: "The Grove is a forest so old that its trees grew across the rivers and became bridges. Grove keepers measure wealth in shade and seeds, not coin. Every child plants a tree on the day of their first binding, and the oldest groves are full of those trees. Grove creatures are patient: they overwhelm Tide and Stone, and struggle against Ember and Gale." },
+      { title: "The Ember valleys · Forges under the mountain", art: ["Fulgar", "Dawnbraise", "Magmabuck"], body: "The Ember valleys sit above warm volcanic rock, where smithing towns keep their forges burning day and night. Ember keepers say a fire tended for a hundred years becomes a creature, and some of them are right. The region's festivals start at dawn, when Dawnbraise first warms the valley walls. Ember overwhelms Grove and Dusk, but Tide and Stone smother it." },
+      { title: "The Tide coast · Where the rivers go home", art: ["Currenteel", "Siltwhale", "Abyssail"], body: "The Tide coast is a maze of lagoons, salt flats and fishing towns on stilts. Tide keepers navigate by the colors of the water and greet visitors with a cup of wellwater. They carried water inland during the Long Still, and the river towns still owe them. Tide floods Ember and wears down Stone, but Grove drinks it and Gale scatters it." },
+      { title: "The Stone highlands · The passes that held", art: ["Faultback", "Granitortoise", "Cairncat"], body: "The Stone highlands are mountain passes, quarries and terraced fields. Stone keepers are famous for keeping promises: an oath made on a cairn is never broken. When the Long Still dried the other regions, the Stone passes stayed open, and every relief crew crossed them. Stone breaks Gale and cools Ember, and erodes against Tide and Grove." },
+      { title: "The Gale heights · Kites over the plateau", art: ["Altostrider", "Cyclonix", "Jetfeather"], body: "The Gale heights are windswept plateaus where whole villages fly kites to read the weather. Gale keepers are travelers and messengers. The first warnings of the Long Still were carried by Driftwings bound in the heights. Gale scatters Tide and lifts Grove seeds, but Stone stops it cold and Dusk swallows it." },
+      { title: "The Dusk lowlands · Lanterns in the marsh", art: ["Murkmonarch", "Hushowl", "Lanternkit"], body: "The Dusk lowlands are marshes, drowned forests and towns lit only by lanterns. Dusk is the current that draws spent magic back into the earth, and its keepers are healers, archivists and storytellers. Every chronicle in this book was first copied in a Dusk library. Dusk silences Gale and drains Tide, but Grove takes root in it and Ember lights it up." },
+      { title: "The seventh light · Aurora", art: ["Crownmorrow"], body: "Aurora has no region and no well. It shows up as a pale light over valleys after storms, wherever the six currents meet in balance. Crownmorrow is its only creature. Keepers who see it are said to carry the light in their binding for life, and the oldest Crown prints are kept in a shrine at the edge of the Wilds." }
+    ];
+    const wildboundLegends = [
+      { title: "Elderbough and the last bridge", art: ["Elderbough", "Thornbill"], body: "When the Long Still dried the rivers, the root bridges of the Grove began to crack. Elderbough wrapped its own roots around the last bridge and held it together for eleven years. Relief crews crossed it with water and seed. When the Accord was signed, Elderbough let go and the bridge stood on its own. Grove keepers still leave a cup of water at its roots every spring." },
+      { title: "Fulgar's shard of sunlight", art: ["Fulgar", "Furnaceowl"], body: "Fulgar carries a shard of sunlight, a fragment caught in glass on the longest day of the year. The Ember valleys say it was made by the first smith who ever tended a fire through a full winter. When Fulgar's shard dims, the forges dim with it. In the lantern tale, Fulgar crossed the whole Grove to keep it lit." },
+      { title: "Murkmonarch's flooded kingdom", art: ["Murkmonarch", "Murkfin", "Gloamgill"], body: "When the river cities drained too much Ember and Tide, the Dusk lowlands flooded with spent magic. Murkmonarch gathered every creature it could into the drowned forests and kept them there until the waters cleared. Dusk keepers call it the Monarch of the Marsh. It still holds court there under a ring of glowing reeds." },
+      { title: "Faultback sleeps on the fault", art: ["Faultback", "Riftwhistle"], body: "The Stone highlands sit on a great fault. For centuries Faultback slept across it, and the earth stayed still. Riftwhistles warn the valleys whenever it stirs. Stone keepers do not bind Faultback for battle. They visit it with offerings of river stone and ask it to keep sleeping." },
+      { title: "Cyclonix brings back the wind", art: ["Cyclonix", "Leafwing", "Tessavine"], body: "During the Long Still the seed winds stopped and the Grove could not spread. Cyclonix spun up out of a still sky and carried the first seeds across the six regions. Gale keepers say every forest that grew after the Accord was planted by its storms." },
+      { title: "Abyssail in the trench", art: ["Abyssail", "Glowtail"], body: "Tide sailors tell of a black sail seen in the deepest trenches. Abyssail swallows light, and ships that follow it come back with charts of waters no one has mapped. Its binding is said to be the hardest to earn, because it only answers keepers who have sailed beyond the lights." },
+      { title: "Altostrider above the clouds", art: ["Altostrider", "Skyllama"], body: "Altostrider walks on the highest clouds and never touches the ground. Gale keepers say you see it only once in a lifetime, on the day you most need to find your way. The bridge tournaments named their highest prize for it: the Altostrider ribbon goes to a keeper who wins without losing a creature." },
+      { title: "Dawnbraise and the morning bell", art: ["Dawnbraise", "Flickerfoal"], body: "Every morning in the Ember valleys, Dawnbraise climbs the eastern ridge and warms the stone. The bell towers ring when it appears. During the Long Still it kept rising every dawn, even when the valleys went cold. Ember keepers greet each other with 'the braise rose', meaning things will be all right." }
+    ];
+    const wildboundCustoms = [
+      { title: "The first binding", art: ["Mosskip", "Coalcoot", "Puddlewink"], body: "Most keepers make their first binding at twelve, on marked ground under witnesses. The keeper traces a creature's trail in ash and wellwater, and the creature chooses whether to answer. If it does, the echo of its call settles into the lines. A refused binding is no shame. Keepers say the creature is waiting for a better version of you." },
+      { title: "Wild DNA · No two echoes alike", art: ["Crownmorrow", "Cyclonix", "Fulgar"], body: "Printers noticed early that no two bindings of the same creature behaved the same. One Mosskip leaps farther and another hits harder. Keepers call this Wild DNA: the echo each creature leaves in its binding. Every copy of a card carries its own. A rare print or shining finish strengthens the echo, but it never changes its shape. Turn over a creature card and the DNA shows through the printed back." },
+      { title: "Printers' guilds and rare prints", art: ["Starwhorl", "Corallisk", "Gemgob"], body: "The printers' guilds carried bindings from the bridge tournaments into shops. Common prints are working cards. Reverse foils and holos celebrate a creature's current. Super Rares and Special Illustration prints show a keeper's favorite moment with their creature. Crown prints are made only once a generation, in the shrine where the seventh light was first seen." },
+      { title: "Keepers' oaths", art: ["Cairncat", "Hushowl", "Vineruff"], body: "Every keeper swears the Accord's three oaths: never take a creature that hasn't answered, never drain a well to win a dispute, and never refuse a stranger a cup of wellwater. Stone keepers swear on a cairn, Grove keepers on a seedling, and Dusk keepers in a whisper so that only the lanterns hear." }
+    ];
+    const wildboundTaleTwo = [
+      { title: "Tale · The race of the seed winds", art: ["Jetfeather", "Leafwing"], body: "Every spring the Gale heights hold a race to carry the first seeds of the year to the Grove. This is the story of the year the race nearly failed." },
+      { title: "A broken kite", art: ["Puffkite", "Sailshrew"], body: "Puffkite was meant to lead the racers, but a gust snapped the lead kite in half. Without a kite, nobody could read the wind. Sailshrew raised one ear and said the wind was blowing the wrong way." },
+      { title: "The wrong way", art: ["Cyclonix", "Squallskip"], body: "Squallskip ran ahead and found Cyclonix spinning in place, tangled in a net of old fishing line. Every gust it made blew back on itself. The seeds were going nowhere." },
+      { title: "Untangled", art: ["Craglobster", "Cyclonix"], body: "Craglobster had climbed up from the Tide coast to watch the race. Its claws cut the net in four snips. Cyclonix let out a breath that rolled across the plateau." },
+      { title: "Seeds across six regions", art: ["Leafwing", "Tessavine", "Mosskip"], body: "The racers rode the new wind down to the Grove. Mosskip was waiting at the edge of the forest and counted every seed. That spring the Grove grew a new bridge over the river, and Gale and Tide keepers crossed it together." }
+    ];
+
+    function almanacName(id) {
+      const player = $t(id);
+      return player ? [player.first, player.last].filter(Boolean).join(" ") : id;
+    }
+    const almanacFill = text => String(text).replace(/\{([\w-]+)\}/g, (match, id) => $t(id) ? almanacName(id) : match);
+    function almanacSide(league, ref) {
+      if (league.individual) return $t(ref) ? almanacName(ref) : ref;
+      return Rn(ref)?.short || ref;
+    }
+    // Titles and final appearances for one club, read from the almanac.
+    function almanacTeamRecord(team) {
+      const league = almanacLeagues.find(entry => entry.sport === team.sport);
+      if (!league) return null;
+      const mine = ref => league.individual ? $t(ref)?.teamId === team.id : ref === team.id;
+      const titles = league.seasons.filter(season => mine(season[1]));
+      const finals = league.seasons.filter(season => mine(season[2]));
+      return { league, titles, finals };
+    }
 
     function openAlmanac(sport) {
       const pages = [];
       let first = 0;
       const chapters = [];
-      for (const [name, title, scores, history, news] of almanacRecords) {
-        const key = name.toLowerCase();
+      for (const league of almanacLeagues) {
+        const key = league.sport;
+        const leagueInfo = In(key);
+        const name = leagueInfo?.name || key[0].toUpperCase() + key.slice(1);
         if (key === sport) first = pages.length;
-        const league = In(key);
         chapters.push([name, pages.length]);
-        pages.push({title: name + " · " + title, scores, history, news, sport: key, league});
-        const profiles = Object.entries(athleteStories).map(([id, story]) => ({player: $t(id), story}))
-          .filter(({player}) => player?.sport === key && (player.isStar || player.isChase));
-        for (const {player, story} of profiles) pages.push({title: story[0], body: story[1], player});
+        pages.push({ title: name + " · " + league.title, league, sport: key, leagueInfo });
+        pages.push({ title: name + " · Finals stories", finals: league });
+        const profiles = Object.entries(athleteStories).map(([id, story]) => ({ player: $t(id), story }))
+          .filter(({ player }) => player?.sport === key && !player.legacyOnly && (player.isStar || player.isChase))
+          .sort((a, b) => (b.player.isChase - a.player.isChase) || (b.player.rating || 0) - (a.player.rating || 0));
+        for (const { player, story } of profiles) pages.push({ title: almanacFill(story[0]), body: almanacFill(story[1]), player });
       }
       readHomeBook("Sports almanac", pages, first, chapters, homeBooks);
+    }
+
+    function openChronicles() {
+      const W = window.Wildbound;
+      const guide = ["Grove", "Ember", "Tide", "Stone", "Gale", "Dusk", "Aurora"].map(family => ({
+        title: "Field guide · " + family,
+        list: W.roster.filter(creature => creature.family === family)
+          .map(creature => ({ id: creature.id, name: creature.name, note: W.fieldNotes[creature.name] || "" }))
+      }));
+      const parts = [
+        ["The age of wells", wildboundHistory.slice(0, 8)],
+        ["The six regions", wildboundRegions],
+        ["Legends", wildboundLegends],
+        ["Keepers' customs", wildboundCustoms],
+        ["Tale · The lantern under the roots", wildboundHistory.slice(8)],
+        ["Tale · The race of the seed winds", wildboundTaleTwo],
+        ["Field guide · all 151 creatures", guide]
+      ];
+      const pages = [], chapters = [];
+      for (const [label, list] of parts) chapters.push([label, pages.length]), pages.push(...list);
+      readHomeBook("Wildbound chronicles", pages, 0, chapters, homeBooks);
     }
 
     function homeBooks() {
       const box = customerShell("Books at home");
       customerButton(box, "Read sports almanac", () => openAlmanac());
-      customerButton(box, "Read the Wildbound chronicles", () =>
-        readHomeBook("Wildbound chronicles", wildboundHistory, 0, null, homeBooks));
+      customerButton(box, "Read the Wildbound chronicles", openChronicles);
       customerButton(box, "Close", closeCustomer);
     }
 
@@ -44060,7 +44288,7 @@ void main() {
       if (chapters) {
         contents = document.createElement("select");
         contents.className = "almanac-contents";
-        contents.setAttribute("aria-label", "Jump to sport");
+        contents.setAttribute("aria-label", "Jump to chapter");
         for (const [label, pageIndex] of chapters) contents.add(new Option(label, pageIndex));
         contents.onchange = () => { index = Number(contents.value); paint(); };
         box.append(contents);
@@ -44084,10 +44312,44 @@ void main() {
         const heading = document.createElement("h3");
         heading.textContent = entry.title;
         page.append(heading);
-        if (entry.art) {
+        if (entry.list) {
+          const list = document.createElement("div");
+          list.className = "field-guide";
+          for (const creature of entry.list) {
+            const row = document.createElement("div");
+            row.className = "field-guide-row";
+            const sprite = document.createElement("img");
+            sprite.loading = "lazy";
+            sprite.alt = "";
+            sprite.src = (window.WB_SPRITES && window.WB_SPRITES[creature.id] || "assets/wildbound/battle/" + creature.id + ".webp");
+            const text = document.createElement("div");
+            const name = document.createElement("b");
+            name.textContent = "#" + String(creature.id).padStart(3, "0") + " " + creature.name;
+            const note = document.createElement("span");
+            note.textContent = creature.note;
+            text.append(name, note);
+            row.append(sprite, text);
+            list.append(row);
+          }
+          page.append(list);
+        } else if (entry.finals) {
+          const league = entry.finals;
+          for (const [year, champ, finalist, result, mvp, story] of league.seasons) {
+            const item = document.createElement("div");
+            item.className = "almanac-final";
+            const head = document.createElement("b");
+            head.textContent = year + " · " + almanacSide(league, champ) + " def. " + almanacSide(league, finalist) + " · " + result;
+            const body = document.createElement("span");
+            body.textContent = (league.individual ? "" : "Finals MVP " + almanacName(mvp) + ". ") + almanacFill(story);
+            item.append(head, body);
+            page.append(item);
+          }
+        } else if (entry.art) {
           const panel = document.createElement("div");
           panel.className = "home-comic-panel";
-          for (const id of entry.art) {
+          for (const ref of entry.art) {
+            const id = typeof ref === "string" ? window.Wildbound.roster.findIndex(creature => creature.name === ref) + 1 : ref;
+            if (id < 1) continue;
             const sprite = document.createElement("img");
             sprite.src = (window.WB_SPRITES && window.WB_SPRITES[id] || "assets/wildbound/battle/" + id + ".webp");
             sprite.alt = window.Wildbound.roster[id - 1].name;
@@ -44113,17 +44375,19 @@ void main() {
           if (team) customerButton(page, "Read " + team.name + " team history", () => teamPage90(team));
         } else {
           const teams = ts.filter(team => team.sport === entry.sport);
-          customerText(page, (entry.league?.league || "") + " · " + teams.length + " teams");
+          customerText(page, (entry.leagueInfo?.league || "") + " · " + teams.length + " teams");
           customerButton(page, "Browse team profiles and rosters", () => leaguePage90(entry.sport));
           customerText(page, "Stars are top players in their leagues. Chase cards feature a small, curated group of era-defining athletes.");
           const results = document.createElement("table");
-          for (const values of [["Year", "Champion", "Finalist", "Result"], ...entry.scores]) {
+          const scores = entry.league.seasons.map(([year, champ, finalist, result]) =>
+            [year, almanacSide(entry.league, champ), almanacSide(entry.league, finalist), result]);
+          for (const values of [["Year", entry.league.individual ? "Champion" : "Champion", entry.league.individual ? "Challenger" : "Finalist", "Result"], ...scores]) {
             const row = results.insertRow();
             for (const value of values) row.insertCell().textContent = value;
           }
           page.append(results);
-          customerText(page, "Team history · " + entry.history);
-          customerText(page, "From the sports desk · " + entry.news);
+          customerText(page, "League history · " + almanacFill(entry.league.history));
+          customerText(page, "Rivalries · " + almanacFill(entry.league.rivalries));
         }
         customerText(page, "Page " + (index + 1) + " of " + pages.length);
         previous.disabled = index === 0;
@@ -46538,6 +46802,14 @@ void main() {
 .home-book-controls { display:flex;gap:6px; }
 .almanac-contents { width:100%;min-height:42px;margin-bottom:10px;padding:6px;font:inherit;color:#f5e7c6;background:#332940;border-radius:8px; }
 .almanac-athlete { margin:0; }
+.almanac-final { display:block;margin:0 0 10px;padding:8px 10px;border-radius:8px;background:#ead7ad;line-height:1.35; }
+.almanac-final b { display:block;margin-bottom:2px; }
+.field-guide { display:grid;gap:6px; }
+.field-guide-row { display:grid;grid-template-columns:44px 1fr;gap:8px;align-items:center;padding:4px 6px;border-radius:8px;background:#ead7ad; }
+.field-guide-row img { width:44px;height:44px;object-fit:contain;image-rendering:pixelated; }
+.field-guide-row b { display:block;font-size:.85rem; }
+.field-guide-row span { display:block;font-size:.8rem;line-height:1.3; }
+.wb-field-note { font-style:italic;line-height:1.35;margin-top:4px; }
 .almanac-athlete img { display:block;width:min(100%,192px);aspect-ratio:3/4;object-fit:contain;margin:0 auto 8px;image-rendering:pixelated;border-radius:6px; }
 .almanac-athlete figcaption { font-weight:700;line-height:1.4;text-align:center; }
 .home-book-page .ghost-btn { color:#fff;background:#382d46; }
@@ -47836,7 +48108,161 @@ void main() {
   }
 
   // The battle rules accept any two valid squads and report the winner without touching shop saves.
-  window.Wildbound = { dna, dnaStats, DNA_MAX, wildsTraits, wildsMovePools, variationBoost, wildsBaseStats, roster, rarity, prints, availablePrints, supportPrints, printsById, packPrice, rawPrice, hitOdds, openPack, createBattle, takeTurn, practiceTurn, livingBenchSlots, supportLimit, validSupportLoadout, moveEffects, typeMultiplier, matchTone, matchPhrase };
+  // Field guide: one line of keeper lore per creature, shown in the chronicles and on the card.
+  const fieldNotes = Object.freeze({
+    Mosskip: "Grove watch-frog. It hops ahead of travelers and croaks once for every root bridge left to cross.",
+    Thimblefern: "Curls into a fern fiddlehead when frightened. Grove children press them in books for luck.",
+    Rootmuzzle: "Smells water through a meter of soil. Well-diggers follow it before choosing a spot.",
+    Bramblewhisk: "Sweeps its thorny tail over burrows to hide them. Keepers find their gloves torn and their packs untouched.",
+    Cloverjaw: "Grazes in rings, leaving four-leaf patches behind. Farmers argue whether that is luck or a warning.",
+    Spriggle: "A twig-limbed sprite that plants its shed fingers. A spriggle grove grows in a single spring.",
+    Barkrook: "Nests in hollow bark and collects bright buttons. Its caw sounds like a creaking branch.",
+    Lichenback: "So slow that lichen grows on its shell. Its Stone secondary current keeps old walls from crumbling.",
+    Pollenpuff: "Bursts into golden dust when it laughs. Grove keepers sneeze for a week after binding one.",
+    Acornotter: "Stores acorns in riverbank caches and forgets half of them. The oaks of the Grove are its accidents.",
+    Thornbill: "Weaves thorn nests over rivers. The first root bridges copied the pattern.",
+    Mulchmole: "Turns dead leaves into rich earth overnight. Orchard keepers pay well for a resident pair.",
+    Leafwing: "Its wings are living leaves that turn red in autumn. It migrates with the seed winds of Gale.",
+    Sporefin: "A fish that grows mushrooms on its back. Its Dusk current glows faintly in drowned forests.",
+    Tessavine: "Lays its vines in perfect tiled patterns. Gale breezes carry its seeds across the six regions.",
+    Dewsnoot: "Wakes before dawn to drink dew off spiderwebs. Keepers set their journeys by its morning sniffles.",
+    Petalbeak: "Mimics flowers to lure insects. It changes color with the season it hatched in.",
+    Tanglekit: "A kitten wrapped in creeping vines. It ties travelers' bootlaces together as a game.",
+    Capyfrond: "Floats in grove ponds with ferns on its head. Other creatures rest on it without asking.",
+    Burrowbloom: "Hides underground until spring rain, then blooms all at once in a single hillside.",
+    Treelog: "Looks exactly like a fallen log until it yawns. Woodcutters learned to knock twice.",
+    Fernantler: "Its antlers sprout fresh fronds each year. Grove elders read the season from their color.",
+    Vineruff: "A lion-like guardian with a mane of vines. Its Gale current rustles the canopy before storms.",
+    Elderbough: "The oldest living binding. During the Long Still it held the last root bridge together with its own roots.",
+    Orchardusk: "Tends orchards by moonlight. Its fruit tastes sweetest after dark, thanks to its Dusk current.",
+    Coalcoot: "A water bird with smoldering feathers. Steam rises wherever it lands.",
+    Flickerfoal: "A foal with a mane of candle flame. It gallops in circles to keep the valley fires lit.",
+    Sootmutt: "Rolls in ash to keep warm. Chimney sweeps adopt them, and they always come home dirty.",
+    Kindleslug: "Leaves a trail of warm embers. Ember miners follow it through cold tunnels.",
+    Brimhorn: "Rams its burning horns against boulders to heat them. Ember bakers use the stones as ovens.",
+    Ashweasel: "Steals sparks from forges and hoards them in its den. The den is always warm and slightly on fire.",
+    Smolderjay: "Sings smoky songs that drift for miles on Gale winds. A smolderjay chorus means a festival nearby.",
+    Kilncrab: "Bakes clay into armor in volcanic vents. Its Tide current lets it cool its shell in hot springs.",
+    Sinderet: "A ferret that burrows through cooled lava. Its tunnels became the first Ember mine shafts.",
+    Clinkertusk: "Grinds slag into glass with its tusks. Glassmakers keep one for every furnace.",
+    Charfox: "Hunts at dusk with a tail like a dying fire. Its Dusk current makes its embers burn violet.",
+    Torchskate: "Glides through hot springs trailing light. Its Tide current keeps the water from boiling over.",
+    Cokebeetle: "Rolls fuel pellets twice its size. A swarm can keep a village forge going all winter.",
+    Waxlynx: "Its fur is warm wax that hardens in cold air. Candlemakers collect what it sheds.",
+    Furnaceowl: "Nests inside forge chimneys. Its eyes glow like coals as it hunts by night.",
+    Blazesnout: "Sniffs out buried heat. Ember keepers use it to find old cookfires and lost travelers.",
+    Fulgar: "Carries a shard of trapped sunlight. In the lantern tale it tried to keep the last warm ember from going out.",
+    Magmabuck: "Its antlers drip slow lava. Herds shape the valley floors where they graze.",
+    Firemantle: "Spreads blazing wings over the valleys at night. Its Gale current carries warmth to frozen passes.",
+    Sparkhog: "Crackles with static sparks. Keepers warn new trainers never to pet it while wearing wool.",
+    Copperflit: "A metallic hummingbird drawn to forge glow. Smiths say a visit brings a perfect blade.",
+    Flintfang: "Strikes its teeth together to make fire. Early Ember settlers learned to light hearths by watching it.",
+    Pyrelith: "A stone creature with a molten core. Its Stone current holds old volcanoes quiet.",
+    Lavalope: "Leaps across lava flows. Its Tide current cools the rock under its hooves into stepping stones.",
+    Dawnbraise: "Wakes at first light and warms the valleys. Ember keepers greet it with the morning bell.",
+    Puddlewink: "Blinks puddles into being. Children follow its trail of tiny splashes after rain.",
+    Brinekit: "A salt-crusted kitten of the tide pools. It purrs like waves on pebbles.",
+    Kelpurchin: "Grows kelp gardens on its spines. Divers trade it shiny shells for safe passage.",
+    Shoalhare: "Runs across shallow water so fast it never sinks. Tide racers time their courses by it.",
+    Gustspire: "Spins waterspouts on calm lakes. Fishers read the sky by watching it.",
+    Brookbloom: "Blossoms on streambeds where the water runs cleanest. Tide healers seek it for pure wellwater.",
+    Ripplewisp: "A ghostly fish that lives in ripples. You can only see it when the surface trembles.",
+    Saltmuzzle: "Licks salt flats into crystal towers. Its Stone current keeps the towers standing for decades.",
+    Rainclam: "Opens to catch rain and pearls it into sweet water. Its Stone shell can outlast a storm.",
+    Siltwhale: "Filters river silt and spits it out as fertile islands. River towns grew where it rested.",
+    Surfstoat: "Rides waves on its back for fun. It always comes ashore grinning.",
+    Corallisk: "Grows coral crowns that change color with its mood. Tide reef keepers can tell when it's homesick.",
+    Tideweft: "Weaves currents into nets of foam. Old fishing villages copied its knots.",
+    Whirlpoolfin: "Spins so fast it pulls water into spirals. Ferry pilots steer wide of it.",
+    Minnowisp: "A school of tiny lights that act as one creature. It counts as a single binding.",
+    Glassgill: "Its body is so clear you can see the river through it. Only its eyes give it away.",
+    Sleetbeak: "Dives through icy squalls. Its Gale current carries sleet far inland.",
+    Lagoonling: "A shy hatchling that hides in lagoon reeds. It grows with every season it sees.",
+    Glowtail: "Lights the deep channels with its tail. Night ferries follow it home.",
+    Muddiver: "Sleeps in riverbank mud and surfaces in floods. Tide keepers trust its warnings.",
+    Shellmanta: "A manta with a spiral shell. Its Gale current lets it glide above the waves.",
+    Craglobster: "Climbs sea cliffs at low tide. Its Stone claws can crack boulders.",
+    Currenteel: "Follows reflections against the flow. In the lantern tale it led keepers to the old root gate.",
+    Mistmure: "Wraps lakes in morning mist. Its Gale current lifts the fog into clouds.",
+    Abyssail: "Sails the deepest trenches with a fin like a black sail. Its Dusk current swallows light.",
+    Pebblepot: "A little stone jar that stores seeds. Stone farmers find their winter stores hidden inside.",
+    Cairncat: "Stacks stones into trail markers. Every mountain path in the Stone region was first marked by one.",
+    Shalepup: "Sheds flakes of shale when it shakes. Masons collect them for roofing.",
+    Basaltbill: "Taps basalt columns to hear which ones are hollow. Miners trust its knock.",
+    Flintmole: "Digs through flint and leaves sparks in its tunnels. Ember keepers trade for it.",
+    Gemgob: "Swallows raw stones and coughs up polished gems. Every Stone market keeps one for appraisals.",
+    Sandstoat: "Swims through dunes like water. Desert travelers follow its ripples to oases.",
+    Slatebat: "Roosts in cliff seams and clicks to map caves. Stone keepers use its maps to this day.",
+    Graveling: "A rolling heap of pebbles with bright eyes. It reassembles itself after every tumble.",
+    Calcira: "Grows calcite spires over a hundred years. Pilgrims visit the oldest ones.",
+    Roskarn: "A rockslide given a face. It sleeps on mountainsides and wakes in avalanches.",
+    Siroccairn: "A stone pillar that whistles in desert winds. Its Gale current drives the sirocco.",
+    Scoriaveil: "Cloaked in porous volcanic rock. Its Ember current keeps it warm in the coldest caves.",
+    Striatum: "Its body shows layers of every age it has lived through. Scholars count them like tree rings.",
+    Riftwhistle: "Whistles through canyon rifts to warn of quakes. Valley towns ring bells when they hear it.",
+    Geodehog: "Rolls into a ball that looks like a plain rock. Crack it open and it glitters with Dusk crystals.",
+    Talusram: "Butts heads on scree slopes. Its battles start small rockslides that reshape the passes.",
+    Stonereef: "A living reef of stone off the Stone coast. Its Tide current makes it a fish nursery.",
+    Faultback: "Sleeps along fault lines and calms the earth. During the Long Still it held the mountain passes open.",
+    Dustrill: "Drills through hardpan with its spinning tail. Well-diggers in dry country rely on it.",
+    Granitortoise: "Carries a granite hill on its back. Some keepers have built cabins there without noticing.",
+    Ammonara: "A spiral shell from the ancient seas. Stone keepers say it remembers when the mountains were seabed.",
+    Pumicel: "So light it floats. Stone keepers use it to cross flooded quarries.",
+    Ravineback: "Its spine forms a living ridge. Paths in the Stone region follow its old migration routes.",
+    Mesaquill: "Shoots quills from flat-topped mesas. Its Gale current carries them for miles.",
+    Puffkite: "Inflates and drifts on the slightest breeze. Children tie ribbons to their wrists to follow it.",
+    Whiffwren: "Sings so quietly that you only hear it in still air. Gale keepers call silence its song.",
+    Cloudkit: "A kitten made of cloud. It rains a little when it's sad.",
+    Driftwing: "Can glide for days without flapping. Messengers in the Long Still bound driftwings to carry warnings.",
+    Zephyrfoil: "Its wings are thin as paper and cut the wind. Gale racers copy its shape for kites.",
+    Glideroo: "Leaps off cliffs and glides on its skin flaps. Its landings are rarely graceful.",
+    Gyreling: "Rides rising air in endless circles. Keepers know warm weather is coming when it climbs.",
+    Skyllama: "Grazes on mountaintops above the clouds. Its wool is lighter than air.",
+    Sailshrew: "Raises a sail-like ear to ride gusts across fields. A whole family can cross a valley in an afternoon.",
+    Squallskip: "Skips across storm clouds like stones on water. Thunder follows a few seconds behind.",
+    Whirligull: "Spins as it dives for fish. Gale harbors are full of them.",
+    Tornadillo: "Rolls into a spinning ball that can lift dust devils. Desert keepers keep their distance.",
+    Kestrelace: "Hovers perfectly still in strong wind. Archers study it to steady their aim.",
+    Nimbull: "A stormcloud bull that charges across the sky. Its hooves sound like thunder.",
+    Cumulark: "Builds nests of cloud on hilltops. They vanish by noon, and it builds them again.",
+    Haloshiver: "Leaves rings of ice crystals around the sun. Gale keepers read its halos as weather signs.",
+    Jetfeather: "The fastest flier in the six regions. Bridge tournaments once raced them for prize bindings.",
+    Cyclonix: "Spins storms out of still air. During the Long Still it brought back the seed winds.",
+    Hailhart: "A deer whose antlers shed hailstones. Farmers bless their fields when it passes.",
+    Vaporspool: "Spins water vapor into thread. Its Tide current lets it weave clouds from lakes.",
+    Staticrest: "Its crest crackles with static. Its Ember current sparks lightning in dry storms.",
+    Parafinch: "Opens wing-flaps like a parachute and drifts down mountains. Climbers follow its descents.",
+    Thunderail: "Races along storm fronts trailing lightning. Its Ember current makes its strikes burn.",
+    Windmantle: "Wraps the highlands in a cloak of wind. Its Dusk current turns the evening breeze cold.",
+    Altostrider: "Walks on the highest clouds and never touches the ground. Gale keepers see it only once in a lifetime.",
+    Dimmouse: "A mouse that dims lamps when it passes. Dusk children leave crumbs to keep it friendly.",
+    Wickmoth: "Drawn to candlelight, it drinks the flame without putting it out. Its Ember current keeps the wick burning.",
+    Selenodule: "A moon-pale seed that floats at night. Dusk keepers plant them to grow silver flowers.",
+    Crepusca: "Appears only at twilight. Keepers say it carries the day into night.",
+    Penumbra: "Lives in the edge of shadows. It is never fully in light or fully in dark.",
+    Duskmantle: "Spreads a cape of night across the sky. Its Gale current carries the evening wind.",
+    Gloamgill: "A twilight fish of deep lakes. Its Tide current lets it swim through dark water like air.",
+    Hushowl: "Flies in perfect silence. Dusk keepers ask it to watch over sleeping children.",
+    Vespercoil: "Coils around evening bell towers. It rings the bells when no one is there.",
+    Murkfin: "Swims through murky marshes. Its Tide current clears the water behind it.",
+    Lanternkit: "Carries a small light in its tail. Its Grove current makes moss grow where it rests.",
+    Eclipseel: "Swims in front of the moon's reflection and darkens it. Its Tide current calms rough water.",
+    Velnacre: "A shadowy snail with a nacre shell. It leaves pearly trails that glow under starlight.",
+    Veilwyrm: "A serpent made of mist and shadow. Its Gale current drifts it between valleys unseen.",
+    Starwhorl: "Spins starlight into spirals on still ponds. Dusk keepers make wishes on its reflections.",
+    Nocturnewt: "A newt that only opens its eyes at night. Its gaze reveals hidden paths.",
+    Nightfawn: "A fawn with a coat like the night sky. Its Grove current makes night-blooming flowers open.",
+    Cryptquill: "Writes in invisible ink with its quills. Dusk scholars read its notes under moonlight.",
+    Ghostorchid: "A pale orchid that drifts between graves. Its Grove current blooms in the darkest soil.",
+    Dreamleech: "Feeds on bad dreams. Dusk families welcome it into nurseries.",
+    Lunarkettle: "Brews mist in its shell on full-moon nights. The mist smells of tea and rain.",
+    Shadehorn: "A horned beast that lives in mountain shadows. Its Stone current hardens the dark into rock.",
+    Twilightoad: "Croaks once at sunset and once at sunrise. Dusk villages set their clocks by it.",
+    Orbitail: "Swings a glowing orb on its tail in slow circles. Its Gale current makes it hover.",
+    Murkmonarch: "Ruler of the flooded lowlands. During the Long Still it sheltered creatures in the drowned forests.",
+    Crownmorrow: "The only creature of the seventh light. It rides Aurora between the wells and appears only when all six are in balance."
+  });
+  window.Wildbound = { fieldNotes, dna, dnaStats, DNA_MAX, wildsTraits, wildsMovePools, variationBoost, wildsBaseStats, roster, rarity, prints, availablePrints, supportPrints, printsById, packPrice, rawPrice, hitOdds, openPack, createBattle, takeTurn, practiceTurn, livingBenchSlots, supportLimit, validSupportLoadout, moveEffects, typeMultiplier, matchTone, matchPhrase };
 })();
 </script>
 <script id="wildbound-ui">
