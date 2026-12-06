@@ -623,7 +623,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.06-r216</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.06-r217</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -36490,7 +36490,7 @@ void main() {
         const inTown = (x, z) => x > -34.5 && x < 24.5 && z > -164.5 && z < 18;
         let count = 0;
         // Tree line just outside where you can walk, thinning out into the fog.
-        for (let i = 0; i < 2600 && count < 460; i++) {
+        for (let i = 0; i < 2600 && count < 320; i++) {
           const x = between(-120, 110), z = between(-290, 60);
           if (inTown(x, z) || isReserved(x, z) || map.blocked(x, z, 2.2)) continue;
           const edge = Math.min(Math.abs(x + 34.5), Math.abs(x - 24.5), z < -164 ? Math.abs(z + 164.5) : 99, z > 18 ? z - 18 : 99);
@@ -36499,7 +36499,7 @@ void main() {
         }
         // A few shade trees on open lawn in town. They're solid, like any wall.
         let townTrees = 0;
-        for (let i = 0; i < 1500 && townTrees < 34; i++) {
+        for (let i = 0; i < 1500 && townTrees < 24; i++) {
           const x = between(-33, 23), z = between(-162, -16);
           if (isReserved(x, z) || !map.onGrass(x, z) || map.blocked(x, z, 3.4) || Math.abs(x) < 9) continue;
           if (fe.some(r => r.id === "tree" && Math.hypot((r.minX + r.maxX) / 2 - x, (r.minZ + r.maxZ) / 2 - z) < 7)) continue;
@@ -36508,7 +36508,7 @@ void main() {
         }
         // Grass tufts, wildflowers and the odd rock on open lawn inside town.
         const flowers = ["#f4f1e6", "#f6d34a", "#ef8fb4", "#b996f0", "#f08a5d"];
-        for (let i = 0; i < 9000; i++) {
+        for (let i = 0; i < 5500; i++) {
           const x = between(-34, 24), z = between(-164, 17);
           if (isReserved(x, z) || !map.onGrass(x, z) || map.blocked(x, z, .7)) continue;
           const roll = rand();
