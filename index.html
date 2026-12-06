@@ -90,6 +90,33 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
 .hint { color: var(--muted); font-size: 0.85rem; margin: 0 0 10px; }
 .block { background: #352b45; border-radius: 12px; padding: 10px; margin-bottom: 8px; }
 .block h3 { margin: 0 0 6px; font-size: 0.92rem; color: var(--gold); }
+.login-streak { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin: 10px 0; }
+.login-streak div { background: #2a2238; border: 1px solid #4a3e5c; border-radius: 8px; padding: 5px 3px; text-align: center; font-size: 10px; }
+.login-streak div span { display: block; color: #b9aecb; }
+.login-streak div b { display: block; font-size: 10px; line-height: 1.2; margin-top: 2px; }
+.login-streak div.done { opacity: .5; }
+.login-streak div.today { border-color: #f2c14e; background: #3d3220; box-shadow: 0 0 10px #f2c14e66; }
+.mgmt-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 6px; margin: 8px 0 4px; }
+.mgmt-stats div { background: #2a2238; border: 1px solid #4a3e5c; border-radius: 10px; padding: 6px 8px; }
+.mgmt-stats span { display: block; font-size: 11px; color: #b9aecb; }
+.mgmt-stats strong { font-size: 15px; }
+.mgmt-costline { margin: 4px 0 8px; }
+.mgmt-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.mgmt-count { opacity: .7; font-size: 11px; margin-left: 2px; }
+.mgmt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
+.mgmt-tile { display: flex; flex-direction: column; gap: 4px; background: #261f33; border: 1px solid #4a3e5c; border-radius: 12px; padding: 10px; }
+.mgmt-tile .muted { flex: 1; font-size: 12px; }
+.mgmt-tile.owned { background: #1f2b2a; border-color: #2f6b5a; }
+.mgmt-tile.locked { opacity: .55; }
+.mgmt-tile.paused { opacity: .7; border-style: dashed; }
+.mgmt-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 4px; }
+.mgmt-price { font-weight: 700; color: #f2d27a; font-size: 13px; }
+.mgmt-price em { font-style: normal; color: #ff9b8a; font-weight: 600; font-size: 11px; }
+.mgmt-owned { color: #6ee7b7; font-weight: 700; font-size: 12px; }
+.mgmt-mood { display: flex; gap: 10px; align-items: center; justify-content: space-between; background: #2a2238; border-radius: 12px; padding: 10px; margin-bottom: 8px; }
+.mgmt-mood > div { flex: 1; }
+.mood-bar { height: 8px; background: #3a3048; border-radius: 6px; overflow: hidden; margin: 6px 0; }
+.mood-bar i { display: block; height: 100%; }
 .row-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 0; border-top: 1px solid #4a3e5c; }
 .row-line:first-of-type { border-top: 0; padding-top: 0; }
 .mini { background: #2f7a48; border-radius: 10px; padding: 9px 10px; font-weight: 800; font-size: 0.78rem; white-space: nowrap; }
@@ -248,6 +275,9 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
 .inspect-meta { text-align: left; font-size: 0.88rem; line-height: 1.35; margin: 0 2px 10px; }
 .inspect-meta .who { font-weight: 800; font-size: 1.02rem; }
 .inspect-meta .muted { margin-top: 2px; }
+.serial-specials { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+.serial-chip { font-size: .72rem; font-weight: 900; color: #1f1a2c; padding: 3px 9px; border-radius: 99px; background: linear-gradient(90deg, #ffd45e, #fff6c9, #e2a93a); }
+.serial-chip.jersey { background: linear-gradient(90deg, #7de2ff, #e8fbff, #3aa0ff); }
 .inspect-prices { display: flex; justify-content: space-between; gap: 8px; font-weight: 800; margin: 8px 0; }
 .inspect-prices span em { display: block; font-style: normal; font-size: 0.72rem; color: var(--muted); font-weight: 700; }
 .inspect-prices .ask { color: var(--gold); }
@@ -623,7 +653,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.06-r218</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.06-r219</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -1557,22 +1587,24 @@ window.CSTCoach = (() => {
         max: 24
       },
       sealed: {
-        defaultAskMult: 1.28,
-        askCeiling: 1.35,
+        defaultAskMult: 1.14,
+        askCeiling: 1.3,
         waxSlotsBase: 2,
         waxSlotsCaseI: 2,
         waxSlotsCaseII: 1,
         bookMult: {
-          retail: 1.1,
-          blaster: 1.14,
-          hobby: 1.2,
-          vault: 1.28
+          retail: 1,
+          blaster: 1.02,
+          jumbo: 1.03,
+          hobby: 1.04,
+          vault: 1.05
         },
         markupByTier: {
-          retail: 1.35,
-          blaster: 1.3,
-          hobby: 1.25,
-          vault: 1.2
+          retail: 1.16,
+          blaster: 1.14,
+          jumbo: 1.13,
+          hobby: 1.12,
+          vault: 1.1
         },
         slots: 6,
         chance: {
@@ -2073,11 +2105,11 @@ window.CSTCoach = (() => {
       }],
       salesLogMax: 30,
       rent: {
-        base: 75,
-        perExpansion: 25,
-        step: 25,
-        stepEveryWeeks: 3,
-        cap: 400,
+        base: 90,
+        perExpansion: 110,
+        step: 30,
+        stepEveryWeeks: 2,
+        cap: 1600,
         everyDays: 7
       },
       locations: [],
@@ -10338,6 +10370,7 @@ window.CSTCoach = (() => {
     }(i.isRookie || t.rookie) && (s *= B.rcValueMult), i.isChase && (s *= B.chaseValueMult), (i.isProspect || t
       .prospect) && (s *= B.prospectValueMult), t.imageVar && (s *= B.imageVarMult);
     let a = B.brands && B.brands[Vo(t.brand)];
+    for (const special of serialSpecials(t)) s *= special.mult;
     if (a && a.mult && (s *= a.mult), s *= a0(t), !e.skipMarket) {
       let o = e.lagDays || 0;
       s *= na(i.id, o) || 1, s *= Qu(t.brand) || 1
@@ -11417,6 +11450,54 @@ window.CSTCoach = (() => {
   function rh(t) {
     let e = Bn(t.parallel);
     return !!(e && e.oneOfOne)
+  }
+
+  // Special serial numbers: the first copy (#1), the last copy (perfect serial, e.g. 50/50)
+  // and a serial that matches the player's jersey number. Each adds a value premium.
+  function serialSpecials(t) {
+    if (!t || t.wildboundPrintId || !(t.serial > 0)) return [];
+    const parallel = Bn(t.parallel),
+      to = parallel && parallel.id !== "Printing Plate" ? parallel.serialTo : 0;
+    if (!to) return [];
+    const out = [];
+    if (to > 1 && t.serial === 1) out.push({ key: "first", label: "#1 SERIAL", short: "#1 Serial", mult: 1.75 });
+    if (to > 1 && t.serial === to) out.push({ key: "perfect", label: "PERFECT SERIAL", short: "Perfect " + to + "/" + to, mult: 1.6 });
+    const player = $t(t.playerId);
+    if (player && player.number && t.serial === +player.number)
+      out.push({ key: "jersey", label: "JERSEY MATCH #" + player.number, short: "Jersey #" + player.number, mult: 1.5 });
+    return out
+  }
+
+  function drawSerialBadges(canvas, t) {
+    const list = serialSpecials(t);
+    if (!list.length) return;
+    const g = canvas.getContext("2d");
+    g.save();
+    let y = 34;
+    for (const item of list) {
+      const text = item.label;
+      g.font = "900 13px system-ui, sans-serif";
+      const w = g.measureText(text).width + 22;
+      const grad = g.createLinearGradient(14, y, 14 + w, y + 22);
+      grad.addColorStop(0, item.key === "jersey" ? "#7de2ff" : "#ffd45e");
+      grad.addColorStop(.5, "#fff6c9");
+      grad.addColorStop(1, item.key === "jersey" ? "#3aa0ff" : "#e2a93a");
+      g.shadowColor = "#000a";
+      g.shadowBlur = 6;
+      g.fillStyle = grad;
+      g.beginPath();
+      if (g.roundRect) g.roundRect(14, y, w, 22, 11); else g.rect(14, y, w, 22);
+      g.fill();
+      g.shadowBlur = 0;
+      g.strokeStyle = "#2b2340";
+      g.lineWidth = 2;
+      g.stroke();
+      g.fillStyle = "#1f1a2c";
+      g.textBaseline = "middle";
+      g.fillText(text, 25, y + 11.5);
+      y += 27;
+    }
+    g.restore()
   }
 
   function hn(t) {
@@ -15084,6 +15165,7 @@ window.CSTCoach = (() => {
         full.width = 300;
         full.height = 420;
         Sh(full, t);
+        drawSerialBadges(full, t);
         let ctx = s.getContext("2d");
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = "high";
@@ -35147,16 +35229,56 @@ void main() {
       Qe(.12,.85,.12,We("battleTableLegs","#38403c"),x,.43,z,shopBattleTable);
     for (const x of [-.47,.47]) for (const z of [-.19,.19])
       Qe(.18,.02,.24,We("battleTablePrint","#bdab6c"),x,1.057,z,shopBattleTable);
+    // Play-area dressing: a rug under the table and a stool at each end, so it reads as a game corner.
+    Qe(3.1,.012,2.1,We("battleRug","#3b2f5c"),0,.206,0,shopBattleTable);
+    Qe(2.8,.012,1.8,We("battleRugInner","#5a4790"),0,.212,0,shopBattleTable);
+    for (const x of [-1.32,1.32]) {
+      Qe(.42,.07,.42,We("battleStoolSeat","#7a2f36"),x,.62,0,shopBattleTable);
+      Qe(.09,.6,.09,We("battleStoolLeg","#2e3436"),x,.3,0,shopBattleTable);
+      Qe(.34,.03,.34,We("battleStoolLeg","#2e3436"),x,.02,0,shopBattleTable);
+    }
+
+    // Always-on shop dressing: an entry runner and framed card art on the front wall.
+    const shopArt = new Ot;
+    c.add(shopArt);
+    const runner = Qe(1.5, .01, 1, We("entryRunner", "#7d2230"), 0, .206, 0, shopArt);
+    const runnerEdge = Qe(1.62, .008, 1, We("entryRunnerEdge", "#c9a45c"), 0, .203, 0, shopArt);
+    const artColors = [["#183a6b", "#e0b04a"], ["#7a1f2b", "#f1e3c4"], ["#1e5a45", "#d6c27a"], ["#3c2a6b", "#8fd3ff"], ["#6b3b18", "#ffd27a"]];
+    const artFrames = artColors.map(([bg, fg], i) => {
+      const g = new Ot;
+      shopArt.add(g);
+      Qe(1.36, 1.76, .06, We("artFrame", "#2a211b"), 0, 0, 0, g);
+      Qe(1.2, 1.6, .02, We("artBg" + i, bg), 0, 0, .035, g);
+      Qe(.78, 1.08, .02, We("artCard" + i, "#f4efe4"), 0, .06, .05, g);
+      Qe(.66, .62, .02, We("artFg" + i, fg), 0, .16, .062, g);
+      Qe(.66, .1, .02, We("artFg" + i, fg), 0, -.36, .062, g);
+      Qe(.2, .2, .03, We("artStar", "#ffd75e", { emissive: "#7a5a10", emissiveIntensity: .5 }), .42, .62, .07, g);
+      return g
+    });
+    function layoutShopArt() {
+      const counterZ = p - 3.4;
+      const len = Math.max(1, counterZ - .9);
+      xn(runner, 1.5, .01, len, 0, .206, .45 + len / 2);
+      xn(runnerEdge, 1.62, .008, len, 0, .203, .45 + len / 2);
+      // The in-store camera looks toward the front, so the art hangs on the inside of the front wall.
+      const spots = [-2.45, 2.45, -(S / 2 - 1.5), S / 2 - 1.5, 0];
+      artFrames.forEach((g, i) => {
+        g.position.set(spots[i], i === 4 ? 4.6 : 3.05, .47);
+        g.rotation.y = 0;
+        g.scale.setScalar(i === 4 ? .8 : 1)
+      })
+    }
 
     function vt(U, H) {
       ae = U || {}, Ie(H != null ? H : Ve), applyVisual();
+      layoutShopArt();
       decorTiers.forEach((g, i) => {
         g.visible = i === Math.min(4, Ve);
         g.children.forEach(item => item.position.set(item.userData.side * (S / 2 - 2.6), 0, .55))
       });
       secondRegister.visible = !!ae.Register2;
       shopBattleTable.visible = !!ae.WildboundTable;
-      shopBattleTable.position.set(S/2 - 2.7,0,p - 4);
+      shopBattleTable.position.set(-S/2 + 4.9,0,2.65);
       staffModels.forEach((m, i) => {
         m.visible = !!ae["Staff" + (i + 1)];
         m.position.set([-.85, 1.75, -2.35, .45][i], 0, p - (i === 3 ? 2 : 1.2));
@@ -35271,7 +35393,7 @@ void main() {
           .Dropper, .55, .55), Ce("Mailbox", !0, 1.7, 2.55, -1.75, -1.1), Ce("Ads", !!ae.Ads, 3.1, 4.15, -3.65, -
         2.75), Ce("Booth", !!ae.Booth, -7.8, -5, -4.8, -2);
       const table = shopBattleTable.position;
-      Ce("WildboundTable", !!ae.WildboundTable, table.x - 1, table.x + 1, table.z - .55, table.z + .55);
+      Ce("WildboundTable", !!ae.WildboundTable, table.x - 1.55, table.x + 1.55, table.z - .55, table.z + .55);
       let _t = false;
       Ce("planterL", _t, -4.75, -3.65, -2.15, -1.05), Ce("planterR", _t, 3.65, 4.75, -2.15, -1.05)
     }
@@ -35601,7 +35723,27 @@ void main() {
       return e.userData.lifeFloorHeight?.(x,z) || 0;
     }
 
+    let lastCheckoutHandler = null;
+    function forceClearCustomers() {
+      for (const Y of ge) {
+        if (!Y.alive) continue;
+        if (Y.hold && Y.phase === "pay" && !Y.checkoutDone && Y.checkoutRemaining !== null && lastCheckoutHandler) {
+          Y.checkoutRemaining = null;
+          try { lastCheckoutHandler(Y) } catch (err) { console.warn(err) }
+          if (Y.hold && !Y.checkoutDone) continue
+        }
+        for (const line of checkoutLines) {
+          const at = line.indexOf(Y);
+          if (at >= 0) line.splice(at, 1)
+        }
+        if (Y.patienceBar) Y.patienceBar.visible = false;
+        Y.payload = null;
+        Y.hold = false;
+        Y.alive = !1, Y.mesh.visible = !1, Oe(Y)
+      }
+    }
     function Co(U, H) {
+      lastCheckoutHandler = H;
       for (const [lane, checkoutLine] of checkoutLines.entries()) {
         for (let index = checkoutLine.length - 1; index >= 0; index--) {
           const customer = checkoutLine[index];
@@ -35717,10 +35859,17 @@ void main() {
         }
         let path = Y.route76.points;
         if (!path.length) {
-          Y.route76 = null;
-          Y.wait = .5;
-          return
-        }
+          // No clear route (usually a customer standing inside an obstacle's padding). After a few
+          // retries walk straight to the target so nobody is stranded.
+          Y.noRoute = (Y.noRoute || 0) + 1;
+          if (Y.noRoute < 3) {
+            Y.route76 = null;
+            Y.wait = .5;
+            return
+          }
+          Y.noRoute = 0;
+          Y.route76.points = path = [{ x: Z.x, z: Z.z }]
+        } else Y.noRoute = 0;
         let dest = path[0],
           ue = dest.x - V.x,
           Ce = dest.z - V.z,
@@ -35745,7 +35894,7 @@ void main() {
             Y.hold = true;
             if (Y.patienceBar) Y.patienceBar.visible = false;
             const clerks = (ae.Staff1 ? 1 : 0) + (ae.Staff2 ? 1 : 0) + (ae.Staff3 ? 1 : 0) + (ae.Staff4 ? 1 : 0);
-            Y.checkoutRemaining = checkoutSeconds * Math.max(.48, 1 - clerks * .16)
+            Y.checkoutRemaining = checkoutSeconds * Math.max(.42, 1 - clerks * .16 * (window.__cstStaffEff ? window.__cstStaffEff() : 1) - (ae.StaffTraining ? .1 : 0))
           }
           return
         }
@@ -36591,6 +36740,7 @@ void main() {
       spawnCustomer: Eo,
       setCustomerEntryClosed,
       tick: ii,
+      forceClearCustomers,
       updateStoreOcclusion: ze,
       resize: on,
       setTimeOfDay: wn,
@@ -37013,6 +37163,7 @@ void main() {
         e.convention97 = { day: t.convention97.day, tables };
       }
       if (t.wildsQuest && typeof t.wildsQuest === "object" && !Array.isArray(t.wildsQuest)) e.wildsQuest = t.wildsQuest;
+      if (t.biz219 && typeof t.biz219 === "object" && !Array.isArray(t.biz219)) e.biz219 = t.biz219;
       if (t.venueEventDays73 && typeof t.venueEventDays73 === "object") {
         const ids = ["convention-double", "casino-free-bets"];
         e.venueEventDays73 = Object.fromEntries(ids.flatMap(id =>
@@ -37241,12 +37392,13 @@ void main() {
 
     function pf() {
       let t = 0;
-      nt("Sign") && (t += B.traffic.Sign), nt("Ads") && (t += B.traffic.Ads), nt("Booth") && (t += B.traffic
+      adActive("Sign") && (t += B.traffic.Sign), adActive("Ads") && (t += B.traffic.Ads), adActive("Booth") && (t += B.traffic
           .Booth), nt("Remodel") && (t += B.traffic.Remodel), w.perks.uniquePerk && (t += B.traffic.uniquePerk), w
         .perks.oneOnePerk && (t += B.traffic.oneOnePerk), t += (w.locationsOpened || 0) * (B.traffic.location ||
           0);
-      t += nt("AdSocial") ? .65 : 0;
-      t += nt("AdRegional") ? 1.1 : 0;
+      t += adActive("AdSocial") ? .65 : 0;
+      t += adActive("AdRegional") ? 1.1 : 0;
+      t += (nt("LoyaltyProgram") ? .12 : 0) + (nt("MarketTV") ? .1 : 0);
       t += nt("VisualExterior2") ? .45 : nt("VisualExterior") ? .2 : 0;
       t += decorBonus76() + .025 * (w.expansions || 0) + .015 * Object.values(w.unlocks || {}).filter(Boolean)
         .length + .03 * (w.life82?.home || 0);
@@ -37265,6 +37417,7 @@ void main() {
 
     function ng() {
       let t = 0;
+      t += (nt("Sleeves") ? .03 : 0) + (nt("LoyaltyProgram") ? .03 : 0) + (nt("MarketTV") ? .02 : 0);
       return w.perks.setMaster && (t += B.setMasterPrice), w.perks.everyRc && (t += B.everyRcPrice), t += (w
         .locationsOpened || 0) * (B.locationPriceBonus || 0), Ao("price") && (t += Ao("price") - 1), t
     }
@@ -37536,6 +37689,21 @@ void main() {
         ?.name || k)), r.perk ? "Permanent perk" : ""].filter(Boolean).join(" · ")
     }
 
+    // Serial-number achievements.
+    const serialCount = key => w.collection.filter(c => serialSpecials(c).some(x => !key || x.key === key)).length;
+    [{ id: "serial-first", name: "Number One", desc: "Keep a #1 serial card (1/25, 1/99 and so on).", needFn: () => serialCount("first") > 0,
+        progressFn: () => Math.min(1, serialCount("first")) + "/1", reward: { cash: 40 } },
+      { id: "serial-perfect", name: "Perfect Serial", desc: "Keep a card numbered to its print run (50/50, 149/149).", needFn: () => serialCount("perfect") > 0,
+        progressFn: () => Math.min(1, serialCount("perfect")) + "/1", reward: { cash: 40 } },
+      { id: "serial-jersey", name: "Jersey Match", desc: "Keep a card whose serial matches the player's jersey number.", needFn: () => serialCount("jersey") > 0,
+        progressFn: () => Math.min(1, serialCount("jersey")) + "/1", reward: { cash: 30, packs: { "fleetwood-wax": 1 } } },
+      { id: "serial-royalty", name: "Serial Royalty", desc: "Keep one card with two serial specials at once (like a #1 that's also a jersey match).",
+        needFn: () => w.collection.some(c => serialSpecials(c).length >= 2), progressFn: () => (w.collection.some(c => serialSpecials(c).length >= 2) ? 1 : 0) + "/1",
+        reward: { cash: 300, packs: { "topline-blaster": 1 } } },
+      { id: "serial-ten", name: "Serial Hunter", desc: "Keep 10 cards with special serials.", needFn: () => serialCount() >= 10,
+        progressFn: () => Math.min(10, serialCount()) + "/10", reward: { cash: 150, packs: { "topline-blaster": 1 } } }
+    ].forEach(m => { if (!B.milestones.some(x => x.id === m.id)) B.milestones.push(m) });
+
     function achievements112() {
       let box = customerShell("Achievements");
       let rows = [];
@@ -37559,6 +37727,7 @@ void main() {
           "/" + Ri.length : m.needRookies ? Math.min(a1(), m.needRookies) + "/" + m.needRookies : m
           .needAllRookies ? a1() + "/" + Ri.filter(p => p.isRookie).length : m.needAllChase ? Zr.filter(p => tf(p
             .id)).length + "/" + Zr.length : "";
+        if (m.progressFn) progress = m.progressFn();
         add(m.name, m.needUniqueAll ? "Collect all " + Ri.length + " official players." : m.desc, !!w.claimed[m
           .id], progress, m.reward)
       }
@@ -37635,6 +37804,7 @@ void main() {
           let s = Ri.filter(r => r.isRookie);
           n = s.length > 0 && s.every(r => tf(r.id))
         }
+        if (i.needFn) n = !!i.needFn();
         n && (w.claimed[i.id] = !0, qm(i, t))
       })
     }
@@ -37803,7 +37973,7 @@ void main() {
     }
 
     function patienceUpgrades() {
-      return 1 + (nt("Staff2") ? .12 : 0) + (nt("Staff4") ? .18 : 0) + (nt("VisualLighting") ? .08 : 0);
+      return (1 + ((nt("Staff2") ? .12 : 0) + (nt("Staff4") ? .18 : 0)) * staffEfficiency() + (nt("VisualLighting") ? .08 : 0) + (nt("Climate") ? .15 : 0));
     }
 
     function rollLinePatience(type) {
@@ -37822,6 +37992,8 @@ void main() {
         register: reg
       } = es(), n = c1(), s = nt("Shelf4") ? "Shelf4" : nt("Shelf3") ? "Shelf3" : nt("Shelf2") ? "Shelf2" :
         "Shelf1", r = t.slice(), a = s, o = B.sealed && B.sealed.chance && B.sealed.chance[n.id] || 0;
+      // Sealed demand dries up as the day's buyers are served: each sale makes the next less likely.
+      o /= 1 + ((w.dayStats || {}).sealedSold || 0) / 5;
       if (i && i.length && Math.random() < o) a = "WaxCase", r = i.slice();
       else if (reg && reg.length && (n.id === "superfan" || n.preferCase && Math.random() < Math.max(n.preferCase, .35))) a = "RegisterCase", r = reg.slice();
       else if (n.preferCase) {
@@ -37986,7 +38158,8 @@ void main() {
     function customerText(box, label) {
       let p = document.createElement("p");
       p.textContent = label;
-      box.append(p)
+      box.append(p);
+      return p
     }
 
     function cleanLeagueLogo101(img, src) {
@@ -38523,6 +38696,7 @@ void main() {
         profit: 0,
         best: null
       });
+      if (t && $e(t)) r.sealedSold = (r.sealedSold || 0) + 1;
       r.sales += 1, r.revenue = Math.round((r.revenue + s.price) * 100) / 100, r.profit = Math.round((r.profit + s
         .profit) * 100) / 100, (!r.best || s.price > r.best.price) && (r.best = {
         name: s.name,
@@ -39903,6 +40077,7 @@ void main() {
         if (c.finish === "reverse") tag = (tag ? tag + " · " : "") + "Reverse";
       } else {
         if (c.parallel && c.parallel !== "Base") tag = c.parallel + (hn(c) ? " " + hn(c) : "");
+        serialSpecials(c).forEach(special => { tag = (tag ? tag + " · " : "") + special.short });
         if (c.auto) tag = (tag ? tag + " · " : "") + "Auto";
       }
       if (c.grade || c.psa) tag = (tag ? tag + " · " : "") + "Grade " + (c.grade || c.psa);
@@ -40213,7 +40388,162 @@ void main() {
     }, {
       id: "Staff4", name: "Hire floor associate", cost: 925,
       desc: "Faster checkout and more patient customers; $26 per day", requires: "Staff2"
+    }, {
+      id: "BreakRoom", name: "Staff break room", cost: 600,
+      desc: "Staff mood drops half as fast each day", requires: "Staff1"
+    }, {
+      id: "StaffTraining", name: "Staff training course", cost: 900,
+      desc: "Checkout 10% faster for every register", requires: "Staff2"
+    }, {
+      id: "Sleeves", name: "Premium sleeves & top-loaders", cost: 350,
+      desc: "Customers pay 3% more for protected cards"
+    }, {
+      id: "Climate", name: "Climate control", cost: 800,
+      desc: "Customers wait 15% longer in line · $4 per day"
+    }, {
+      id: "LoyaltyProgram", name: "Loyalty card program", cost: 1200,
+      desc: "+12% base traffic and 3% higher offers from regulars · $8 per day"
+    }, {
+      id: "MarketTV", name: "Live market TV wall", cost: 2400,
+      desc: "+10% base traffic and 2% higher offers", requires: "Office"
     }];
+
+    // ── Running costs, staff mood and log-in rewards (r219) ─────────────────
+    const upkeep219 = { Sign: 2, Ads: 12, AdSocial: 25, AdRegional: 55, Booth: 90, LoyaltyProgram: 8, Climate: 4 };
+    const adIds219 = ["Sign", "Ads", "AdSocial", "AdRegional", "Booth"];
+    const wages219 = { Staff1: 12, Staff2: 22, Staff3: 28, Staff4: 26 };
+    function biz() {
+      const b = w.biz219 && typeof w.biz219 === "object" ? w.biz219 : (w.biz219 = {});
+      if (typeof b.mood !== "number" || !isFinite(b.mood)) b.mood = 80;
+      b.adsPaused = b.adsPaused && typeof b.adsPaused === "object" ? b.adsPaused : {};
+      return b
+    }
+    function adActive(id) {
+      return nt(id) && !biz().adsPaused[id]
+    }
+    function staffMood() {
+      return Math.max(0, Math.min(100, biz().mood))
+    }
+    function staffMoodLabel(m = staffMood()) {
+      return m >= 80 ? "Thrilled" : m >= 60 ? "Content" : m >= 40 ? "Tired" : m >= 20 ? "Unhappy" : "Ready to quit"
+    }
+    // 1.0 at full mood, 0.7 when staff are miserable. Used for checkout speed and patience.
+    function staffEfficiency() {
+      return staffCount() ? .7 + .3 * staffMood() / 100 : 1
+    }
+    window.__cstStaffEff = staffEfficiency;
+    function dailyCosts() {
+      const rows = [];
+      const wages = Object.entries(wages219).reduce((sum, [id, amt]) => sum + (nt(id) ? amt : 0), 0);
+      if (wages) rows.push({ name: "Staff wages", amt: wages });
+      const ads = Object.entries(upkeep219).reduce((sum, [id, amt]) => sum + (adIds219.includes(id) ? (adActive(id) ? amt : 0) : nt(id) ? amt : 0), 0);
+      if (ads) rows.push({ name: "Ads & services", amt: ads });
+      rows.push({ name: "Utilities", amt: 5 + 6 * (w.expansions || 0) + (nt("Office") ? 3 : 0) });
+      return rows
+    }
+    const loginRewards219 = [
+      { cash: 25 }, { packId: "fleetwood-wax", n: 3 }, { cash: 60 }, { packId: "topline-blaster", n: 2 },
+      { cash: 120 }, { packId: "sandlot-jumbo", n: 2 }, { packId: "donmore-hobby", n: 1 }
+    ];
+    function rewardText219(r) {
+      return r.cash ? Pe(r.cash) : r.n + " × " + (B.packs[r.packId]?.name || "pack")
+    }
+    function localDate219(t) {
+      const d = new Date(t);
+      return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0")
+    }
+    // Staff keep the counter open while you're away: they sell some displayed stock at a small discount.
+    function awaySales219(ms) {
+      const hours = Math.min(8, ms / 36e5);
+      if (!staffCount() || hours < .5) return null;
+      const pool = es().stocked.filter(card => card && w.shop.includes(card) && !card.heldBack);
+      const want = Math.min(Math.floor(hours * 2.5 * staffCount()), Math.floor(pool.length * .3), 40);
+      if (want < 1) return null;
+      const picks = pool.sort(() => Math.random() - .5).slice(0, want);
+      let total = 0, profit = 0;
+      for (const card of picks) {
+        const price = Math.round(zr(card) * .92 * 100) / 100, book = wt(card);
+        w.shop.splice(w.shop.indexOf(card), 1);
+        total += price;
+        profit += price - book
+      }
+      Is(total, true);
+      w.salesLog = [{ id: "away-" + Date.now(), name: "Away sales · " + picks.length + " items", cond: "", type: "Staff", price: Math.round(total * 100) / 100, book: Math.round((total - profit) * 100) / 100, profit: Math.round(profit * 100) / 100, at: Date.now() }].concat(w.salesLog || []).slice(0, B.salesLogMax || 30);
+      return { count: picks.length, total, hours }
+    }
+    function welcomeBack219() {
+      const b = biz(), now = Date.now(), today = localDate219(now);
+      const firstVisit = !b.lastSeen;
+      const away = b.lastSeen ? now - b.lastSeen : 0;
+      b.lastSeen = now;
+      let login = null;
+      if (!b.login || b.login.date !== today) {
+        const yesterday = localDate219(now - 864e5);
+        const streak = b.login && b.login.date === yesterday ? (b.login.streak || 0) + 1 : 1;
+        b.login = { date: today, streak, claimed: false };
+        login = loginRewards219[(streak - 1) % loginRewards219.length]
+      }
+      if (firstVisit) {
+        b.login.claimed = true;
+        df();
+        return
+      }
+      const sold = w.dayClosed ? null : awaySales219(away);
+      df();
+      Et();
+      if (!login && !sold) return;
+      if (customerModal || document.querySelector(".overlay.show")) return setTimeout(() => showWelcome219(login, sold), 4000);
+      showWelcome219(login, sold)
+    }
+    function showWelcome219(login, sold) {
+      if (customerModal) return setTimeout(() => showWelcome219(login, sold), 4000);
+      const b = biz();
+      const box = customerShell("Welcome back!");
+      if (sold) customerText(box, "Your staff kept the counter open for " + (sold.hours >= 1 ? Math.floor(sold.hours) + "h" : Math.round(sold.hours * 60) + "m") + " and sold " + sold.count + " items for " + Pe(sold.total) + ".");
+      if (login && !b.login.claimed) {
+        const streak = b.login.streak;
+        const row = document.createElement("div");
+        row.className = "login-streak";
+        row.innerHTML = loginRewards219.map((r, i) => '<div class="' + (i === (streak - 1) % 7 ? 'today' : i < (streak - 1) % 7 ? 'done' : '') + '"><span>Day ' + (i + 1) + '</span><b>' + rewardText219(r) + '</b></div>').join("");
+        customerText(box, "Daily visit streak: " + streak + " day" + (streak > 1 ? "s" : "") + ". Come back tomorrow to keep it going.");
+        box.append(row);
+        customerButton(box, "Claim " + rewardText219(login), () => {
+          if (b.login.claimed) return closeCustomer();
+          b.login.claimed = true;
+          if (login.cash) Is(login.cash, true);
+          if (login.packId && B.packs[login.packId]) w.packs[login.packId] = (w.packs[login.packId] || 0) + login.n;
+          df();
+          Et();
+          Rt();
+          Ue("Streak reward claimed: " + rewardText219(login));
+          closeCustomer()
+        })
+      } else customerButton(box, "Back to the shop", closeCustomer)
+    }
+    function staffBonusCost() {
+      return 15 * staffCount()
+    }
+    function giveStaffBonus() {
+      const b = biz(), day = If();
+      if (!staffCount()) return Ue("Hire staff first.");
+      if (b.bonusDay === day) return Ue("Staff already got a bonus today.");
+      if (!xs(staffBonusCost())) return Ue("Need " + Pe(staffBonusCost()) + ".");
+      b.bonusDay = day;
+      b.mood = Math.min(100, staffMood() + 25);
+      Ag("Staff bonus", staffBonusCost());
+      df();
+      Et();
+      Ue("Staff bonus paid. Mood is now " + staffMoodLabel() + ".");
+      Gr()
+    }
+    function toggleAd(id) {
+      const b = biz();
+      if (!nt(id)) return;
+      b.adsPaused[id] = !b.adsPaused[id];
+      df();
+      Ue((b.adsPaused[id] ? "Paused " : "Resumed ") + (businessUpgrades.concat(B.upgrades).find(u => u.id === id)?.name || id) + ".");
+      Gr()
+    }
 
     function staffCount() {
       return ["Staff1", "Staff2", "Staff3", "Staff4"].filter(nt).length
@@ -40242,10 +40572,16 @@ void main() {
       let f = finance();
       if (f.lastDay === day) return;
       f.lastDay = day;
-      let wages = (nt("Staff1") ? 12 : 0) + (nt("Staff2") ? 22 : 0) + (nt("Staff3") ? 28 : 0) + (nt("Staff4") ? 26 : 0);
-      if (wages) {
-        Is(-wages);
-        Ag("Staff wages", wages)
+      for (const row of dailyCosts()) {
+        Is(-row.amt);
+        Ag(row.name, row.amt)
+      }
+      if (staffCount()) {
+        const b = biz(), stats = w.dayStats || {};
+        let change = nt("BreakRoom") ? -3 : -6;
+        if ((stats.profit || 0) > 150) change += 4;
+        if (w.cash < 0) change -= 12;
+        b.mood = Math.max(0, Math.min(100, staffMood() + change))
       }
       if (debt()) {
         let interest = Math.round(debt() * (f.rate || creditTerms().rate) * 100) / 100;
@@ -40334,27 +40670,50 @@ void main() {
       (B.stockroom || []).concat(B.security || []).forEach(n => add("Storage & security", n));
       visualUpgrades.forEach(n => add(/Exterior/.test(n.id) ? "Building & expansion" : /Displays|Lighting/.test(n
         .id) ? "Displays & lighting" : "Interior & decor", n));
-      businessUpgrades.forEach(n => add(n.id.startsWith("Staff") ? "Employees" : ["Register2","WildboundTable"].includes(n.id) ? "Equipment" : "Advertising", n));
+      businessUpgrades.forEach(n => add(n.id.startsWith("Staff") || n.id === "BreakRoom" ? "Employees" : ["Register2", "WildboundTable", "Sleeves", "Climate", "MarketTV"].includes(n.id) ? "Equipment" : "Advertising", n));
+      const ownedOf = n => n.id !== "Expansion" && (nt(n.id) || du(n.id));
+      const nameOf = id => (businessUpgrades.concat(B.upgrades, visualUpgrades, B.stockroom || [], B.security || []).find(u => u.id === id) || {}).name || id;
+      const costs = dailyCosts(), costTotal = costs.reduce((sum, row) => sum + row.amt, 0);
       let t =
-        '<div class="sheet-head"><h2>Store management</h2><button class="close-btn" data-close="up">Close</button></div><p class="hint">Store tier ' +
-        ((w.expansions || 0) + 1) + ' · Cash ' + Pe(w.cash) + ' · Traffic ' + pf().toFixed(1) +
-        '/min</p><div style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0">';
-      Object.keys(groups).forEach(g => t += '<button class="mini ' + (g === managementTab ? 'gold' : '') +
-        '" data-management="' + g + '">' + g + '</button>');
-      t += '</div><h3>' + managementTab + '</h3>';
-      groups[managementTab].filter(n => !n.requires || nt(n.requires) || (n.id !== "Expansion" && (nt(n.id) || du(
-        n.id)))).sort((a, b) => a.cost - b.cost).forEach(n => {
-        let owned = n.id !== "Expansion" && (nt(n.id) || du(n.id)),
-          available = !owned && w.cash >= n.cost && (!n.requires || nt(n.requires));
-        let clusterNote = managementTab.includes("Displays") ? "Premium display focus" : managementTab
-          .includes("Employees") ? "Service speed focus" : managementTab.includes("Advertising") ?
-          "Traffic spike focus" : "Core growth";
-        t += '<div class="row-line"><div><strong>' + n.name + '</strong><div class="muted">' + n.desc +
-          ' · ' + clusterNote + ' · ' + Pe(n.cost) + (n.requires && !nt(n.requires) ?
-            ' · Previous tier required' : '') + '</div></div>' + (owned ? '<span class="muted">Owned</span>' :
-            '<button class="mini gold" data-upgrade="' + n.id + '" ' + (available ? '' : 'disabled') +
-            '>Buy</button>') + '</div>'
+        '<div class="sheet-head"><h2>Store management</h2><button class="close-btn" data-close="up">Close</button></div>' +
+        '<div class="mgmt-stats"><div><span>Cash</span><strong>' + Pe(w.cash) + '</strong></div><div><span>Store tier</span><strong>' +
+        ((w.expansions || 0) + 1) + '</strong></div><div><span>Traffic</span><strong>' + pf().toFixed(1) +
+        '/min</strong></div><div><span>Daily costs</span><strong class="profit-down">' + Pe(costTotal) +
+        '</strong></div><div><span>Weekly rent</span><strong class="profit-down">' + Pe(Au()) + '</strong></div></div>' +
+        '<p class="hint mgmt-costline">' + costs.map(row => row.name + ' ' + Pe(row.amt)).join(' · ') + ' — charged each night at close.</p>' +
+        '<div class="mgmt-tabs">';
+      Object.keys(groups).forEach(g => {
+        const list = groups[g], owned = list.filter(ownedOf).length;
+        t += '<button class="mini ' + (g === managementTab ? 'gold' : '') + '" data-management="' + g + '">' + g +
+          (list.length && g !== "Building & expansion" ? ' <span class="mgmt-count">' + owned + '/' + list.length + '</span>' : '') + '</button>'
       });
+      t += '</div><h3>' + managementTab + '</h3>';
+      if (managementTab === "Employees") {
+        const mood = staffMood(), b = biz();
+        t += staffCount() ? '<div class="mgmt-mood"><div><strong>Staff mood · ' + staffMoodLabel(mood) +
+          '</strong><div class="mood-bar"><i style="width:' + mood + '%;background:' + (mood >= 60 ? '#3ddc97' : mood >= 35 ? '#f2c14e' : '#ff6b6b') +
+          '"></i></div><div class="muted">Happy staff check out faster and keep customers patient. Mood drops a little every day; a bonus lifts it.</div></div>' +
+          '<button class="mini gold" id="staffBonus" ' + (b.bonusDay === If() || w.cash < staffBonusCost() ? 'disabled' : '') + '>' +
+          (b.bonusDay === If() ? 'Bonus given' : 'Bonus · ' + Pe(staffBonusCost())) + '</button></div>' :
+          '<p class="hint">No staff yet. Staff speed up checkout, but each one draws a daily wage.</p>'
+      }
+      if (managementTab === "Advertising") t += '<p class="hint">Ads cost a little each day. Pause a campaign to stop its cost and its traffic.</p>';
+      const list = groups[managementTab].slice().sort((a, b) => (ownedOf(a) - ownedOf(b)) || a.cost - b.cost);
+      t += '<div class="mgmt-grid">';
+      list.forEach(n => {
+        const owned = ownedOf(n),
+          locked = !owned && n.requires && !nt(n.requires),
+          available = !owned && !locked && w.cash >= n.cost,
+          upkeep = upkeep219[n.id] || wages219[n.id] || 0;
+        let action;
+        if (owned && adIds219.includes(n.id)) action = '<button class="mini ' + (biz().adsPaused[n.id] ? 'gold' : '') + '" data-adtoggle="' + n.id + '">' + (biz().adsPaused[n.id] ? 'Resume' : 'Pause') + '</button>';
+        else if (owned) action = '<span class="mgmt-owned">✓ Owned</span>';
+        else if (locked) action = '<span class="muted">Needs ' + nameOf(n.requires) + '</span>';
+        else action = '<button class="mini gold" data-upgrade="' + n.id + '" ' + (available ? '' : 'disabled') + '>' + (available ? 'Buy · ' + Pe(n.cost) : 'Need ' + Pe(n.cost - w.cash) + ' more') + '</button>';
+        t += '<div class="mgmt-tile' + (owned ? ' owned' : '') + (locked ? ' locked' : '') + (owned && biz().adsPaused[n.id] ? ' paused' : '') + '"><strong>' + n.name + '</strong><div class="muted">' + n.desc + '</div><div class="mgmt-foot"><span class="mgmt-price">' +
+          (owned ? '' : Pe(n.cost)) + (upkeep ? ' <em>' + Pe(upkeep) + '/day</em>' : '') + '</span>' + action + '</div></div>'
+      });
+      t += '</div>';
       if (managementTab === "Team apparel") {
         t += apparelHTML()
       }
@@ -40371,6 +40730,8 @@ void main() {
       z("upSheet").innerHTML = t;
       z("upSheet").querySelectorAll("[data-apparel]").forEach(b => b.onclick = () => apparelAction(b.dataset
         .apparel));
+      z("upSheet").querySelectorAll("[data-adtoggle]").forEach(b => b.onclick = () => toggleAd(b.dataset.adtoggle));
+      if (z("staffBonus")) z("staffBonus").onclick = giveStaffBonus;
       z("upSheet").querySelectorAll("[data-management]").forEach(b => b.onclick = () => {
         managementTab = b.dataset.management;
         Gr()
@@ -40575,6 +40936,8 @@ void main() {
         const parallel = Bn(c.parallel);
         special = pullKinds(c).length > 0 || !!(parallel && parallel.id !== "Base") || !!c.insert;
         if (rh(c) || ["logoman", "leagueLogo"].includes(c.hit)) tier = Math.max(tier, 3);
+        const serials = serialSpecials(c);
+        if (serials.length) { special = true; tier = Math.max(tier, serials.length > 1 ? 3 : 2); }
       }
       return special ? Math.max(tier, 1) : tier
     }
@@ -40589,6 +40952,7 @@ void main() {
         if (c.finish === "reverse") lines.push("REVERSE HOLO");
       } else {
         const parallel = Bn(c.parallel);
+        serialSpecials(c).forEach(special => lines.push(special.label));
         pullKinds(c).forEach(kind => lines.push(kind === "RARE PARALLEL" ? c.parallel.toUpperCase() + " /" + parallel.serialTo : kind));
         if (!lines.length && parallel && parallel.id !== "Base") lines.push(c.parallel.toUpperCase());
         if (!lines.length && c.insert) lines.push(String(c.insert).toUpperCase());
@@ -41566,6 +41930,8 @@ void main() {
         const note = creature && window.Wildbound.fieldNotes?.[creature.name];
         if (note) h += '<div class="muted wb-field-note">\u201C' + note + '\u201D</div>';
       }
+      if (!$e(t) && serialSpecials(t).length) h += '<div class="serial-specials">' + serialSpecials(t).map(x =>
+        '<span class="serial-chip' + (x.key === "jersey" ? " jersey" : "") + '">' + x.short + ' · ×' + x.mult + ' value</span>').join("") + "</div>";
       h += "</div>";
       let S = !!(Vt && Vt.fromBinder);
       S ? h += '<div class="inspect-prices"><span><em>Book value</em>' + Pe(o) + "</span></div>" : h +=
@@ -42533,7 +42899,24 @@ void main() {
         value: g.trades,
         target: 1,
         cash: 15
-      }]
+      }].concat(dailyRotating(g))
+    }
+
+    // Two extra goals rotate each in-game day so every session has something new to chase.
+    function dailyRotating(g) {
+      const stats = w.dayStats || {}, tier = w.expansions || 0;
+      const pool = [
+        { id: "open5", name: "Open 5 packs", value: g.opened, target: 5, packId: "topline-blaster" },
+        { id: "sell10", name: "Sell 10 items", value: stats.sales || 0, target: 10, cash: 40 },
+        { id: "profit", name: "Make " + Pe(100 + 60 * tier) + " profit today", value: Math.max(0, Math.floor(stats.profit || 0)), target: 100 + 60 * tier, cash: 50, packId: "fleetwood-wax" },
+        { id: "bigsale", name: "Sell one item for " + Pe(50 + 50 * tier) + "+", value: stats.best && stats.best.price >= 50 + 50 * tier ? 1 : 0, target: 1, cash: 30 },
+        { id: "trade2", name: "Complete 2 trades", value: g.trades, target: 2, packId: "sandlot-jumbo" },
+        { id: "open12", name: "Open 12 packs", value: g.opened, target: 12, packId: "sandlot-jumbo" }
+      ];
+      const d = g.day || 1, first = (d * 7) % pool.length;
+      let second = (d * 3 + 1) % pool.length;
+      if (second === first) second = (second + 1) % pool.length;
+      return [pool[first], pool[second]]
     }
 
     function dailyClaim(id) {
@@ -42543,6 +42926,7 @@ void main() {
       g.claimed[id] = true;
       if (a.cash) Is(a.cash, true);
       if (a.pack) w.packs["fleetwood-wax"] = (w.packs["fleetwood-wax"] || 0) + a.pack;
+      if (a.packId && B.packs[a.packId]) w.packs[a.packId] = (w.packs[a.packId] || 0) + 1;
       df();
       Et();
       Ue("Daily goal reward claimed!");
@@ -42553,7 +42937,7 @@ void main() {
       let g = dailyState();
       return '<div class="block"><h3>Daily goals · Day ' + g.day + '</h3>' + dailyItems().map(a =>
           '<div class="row-line"><div>' + a.name + '<div class="muted">' + Math.min(a.value, a.target) + ' / ' + a
-          .target + ' · ' + (a.cash ? Pe(a.cash) : 'Free Wax Pack') +
+          .target + ' · ' + [a.cash ? Pe(a.cash) : '', a.pack ? 'Free Wax Pack' : '', a.packId && B.packs[a.packId] ? B.packs[a.packId].name : ''].filter(Boolean).join(' + ') +
           '</div></div><button class="mini" data-daily="' + a.id + '" ' + (g.claimed[a.id] || a.value < a.target ?
             'disabled' : '') + '>' + (g.claimed[a.id] ? 'Claimed' : 'Claim') + '</button></div>').join('') +
         '</div>'
@@ -45250,7 +45634,7 @@ void main() {
       const fee = conventionGradeFee(card, company);
       customerText(box, Ci(card) + " · Estimated condition " + ks(card));
       customerText(box, "Raw book " + Pe(wt(card)) + " · Instant fee " + Pe(fee));
-      customerText(box, "Your slab goes straight back to your collection or shop stock.");
+      customerText(box, "After grading you choose: keep the slab in your collection or stock it in the shop.");
       const thumb = cardThumb(card);
       thumb.style.cssText = "display:block;width:125px;height:auto;margin:10px auto";
       box.append(thumb);
@@ -45285,6 +45669,19 @@ void main() {
         result.append(slab);
         customerText(result, Ci(card) + " · " + gradeLabel(card) + " " + card.grade);
         customerText(result, "Raw book " + Pe(before) + " · Graded book " + Pe(wt(card)) + " · Fee " + Pe(price));
+        const where = customerText(result, "");
+        const showWhere = () => where.textContent = w.shop.includes(card) ? "Now in: shop stock (customers can buy it)" : "Now in: your personal collection";
+        showWhere();
+        customerButton(result, "Keep in collection", () => {
+          if (!w.shop.includes(card)) return;
+          wg(card.id, "collection");
+          df(); showWhere(); Ue("Slab kept in your collection.");
+        });
+        customerButton(result, "Stock in shop", () => {
+          if (!w.collection.includes(card)) return;
+          wg(card.id, "shop");
+          df(); showWhere(); Ue("Slab added to shop stock.");
+        });
         customerButton(result, "Grade another card", () => openConventionGrader(id, menu));
         customerButton(result, "Done", closeCustomer);
       });
@@ -45573,11 +45970,13 @@ void main() {
           walkouts: 0
         }, ct(z("eodOverlay"), !1), Sf(2), Ue("Day " + If() + " is open."), Et(), le.setTimeOfDay && le
         .setTimeOfDay(0, !1), Rt();
+      if (staffCount() && staffMood() < 35) setTimeout(() => Ue("Your staff are " + staffMoodLabel().toLowerCase() + ". A bonus in Upgrades › Employees will help."), 2500);
       morning82()
     }
     var ig = performance.now();
     Sf(B.firstCustomerDelay);
     let speed73 = 1;
+    let closingWait219 = 0;
     z("btnSpeed").onclick = () => {
       speed73 = speed73 === 1 ? 2 : 1;
       z("btnSpeed").textContent = speed73 + "×"
@@ -45594,6 +45993,11 @@ void main() {
         requestAnimationFrame(Og);
         return
       }
+      if (w.storeClosing) {
+        closingWait219 += e / speed73;
+        // Anyone still inside 25 s after closing (stuck on scenery, waiting on a prompt that never came) is sent home.
+        if (closingWait219 > 25) le.forceClearCustomers();
+      } else closingWait219 = 0;
       if (commute84) {
         le.tick(e / speed73, Sg, !w.storeClosing);
         if (w.storeClosing) Lf();
@@ -45621,10 +46025,17 @@ void main() {
     z("btnCustomers").onclick = customerList;
     requestAnimationFrame(Og);
     if (w.dayClosed || w.storeClosing) setTimeout(Lf, 0);
-    setInterval(df, 15e3);
+    setInterval(() => {
+      biz().lastSeen = Date.now();
+      df()
+    }, 15e3);
     document.addEventListener("visibilitychange", () => {
-      document.visibilityState === "hidden" && df()
+      if (document.visibilityState === "hidden") {
+        biz().lastSeen = Date.now();
+        df()
+      }
     });
+
     Et();
     Ff();
     wu();
@@ -45697,7 +46108,8 @@ void main() {
         root.remove();
         Et();
         df();
-        if (!w.dayClosed && life82().morning !== If()) morning82()
+        if (!w.dayClosed && life82().morning !== If()) morning82();
+        setTimeout(welcomeBack219, 1200)
       };
       if (titleHasSave) {
         btn("Continue shop", finish);
