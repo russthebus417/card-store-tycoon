@@ -41,11 +41,18 @@ Display:
 - The reveal replays each time the binder (or a stand-alone card view) is closed and reopened.
 - Graded slabs show the real card and DNA inside the slab frame.
 
-### The Wilds is getting rebuilt
+### The Wilds (creature-battling adventure)
 
-The Wilds will become a separate creature-battler minigame, in the style of the genre but with an original design: 3–4 moves, items, progression that awards cards. DNA is the data that game will use.
+Lives in `<script id="wilds-quest">` (`window.WildsQuest`). The main script hands it a bridge (`window.__wildsBridge`: Three.js classes, `le`, `w`, save, toast, cash, `mintWildboundCopy`, card images) from `buildWilds97()`, and calls `WildsQuest.frame/label/action` through the old `wilds*97` shims. `paused()` also checks `WildsQuest.busy()`.
 
-- **Not built yet.** Don't invest in the current Wilds wells/caches.
+- **Map:** through the gate at the south end of the road (realm is z < −300). 7 towns and 6 routes run south: Mossgate (Grove Well), Tidewater (Tide), Emberfall (Ember), Stonehollow (Stone), Galecrest (Gale), Duskmere (Dusk), then Aurora Summit (Crownmorrow shrine). Each town has a Wellspring (heal, kite-post travel, back to shop) and a Keeper Mart (except Aurora).
+- **Progress:** each town's south exit is barred until its Warden is beaten. Wardens need their 2 keepers beaten first. Route keepers battle on sight.
+- **Team:** up to 6 Wildbound creature cards from the collection. Battles use each copy's Wild DNA (stats, 4 moves, trait). Levels/XP/HP/uses are saved per card id in `w.wildsQuest.mons`. Starter choice: Mosskip, Coalcoot or Puddlewink (Lv 6).
+- **Rewards:** beating a wild creature adds that exact copy (same id, so same DNA) to the collection at its level, with a chance of Reverse Holo (12%), Holo (5%) or the Super Rare print (1.5%). First Warden win: sigil, cash, 3 Wildbound Boosters, 35% chance of a Wellspring Rare Pack. Daily rematches and Crownmorrow give a pack.
+- **Wellspring Rare Pack** (`wildbound-wells-rare`): not sold; hit slot is always Super Rare or better. `Wildbound.storyPrints` (empty) is where story-exclusive creatures/cards will go; they can appear in this pack.
+- **Items** are bought with shop cash. Blackout returns you to the last Wellspring.
+- **Save:** `w.wildsQuest` (whitelisted in the save loader).
+- **Performance:** each area's static scenery is merged into one or two vertex-coloured meshes; only areas near the player are drawn.
 - **Keep the card game and the Wilds separate.** The card game doesn't read DNA.
 
 ### Card game (Wildbound TCG battles)
