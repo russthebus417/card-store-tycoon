@@ -623,7 +623,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.06-r215</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.06-r216</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -34004,16 +34004,205 @@ void main() {
       .userData.cardId = null, a.add(c), c
   }
 
-  function zm(t, e) {
-    let i = document.createElement("canvas");
-    i.width = 1024, i.height = 256;
-    let n = i.getContext("2d");
-    n.fillStyle = e ? "#14081f" : "#2a1a10", n.fillRect(0, 0, 1024, 256), n.strokeStyle = e ? "#5cffd8" : "#e0b000", n
-      .lineWidth = 18, n.strokeRect(16, 16, 992, 224), n.fillStyle = e ? "#7fffe0" : "#ffd45e", n.font =
-      "bold 96px system-ui, sans-serif", n.textAlign = "center", n.textBaseline = "middle", n.shadowColor = e ?
-      "#00e5c0" : "#000", n.shadowBlur = e ? 24 : 0, n.fillText(t, 512, 128, 920);
-    let s = new zs(i);
-    return s.colorSpace = ri, s
+  // ---------------------------------------------------------------------------
+  // Glowing signs: lit faces, chasing marquee bulbs and neon tubes. Animated from
+  // the world frame through tickGlowSigns(); signs removed from the scene drop out.
+  // ---------------------------------------------------------------------------
+  const glowAnimators = [];
+  function tickGlowSigns(time) {
+    for (let i = glowAnimators.length - 1; i >= 0; i--) {
+      const anim = glowAnimators[i];
+      let top = anim.root;
+      while (top.parent) top = top.parent;
+      if (!top.isScene) {
+        if (anim.root.userData.signBuilt) glowAnimators.splice(i, 1);
+        continue
+      }
+      anim.root.userData.signBuilt = true;
+      anim.tick(time)
+    }
+  }
+  let glowHaloTexture = null;
+  function glowHalo() {
+    if (glowHaloTexture) return glowHaloTexture;
+    const cv = document.createElement("canvas");
+    cv.width = cv.height = 64;
+    const g = cv.getContext("2d"), grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    grad.addColorStop(0, "rgba(255,255,255,1)"), grad.addColorStop(.25, "rgba(255,255,255,.55)"), grad.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = grad, g.fillRect(0, 0, 64, 64);
+    return glowHaloTexture = new zs(cv)
+  }
+  function signTexture(width, height, draw) {
+    const cv = document.createElement("canvas");
+    cv.width = width, cv.height = height;
+    draw(cv.getContext("2d"), width, height);
+    const tex = new zs(cv);
+    tex.colorSpace = ri;
+    tex.anisotropy = 4;
+    return tex
+  }
+  // A lit sign face that stays bright at night.
+  function signFace(parent, width, height, texture, x, y, z, yaw = 0) {
+    const face = new Wt(new Va(width, height), new Vl({ map: texture, toneMapped: false }));
+    face.position.set(x, y, z);
+    face.rotation.y = yaw;
+    parent.add(face);
+    return face
+  }
+  // Bulbs around a rectangle (in the parent's local x/y plane, facing +z by default).
+  // pattern: "chase" runs lights around the ring, "alternate" flips two sets, "twinkle" sparkles randomly.
+  function bulbRing(parent, { x = 0, y = 0, z = 0, width, height, spacing = .3, size = .055, colors = ["#ffd56a"],
+    pattern = "chase", speed = 7, phases = 4, sides = "all", dimTo = .18 }) {
+    const group = new Ot;
+    group.position.set(x, y, z);
+    parent.add(group);
+    const sets = [];
+    for (let k = 0; k < phases; k++) {
+      const color = new lt(colors[k % colors.length]);
+      sets.push({
+        bulb: new Vl({ color: color.clone(), toneMapped: false }),
+        halo: null,
+        base: color
+      })
+    }
+    const points = [];
+    const hw = width / 2, hh = height / 2;
+    const edge = (x0, y0, x1, y1) => {
+      const n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) / spacing));
+      for (let i = 0; i < n; i++) points.push([x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n])
+    };
+    if (sides === "all" || sides.includes("top")) edge(-hw, hh, hw, hh);
+    if (sides === "all" || sides.includes("right")) edge(hw, hh, hw, -hh);
+    if (sides === "all" || sides.includes("bottom")) edge(hw, -hh, -hw, -hh);
+    if (sides === "all" || sides.includes("left")) edge(-hw, -hh, -hw, hh);
+    if (sides !== "all" && sides.includes("top") && !sides.includes("right")) points.push([hw, hh]);
+    // One merged mesh of bulbs and one of flat glow quads per light phase: a few draw calls per ring.
+    const bulbGeo = new ps(size, 6, 4).toNonIndexed(), haloGeo = new Va(size * 7, size * 7).toNonIndexed();
+    const merge = (template, list, z) => {
+      const src = template.attributes.position, uv = template.attributes.uv, pos = [], uvs = [];
+      for (const [px, py] of list) for (let i = 0; i < src.count; i++) {
+        pos.push(src.getX(i) + px, src.getY(i) + py, src.getZ(i) + z);
+        uvs.push(uv.getX(i), uv.getY(i))
+      }
+      const g = new _i();
+      g.setAttribute("position", new Zi(new Float32Array(pos), 3));
+      g.setAttribute("uv", new Zi(new Float32Array(uvs), 2));
+      return g
+    };
+    sets.forEach((set, k) => {
+      const mine = points.filter((_, i) => i % phases === k);
+      if (!mine.length) return;
+      set.halo = new Vl({ map: glowHalo(), color: set.base.clone(), transparent: true, depthWrite: false, blending: 2, toneMapped: false });
+      group.add(new Wt(merge(bulbGeo, mine, 0), set.bulb), new Wt(merge(haloGeo, mine, size * 1.2), set.halo))
+    });
+    const seeds = sets.map(() => Math.random() * 10);
+    glowAnimators.push({ root: group, tick(t) {
+      const mode = group.userData.pattern || pattern;
+      sets.forEach((set, k) => {
+        let on;
+        if (mode === "off") on = dimTo;
+        else if (mode === "chase") on = Math.floor(t * speed) % phases === k ? 1 : (Math.floor(t * speed) + 1) % phases === k ? .55 : dimTo;
+        else if (mode === "alternate") on = Math.floor(t * speed) % 2 === k % 2 ? 1 : dimTo;
+        else if (mode === "pulse") on = .55 + .45 * Math.sin(t * speed + k * 1.3);
+        else on = Math.sin(t * speed * (1 + k * .37) + seeds[k]) > .2 ? 1 : .35;
+        set.bulb.color.copy(set.base).multiplyScalar(.35 + .65 * on);
+        if (set.halo) set.halo.opacity = on
+      })
+    } });
+    return group
+  }
+  // A neon tube with a soft glow. mode: "steady", "pulse", "flicker" or "cycle" (slow colour cycle).
+  function neonTube(parent, { x, y, z, length, vertical = false, thick = .06, color = "#ff4fb2", mode = "pulse", speed = 2, offset = 0, depthAxis = "z" }) {
+    const base = new lt(color);
+    const coreMat = new Vl({ color: base.clone().lerp(new lt("#ffffff"), .45), toneMapped: false });
+    const glowMat = new Vl({ color: base.clone(), transparent: true, opacity: .35, depthWrite: false, blending: 2, toneMapped: false });
+    const dims = vertical ? [thick, length, thick] : depthAxis === "x" ? [thick, thick, length] : [length, thick, thick];
+    const core = new Wt(new Jn(...dims), coreMat);
+    const glow = new Wt(new Jn(dims[0] + thick * 3, dims[1] + thick * 3, dims[2] + thick * 3), glowMat);
+    core.position.set(x, y, z), glow.position.set(x, y, z);
+    parent.add(core, glow);
+    const hsl = {};
+    base.getHSL(hsl);
+    const tint = new lt(), white = new lt("#ffffff");
+    glowAnimators.push({ root: core, tick(t) {
+      let level = 1;
+      if (mode === "pulse") level = .7 + .3 * Math.sin(t * speed + offset);
+      else if (mode === "flicker") level = Math.sin(t * 23 + offset) > .93 || Math.sin(t * 3.1 + offset) > .97 ? .25 : 1;
+      const c = mode === "cycle" ? tint.setHSL((hsl.h + t * .05 * speed + offset) % 1, 1, .55) : base;
+      glowMat.color.copy(c);
+      glowMat.opacity = .35 * level;
+      coreMat.color.copy(c).lerp(white, .45).multiplyScalar(.5 + .5 * level)
+    } });
+    return core
+  }
+  function drawSuits(ctx, x, y, size, colors = ["#f6f1e8", "#ff4d6d", "#ff4d6d", "#f6f1e8"]) {
+    ["♠", "♥", "♦", "♣"].forEach((suit, i) => {
+      ctx.fillStyle = colors[i];
+      ctx.font = "900 " + size + "px serif";
+      ctx.fillText(suit, x + i * size * 1.05, y)
+    })
+  }
+  function glowText(ctx, text, x, y, font, fill, glow, blur, maxWidth) {
+    ctx.font = font;
+    ctx.shadowColor = glow;
+    for (const b of [blur * 2, blur]) ctx.shadowBlur = b, ctx.fillStyle = glow, ctx.fillText(text, x, y, maxWidth);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = fill;
+    ctx.fillText(text, x, y, maxWidth)
+  }
+
+  // Shop sign face. Classic is a painted board with gold leaf; the Sign upgrade turns it to neon.
+  function zm(text, neon) {
+    return signTexture(2048, 480, (g, W, H) => {
+      g.textAlign = "center", g.textBaseline = "middle";
+      if (neon) {
+        const bg = g.createLinearGradient(0, 0, 0, H);
+        bg.addColorStop(0, "#1a0b2e"), bg.addColorStop(1, "#0b0616");
+        g.fillStyle = bg, g.fillRect(0, 0, W, H);
+        g.strokeStyle = "#ff4fb2", g.lineWidth = 14, g.shadowColor = "#ff4fb2", g.shadowBlur = 40;
+        g.strokeRect(40, 40, W - 80, H - 80);
+        g.strokeStyle = "#5cffd8", g.lineWidth = 6, g.shadowColor = "#5cffd8";
+        g.strokeRect(72, 72, W - 144, H - 144);
+        g.shadowBlur = 0;
+        glowText(g, text, W / 2, H * .44, "900 200px system-ui, sans-serif", "#eafffb", "#00e5c0", 30, W - 520);
+        glowText(g, "PACKS  \u2022  SINGLES  \u2022  GRADING", W / 2, H * .79, "800 56px system-ui, sans-serif", "#ffe0f2", "#ff4fb2", 16, W - 600);
+        for (const side of [-1, 1]) {
+          g.save(), g.translate(W / 2 + side * (W / 2 - 190), H / 2), g.rotate(side * .18);
+          g.strokeStyle = "#ffd45e", g.lineWidth = 8, g.shadowColor = "#ffd45e", g.shadowBlur = 24;
+          for (const r of [-.25, 0, .25]) g.save(), g.rotate(r), g.strokeRect(-55, -80, 110, 160), g.restore();
+          g.restore()
+        }
+        return
+      }
+      const wood = g.createLinearGradient(0, 0, 0, H);
+      wood.addColorStop(0, "#5a2a1c"), wood.addColorStop(.5, "#3e1c13"), wood.addColorStop(1, "#2a120c");
+      g.fillStyle = wood, g.fillRect(0, 0, W, H);
+      g.globalAlpha = .12;
+      for (let i = 0; i < 60; i++) {
+        g.strokeStyle = i % 2 ? "#000" : "#a0583a", g.lineWidth = 2;
+        const y = Math.random() * H;
+        g.beginPath(), g.moveTo(0, y), g.bezierCurveTo(W * .3, y + 8, W * .7, y - 8, W, y + 4), g.stroke()
+      }
+      g.globalAlpha = 1;
+      const gold = g.createLinearGradient(0, 0, 0, H);
+      gold.addColorStop(0, "#fff1b8"), gold.addColorStop(.45, "#e8b54a"), gold.addColorStop(1, "#9c6a1c");
+      g.strokeStyle = gold, g.lineWidth = 16, g.strokeRect(34, 34, W - 68, H - 68);
+      g.lineWidth = 4, g.strokeRect(62, 62, W - 124, H - 124);
+      for (const [cx, cy] of [[62, 62], [W - 62, 62], [62, H - 62], [W - 62, H - 62]]) g.fillStyle = gold, g.beginPath(), g.arc(cx, cy, 18, 0, 7), g.fill();
+      g.font = "900 196px Georgia, 'Times New Roman', serif";
+      g.fillStyle = "#1a0905", g.fillText(text, W / 2 + 6, H * .45 + 8, W - 560);
+      g.fillStyle = gold, g.fillText(text, W / 2, H * .45, W - 560);
+      g.fillStyle = "#f3dfae", g.font = "700 50px Georgia, serif";
+      g.fillText("TRADING CARDS  \u2022  PACKS  \u2022  GRADING", W / 2, H * .8, W - 640);
+      for (const side of [-1, 1]) {
+        g.save(), g.translate(W / 2 + side * (W / 2 - 200), H / 2), g.rotate(side * .16);
+        [["#f6f1e8", -.3], ["#c4281c", 0], ["#2455b5", .3]].forEach(([c, r]) => {
+          g.save(), g.rotate(r), g.fillStyle = "#1a0905", g.fillRect(-52, -76, 108, 158);
+          g.fillStyle = c, g.fillRect(-56, -80, 104, 152), g.strokeStyle = gold, g.lineWidth = 6, g.strokeRect(-56, -80, 104, 152), g.restore()
+        });
+        g.restore()
+      }
+    })
   }
 
   function Vm(t) {
@@ -34172,6 +34361,16 @@ void main() {
       }), 0, 5.35, -.95, frontWall).material,
       we = zm("CARD SHOP", !1);
     Ye.map = we, Ye.color.set("#ffffff"), Ye.needsUpdate = !0;
+    Ye.emissive.set("#ffffff"), Ye.emissiveMap = we, Ye.emissiveIntensity = .35;
+    // Sign frame and marquee bulbs.
+    const shopSignFrame = new Ot;
+    frontWall.add(shopSignFrame);
+    const signWood = We("signFrame", "#2a1408"), signGold = We("signGold", "#d9a53c");
+    Qe(6.78, .18, .3, signWood, 0, 6.17, -.95, shopSignFrame);
+    for (const x of [-3.3, 3.3]) Qe(.18, 1.66, .3, signWood, x, 5.35, -.95, shopSignFrame);
+    Qe(6.5, .05, .05, signGold, 0, 6.06, -1.04, shopSignFrame);
+    const shopBulbs = bulbRing(shopSignFrame, { x: 0, y: 5.42, z: -1.12, width: 6.6, height: 1.5, spacing: .34, size: .05,
+      colors: ["#fff0b8", "#ffd56a"], pattern: "pulse", speed: 1.6, phases: 2, sides: "top right left" });
 
     function et(U, H) {
       let Y = new Ot;
@@ -34186,7 +34385,7 @@ void main() {
       Le = new Ot;
     Le.position.set(2.15, 0, -1.42), Le.rotation.y = 0, Qe(.12, .88, .12, We("mbPost", "#3a3a42"), 0, .44, 0, Le), Qe(
       .4, .4, .66, We("mbBody", "#254b51"), 0, 1.04, 0, Le);
-    let gt = new Wt(new Xn(.2, .2, .66, 10, 1, !1, 0, Math.PI), We("mbCap", "#397075"));
+    let gt = new Wt(new Xn(.2, .2, .66, 12, 1, !1, Math.PI / 2, Math.PI), We("mbCap", "#397075"));
     gt.rotation.x = Math.PI / 2, gt.rotation.y = 0, gt.rotation.z = 0, gt.position.set(0, 1.24, 0), Le.add(gt);
     let St = new Ot;
     St.position.set(0, .84, -.33), Qe(.36, .34, .05, We("mbDoor", "#23434b"), 0, .17, 0, St), Le.add(St);
@@ -34624,7 +34823,8 @@ void main() {
       Y.position.y = .8;
       let Z = new Wt(new ps(.22, 8, 6), We("nhead" + ge.length, k[ge.length % k.length]));
       const npcArms = [], npcLegs = [];
-      Z.position.y = 1.5, U.add(Y, Z), dressCharacter(U, "npc" + ge.length, H, k[ge.length % k.length], .92, npcArms, npcLegs), U
+      const npcHairTop = (Z.position.y = 1.5, U.add(Y, Z), dressCharacter(U, "npc" + ge.length, H, k[ge.length % k.length], .92, npcArms, npcLegs));
+      U
         .visible = !1, c.add(U);
       const style = ge.length % 7;
       worldRig(U, npcArms, npcLegs, .85);
@@ -34637,7 +34837,25 @@ void main() {
       if (style === 6) Qe(.1, .32, .1, npcHair, 0, 1.47, -.25, U);
       We("npc" + ge.length + "hair", "#49352a").color.set(["#49352a","#25232d","#96583b","#c3a165","#635044","#a04435","#584a54"][style]);
       We("npc" + ge.length + "pants", "#29364b").color.set(["#29364b","#384d43","#5b4c43","#56516f"][style % 4]);
-      if (style === 1 || style === 5) Qe(.47,.09,.26,We("customerCap"+style, H),0,1.72,.09,U);
+      if (style === 1 || style === 5) {
+        const capColor = We("customerCap" + style, H);
+        const crown = new Wt(new ps(.232, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), capColor);
+        crown.position.set(0, 1.615, -.005);
+        crown.scale.set(1, .84, 1.04);
+        npcHairTop.visible = false;
+        const brim = new Wt(new Xn(.22, .22, .04, 14, 1, !1, -Math.PI / 2, Math.PI),
+          We("customerBrim" + style, "#ffffff"));
+        brim.material.color.set(H).multiplyScalar(.72);
+        brim.position.set(0, 1.63, .15);
+        brim.scale.set(1.05, 1, 1.2);
+        brim.rotation.x = .05;
+        const button = new Wt(new ps(.03, 6, 4), capColor);
+        button.position.set(0, 1.81, 0);
+        const band = new Wt(new Xn(.235, .235, .03, 14, 1, !0), We("customerCapBand", "#ffffff"));
+        band.position.set(0, 1.632, -.005);
+        band.scale.z = 1.04;
+        U.add(crown, brim, button, band);
+      }
       if (style === 2 || style === 6) Qe(.34,.43,.14,We("customerBag"+style, "#79543b"),0,.94,-.25,U);
       if (style === 3) Qe(.48,.11,.36,We("customerScarf","#bd6659"),0,1.25,.06,U);
       let V = {
@@ -34879,10 +35097,21 @@ void main() {
       for (let side of [-1, 1]) {
         let item = new Ot;
         group.add(item);
-        Qe(1.15, .35, .48, wood, 0, .32, 0, item);
-        Qe(1.12, .16, .48, cushion, 0, .58, 0, item);
-        Qe(.12, .42, .12, wood, -.45, .21, 0, item);
-        Qe(.12, .42, .12, wood, .45, .21, 0, item);
+        // A waiting bench against the front wall, with a potted plant at the end.
+        Qe(1.6, .1, .52, wood, 0, .44, 0, item);
+        Qe(1.52, .1, .46, cushion, 0, .54, .02, item);
+        Qe(1.6, .5, .08, wood, 0, .86, -.24, item);
+        Qe(1.5, .34, .06, cushion, 0, .86, -.19, item);
+        for (const x of [-.74, .74]) {
+          Qe(.08, .44, .08, wood, x, .22, .2, item);
+          Qe(.08, .44, .08, wood, x, .22, -.2, item);
+          Qe(.08, .3, .5, wood, x, .66, 0, item);
+        }
+        Qe(.42, .4, .42, We("benchPot", "#7b4a35"), side * 1.15, .2, 0, item);
+        const leaves = new Wt(new ps(.34, 8, 6), We("benchPlant", "#3f7d3f"));
+        leaves.position.set(side * 1.15, .66, 0);
+        leaves.scale.y = 1.25;
+        item.add(leaves);
         item.userData.side = side
       }
       decorTiers.push(group)
@@ -34919,7 +35148,7 @@ void main() {
       ae = U || {}, Ie(H != null ? H : Ve), applyVisual();
       decorTiers.forEach((g, i) => {
         g.visible = i === Math.min(4, Ve);
-        g.children.forEach(item => item.position.set(item.userData.side * (S / 2 - 1.1), 0, 1.0))
+        g.children.forEach(item => item.position.set(item.userData.side * (S / 2 - 2.6), 0, .55))
       });
       secondRegister.visible = !!ae.Register2;
       shopBattleTable.visible = !!ae.WildboundTable;
@@ -34975,7 +35204,8 @@ void main() {
       pe.WaxCase.position.set(S / 2 - 2.5, 0, p - 1.1);
       if (pe.RegisterCase) pe.RegisterCase.position.set(0, 0, p - 2.55);
       let ue = !!(ae.Sign || ae.Remodel || ae.Ads);
-      we.dispose(), we = zm(localStorage.getItem("cst-sign") || "CARD SHOP", ue), Ye.map = we, Ye.needsUpdate = !0;
+      we.dispose(), we = zm(localStorage.getItem("cst-sign") || "CARD SHOP", ue), Ye.map = we, Ye.emissiveMap = we,
+        Ye.emissiveIntensity = ue ? 1 : .35, shopBulbs.userData.pattern = ue ? "chase" : "pulse", Ye.needsUpdate = !0;
 
       function Ce(Bt, Tt, rt, ln, Hi, cn) {
         Tt ? Se[Bt] = {
@@ -36335,6 +36565,7 @@ void main() {
 
     function worldPolishFrame(dt) {
       worldRigFrame(dt);
+      tickGlowSigns(performance.now() / 1000);
       worldPolish.frame(dt)
     }
     const setTimeOfDayBase = wn;
@@ -42604,33 +42835,76 @@ void main() {
       casinoWall94("south", -27.3, -82, 7.4, .3);
       casinoWall94("south", -16.7, -82, 7.4, .3);
       casinoCutaway.walls.south[1].push(box(casinoFront, -22, 4.65, -82, 3.2, 4.7, .3, "#c4b49a"));
-      box(casinoFront, -22, 4.55, -81.82, 7.4, 1.7, .2, "#241428");
-      const sign94 = box(casinoFront, -22, 4.55, -81.68, 6.4, 1.05, .08, "#e5b84d");
-      let cv94 = document.createElement("canvas");
-      cv94.width = 512;
-      cv94.height = 96;
-      let ctx94 = cv94.getContext("2d");
-      ctx94.fillStyle = "#171226";
-      ctx94.fillRect(0, 0, 512, 96);
-      ctx94.fillStyle = "#a8ffe9";
-      ctx94.font = "900 56px system-ui, sans-serif";
-      ctx94.textAlign = "center";
-      ctx94.fillText("CARD CASINO", 256, 65);
-      let tex94 = new zs(cv94);
-      tex94.colorSpace = ri;
-      sign94.material.dispose();
-      sign94.material = new Vl({map: tex94, toneMapped: false});
-      for (let i = 0; i < 9; i++) {
-        let bx = -24.8 + i * .7;
-        for (let by of [5.2, 3.9]) {
-          let bulb = box(casinoFront, bx, by, -81.58, .14, .14, .14, "#fff1c2");
-          bulb.material.emissive.set("#ffd56a");
-          bulb.material.emissiveIntensity = 1.6;
-        }
+      // Casino front: dark plum cladding, a big marquee with chasing bulbs, neon trim,
+      // flashing blade signs, giant lit playing cards and a colour-shifting glow.
+      for (const piece of casinoCutaway.walls.south[1]) piece.material.color.set("#2a1534");
+      const fz = -81.84;
+      box(casinoFront, -22, 6.88, fz + .07, 18.3, .28, .16, "#d8a640");
+      box(casinoFront, -22, .3, fz + .06, 18.3, .6, .12, "#170b1e");
+      box(casinoFront, -22, 4.85, fz + .2, 9.1, 2.5, .4, "#160a1d");
+      const marqueeTex = signTexture(1024, 280, (g, W, H) => {
+        const bg = g.createRadialGradient(W / 2, H / 2, 20, W / 2, H / 2, W * .6);
+        bg.addColorStop(0, "#4a1450"), bg.addColorStop(1, "#14061a");
+        g.fillStyle = bg, g.fillRect(0, 0, W, H);
+        g.save(), g.globalAlpha = .18, g.translate(W / 2, H / 2);
+        for (let i = 0; i < 24; i++) g.rotate(Math.PI / 12), g.fillStyle = i % 2 ? "#ffd45e" : "#ff4d6d", g.fillRect(0, -6, W, 12);
+        g.restore();
+        g.textAlign = "center", g.textBaseline = "middle";
+        glowText(g, "CARD CASINO", W / 2, H * .43, "900 128px Georgia, serif", "#fff3c4", "#ff3d7f", 26, W - 230);
+        glowText(g, "TABLE GAMES  •  CARD PRIZES  •  OPEN LATE", W / 2, H * .8, "800 32px system-ui, sans-serif", "#ffe39a", "#ffb800", 10, W - 260);
+        g.textAlign = "left";
+        g.font = "900 54px serif";
+        [["♠", "#f6f1e8"], ["♥", "#ff4d6d"]].forEach(([s, c], i) => glowText(g, s, 34, 80 + i * 110, "900 64px serif", c, c, 14));
+        g.textAlign = "right";
+        [["♦", "#ff4d6d"], ["♣", "#f6f1e8"]].forEach(([s, c], i) => glowText(g, s, W - 34, 80 + i * 110, "900 64px serif", c, c, 14));
+      });
+      signFace(casinoFront, 8.3, 2.26, marqueeTex, -22, 4.85, fz + .41);
+      bulbRing(casinoFront, { x: -22, y: 4.85, z: fz + .46, width: 8.95, height: 2.38, spacing: .25, size: .06,
+        colors: ["#fff4cc", "#ffd56a", "#ff9f43", "#ffd56a"], pattern: "chase", speed: 10, phases: 4 });
+      for (const y of [3.52, 6.18]) neonTube(casinoFront, { x: -22, y, z: fz + .42, length: 9.3, color: "#ff3d9a", mode: "pulse", speed: 3 });
+      for (const x of [-26.7, -17.3]) neonTube(casinoFront, { x, y: 4.85, z: fz + .42, length: 2.72, vertical: true, color: "#3df5ff", mode: "pulse", speed: 3, offset: 1.5 });
+      // Roofline neon that slowly cycles through colours.
+      neonTube(casinoFront, { x: -22, y: 7.1, z: fz + .12, length: 18.2, color: "#ff4fd8", mode: "cycle", speed: 1.2 });
+      for (const x of [-30.95, -13.05]) neonTube(casinoFront, { x, y: 3.5, z: fz + .12, length: 7, vertical: true, color: "#ff4fd8", mode: "cycle", speed: 1.2 });
+      // Door frame and pillar lights.
+      for (const x of [-23.75, -20.25]) neonTube(casinoFront, { x, y: 1.17, z: fz + .1, length: 2.34, vertical: true, thick: .05, color: "#ffd45e", mode: "flicker", offset: x });
+      neonTube(casinoFront, { x: -22, y: 2.38, z: fz + .1, length: 3.55, thick: .05, color: "#ffd45e", mode: "flicker", offset: 4 });
+      for (const x of [-25.7, -18.3]) bulbRing(casinoFront, { x, y: 1.75, z: -81.24, width: .01, height: 3.2, spacing: .24, size: .045,
+        colors: ["#ff4d6d", "#fff4cc"], pattern: "alternate", speed: 3, phases: 2, sides: "left" });
+      // Vertical blade signs at each end.
+      const bladeTex = signTexture(256, 900, (g, W, H) => {
+        g.fillStyle = "#14061a", g.fillRect(0, 0, W, H);
+        g.strokeStyle = "#ffd45e", g.lineWidth = 10, g.strokeRect(14, 14, W - 28, H - 28);
+        g.textAlign = "center", g.textBaseline = "middle";
+        [..."CASINO"].forEach((ch, i) => glowText(g, ch, W / 2, 110 + i * 116, "900 118px Georgia, serif", "#fff3c4", i % 2 ? "#3df5ff" : "#ff3d7f", 18));
+      });
+      for (const x of [-29.4, -14.6]) {
+        box(casinoFront, x, 4.1, fz + .18, 1.5, 4.9, .34, "#160a1d");
+        signFace(casinoFront, 1.32, 4.64, bladeTex, x, 4.1, fz + .36);
+        bulbRing(casinoFront, { x, y: 4.1, z: fz + .4, width: 1.48, height: 4.85, spacing: .27, size: .055,
+          colors: ["#ff3d7f", "#ffd56a"], pattern: "alternate", speed: 2.5, phases: 2 });
       }
-      let signGlow = new Qs("#ffd27a", 1.5, 12, 2);
+      // Giant lit playing cards flanking the door.
+      const cardFace = (rank, suit, red) => signTexture(256, 360, (g, W, H) => {
+        g.fillStyle = "#fffaf0", g.fillRect(0, 0, W, H);
+        g.strokeStyle = "#d8a640", g.lineWidth = 10, g.strokeRect(10, 10, W - 20, H - 20);
+        g.fillStyle = red ? "#d01f3c" : "#16121c";
+        g.textAlign = "center", g.textBaseline = "middle";
+        g.font = "900 64px Georgia, serif", g.fillText(rank, 48, 52), g.fillText(rank, W - 48, H - 52);
+        g.font = "900 170px serif", g.fillText(suit, W / 2, H / 2 + 6);
+      });
+      [[-27.8, "A", "♠", false, .14], [-16.2, "K", "♥", true, -.14]].forEach(([x, rank, suit, red, tilt]) => {
+        const card = signFace(casinoFront, 1.45, 2.04, cardFace(rank, suit, red), x, 1.75, fz + .14);
+        card.rotation.z = tilt;
+        const ring = bulbRing(casinoFront, { x, y: 1.75, z: fz + .17, width: 1.6, height: 2.2, spacing: .22, size: .04,
+          colors: ["#fff4cc", "#ffd56a", "#ff9f43"], pattern: "chase", speed: 8, phases: 3 });
+        ring.rotation.z = tilt;
+      });
+      let signGlow = new Qs("#ffd27a", 1.8, 14, 2);
       signGlow.position.set(-22, 4.55, -80.2);
       casinoFront.add(signGlow);
+      const glowColor = new lt();
+      glowAnimators.push({ root: signGlow, tick(t) { signGlow.color.copy(glowColor.setHSL((t * .06) % 1, .8, .62)) } });
 
       function staff96(x, z) {
         box(root, x, 1.05, z, .65, .85, .38, "#292332");
@@ -42745,12 +43019,9 @@ void main() {
         box(root, x, .21, -92.8, 2.4, .026, 1.1, "#421f38");
         box(root, x, .225, -92.26, 2.4, .016, .045, "#c29852");
       }
-      const casinoMarquee = venueBoard(-22, 4.65, -81.59, 7, 1.02, "CARD CASINO", "TABLE GAMES  •  CARD PRIZES", casinoBrass, 0, casinoFront);
-      casinoMarquee.position.z = -81.48;
       for (const x of [-25.7, -18.3]) {
-        box(casinoFront, x, 2.1, -81.54, .24, 4.15, .32, "#71513a");
-        box(casinoFront, x, 2.1, -81.34, .07, 3.65, .08, "#dcb16b");
-        box(casinoFront, x, 3.77, -81.27, .29, .48, .23, "#ffe3a3");
+        box(casinoFront, x, 1.74, -81.54, .24, 3.48, .32, "#71513a");
+        box(casinoFront, x, 1.74, -81.34, .07, 3.1, .08, "#dcb16b");
       }
       for (const x of [-25.8, -18.2]) {
         box(root, x, 3.95, -89, .1, .65, .1, "#9b7947");
@@ -42790,8 +43061,52 @@ void main() {
       annexLight.position.set(15, 3.5, -68);
       root.add(annexLight);
       const hallBlue = ["#233653", "#e7f4ff", "#8dd7d8"];
-      venueBoard(6.57, 3.48, -52, 6.55, 1.02, "CARD CONVENTION",
-        "SPORTS  •  GRADING  •  WILDBOUND", hallBlue, -Math.PI / 2, hallFront);
+      // Convention front: a raised lit sign over the entrance, banners and teal neon trim.
+      const hx = 6.83, faceYaw = -Math.PI / 2;
+      box(hallFront, hx - .2, 4.0, -52, .4, 2.5, 8.2, "#1a2438");
+      const conventionTex = signTexture(1024, 300, (g, W, H) => {
+        const bg = g.createLinearGradient(0, 0, 0, H);
+        bg.addColorStop(0, "#1d3b63"), bg.addColorStop(1, "#0d1a2e");
+        g.fillStyle = bg, g.fillRect(0, 0, W, H);
+        g.globalAlpha = .12, g.fillStyle = "#8dd7d8";
+        for (let x = -H; x < W; x += 46) g.beginPath(), g.moveTo(x, H), g.lineTo(x + H, 0), g.lineTo(x + H + 18, 0), g.lineTo(x + 18, H), g.fill();
+        g.globalAlpha = 1;
+        g.strokeStyle = "#8dd7d8", g.lineWidth = 6, g.strokeRect(14, 14, W - 28, H - 28);
+        g.textAlign = "center", g.textBaseline = "middle";
+        glowText(g, "CARD CONVENTION", W / 2, H * .42, "900 104px system-ui, sans-serif", "#f2fbff", "#3df5ff", 20, W - 300);
+        glowText(g, "SPORTS  •  GRADING  •  WILDBOUND  •  TRADE NIGHT", W / 2, H * .78, "800 30px system-ui, sans-serif", "#ffe39a", "#ffb800", 8, W - 300);
+        for (const side of [-1, 1]) {
+          g.save(), g.translate(W / 2 + side * (W / 2 - 92), H * .45);
+          [["#ffd45e", -.32], ["#ff6b6b", 0], ["#5cc8ff", .32]].forEach(([c, r]) => {
+            g.save(), g.rotate(r * side), g.fillStyle = "#0b1424", g.fillRect(-33, -50, 70, 102);
+            g.fillStyle = c, g.fillRect(-36, -54, 70, 100), g.strokeStyle = "#f2fbff", g.lineWidth = 4, g.strokeRect(-36, -54, 70, 100), g.restore()
+          });
+          g.restore()
+        }
+      });
+      signFace(hallFront, 7.7, 2.25, conventionTex, hx - .41, 4.0, -52, faceYaw);
+      const hallBulbs = bulbRing(hallFront, { x: hx - .45, y: 4.0, z: -52, width: 8.0, height: 2.4, spacing: .3, size: .055,
+        colors: ["#e8fbff", "#8dd7d8", "#ffffff"], pattern: "chase", speed: 6, phases: 3 });
+      hallBulbs.rotation.y = faceYaw;
+      neonTube(hallFront, { x: hx - .04, y: 4.36, z: (hallNorth + hallSouth) / 2, length: hallLength, color: "#3df5ff", mode: "pulse", speed: 1.5, depthAxis: "x" });
+      for (const z of [hallNorth + .1, hallSouth - .1]) neonTube(hallFront, { x: hx - .04, y: 2.15, z, length: 4.3, vertical: true, color: "#3df5ff", mode: "pulse", speed: 1.5 });
+      // Hanging banners along the front.
+      const bannerTex = (title, sub, top, bottom) => signTexture(256, 512, (g, W, H) => {
+        const bg = g.createLinearGradient(0, 0, 0, H);
+        bg.addColorStop(0, top), bg.addColorStop(1, bottom);
+        g.fillStyle = bg, g.fillRect(0, 0, W, H);
+        g.fillStyle = "#f2fbff", g.fillRect(0, 0, W, 16), g.fillRect(0, H - 16, W, 16);
+        g.textAlign = "center", g.textBaseline = "middle";
+        g.save(), g.translate(W / 2, H * .45), g.rotate(-Math.PI / 2);
+        glowText(g, title, 0, 0, "900 78px system-ui, sans-serif", "#ffffff", "#000000", 6, H - 80);
+        g.restore();
+        g.fillStyle = "#ffe39a", g.font = "800 26px system-ui", g.fillText(sub, W / 2, H - 50, W - 30);
+      });
+      [[-59, "SPORTS", "SINGLES", "#c4281c", "#5a0f0a"], [-45.5, "GRADING", "INSTANT", "#2455b5", "#0d2050"],
+        [-66, "WILDBOUND", "TCG", "#246b53", "#0b2c22"], [-72.5, "SPORTS", "ANNEX", "#c65d1a", "#4a1d06"]].forEach(([z, t, sub, a, b]) => {
+        Qe(.05, .05, 1.5, We("bannerRod", "#c6a15a"), hx - .1, 3.75, z, hallFront);
+        signFace(hallFront, 1.3, 2.6, bannerTex(t, sub, a, b), hx - .07, 2.4, z, faceYaw);
+      });
       for (const dz of [-2.35, 2.35]) {
         box(hallFront, 6.64, 1.46, -52 + dz, .5, 2.92, .4, "#263850");
         box(hallFront, 6.34, 1.46, -52 + dz, .1, 2.54, .24, "#83b9bd");
