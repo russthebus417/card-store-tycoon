@@ -71,6 +71,15 @@ Lives in `<script id="wilds-quest">` (`window.WildsQuest`). The main script hand
 - **Save additions** (all inside `w.wildsQuest`): `daily` (day, pass, cards, quests, progress, claimed, trained, riftPaid), `rift`, `lost`, `partner`.
 - **Not done yet:** new regions beyond Aurora (the Rift and daily systems are the endless content for now).
 
+### Story creatures (Wellspring storyline)
+
+- **30 creatures**, ids 152–181, defined in `storyCreatures` in `<script id="wildbound">`: 5 per region (Mossgate Grove … Duskmere Dusk); the 5th of each is the region's guardian (high HP, bigger base-stat lift). Append only, never reorder.
+- **Prints:** a common (`WB-341`–`370`) and a Super Rare (`WB-371`–`400`) each, in `storyPrints` (kept out of `prints`, so existing print numbers never shift). Set label "ST nn/30". Book value $3.50 / $72.
+- **Hidden until their art exists:** `storyArtReady` (a name list) gates everything: binder ("Wellspring story" section), field guide, Rare Pack, Wilds spawns. `Wildbound.storyAvailable()`, `readyStoryPrints()`, `printsFor(id)`.
+- **Wellspring Rare Pack:** slot 4 is always a ready story card; 1 in 6 is the Super Rare (holo). Pull label "STORY CREATURE".
+- **Wilds:** 4% of wild rolls on the route out of the creature's home town (route `families[0]`) are a story creature (guardians ¼ weight), Lv route max +1 (+2 guardians). Excluded from normal encounter tables and the Rift.
+- **Art** is made by the owner with ChatGPT/Grok from `tools/storyart/prompts/*.md` + `review/style-reference.png` (code-drawn art was rejected as off-style). Import with `python3 tools/storyart/import_art.py <Name> --sprite … --common … --sr …`: removes the magenta background, crops/resizes (sprite 144×126 max → `assets/wildbound/battle/<id>.webp`; card art 145×96 inlined into `illustratedPrints`), and adds the name to `storyArtReady`.
+
 ### Card game (Wildbound TCG battles)
 
 - Shuffled support decks, a coin flip for the first turn (the rival can open), and random terrain (+20% for one type).

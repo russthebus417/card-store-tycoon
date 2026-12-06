@@ -40100,11 +40100,12 @@ void main() {
           const print = W.printsById[c.wildboundPrintId];
           print && add(print.kind ? "s:" + print.key : "c:" + print.creatureId, c)
         });
-        entries = W.roster.map(creature => {
-          const base = W.prints.find(p => p.creatureId === creature.id && ["C", "U", "R", "CR"].includes(p.tier)) ||
-            W.prints.find(p => p.creatureId === creature.id);
-          return { key: "c:" + creature.id, label: "#" + String(creature.id).padStart(3, "0") + " " + creature.name,
-            section: "Creatures", ghost: { id: "chk-" + base.id, wildboundPrintId: base.id, brand: "wildbound", finish: "standard" } };
+        entries = W.roster.filter(creature => !W.storyAvailable || W.storyAvailable(creature)).map(creature => {
+          const all = W.printsFor ? W.printsFor(creature.id) : W.prints.filter(p => p.creatureId === creature.id);
+          const base = all.find(p => ["C", "U", "R", "CR"].includes(p.tier)) || all[0];
+          return { key: "c:" + creature.id, label: creature.story ? "ST " + String(creature.story).padStart(2, "0") + " " + creature.name :
+            "#" + String(creature.id).padStart(3, "0") + " " + creature.name,
+            section: creature.story ? "Wellspring story" : "Creatures", ghost: { id: "chk-" + base.id, wildboundPrintId: base.id, brand: "wildbound", finish: "standard" } };
         });
         const seen = new Set();
         W.supportPrints.filter(p => p.tier === "U").forEach(p => {
@@ -40144,6 +40145,7 @@ void main() {
             (print.fullArtShift ? ["holo"] : ["standard", "reverse", "holo"]).forEach(f => wildboundVariantCache.get(key).add(print.id + "|" + f))
           };
           W.availablePrints.forEach(print => add("c:" + print.creatureId, print));
+          (W.readyStoryPrints ? W.readyStoryPrints() : []).forEach(print => add("c:" + print.creatureId, print));
           W.supportPrints.forEach(print => add("s:" + print.key, print));
         }
         const all = wildboundVariantCache.get(entry.key) || new Set();
@@ -40217,10 +40219,11 @@ void main() {
       let detail = "";
       if (i === "wildbound") {
         const part = name => {
-          const list = core.filter(e => name === "Creatures" ? e.section === "Creatures" : e.section !== "Creatures");
-          return name + " " + list.filter(e => e.copies.length).length + "/" + list.length
+          const list = core.filter(e => name === "Story" ? e.section === "Wellspring story" : name === "Creatures" ? e.section === "Creatures" :
+            e.section !== "Creatures" && e.section !== "Wellspring story");
+          return list.length ? name + " " + list.filter(e => e.copies.length).length + "/" + list.length : ""
         };
-        detail = part("Creatures") + " \xB7 " + part("Magic & Traps");
+        detail = [part("Creatures"), part("Story"), part("Magic & Traps")].filter(Boolean).join(" \xB7 ");
       } else detail = "Players " + have + "/" + core.length;
       u += '<div class="binder-summary" style="--accent:' + c + '"><span><b>' + have + " / " + core.length +
         "</b> collected \xB7 " + pct + "%</span><span>" + detail + '</span></div><div class="binder-progress" style="--accent:' +
@@ -40931,7 +40934,7 @@ void main() {
       let special = false;
       if (c.wildboundPrintId) {
         const print = window.Wildbound?.printsById[c.wildboundPrintId];
-        special = !!(print && !print.kind && !["C", "U", "R"].includes(print.tier)) || c.finish === "holo" || c.finish === "reverse" && print?.tier === "R";
+        special = !!(print && !print.kind && !["C", "U", "R"].includes(print.tier)) || c.finish === "holo" || c.finish === "reverse" && print?.tier === "R" || !!print?.story;
       } else {
         const parallel = Bn(c.parallel);
         special = pullKinds(c).length > 0 || !!(parallel && parallel.id !== "Base") || !!c.insert;
@@ -40947,6 +40950,7 @@ void main() {
         lines = [];
       if (c.wildboundPrintId) {
         const print = window.Wildbound?.printsById[c.wildboundPrintId];
+        if (print?.story) lines.push("STORY CREATURE");
         if (print && !print.kind && !["C", "U", "R"].includes(print.tier)) lines.push(window.Wildbound.rarity[print.tier].label.toUpperCase());
         if (c.finish === "holo" && !print?.fullArtShift) lines.push("HOLO");
         if (c.finish === "reverse") lines.push("REVERSE HOLO");
@@ -44097,7 +44101,7 @@ void main() {
       const W = window.Wildbound;
       const guide = ["Grove", "Ember", "Tide", "Stone", "Gale", "Dusk", "Aurora"].map(family => ({
         title: "Field guide · " + family,
-        list: W.roster.filter(creature => creature.family === family)
+        list: W.roster.filter(creature => creature.family === family && (!W.storyAvailable || W.storyAvailable(creature)))
           .map(creature => ({ id: creature.id, name: creature.name, note: W.fieldNotes[creature.name] || "" }))
       }));
       const parts = [
@@ -47213,16 +47217,40 @@ void main() {
     Vaporspool: "Tide", Veilwyrm: "Gale", Vineruff: "Gale", Wickmoth: "Ember",
     Windmantle: "Dusk"
   };
+  // Story creatures: Wellspring storyline exclusives (Rare Pack + rare Wilds spawns).
+  // [name, family, secondary, hp, guardian]. Creature ids 152-181, in this order. Append only.
+  const storyCreatures = [
+    ["Wellsprout", "Grove", "Tide", 112], ["Bramblebore", "Grove", "", 138], ["Mosshell", "Grove", "Stone", 150],
+    ["Thistlequill", "Grove", "", 104], ["Oakwarden", "Grove", "Gale", 184, 1],
+    ["Pearlotter", "Tide", "", 116], ["Beaconcrab", "Tide", "Ember", 132], ["Foamare", "Tide", "Gale", 120],
+    ["Tidepup", "Tide", "", 142], ["Leviafin", "Tide", "Dusk", 188, 1],
+    ["Candlemander", "Ember", "", 102], ["Forgebear", "Ember", "Stone", 152], ["Ashling", "Ember", "Gale", 106],
+    ["Sizzlebat", "Ember", "Dusk", 110], ["Kilnram", "Ember", "", 186, 1],
+    ["Quartzfox", "Stone", "", 114], ["Cairnback", "Stone", "Grove", 160], ["Scaleplate", "Stone", "", 136],
+    ["Amberbeetle", "Stone", "Ember", 124], ["Obelith", "Stone", "Dusk", 192, 1],
+    ["Breezeling", "Gale", "", 98], ["Stormstag", "Gale", "Ember", 140], ["Fluffseed", "Gale", "Grove", 104],
+    ["Skytalon", "Gale", "", 118], ["Cloudbaleen", "Gale", "Tide", 190, 1],
+    ["Lunacat", "Dusk", "", 112], ["Wispfox", "Dusk", "", 108], ["Omenrook", "Dusk", "Gale", 124],
+    ["Gloomjelly", "Dusk", "Tide", 130], ["Eclipsion", "Dusk", "Ember", 186, 1]
+  ];
+  const storyRoster = storyCreatures.map(([name, family, secondary, hp, guardian], index) => {
+    const familyIndex = families.findIndex(entry => entry.name === family);
+    if (secondary) secondaryFamilies[name] = secondary;
+    return { name, family, colors: Object.freeze(families[familyIndex].colors), familyIndex, variant: index * 3 + 1,
+      story: index + 1, guardian: !!guardian, hp };
+  });
+  // Story creatures stay hidden until their art is in the game. The art import tool adds names here.
+  const storyArtReady = new Set([]);
   const familyColors = Object.fromEntries(families.map(family => [family.name, Object.freeze(family.colors)]));
   const roster = Object.freeze(families.flatMap((family, familyIndex) =>
     family.names.split(" ").map((name, variant) => ({
       name, family: family.name, colors: Object.freeze(family.colors), familyIndex, variant
     }))
-  ).map((creature, index) => {
+  ).concat(storyRoster).map((creature, index) => {
     const choices = moveSets[creature.familyIndex];
     const [basic, signature, cost, bonus, effect] = choices[creature.variant % choices.length];
     const crown = creature.name === "Crownmorrow";
-    const hp = crown ? 208 : 82 + (index * 37 % 151);
+    const hp = crown ? 208 : creature.hp || 82 + (index * 37 % 151);
     const quick = crown ? 28 : 36 - Math.floor((hp - 82) / 10);
     const secondaryFamily = secondaryFamilies[creature.name];
     return Object.freeze({
@@ -47247,7 +47275,7 @@ void main() {
   const sir = [25, 50, 75, 100, 125, 150];
   const sirFraming = Object.freeze({ 171: .017, 173: .033, 175: .033, 327: .017, 328: .017, 329: .033, 330: .033 });
   const prints = Object.freeze([
-    ...roster.map(card => {
+    ...roster.filter(card => !card.story).map(card => {
       if (card.id === 151) return [card.id, "CR"];
       if ([50, 100, 150].includes(card.id)) return [card.id, "R"];
       const rank = card.id * 37 % 151;
@@ -47349,19 +47377,30 @@ void main() {
       effect: "Heal that creature for 18 HP." })
   ];
   const supportPrints = Object.freeze([...regularSupport, ...supportChases]);
+  // Two prints per story creature: a common (WB-341..370) and a Super Rare (WB-371..400).
+  const storyPrints = Object.freeze(storyRoster.flatMap(creature => [
+    Object.freeze({ id: "WB-" + (340 + creature.story), number: 340 + creature.story, creatureId: 151 + creature.story, tier: "C", story: creature.story }),
+    Object.freeze({ id: "WB-" + (370 + creature.story), number: 370 + creature.story, creatureId: 151 + creature.story, tier: "SR", story: creature.story })
+  ]));
+  function storyAvailable(creature) {
+    const card = typeof creature === "number" ? roster[creature - 1] : creature;
+    return !!card && (!card.story || storyArtReady.has(card.name) || !!window.__storyPreview);
+  }
+  const readyStoryPrints = () => storyPrints.filter(print => storyAvailable(print.creatureId));
+  // Every print of a creature, story prints included.
+  const printsFor = creatureId => [...prints, ...storyPrints].filter(print => print.creatureId === creatureId);
   const availablePrints = prints.filter(print => print.tier !== "SIR" || print.fullArtShift);
   const pools = Object.fromEntries(Object.keys(rarity).map(tier => [tier, availablePrints.filter(print => print.tier === tier)]));
-  const printsById = Object.freeze(Object.fromEntries([...prints, ...supportPrints].map(print => [print.id, print])));
+  const printsById = Object.freeze(Object.fromEntries([...prints, ...supportPrints, ...storyPrints].map(print => [print.id, print])));
   const packPrice = window.__game?.wildboundBooster.cost ?? 6;
   const rawPrices = Object.freeze({ C: .60, U: 1.56, R: 4.80, CR: 24, SR: 66, SIR: 110 });
   const hitOdds = Object.freeze({ SIR: .5, supportSIR: .1, SR: 5, CR: 1, support: 25, holo: 2, reverse: 8 });
 
   function rawPrice(print) {
+    if (print.story) return print.tier === "SR" ? 72 : 3.50;
     return print.tier === "R" && print.number % 5 === 0 ? 10.20 : rawPrices[print.tier];
   }
 
-  // Story-exclusive prints for Wellspring Rare Packs go here once they're designed.
-  const storyPrints = [];
 
   function openPack(random = Math.random, mode = "") {
     const rare = mode === "rare";
@@ -47391,7 +47430,15 @@ void main() {
       else if (finishRoll < hitOdds.reverse + hitOdds.holo) finish = "holo";
       pack.push({ ...print, finish: print.fullArtShift ? "holo" : finish });
     }
-    if (rare && storyPrints.length && random() < .2) pack[3] = { ...storyPrints[Math.floor(random() * storyPrints.length)], finish: "holo" };
+    // Wellspring Rare Packs: slot 4 is always a story creature once any have art; 1 in 6 is its Super Rare print.
+    const story = rare ? readyStoryPrints() : [];
+    if (story.length) {
+      const sr = random() < 1 / 6;
+      const options = story.filter(print => print.tier === (sr ? "SR" : "C"));
+      const print = options[Math.floor(random() * options.length)];
+      const finishRoll = random();
+      pack[3] = { ...print, finish: sr || finishRoll < .1 ? "holo" : finishRoll < .3 ? "reverse" : "standard" };
+    }
     return pack;
   }
 
@@ -47924,7 +47971,16 @@ void main() {
     if (card.name === "Crownmorrow") return { hp: 208, power: 110, defense: 100, speed: 95 };
     const roll = n => (card.id * n % 37) / 36;
     const bias = familyBias[card.family] || { power: 0, defense: 0, speed: 0 };
-    const bulk = Math.round((card.hp - 82) / 151 * 20);
+    const bulk = Math.round((Math.min(card.hp, 233) - 82) / 151 * 20);
+    if (card.story) {
+      const lift = card.guardian ? 12 : 5;
+      return {
+        hp: card.hp,
+        power: 54 + Math.round(roll(29) * 36) + bias.power + lift,
+        defense: 54 + Math.round(roll(41) * 36) + bias.defense + Math.round(bulk / 2) + lift,
+        speed: 58 + Math.round(roll(53) * 36) + bias.speed - bulk + lift
+      };
+    }
     return {
       hp: card.hp,
       power: 50 + Math.round(roll(29) * 40) + bias.power,
@@ -48157,9 +48213,39 @@ void main() {
     Twilightoad: "Croaks once at sunset and once at sunrise. Dusk villages set their clocks by it.",
     Orbitail: "Swings a glowing orb on its tail in slow circles. Its Gale current makes it hover.",
     Murkmonarch: "Ruler of the flooded lowlands. During the Long Still it sheltered creatures in the drowned forests.",
+    Wellsprout: "Its sapling antlers carry a single drop from the Grove Well. Keepers say the drop never dries while the fawn is happy.",
+    Bramblebore: "Charges straight through thickets and leaves a tunnel behind. Berry pickers follow its trails in late summer.",
+    Mosshell: "A tiny garden of standing stones grows on its shell. It slows down whenever a flower is about to bloom.",
+    Thistlequill: "Rolls up when startled and leaves a puff of thistle down behind it. Its quills only prick those who mean harm.",
+    Oakwarden: "Mossgate's old guardian. It has watched the Grove Well for longer than the town has stood.",
+    Pearlotter: "Never lets go of its pearl. Tidewater children trade shiny shells for a chance to hold it.",
+    Beaconcrab: "Its little lighthouse shell shines on stormy nights and guides fishing boats home.",
+    Foamare: "A foal of surf and spray. It is born where a wave breaks under a full moon.",
+    Tidepup: "Sings to the tide each morning. Old sailors say the sea answers with calmer water.",
+    Leviafin: "Tidewater's ancient guardian. When its spots glow, the whole bay glows with it.",
+    Candlemander: "The flame on its tail burns brighter when it is proud. Shrine keepers leave it spare wax.",
+    Forgebear: "Naps beside Emberfall's forges. Smiths say tools shaped near it never rust.",
+    Ashling: "Each time it rests in the embers it wakes a little brighter. No one has seen its final feathers.",
+    Sizzlebat: "Roosts in volcano caves. Its glowing wings light the tunnels for miners.",
+    Kilnram: "Emberfall's guardian. Its clay horns are fired hotter every year it lives.",
+    Quartzfox: "Its crystal tail splits sunlight into rainbows to confuse anything that follows it.",
+    Cairnback: "Travelers add a stone to its shell for luck. The oldest ones carry a whole mountain path.",
+    Scaleplate: "Rolls into a slate boulder to cross canyons. It always stops at the bottom to check its plates.",
+    Amberbeetle: "A leaf older than any well is sealed in its amber shell.",
+    Obelith: "Stonehollow's guardian. Its runes record every keeper who has passed the hollow.",
+    Breezeling: "Glides from peak to peak on a single breath of wind and never seems to tire.",
+    Stormstag: "Lightning finds its antlers first. Galecrest herders count the strikes to read the weather.",
+    Fluffseed: "Its dandelion tail scatters seeds wherever it hops. Meadows bloom along its paths.",
+    Skytalon: "The fastest flyer in Galecrest. It is said to outrace its own shadow.",
+    Cloudbaleen: "Galecrest's gentle guardian. It swims through the sky and rains only on thirsty fields.",
+    Lunacat: "Its crescent mark shines brightest on moonless nights, so travelers never walk in full dark.",
+    Wispfox: "Leads lost walkers in circles until they laugh. Then it shows them the way home.",
+    Omenrook: "Reads the future in the stars. Its third eye opens only once a season.",
+    Gloomjelly: "Drifts through the air as if it were water. Its glow is calm and a little sleepy.",
+    Eclipsion: "Duskmere's guardian. It rises only when the sun and the moon meet.",
     Crownmorrow: "The only creature of the seventh light. It rides Aurora between the wells and appears only when all six are in balance."
   });
-  window.Wildbound = { storyPrints, fieldNotes, dna, dnaStats, DNA_MAX, wildsTraits, wildsMovePools, wildsEffects, variationBoost, wildsBaseStats, roster, rarity, prints, availablePrints, supportPrints, printsById, packPrice, rawPrice, hitOdds, openPack, createBattle, takeTurn, practiceTurn, livingBenchSlots, supportLimit, validSupportLoadout, moveEffects, typeMultiplier, matchTone, matchPhrase };
+  window.Wildbound = { storyPrints, storyAvailable, readyStoryPrints, printsFor, storyArtReady, fieldNotes, dna, dnaStats, DNA_MAX, wildsTraits, wildsMovePools, wildsEffects, variationBoost, wildsBaseStats, roster, rarity, prints, availablePrints, supportPrints, printsById, packPrice, rawPrice, hitOdds, openPack, createBattle, takeTurn, practiceTurn, livingBenchSlots, supportLimit, validSupportLoadout, moveEffects, typeMultiplier, matchTone, matchPhrase };
 })();
 </script>
 <script id="wildbound-ui">
@@ -48760,7 +48846,7 @@ void main() {
     }
     const footer = element("footer", "wb-card-footer");
     const setMark = element("span", "wb-rarity", mark.symbol + " " + (!card.secondaryFamily && print.number <= roster.length ?
-      mark.label : print.tier) + " · " + String(print.number).padStart(3, "0") + "/151");
+      mark.label : print.tier) + " · " + (print.story ? "ST " + String(print.story).padStart(2, "0") + "/30" : String(print.number).padStart(3, "0") + "/151"));
     setMark.title = mark.label;
     footer.append(element("span", "wb-family-label", card.family));
     if (card.secondaryFamily) {
@@ -49668,7 +49754,7 @@ void main() {
         ${label(name, x + 16, y + 12, 9, "#fff6dd")}`;
     };
     const mark = rarity[print.tier] || rarity.C;
-    const setNumber = String(print.number).padStart(3, "0") + "/151";
+    const setNumber = print.story ? "ST " + String(print.story).padStart(2, "0") + "/30" : String(print.number).padStart(3, "0") + "/151";
     const fullArt = !!print.fullArtShift;
     const setText = print.kind && !fullArt ? print.id : mark.symbol + " " + print.tier + " · " + (fullArt ? print.id : setNumber);
     const holo = fullArt || copy.finish === "holo";
@@ -50013,7 +50099,7 @@ void main() {
     };
   }
   function basePrint(creatureId) {
-    const prints = W().prints;
+    const prints = W().printsFor ? W().printsFor(creatureId) : W().prints;
     return prints.find(p => p.creatureId === creatureId && ["C", "U", "R", "CR"].includes(p.tier)) ||
       prints.find(p => p.creatureId === creatureId);
   }
@@ -50071,7 +50157,7 @@ void main() {
     const roster = W().roster;
     const list = [];
     roster.forEach(c => {
-      if (c.id === 151 || !route.families.includes(c.family)) return;
+      if (c.id === 151 || c.story || !route.families.includes(c.family)) return;
       const tier = basePrint(c.id)?.tier;
       if (!route.tiers.includes(tier)) return;
       const weight = (tier === "C" ? 10 : tier === "U" ? 4 : 1) * (c.family === route.families[0] ? 1.4 : 1);
@@ -50080,7 +50166,19 @@ void main() {
     tableCache.set(route, list);
     return list;
   }
+  // Story creatures: a rare spawn on the route leading out of their home town (guardians rarer still).
+  const STORY_WILD_CHANCE = .04;
+  function rollStory(route) {
+    const home = W().roster.filter(c => c.story && c.family === route.families[0] && W().storyAvailable(c));
+    if (!home.length || Math.random() >= STORY_WILD_CHANCE) return null;
+    const total = home.reduce((sum, c) => sum + (c.guardian ? .25 : 1), 0);
+    let r = Math.random() * total;
+    const c = home.find(entry => (r -= entry.guardian ? .25 : 1) < 0) || home[0];
+    return { id: c.id, lv: route.lv[1] + (c.guardian ? 2 : 1), story: true };
+  }
   function rollWild(route) {
+    const story = rollStory(route);
+    if (story) return story;
     const table = encounterTable(route);
     const total = table.reduce((s, e) => s + e.weight, 0);
     let r = Math.random() * total;
@@ -52530,7 +52628,7 @@ void main() {
     // The variation is rolled up front so a shimmering wild creature shows its finish in battle.
     const roll = Math.random();
     let print = basePrint(pickWild.id), finish = "standard", label = "";
-    const sr = W().prints.find(p => p.creatureId === pickWild.id && p.tier === "SR");
+    const sr = (W().printsFor ? W().printsFor(pickWild.id) : W().prints).find(p => p.creatureId === pickWild.id && p.tier === "SR");
     if (sr && roll < .015) { print = sr; label = "Super Rare variation!"; }
     else if (roll < .065) { finish = "holo"; label = "Holo variation!"; }
     else if (roll < .185) { finish = "reverse"; label = "Reverse Holo variation!"; }
@@ -52932,7 +53030,7 @@ void main() {
   // No card loss here, and rewards are only paid once per floor each day.
   function riftFoes(floor) {
     const r = seeded(floor * 977 + B.day() * 13);
-    const roster = W().roster.filter(c => c.id !== 151);
+    const roster = W().roster.filter(c => c.id !== 151 && !c.story);
     const n = floor % 10 === 0 ? 4 : floor % 5 === 0 ? 3 : 2;
     const lv = clamp(16 + floor * 2, 10, MAX_LV);
     const extra = floor > 22 ? 1 + (floor - 22) * .03 : 1;
@@ -53241,12 +53339,11 @@ void main() {
     areas: AREAS,
     towns: TOWNS,
     routes: ROUTES,
-    // Story-exclusive creatures and cards will be added here later and can be
-    // mixed into Wellspring Rare Packs (see Wildbound.openPack's "rare" mode).
-    storyExclusives: [],
+    // Story creatures live in the Wildbound script (storyCreatures / storyPrints).
     debug: {
       teleport(z, x = 0) { placeAt(x, z, Math.PI); },
       wild(id, lv) { return wildEncounter(ROUTES[0], { id, lv }); },
+      roll: (i = 0) => rollWild(ROUTES[i]),
       intro, keeperMenu, healAll, enter, leave, world: () => world,
       offerOpen, blackout, levelCap, today, shrine, questTick,
       ranger: () => rangerTalk({ name: "Ranger" }), coach: () => coachTalk({ name: "Coach" }), rift: () => riftTalk({ name: "Rift Keeper" })
