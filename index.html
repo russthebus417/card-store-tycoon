@@ -605,7 +605,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
         <div class="cash" id="cash">$250</div>
         <div class="meta" id="dayClock">Day 1, 8:00 AM</div>
         <div class="meta" id="rentLine">Rent $75 in 7 days</div>
-        <div class="meta" id="metaLine">Packs: 0</div>
+        <div class="meta" id="metaLine" hidden></div>
       </div>
       <div class="view-btns">
         <button class="pill" id="btnOutside" hidden style="display:none!important">Outside</button>
@@ -620,7 +620,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.06-r210</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.06-r211</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -38737,8 +38737,10 @@ void main() {
         current = w.event && (!w.eventUntil || Date.now() / 1e3 < w.eventUntil) &&
           !["convention-double", "casino-free-bets"].includes(w.event.id) ? w.event.name : "",
         s = [current, ...activeNames].filter(Boolean).map(name => " · " + name).join("");
-      z("metaLine").textContent = "Lvl " + po() + " \xB7 " + (iu() ? iu() + " sealed products" : "No packs") + n +
-        s, z("openSub").textContent = iu() === 1 ? "1 ready" : iu() + " ready", z("btnOpen").disabled = iu() < 1;
+      const eventsNow = [current, ...activeNames].filter(Boolean);
+      z("metaLine").textContent = eventsNow.length ? "\u{1F389} " + eventsNow.join(" \xB7 ") : "";
+      z("metaLine").hidden = !eventsNow.length;
+      z("openSub").textContent = iu() === 1 ? "1 ready" : iu() + " ready", z("btnOpen").disabled = iu() < 1;
       let r = mo() || Af();
       z("upSub").textContent = r ? Pe(r.cost) : "done", z("buySub").textContent = "from " + Pe(B.packs[Eu()]
         .cost), le.applyUnlocks(w.unlocks, w.expansions || 0), le.setApparel(w.apparel && w.apparel.equipped), le
