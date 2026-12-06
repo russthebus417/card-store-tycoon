@@ -55,6 +55,22 @@ Lives in `<script id="wilds-quest">` (`window.WildsQuest`). The main script hand
 - **Performance:** each area's static scenery is merged into one or two vertex-coloured meshes; only areas near the player are drawn.
 - **Keep the card game and the Wilds separate.** The card game doesn't read DNA.
 
+#### Wilds round 2 (r220)
+
+- **Moves:** `wildsMovePools` entries are `[name, power, acc, uses, effect, chance%]`. Pool sizes and slot order are fixed (DNA picks by index): change a slot's move in place, never add or remove one. Every copy gets at least two damaging moves.
+- **Effects:** burn, soak (−Spd), crack (−Def), weaken (−Pow), root (trap + sap 1/16 HP to the rooter), daze = confusion (2–4 turns, 1/3 self-hit), hex (4 turns: double use cost, half healing), flinch (only if acting first), multi (2–5 hits), crit (1/4), haste (+2 Spd), veil (protect, not twice in a row), heal 40%, guard, boost, quick, drain, recoil. Status-only moves (0 power) still roll accuracy.
+- **Traits** announce themselves with a pop-up the first time they matter. Pack Leader works for both sides; Focused blocks confusion and flinch.
+- **Balance:** level cap = 14 + 8 per sigil (60 after Crownmorrow). Over-cap creatures fight at the cap and earn no XP. Stats soften past a knee (HP 140, Power/Defense 90, Speed 95, ×0.4 above), so Crown/SIR cards help without auto-winning.
+- **Battle screen:** sprites show the card finish (reverse = rainbow outline, holo = shimmer and shine, SR = sparkles and a gold glow, SIR = intense rainbow glow, Crown = golden radiance). PERFECT/ELITE DNA badge on the info card. Press and hold a move for its details. Wild creatures roll their variation before the battle ("A shimmering wild …").
+- **DNA inspect:** Keeper › Team › creature shows per-stat DNA bars and base × boost + DNA = final.
+- **Economy limits:** a day pass is needed to enter (30 + 15 per sigil, max 150; resets each in-game day). 12 wild cards a day (`WILD_CARD_CAP`).
+- **Team loss:** after the first sigil, a full team wipe loses one random team card (never `q.partner`). A Binding Charm (Mart, $90) breaks instead. Never in the Rift. Lost names are kept in `q.lost`.
+- **Instant reveals:** reward packs offer "Open now!" through the bridge `openPacks(id, n)` (opens exactly n with the shop's reveal) and `revealing()`.
+- **Towns:** a Ranger Lodge (3 daily quests from `rollQuests(day)`, all three earn a bonus Booster; also in Keeper › Quests) and a Training Hall (coach: half a level of XP for 6 × Lv cash, 3 sessions a day) on the west side. Warden Ilse answers questions (next goal, type chart, moves, rules).
+- **Rift Gate** (Aurora Summit, after 6 sigils): endless floors of 2–4 echoes, Lv 16 + 2 per floor and scaling past 60. Wounds carry over; every 5th floor heals. Cash each floor, a Booster every 5, a Rare Pack every 10, paid once per floor per day. Best floor and checkpoints in `q.rift`.
+- **Save additions** (all inside `w.wildsQuest`): `daily` (day, pass, cards, quests, progress, claimed, trained, riftPaid), `rift`, `lost`, `partner`.
+- **Not done yet:** new regions beyond Aurora (the Rift and daily systems are the endless content for now).
+
 ### Card game (Wildbound TCG battles)
 
 - Shuffled support decks, a coin flip for the first turn (the rival can open), and random terrain (+20% for one type).

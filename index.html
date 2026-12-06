@@ -653,7 +653,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.06-r219</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.06-r220</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -43798,7 +43798,19 @@ void main() {
         getCommute: () => commute84,
         setCommute: value => { commute84 = value },
         driving: () => driving84,
-        releaseStick: () => { try { hg() } catch (e) {} }
+        releaseStick: () => { try { hg() } catch (e) {} },
+        // Open n packs of one product right now (other copies of it stay on the pack shelf).
+        openPacks: (id, n) => {
+          if (!B.packs[id] || af || !(n > 0)) return false;
+          const rest = Math.max(0, (w.packs[id] || 0) - n);
+          w.packs[id] = Math.min(n, w.packs[id] || 0);
+          if (!(w.packs[id] > 0)) { w.packs[id] = rest; return false; }
+          yo(id, true);
+          w.packs[id] = (w.packs[id] || 0) + rest;
+          df();
+          return true
+        },
+        revealing: () => !!af
       };
       window.WildsQuest?.attach(window.__wildsBridge);
     }
@@ -47833,44 +47845,56 @@ void main() {
     { key: "speed", label: "Speed" }
   ]);
   const wildsEffects = Object.freeze({
-    burn: "May Burn (damage each turn)",
-    soak: "May Soak (lowers Speed)",
-    root: "May Root (can't switch out)",
-    crack: "May Crack (lowers Defense)",
-    daze: "May Daze (may miss its next move)",
-    hex: "May Hex (moves cost an extra use)",
-    heal: "Restores 35% HP",
-    guard: "Raises Defense",
-    boost: "Raises Power",
+    burn: "Burns the foe: it loses 1/12 HP every turn",
+    soak: "Lowers the foe's Speed",
+    root: "Roots the foe: it can't switch or run, and you sap 1/16 of its HP each turn",
+    crack: "Lowers the foe's Defense",
+    daze: "Confuses the foe for 2–4 turns: 1 in 3 chance it hurts itself instead",
+    hex: "Hexes the foe for 4 turns: its moves cost an extra use and its healing is halved",
+    heal: "Restores 40% of max HP",
+    guard: "Raises the user's Defense",
+    boost: "Raises the user's Power",
     quick: "Always strikes first",
-    drain: "Heals half the damage dealt",
-    recoil: "User takes some recoil"
+    drain: "Heals the user by half the damage dealt",
+    recoil: "Hits hard, but the user takes 1/4 of the damage dealt",
+    multi: "Hits 2–5 times in a row",
+    flinch: "If the user strikes first, the foe may flinch and lose its turn",
+    crit: "High critical-hit chance (1 in 4)",
+    haste: "Sharply raises the user's Speed",
+    weaken: "Lowers the foe's Power",
+    veil: "Blocks all damage this turn. Fails if used twice in a row"
   });
-  // [name, power, accuracy, uses, effect]
+  // [name, power, accuracy, uses, effect, chance%]. Pool sizes and slot order are fixed so that every
+  // copy's DNA keeps choosing the same slots: change a slot's move in place, never add or remove one.
   const wildsMovePools = Object.freeze({
-    Grove: [["Vine Lash", 45, 100, 20, ""], ["Thornburst", 70, 90, 10, ""], ["Rootbind", 35, 100, 15, "root"],
+    Grove: [["Vine Lash", 45, 100, 20, ""], ["Seed Volley", 20, 95, 15, "multi"], ["Rootbind", 35, 100, 15, "root", 100],
       ["Pollen Mend", 0, 100, 8, "heal"], ["Bark Brace", 0, 100, 10, "guard"], ["Overgrowth", 95, 80, 5, ""],
       ["Sap Leech", 50, 100, 10, "drain"]],
-    Ember: [["Ember Snap", 45, 100, 20, ""], ["Scorch", 40, 100, 15, "burn"], ["Flame Rush", 70, 90, 10, ""],
-      ["Kindle", 0, 100, 10, "boost"], ["Cinderfall", 95, 80, 5, "recoil"], ["Spark Dart", 35, 100, 15, "quick"],
-      ["Kiln Breath", 60, 95, 10, "burn"]],
-    Tide: [["Splash Jab", 45, 100, 20, ""], ["Brine Spray", 40, 100, 15, "soak"], ["Riptide", 70, 90, 10, ""],
+    Ember: [["Ember Snap", 45, 100, 20, ""], ["Scorch", 40, 100, 15, "burn", 50], ["Flame Fang", 65, 95, 10, "flinch", 20],
+      ["Kindle", 0, 100, 10, "boost"], ["Cinderfall", 100, 85, 5, "recoil"], ["Spark Dart", 35, 100, 15, "quick"],
+      ["Kiln Breath", 60, 95, 10, "burn", 20]],
+    Tide: [["Splash Jab", 45, 100, 20, ""], ["Brine Spray", 40, 100, 15, "soak", 60], ["Riptide", 70, 95, 10, "crit"],
       ["Tidal Rest", 0, 100, 8, "heal"], ["Undertow Crash", 95, 80, 5, ""], ["Current Slip", 35, 100, 15, "quick"],
-      ["Mist Shell", 0, 100, 10, "guard"]],
-    Stone: [["Pebble Toss", 45, 100, 20, ""], ["Shale Crush", 40, 100, 15, "crack"], ["Boulder Ram", 70, 90, 10, ""],
-      ["Bedrock", 0, 100, 10, "guard"], ["Landslide", 95, 80, 5, "recoil"], ["Grit Up", 0, 100, 10, "boost"],
-      ["Quarry Slam", 60, 95, 10, "crack"]],
-    Gale: [["Gust Peck", 45, 100, 20, ""], ["Whirl Daze", 40, 100, 15, "daze"], ["Skyrake", 70, 90, 10, ""],
-      ["Tailwind Dash", 35, 100, 15, "quick"], ["Cyclone Drop", 95, 80, 5, ""], ["Updraft", 0, 100, 10, "boost"],
-      ["Squall Cut", 60, 95, 10, "daze"]],
-    Dusk: [["Shade Nip", 45, 100, 20, ""], ["Hexing Gaze", 40, 100, 15, "hex"], ["Night Rend", 70, 90, 10, ""],
-      ["Moonsip", 50, 100, 10, "drain"], ["Eclipse Fall", 95, 80, 5, ""], ["Veil Step", 0, 100, 10, "guard"],
-      ["Gloom Pulse", 60, 95, 10, "hex"]],
-    Aurora: [["Prism Beam", 80, 100, 10, ""], ["Aurora Veil", 0, 100, 8, "guard"], ["Crown Radiance", 110, 85, 5, ""],
-      ["Dawnlight", 0, 100, 6, "heal"]],
-    Wild: [["Feral Swipe", 40, 100, 25, ""], ["Wild Rush", 65, 95, 10, "recoil"], ["Dash Strike", 35, 100, 15, "quick"],
-      ["Sharp Howl", 0, 100, 10, "boost"], ["Hunker Down", 0, 100, 10, "guard"], ["Catch Breath", 0, 100, 6, "heal"]]
+      ["Mist Shell", 0, 100, 8, "veil"]],
+    Stone: [["Pebble Barrage", 18, 90, 15, "multi"], ["Shale Crush", 40, 100, 15, "crack", 60], ["Boulder Ram", 70, 90, 10, "flinch", 30],
+      ["Bedrock", 0, 100, 10, "guard"], ["Landslide", 100, 85, 5, "recoil"], ["Grit Up", 0, 100, 10, "boost"],
+      ["Quarry Slam", 60, 95, 10, "crack", 25]],
+    Gale: [["Gust Peck", 45, 100, 20, ""], ["Whirl Daze", 0, 85, 10, "daze", 100], ["Skyrake", 70, 95, 10, "crit"],
+      ["Tailwind Dash", 35, 100, 15, "quick"], ["Cyclone Drop", 95, 80, 5, ""], ["Updraft", 0, 100, 10, "haste"],
+      ["Squall Cut", 60, 95, 10, "daze", 20]],
+    Dusk: [["Shade Nip", 45, 100, 20, ""], ["Hexing Gaze", 0, 90, 10, "hex", 100], ["Night Rend", 70, 95, 10, "crit"],
+      ["Moonsip", 50, 100, 10, "drain"], ["Eclipse Fall", 95, 80, 5, ""], ["Dread Howl", 0, 100, 10, "weaken", 100],
+      ["Gloom Pulse", 60, 95, 10, "hex", 25]],
+    Aurora: [["Prism Beam", 80, 100, 10, ""], ["Aurora Veil", 0, 100, 8, "guard"], ["Crown Radiance", 100, 85, 5, ""],
+      ["Dawnlight", 0, 100, 5, "heal"]],
+    Wild: [["Feral Swipe", 40, 100, 25, ""], ["Wild Rush", 70, 95, 10, "recoil"], ["Dash Strike", 35, 100, 15, "quick"],
+      ["Sharp Howl", 0, 100, 10, "boost"], ["Feint Guard", 0, 100, 8, "veil"], ["Catch Breath", 0, 100, 6, "heal"]]
   });
+  function wildsMoveDesc(effect, chance, power) {
+    if (!effect) return "";
+    const text = wildsEffects[effect] || "";
+    return chance && chance < 100 && power ? chance + "% chance: " + text.charAt(0).toLowerCase() + text.slice(1) : text;
+  }
   const wildsTraits = Object.freeze([
     ["thickHide", "Thick Hide", "The first hit it takes each battle deals 25% less."],
     ["quickstart", "Quickstart", "Always acts first on its first turn."],
@@ -47880,10 +47904,10 @@ void main() {
     ["wellspring", "Wellspring", "Recovers 5% HP at the end of each turn."],
     ["homeTurf", "Home Turf", "+15% power on terrain of its own type."],
     ["thornCoat", "Thorn Coat", "Attackers that hit it take a little damage."],
-    ["focused", "Focused", "Can't be Dazed."],
+    ["focused", "Focused", "Can't be confused or made to flinch."],
     ["luckyStar", "Lucky Star", "Double critical-hit chance."],
     ["lateBloomer", "Late Bloomer", "+20% power once its HP falls below half."],
-    ["packLeader", "Pack Leader", "Benched allies recover 3% HP each turn."]
+    ["packLeader", "Pack Leader", "Benched teammates recover 3% HP each turn."]
   ].map(([key, name, desc]) => Object.freeze({ key, name, desc })));
   // Rare variations raise base stats. Only the highest boost applies.
   const variationBoosts = Object.freeze({
@@ -47948,13 +47972,23 @@ void main() {
     const stats = {};
     dnaStats.forEach(stat => { stats[stat.key] = Math.round(base[stat.key] * boost.mult) + points[stat.key]; });
     const picked = new Set();
+    let attacks = 0;
+    // Every copy gets at least two damaging moves: once the remaining slots are needed for attacks,
+    // only attacks are offered. (One random draw per slot either way, so DNA stays deterministic.)
     const take = family => {
-      const pool = wildsMovePools[family].filter(move => !picked.has(move[0]));
+      let pool = wildsMovePools[family].filter(move => !picked.has(move[0]));
+      const slotsLeft = 4 - picked.size;
+      if (2 - attacks >= slotsLeft) {
+        const hitting = pool.filter(move => move[1] > 0);
+        if (hitting.length) pool = hitting;
+      }
       const move = pool[Math.floor(rand() * pool.length)];
       picked.add(move[0]);
-      const [name, power, accuracy, uses, effect] = move;
-      return Object.freeze({ name, family: family === "Wild" ? "Neutral" : family, power, accuracy, uses, effect,
-        desc: effect ? wildsEffects[effect] : "" });
+      if (move[1] > 0) attacks++;
+      const [name, power, accuracy, uses, effect, chance] = move;
+      const odds = chance || (["burn", "soak", "crack", "daze", "hex", "root", "weaken", "flinch"].includes(effect) ? 30 : 100);
+      return Object.freeze({ name, family: family === "Wild" ? "Neutral" : family, power, accuracy, uses, effect, chance: odds,
+        desc: wildsMoveDesc(effect, odds, power) });
     };
     const moves = [take(card.family), take(card.family), take(card.secondaryFamily || "Wild")];
     const wildPools = Object.keys(wildsMovePools).filter(family => family !== "Aurora");
@@ -48125,7 +48159,7 @@ void main() {
     Murkmonarch: "Ruler of the flooded lowlands. During the Long Still it sheltered creatures in the drowned forests.",
     Crownmorrow: "The only creature of the seventh light. It rides Aurora between the wells and appears only when all six are in balance."
   });
-  window.Wildbound = { storyPrints, fieldNotes, dna, dnaStats, DNA_MAX, wildsTraits, wildsMovePools, variationBoost, wildsBaseStats, roster, rarity, prints, availablePrints, supportPrints, printsById, packPrice, rawPrice, hitOdds, openPack, createBattle, takeTurn, practiceTurn, livingBenchSlots, supportLimit, validSupportLoadout, moveEffects, typeMultiplier, matchTone, matchPhrase };
+  window.Wildbound = { storyPrints, fieldNotes, dna, dnaStats, DNA_MAX, wildsTraits, wildsMovePools, wildsEffects, variationBoost, wildsBaseStats, roster, rarity, prints, availablePrints, supportPrints, printsById, packPrice, rawPrice, hitOdds, openPack, createBattle, takeTurn, practiceTurn, livingBenchSlots, supportLimit, validSupportLoadout, moveEffects, typeMultiplier, matchTone, matchPhrase };
 })();
 </script>
 <script id="wildbound-ui">
@@ -49838,16 +49872,19 @@ void main() {
 
   const ITEMS = {
     tonic: { name: "Tonic", price: 4, desc: "Restores 40 HP.", heal: 40, sigils: 0 },
-    clear: { name: "Clear Leaf", price: 3, desc: "Cures Burn, Daze, Hex and Root.", cure: true, sigils: 0 },
+    clear: { name: "Clear Leaf", price: 3, desc: "Cures Burn, Confusion, Hex and Root.", cure: true, sigils: 0 },
     ward: { name: "Wardsmoke", price: 6, desc: "Wild creatures keep away for 150 steps.", ward: 150, sigils: 0, field: true },
     revive: { name: "Revive Seed", price: 15, desc: "Revives a fainted creature with half its HP.", revive: .5, sigils: 1 },
     grand: { name: "Grand Tonic", price: 10, desc: "Restores 120 HP.", heal: 120, sigils: 2 },
     ether: { name: "Ether Drop", price: 12, desc: "Refills every move's uses for one creature.", ether: true, sigils: 3 },
-    flask: { name: "Wellwater Flask", price: 25, desc: "Fully restores HP and cures everything.", heal: 9999, cure: true, sigils: 4 }
+    flask: { name: "Wellwater Flask", price: 25, desc: "Fully restores HP and cures everything.", heal: 9999, cure: true, sigils: 4 },
+    charm: { name: "Binding Charm", price: 90, desc: "If your whole team faints, the charm breaks instead of a team card being lost.", sigils: 1, passive: true }
   };
 
   const RARE_PACK = "wildbound-wells-rare";
   const BOOSTER = "wildbound-booster";
+  const WILD_CARD_CAP = 12;        // wild creature cards that can be earned per in-game day
+  const passCost = () => Math.min(150, 30 + 15 * S().sigils.length);
 
   // --- Areas -------------------------------------------------------------------
   const AREAS = [];
@@ -49913,8 +49950,19 @@ void main() {
     if (!q.rematch || typeof q.rematch !== "object") q.rematch = {};
     if (!q.stats || typeof q.stats !== "object") q.stats = { wilds: 0, cards: 0, trainers: 0, variations: 0 };
     if (typeof q.lastHeal !== "string") q.lastHeal = "mossgate";
+    if (!q.daily || typeof q.daily !== "object") q.daily = {};
+    if (!q.rift || typeof q.rift !== "object") q.rift = { best: 0 };
+    if (!Array.isArray(q.lost)) q.lost = [];
+    // The partner (starter) can never be lost. Older saves: the first creature minted for the team.
+    if (!q.partner && q.party.length) q.partner = q.party[0];
     q.ward = +q.ward || 0;
     return q;
+  }
+  // Day-scoped state: entry pass, wild card cap and the Ranger's quests reset every in-game day.
+  function today() {
+    const q = S(), d = B.day();
+    if (q.daily.day !== d) q.daily = { day: d, pass: false, cards: 0, quests: rollQuests(d), progress: {}, claimed: {} };
+    return q.daily;
   }
   const save = () => { try { B.save(); } catch (e) {} };
 
@@ -49946,8 +49994,16 @@ void main() {
     m.xp = Math.max(0, +m.xp || 0);
     return m;
   }
+  // Sigils set how high a creature can level and fight. Over-cap creatures battle at the cap.
+  function levelCap() {
+    const q = S();
+    return q.flags.crown ? MAX_LV : Math.min(MAX_LV, 14 + 8 * q.sigils.length);
+  }
+  // Rare prints and great DNA still help, but returns shrink past a knee so no single card dominates.
+  const soft = (v, knee) => v <= knee ? v : knee + (v - knee) * .4;
   function scaledStats(info, lv) {
-    const st = info.stats;
+    const raw = info.stats;
+    const st = { hp: soft(raw.hp, 140), power: soft(raw.power, 90), defense: soft(raw.defense, 90), speed: soft(raw.speed, 95) };
     const f = (lv + 10) / 60;
     return {
       maxHp: Math.floor(st.hp * (lv + 10) / 75) + lv + 6,
@@ -49979,7 +50035,7 @@ void main() {
   }
   function partyBattler(card) {
     const m = monState(card);
-    const b = makeBattler(card, m.lv, "me");
+    const b = makeBattler(card, Math.min(m.lv, levelCap()), "me", { trueLv: m.lv });
     if (typeof m.hp === "number") b.hp = clamp(Math.round(m.hp), 0, b.maxHp);
     if (Array.isArray(m.uses)) b.moves.forEach((mv, i) => { if (typeof m.uses[i] === "number") mv.left = clamp(m.uses[i], 0, mv.uses); });
     return b;
@@ -50131,6 +50187,7 @@ void main() {
   background: radial-gradient(color-mix(in srgb, var(--ground) 65%, #000) 0%, color-mix(in srgb, var(--ground) 85%, #fff) 60%, transparent 72%); }
 .wq-mon { position: relative; width: 82%; height: 82%; object-fit: contain; object-position: bottom; margin-bottom: 9%; filter: drop-shadow(0 6px 4px #0005); }
 .wq-mon-me { transform: scaleX(-1); }
+.wq-hint { font: 700 11px/1.2 system-ui; color: #cbbfd8; grid-column: 1 / -1; text-align: center; }
 .wq-info { position: absolute; background: #fbf7ec; border: 3px solid #2b2340; border-radius: 14px; padding: 7px 10px 8px; width: min(52%, 250px); box-sizing: border-box;
   box-shadow: 0 4px 0 #2b234055; }
 .wq-info-foe { left: 3%; top: 4%; border-bottom-right-radius: 4px; }
@@ -50183,6 +50240,60 @@ void main() {
 .wq-fx-daze { background: radial-gradient(transparent 45%, #c9b8ffaa 55%, transparent 65%); }
 .wq-fx-hex { background: radial-gradient(#d998df99, transparent 65%); }
 @keyframes wqFx { from { transform: scale(.4); opacity: 1; } to { transform: scale(1.3); opacity: 0; } }
+/* Card finishes show on the battle sprite. */
+.wq-shine { position: absolute; left: 9%; right: 9%; bottom: 9%; height: 82%; pointer-events: none; display: none;
+  -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: bottom; mask-position: bottom;
+  background: linear-gradient(115deg, transparent 20%, #ffffffaa 32%, #ff9ff3aa 38%, #9ff3ffaa 44%, #fff59faa 50%, transparent 62%) 0 0 / 260% 100%;
+  mix-blend-mode: screen; animation: wqShine 2.6s linear infinite; }
+.wq-spot-me .wq-shine { transform: scaleX(-1); }
+@keyframes wqShine { from { background-position: 130% 0; } to { background-position: -130% 0; } }
+.wq-fin-holo .wq-shine, .wq-fin-sir .wq-shine, .wq-fin-cr .wq-shine { display: block; }
+.wq-fin-reverse .wq-mon { animation: wqRev 3s linear infinite; }
+@keyframes wqRev {
+  0% { filter: drop-shadow(0 0 2px #ff6bd6) drop-shadow(0 0 3px #ff6bd6) drop-shadow(0 6px 4px #0005); }
+  33% { filter: drop-shadow(0 0 2px #6be1ff) drop-shadow(0 0 3px #6be1ff) drop-shadow(0 6px 4px #0005); }
+  66% { filter: drop-shadow(0 0 2px #ffe66b) drop-shadow(0 0 3px #ffe66b) drop-shadow(0 6px 4px #0005); }
+  100% { filter: drop-shadow(0 0 2px #ff6bd6) drop-shadow(0 0 3px #ff6bd6) drop-shadow(0 6px 4px #0005); } }
+.wq-fin-holo .wq-mon { animation: wqHolo 4s linear infinite; }
+@keyframes wqHolo { from { filter: hue-rotate(0deg) saturate(1.35) brightness(1.06) drop-shadow(0 0 3px #ffffffaa) drop-shadow(0 6px 4px #0005); }
+  to { filter: hue-rotate(360deg) saturate(1.35) brightness(1.06) drop-shadow(0 0 3px #ffffffaa) drop-shadow(0 6px 4px #0005); } }
+.wq-fin-sr .wq-mon { filter: drop-shadow(0 0 4px #fff3b0) drop-shadow(0 0 8px #ffd86a) drop-shadow(0 6px 4px #0005); }
+.wq-fin-sir .wq-mon { animation: wqSir 1.8s linear infinite; }
+@keyframes wqSir {
+  0% { filter: saturate(1.4) drop-shadow(0 0 6px #ff4fd8) drop-shadow(0 0 14px #ff4fd8) drop-shadow(0 0 24px #7a5cff); }
+  25% { filter: saturate(1.4) drop-shadow(0 0 6px #4fd8ff) drop-shadow(0 0 14px #4fd8ff) drop-shadow(0 0 24px #4fffb0); }
+  50% { filter: saturate(1.4) drop-shadow(0 0 6px #fff04f) drop-shadow(0 0 14px #fff04f) drop-shadow(0 0 24px #ff8a4f); }
+  75% { filter: saturate(1.4) drop-shadow(0 0 6px #4fff7a) drop-shadow(0 0 14px #4fff7a) drop-shadow(0 0 24px #4f8aff); }
+  100% { filter: saturate(1.4) drop-shadow(0 0 6px #ff4fd8) drop-shadow(0 0 14px #ff4fd8) drop-shadow(0 0 24px #7a5cff); } }
+.wq-fin-cr .wq-mon { animation: wqCrown 2.4s ease-in-out infinite; }
+@keyframes wqCrown { 0%, 100% { filter: drop-shadow(0 0 6px #fff6c9) drop-shadow(0 0 16px #ffd24a) drop-shadow(0 6px 4px #0005); }
+  50% { filter: brightness(1.12) drop-shadow(0 0 10px #fffbe6) drop-shadow(0 0 28px #ffc21a) drop-shadow(0 6px 4px #0005); } }
+.wq-spark { position: absolute; width: 10px; height: 10px; pointer-events: none; z-index: 2;
+  background: radial-gradient(#fff 0 30%, transparent 60%), conic-gradient(from 45deg, transparent 0 20%, #fff8 22% 28%, transparent 30% 45%, #fff8 47% 53%, transparent 55% 70%, #fff8 72% 78%, transparent 80%);
+  animation: wqSpark 1.1s ease-out forwards; }
+@keyframes wqSpark { 0% { transform: scale(0) rotate(0); opacity: 0; } 30% { transform: scale(1.6) rotate(45deg); opacity: 1; } 100% { transform: scale(0) rotate(120deg); opacity: 0; } }
+.wq-finish-tag { position: absolute; left: 50%; top: 2%; translate: -50% 0; font: 900 10px/1 system-ui; padding: 3px 7px; border-radius: 99px; color: #1b1626;
+  background: linear-gradient(90deg, #ffd1f3, #c9f1ff, #fff3b5); border: 2px solid #2b2340; white-space: nowrap; z-index: 2; }
+.wq-dna-badge { position: absolute; left: -8px; top: -12px; font: 900 10px/1 system-ui; letter-spacing: .04em; padding: 4px 8px; border-radius: 99px; border: 2px solid #2b2340; z-index: 2; }
+.wq-dna-badge.elite { background: linear-gradient(90deg, #b6f0ff, #7fb8ff); color: #10233f; }
+.wq-dna-badge.perfect { background: linear-gradient(90deg, #ff9ff3, #9ff3ff, #fff59f, #ff9ff3); background-size: 200% 100%; color: #2b2340; animation: wqShine 2.5s linear infinite; box-shadow: 0 0 10px #fff8; }
+.wq-trait-pop { position: absolute; left: 50%; top: 0; translate: -50% 0; font: 900 12px/1 system-ui; color: #2b2340; background: #fbf7ec; border: 2px solid #f6c453;
+  border-radius: 99px; padding: 5px 10px; white-space: nowrap; pointer-events: none; z-index: 3; animation: wqTrait 1.6s ease-out forwards; }
+@keyframes wqTrait { 0% { opacity: 0; transform: translateY(10px); } 15% { opacity: 1; transform: none; } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-10px); } }
+.wq-move-info { position: absolute; left: 10px; right: 10px; bottom: calc(100% + 8px); background: #fbf7ec; color: #1f1a2c; border: 3px solid var(--c, #f6c453); border-radius: 14px;
+  padding: 10px 12px; box-shadow: 0 8px 24px #0009; z-index: 4; font: 600 13px/1.35 system-ui; }
+.wq-move-info b { font-size: 16px; display: block; }
+.wq-move-info .wq-mi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 6px 0; text-align: center; }
+.wq-move-info .wq-mi-grid div { background: #efe7d6; border-radius: 8px; padding: 4px 2px; }
+.wq-move-info .wq-mi-grid small { display: block; font-size: 10px; color: #6b6380; }
+.wq-move-info p { margin: 4px 0 0; }
+.wq-mi-ok { display: block; width: 100%; margin-top: 8px; min-height: 38px; border-radius: 10px; border: 0; background: #2b2340; color: #fff; font: 800 14px/1 system-ui; cursor: pointer; }
+.wq-box { position: relative; }
+.wq-dna-bars { display: grid; gap: 6px; margin: 8px 0; }
+.wq-dna-bar { display: grid; grid-template-columns: 62px 1fr 92px; align-items: center; gap: 8px; font-size: 12px; }
+.wq-dna-bar .wq-dna-track { height: 10px; background: #ffffff1c; border-radius: 6px; overflow: hidden; }
+.wq-dna-bar .wq-dna-track i { display: block; height: 100%; border-radius: 6px; }
+.wq-dna-bar small { text-align: right; opacity: .8; }
 .wq-reveal-layer { background: radial-gradient(circle, #2b2340ee, #0b0814f5); display: grid; place-items: center; padding: 14px; }
 .wq-reveal { width: min(100%, 380px); text-align: center; color: #fff; }
 .wq-reveal h2 { margin: 0 0 10px; font-size: 24px; color: #f6c453; text-shadow: 0 2px 10px #000; }
@@ -50657,10 +50768,20 @@ void main() {
       keepClear.push([mx - 2, mz, 6, 4.5]);
       info.mart = { x: mx - 4.6, z: mz };
 
-      // Houses on the west side.
-      house(lit, glow, -14, zc - 4, 6, 5, town.wall, town.roof, 1, solid);
-      house(lit, glow, -14, zc - 15, 6, 5, shade(town.wall, -.05), shade(town.roof, .06), 1, solid);
+      // West side: the Ranger Lodge (daily quests) and the Training Hall.
+      house(lit, glow, -14, zc - 4, 6, 5, "#c9b08a", "#6b4a2b", 1, solid);
+      house(lit, glow, -14, zc - 15, 6, 5, "#d9d2c4", "#8a3b3b", 1, solid);
       keepClear.push([-13, zc - 9.5, 5, 9]);
+      for (const [text, z, bg] of [["RANGER LODGE", zc - 4, "#5a3d22"], ["TRAINING HALL", zc - 15, "#7a2f2f"]]) {
+        const sg = textPlane(text, { pw: 3.1, ph: .6, size: 48, bg, edge: "#1b1820", color: "#fff6dc" });
+        sg.position.set(-10.9, 3.0, z);
+        sg.rotation.y = Math.PI / 2;
+        info.group.add(sg);
+      }
+      addNpc(info, { kind: "ranger", name: "Ranger " + ["Hazel", "Marlo", "Cinder", "Brock", "Wren", "Nyx"][area.index % 6], x: -9.7, z: zc - 2.6, yaw: Math.PI / 2,
+        look: { coat: "#4f6b3a", cape: "#3b5229", hat: "wide", hatColor: "#6b4a2b", hair: "#3a2a1a" } });
+      addNpc(info, { kind: "coach", name: "Coach " + ["Alder", "Pike", "Ember", "Flint", "Skye", "Vesper"][area.index % 6], x: -9.7, z: zc - 13.6, yaw: Math.PI / 2,
+        look: { coat: "#8a3b3b", cape: "#5c2424", hat: "cap", hatColor: "#f6c453", hair: "#1e1a18" } });
 
       // The Well arena.
       const ax = 13, az = zc - 10;
@@ -50728,6 +50849,21 @@ void main() {
       world.shrine = info.shrine;
       solid(sx, sz, 1.2, 1.2);
       keepClear.push([sx, sz, 8, 8]);
+      // The Rift Gate: endless floors of echoes for keepers who've seen everything else.
+      const rift = new T.Group();
+      rift.position.set(12, 0, zc + 4);
+      rift.rotation.y = Math.PI / 2;
+      info.group.add(rift);
+      gateArch(rift, "#b48cff");
+      solid(12, zc + 4 - 2.6, .65, .65);
+      solid(12, zc + 4 + 2.6, .65, .65);
+      keepClear.push([12, zc + 4, 4, 5]);
+      const rSign = textPlane("RIFT GATE", { pw: 2.6, ph: .55, size: 48, bg: "#3d2a6b", edge: "#1b1430", color: "#e9dcff" });
+      rSign.position.set(10.4, 1.4, zc + 7.6);
+      rSign.rotation.y = -Math.PI / 2;
+      info.group.add(rSign);
+      addNpc(info, { kind: "rift", name: "Rift Keeper Oren", x: 9.2, z: zc + 1.2, yaw: -Math.PI / 2,
+        look: { coat: "#3d2a6b", cape: "#2a1c4d", hat: "hood", hatColor: "#2a1c4d", staff: "#b48cff", hair: "#d8d0ff" } });
     }
 
     // Town sign, townsfolk and the hedges that close the town's ends.
@@ -51085,8 +51221,25 @@ void main() {
     if (!info || !info.heal) return { x: 0, z: RETURN_GATE_Z - 11, yaw: Math.PI };
     return { x: info.heal.x + 1.2, z: info.heal.z, yaw: Math.PI / 2 };
   }
-  function enter() {
-    if (world.saved || fading) return;
+  async function enter() {
+    if (world.saved || fading || entering) return;
+    const q0 = S();
+    if (q0.flags.started) {
+      const day = today();
+      if (!day.pass) {
+        entering = true;
+        try {
+          const cost = passCost();
+          const go = await choose("Gate warden", "A day pass to the Wilds costs " + money(cost) + " (it rises with each sigil). It's good until the shop closes tonight.", [
+            { label: "Buy day pass · " + money(cost), value: 1, disabled: B.w.cash < cost }, { label: "Not today", value: 0 }]);
+          if (!go) return;
+          if (!B.spend(cost)) { B.toast("Not enough cash."); return; }
+          day.pass = true;
+          save();
+          B.hud();
+        } finally { entering = false; }
+      }
+    }
     fade(() => {
       const sc = B.le.scene;
       world.saved = { commute: B.getCommute(), background: sc.background?.getHex?.(), fog: sc.fog.color.getHex(), near: sc.fog.near, far: sc.fog.far };
@@ -51103,6 +51256,7 @@ void main() {
       if (!S().flags.started) intro();
     });
   }
+  let entering = false;
   function leave() {
     if (fading) return;
     fade(() => {
@@ -51316,7 +51470,7 @@ void main() {
       const d = Math.hypot(p.x - npc.mesh.position.x, p.z - npc.mesh.position.z);
       if (d < bestD) { bestD = d; best = npc; }
     }
-    if (best) return { label: (best.kind === "warden" ? "Challenge " : "Talk to ") + best.name, type: "npc", npc: best };
+    if (best) return { label: (best.kind === "warden" ? "Challenge " : best.kind === "rift" ? "Enter the Rift · " : "Talk to ") + best.name, type: "npc", npc: best };
     for (const info of infos) for (const item of info.items)
       if (!q.flags["item:" + item.key] && Math.hypot(p.x - item.x, p.z - item.z) < 1.7) return { label: "Pick up satchel", type: "item", item };
     if (world.shrine && Math.hypot(p.x - world.shrine.x, p.z - world.shrine.z) < 4.4) return { label: "Aurora shrine", type: "shrine" };
@@ -51467,8 +51621,13 @@ void main() {
         const est = calcDamage(f, m, mv, false).dmg * mv.accuracy / 100;
         score = est + (est >= m.hp ? 40 : 0) + (mv.effect === "quick" && est >= m.hp ? 20 : 0);
       } else if (mv.effect === "heal") score = f.hp < f.maxHp * .5 ? 45 : 0;
+      else if (mv.effect === "veil") score = !f.lastVeil && f.hp < f.maxHp * .35 && (f.burn || m.burn || m.root) ? 30 : f.lastVeil ? 0 : 4;
+      else if (mv.effect === "daze") score = m.daze || m.trait === "focused" ? 0 : 26;
+      else if (mv.effect === "hex") score = m.hex ? 0 : 18;
+      else if (mv.effect === "root") score = m.root ? 0 : 16;
+      else if (mv.effect === "weaken") score = m.stages.power > -2 ? 16 : 1;
       else {
-        const key = mv.effect === "guard" ? "defense" : "power";
+        const key = mv.effect === "guard" ? "defense" : mv.effect === "haste" ? "speed" : "power";
         score = f.stages[key] < 2 && f.hp > f.maxHp * .6 && f.turns < 3 ? 22 : 2;
       }
       score *= .85 + Math.random() * .3;
@@ -51514,106 +51673,174 @@ void main() {
       ui.refresh();
       await wait(380);
     }
-    async function useMove(a, d, mv) {
+    // A trait announces itself the first time it changes the outcome, so players can see it working.
+    async function traitNote(b, text) {
+      b.traitSeen = b.traitSeen || {};
+      if (b.traitSeen[text]) return;
+      b.traitSeen[text] = true;
+      ui.trait(b);
+      await say(text, 800);
+    }
+    async function confuseSelfHit(a) {
+      ui.fx(a, "daze");
+      await say(who(a) + " is confused…", 600);
+      if (Math.random() >= 1 / 3) return false;
+      const self = Math.max(1, Math.floor(((2 * a.lv / 5 + 2) * 40 * a.stats.power / a.stats.defense) / 46 + 2));
+      ui.hit(a, "Neutral", false, 1);
+      await hurt(a, self);
+      await say("It hurt itself in its confusion!");
+      return true;
+    }
+    async function useMove(a, d, mv, first) {
       if (mv !== STRUGGLE && mv.left <= 0) mv = STRUGGLE;
+      if (a.flinch) {
+        a.flinch = false;
+        await say(who(a) + " flinched and couldn't move!");
+        return;
+      }
+      if (a.daze > 0 && await confuseSelfHit(a)) { a.lastVeil = false; return; }
       if (mv.struggle) await say(who(a) + " has no moves left!");
       else mv.left = Math.max(0, mv.left - (a.hex > 0 ? 2 : 1));
       await say(who(a) + " used " + mv.name + "!", 650);
-      if (a.daze > 0 && a.trait !== "focused" && Math.random() < .33) {
-        ui.fx(a, "daze");
-        await say(who(a) + " is dazed and stumbles!");
-        return;
-      }
+      if (mv.effect !== "veil") a.lastVeil = false;
       if (!mv.power) {
         ui.lunge(a, true);
         if (mv.effect === "heal") {
           if (a.hp >= a.maxHp) return say("But " + who(a) + " is already at full HP!");
-          a.hp = Math.min(a.maxHp, a.hp + Math.round(a.maxHp * .35));
+          const amount = Math.round(a.maxHp * .4 * (a.hex > 0 ? .5 : 1));
+          a.hp = Math.min(a.maxHp, a.hp + amount);
           ui.fx(a, "heal");
           ui.refresh();
-          return say(who(a) + " recovered HP!");
+          return say(who(a) + " recovered HP!" + (a.hex > 0 ? " The hex dulled it." : ""));
         }
         if (mv.effect === "guard") return bump(a, "defense", 1);
         if (mv.effect === "boost") return bump(a, "power", 1);
-        return;
+        if (mv.effect === "haste") return bump(a, "speed", 2);
+        if (mv.effect === "veil") {
+          if (a.lastVeil) { a.lastVeil = false; return say("But it failed! A veil can't be raised twice in a row."); }
+          a.lastVeil = true;
+          a.veiled = true;
+          ui.fx(a, "up");
+          return say(who(a) + " raised a protective veil!");
+        }
+        // Status moves aimed at the foe still have to land.
+        const accuracy = mv.accuracy + (a.trait === "sharpEye" ? 10 : 0);
+        if (d.veiled) return say(who(d) + "'s veil blocked it!");
+        if (Math.random() * 100 >= accuracy) return say(who(a) + "'s move missed!");
+        return applySecondary(a, d, mv, 0, true);
+      }
+      if (d.veiled) {
+        ui.lunge(a);
+        return say(who(d) + " is protected by its veil!");
       }
       const accuracy = mv.accuracy + (a.trait === "sharpEye" ? 10 : 0);
-      if (Math.random() * 100 >= accuracy) {
+      const roll = Math.random() * 100;
+      if (roll >= accuracy) {
         ui.lunge(a);
         return say(who(a) + "'s attack missed!");
       }
-      const crit = Math.random() < (a.trait === "luckyStar" ? 1 / 8 : 1 / 16);
-      let { dmg, mult } = calcDamage(a, d, mv, crit);
-      d.firstHit = false;
-      let held = false;
-      if (dmg >= d.hp && d.hp > 1 && d.trait === "tenacious" && d.tenacity) {
-        dmg = d.hp - 1;
-        d.tenacity = false;
-        held = true;
+      if (roll >= mv.accuracy) await traitNote(a, who(a) + "'s Sharp Eye found its mark!");
+      const hits = mv.effect === "multi" ? [2, 2, 3, 3, 4, 5][Math.floor(Math.random() * 6)] : 1;
+      let total = 0, landed = 0, lastMult = 1, critAny = false, held = false;
+      for (let h = 0; h < hits && d.hp > 0 && a.hp > 0; h++) {
+        const critRate = mv.effect === "crit" ? 1 / 4 : 1 / 16;
+        const crit = Math.random() < (a.trait === "luckyStar" ? critRate * 2 : critRate);
+        let { dmg, mult } = calcDamage(a, d, mv, crit);
+        if (d.trait === "thickHide" && d.firstHit) await traitNote(d, who(d) + "'s Thick Hide softened the blow!");
+        if (a.trait === "lateBloomer" && a.hp < a.maxHp / 2) await traitNote(a, who(a) + " is blooming late: its moves hit harder!");
+        if (a.trait === "homeTurf" && world.current?.family === a.family) await traitNote(a, who(a) + " is on Home Turf!");
+        d.firstHit = false;
+        if (dmg >= d.hp && d.hp > 1 && d.trait === "tenacious" && d.tenacity) {
+          dmg = d.hp - 1;
+          d.tenacity = false;
+          held = true;
+        }
+        ui.lunge(a);
+        await wait(hits > 1 ? 120 : 180);
+        ui.hit(d, mv.family, crit, mult);
+        await hurt(d, dmg);
+        total += dmg;
+        landed++;
+        lastMult = mult;
+        if (crit) { critAny = true; await say(crit && a.trait === "luckyStar" ? "A critical hit! (Lucky Star)" : "A critical hit!", 650); }
+        if (held) break;
       }
-      ui.lunge(a);
-      await wait(180);
-      ui.hit(d, mv.family, crit, mult);
-      await hurt(d, dmg);
-      if (crit) await say("A critical hit!");
-      if (mult >= 2) await say("It's super effective!");
-      else if (mult > 1) await say("It's quite effective.");
-      else if (mult < 1) await say("It's not very effective...");
-      if (held) await say(who(d) + " held on thanks to Tenacious!");
+      if (hits > 1) await say("Hit " + landed + " time" + (landed > 1 ? "s" : "") + "!", 650);
+      if (lastMult >= 2) await say("It's super effective!");
+      else if (lastMult > 1) await say("It's quite effective.");
+      else if (lastMult < 1) await say("It's not very effective...");
+      if (held) { ui.trait(d); await say(who(d) + " held on with 1 HP thanks to Tenacious!"); }
       if (mv.effect === "drain" && a.hp > 0 && a.hp < a.maxHp) {
-        a.hp = Math.min(a.maxHp, a.hp + Math.max(1, Math.floor(dmg / 2)));
+        a.hp = Math.min(a.maxHp, a.hp + Math.max(1, Math.floor(total / 2 * (a.hex > 0 ? .5 : 1))));
         ui.fx(a, "heal");
         ui.refresh();
         await say(who(a) + " drained some energy!");
       }
       if (mv.effect === "recoil") {
-        await hurt(a, Math.max(1, Math.floor(dmg / 4)));
+        await hurt(a, Math.max(1, Math.floor(total / 4)));
         await say(who(a) + " is hurt by the recoil!");
       }
       if (d.trait === "thornCoat" && a.hp > 0) {
+        ui.trait(d);
         await hurt(a, Math.max(1, Math.floor(a.maxHp / 16)));
         await say(who(a) + " was pricked by " + who(d) + "'s Thorn Coat!");
       }
       if (d.hp <= 0) return;
-      const chance = mv.effect === "soak" || mv.effect === "crack" ? .5 : .35;
-      if (!mv.effect || Math.random() >= chance) return;
-      if (mv.effect === "burn" && !d.burn) {
+      await applySecondary(a, d, mv, total, false, first);
+    }
+    async function applySecondary(a, d, mv, dealt, status, first) {
+      const e = mv.effect;
+      if (!e || ["drain", "recoil", "quick", "multi", "crit"].includes(e)) return;
+      if (!status && Math.random() * 100 >= (mv.chance || 30)) return;
+      if (e === "burn") {
+        if (d.burn) return status && say(who(d) + " is already burned.");
         d.burn = true;
         ui.fx(d, "burn");
         ui.refresh();
         await say(who(d) + " was burned!");
-      } else if (mv.effect === "soak") await bump(d, "speed", -1);
-      else if (mv.effect === "crack") await bump(d, "defense", -1);
-      else if (mv.effect === "root" && !d.root) {
-        d.root = true;
+      } else if (e === "soak") await bump(d, "speed", -1);
+      else if (e === "crack") await bump(d, "defense", -1);
+      else if (e === "weaken") await bump(d, "power", -1);
+      else if (e === "root") {
+        if (d.root) return status && say(who(d) + " is already rooted.");
+        d.root = a;
         ui.refresh();
         await say(who(d) + " is rooted in place!");
-      } else if (mv.effect === "daze" && !d.daze) {
-        if (d.trait === "focused") await say(who(d) + " stays Focused!");
-        else {
-          d.daze = 3;
-          ui.fx(d, "daze");
-          ui.refresh();
-          await say(who(d) + " is dazed!");
-        }
-      } else if (mv.effect === "hex" && !d.hex) {
-        d.hex = 3;
+      } else if (e === "daze") {
+        if (d.daze) return status && say(who(d) + " is already confused.");
+        if (d.trait === "focused") { ui.trait(d); return say(who(d) + " stays Focused and won't be confused!"); }
+        d.daze = 2 + Math.floor(Math.random() * 3);
+        ui.fx(d, "daze");
+        ui.refresh();
+        await say(who(d) + " became confused!");
+      } else if (e === "hex") {
+        if (d.hex) return status && say(who(d) + " is already hexed.");
+        d.hex = 4;
         ui.fx(d, "hex");
         ui.refresh();
-        await say(who(d) + " was hexed! Its moves cost an extra use.");
+        await say(who(d) + " was hexed! Its moves cost an extra use and healing is halved.");
+      } else if (e === "flinch") {
+        if (!first) return;
+        if (d.trait === "focused") return;
+        d.flinch = true;
       }
     }
 
     async function gainXp(b, xp, loud) {
       const m = monState(b.card);
       if (m.lv >= MAX_LV) return;
+      if (m.lv >= levelCap()) {
+        if (loud && !b.capNoted) { b.capNoted = true; await say(b.name + " is at the Lv " + levelCap() + " sigil cap. Earn more sigils to grow further.", 900); }
+        return;
+      }
       m.xp += xp;
       if (loud) await say(b.name + " gained " + xp + " XP.", 700);
-      while (m.lv < MAX_LV && m.xp >= xpToNext(m.lv)) {
+      while (m.lv < Math.min(MAX_LV, levelCap()) && m.xp >= xpToNext(m.lv)) {
         m.xp -= xpToNext(m.lv);
         m.lv++;
         const oldMax = b.maxHp;
         b.lv = m.lv;
+        b.trueLv = m.lv;
         b.stats = scaledStats(b.info, m.lv);
         b.maxHp = b.stats.maxHp;
         if (b.hp > 0) b.hp = Math.min(b.maxHp, b.hp + (b.maxHp - oldMax));
@@ -51663,6 +51890,11 @@ void main() {
       b.root = false;
       b.daze = 0;
       b.hex = 0;
+      b.flinch = false;
+      b.veiled = false;
+      b.lastVeil = false;
+      // Whoever this creature had rooted is free once it leaves.
+      for (const o of [me, foe]) if (o && o.root === b) o.root = false;
     }
     async function meFainted() {
       ui.faint(me);
@@ -51679,29 +51911,47 @@ void main() {
     }
     async function endOfTurn() {
       for (const b of [me, foe]) {
+        b.veiled = false;
+        b.flinch = false;
         if (b.hp <= 0) continue;
         b.turns++;
+        if (b.root && b.root.hp > 0) {
+          const sap = Math.max(1, Math.floor(b.maxHp / 16));
+          await hurt(b, sap);
+          const by = b.root;
+          if (by.hp < by.maxHp) by.hp = Math.min(by.maxHp, by.hp + Math.floor(sap * (by.hex > 0 ? .5 : 1)));
+          ui.refresh();
+          await say(who(b) + "'s strength is sapped by the roots!", 650);
+          if (b.hp <= 0) continue;
+        }
         if (b.burn) {
           ui.fx(b, "burn");
           await hurt(b, Math.max(1, Math.floor(b.maxHp / 12)));
           await say(who(b) + " is hurt by its burn!", 650);
         }
         if (b.hp > 0 && b.trait === "wellspring" && b.hp < b.maxHp) {
-          b.hp = Math.min(b.maxHp, b.hp + Math.max(1, Math.round(b.maxHp * .05)));
+          b.hp = Math.min(b.maxHp, b.hp + Math.max(1, Math.round(b.maxHp * .05 * (b.hex > 0 ? .5 : 1))));
+          ui.trait(b);
           ui.refresh();
           await say(who(b) + " recovered a little HP with Wellspring.", 650);
         }
-        if (b.daze > 0 && --b.daze === 0) await say(who(b) + " snapped out of its daze.", 600);
+        if (b.daze > 0 && --b.daze === 0) await say(who(b) + " snapped out of its confusion.", 600);
         if (b.hex > 0 && --b.hex === 0) await say(who(b) + "'s hex wore off.", 600);
       }
-      if (me.hp > 0 && me.trait === "packLeader") party.forEach(b => {
-        if (b !== me && b.hp > 0) b.hp = Math.min(b.maxHp, b.hp + Math.max(1, Math.round(b.maxHp * .03)));
-      });
+      // Pack Leader works for both sides: it tends to the benched teammates of whoever is leading.
+      for (const [lead, team] of [[me, party], [foe, foes]]) {
+        if (lead.hp <= 0 || lead.trait !== "packLeader") continue;
+        let tended = false;
+        team.forEach(b => {
+          if (b !== lead && b.hp > 0 && b.hp < b.maxHp) { b.hp = Math.min(b.maxHp, b.hp + Math.max(1, Math.round(b.maxHp * .03))); tended = true; }
+        });
+        if (tended) await traitNote(lead, who(lead) + "'s Pack Leader tends to its benched teammates.");
+      }
     }
 
     try {
       await ui.intro(me, foe);
-      if (opts.kind === "wild") await say("A wild " + foe.name + " appeared!");
+      if (opts.kind === "wild") await say(foe.variation ? "A shimmering wild " + foe.name + " appeared! (" + foe.variation.replace(" variation!", "") + ")" : "A wild " + foe.name + " appeared!");
       else if (opts.kind === "crown") await say("Crownmorrow descends in a ribbon of light!");
       else {
         await say(opts.trainer + " wants to battle!");
@@ -51743,16 +51993,17 @@ void main() {
           const mine = priority(me, myMove), theirs = foeActs ? priority(foe, foeMove) : -9;
           const meFirst = mine > theirs || (mine === theirs && (speedOf(me) > speedOf(foe) || (speedOf(me) === speedOf(foe) && Math.random() < .5)));
           const order = meFirst ? [[me, foe, myMove], [foe, me, foeMove]] : [[foe, me, foeMove], [me, foe, myMove]];
-          for (const [a, d, mv] of order) {
+          for (const [idx, [a, d, mv]] of order.entries()) {
             if (a === foe && !foeActs) continue;
             if (a.hp <= 0 || d.hp <= 0) continue;
-            await useMove(a, d, mv);
+            if (idx === 0 && a.trait === "quickstart" && a.turns === 0 && priority(a, mv) % 1) await traitNote(a, who(a) + "'s Quickstart lets it act first!");
+            await useMove(a, d, mv, idx === 0);
             outcome = await checkFaints();
             if (outcome) break;
             if (a.hp <= 0 || d.hp <= 0) break;
           }
         } else if (!outcome && foeActs && foe.hp > 0 && me.hp > 0) {
-          await useMove(foe, me, foeMove);
+          await useMove(foe, me, foeMove, false);
           outcome = await checkFaints();
         }
         if (outcome) break;
@@ -51775,6 +52026,7 @@ void main() {
         const item = ITEMS[key], b = party[target];
         if (!item || !b || !(q.items[key] > 0)) return;
         q.items[key]--;
+        questTick("item");
         await say("You used a " + item.name + " on " + b.name + ".", 700);
         applyItem(item, b);
         if (b === me) { ui.fx(b, "heal"); ui.refresh(); }
@@ -51837,8 +52089,48 @@ void main() {
     const foeImg = el("img", "wq-mon");
     const meImg = el("img", "wq-mon wq-mon-me");
     foeImg.alt = meImg.alt = "";
-    foeSpot.append(el("i", "wq-pad"), foeImg);
-    meSpot.append(el("i", "wq-pad"), meImg);
+    const foeShine = el("i", "wq-shine"), meShine = el("i", "wq-shine");
+    foeSpot.append(el("i", "wq-pad"), foeImg, foeShine);
+    meSpot.append(el("i", "wq-pad"), meImg, meShine);
+    // Card finish on the sprite: reverse = rainbow outline, holo = whole sprite shimmers,
+    // Super Rare = sparkles on entry, SIR = intense rainbow glow, Crown = golden radiance.
+    function finishOf(b) {
+      const print = W().printsById[b.card?.wildboundPrintId];
+      if (!print) return null;
+      const finish = print.fullArtShift ? "holo" : b.card.finish || "standard";
+      if (print.tier === "CR") return { cls: "wq-fin-cr", label: "Crown", sparkle: true };
+      if (print.tier === "SIR") return { cls: "wq-fin-sir", label: "Special Illustration Rare", sparkle: true };
+      if (print.tier === "SR") return { cls: "wq-fin-sr" + (finish === "holo" ? " wq-fin-holo" : ""), label: "Super Rare", sparkle: true };
+      if (finish === "holo") return { cls: "wq-fin-holo", label: "Holo" };
+      if (finish === "reverse") return { cls: "wq-fin-reverse", label: "Reverse Holo" };
+      return null;
+    }
+    function sparkle(spot, n = 16) {
+      if (reduced()) return;
+      for (let i = 0; i < n; i++) {
+        const sp = el("i", "wq-spark");
+        sp.style.left = 12 + Math.random() * 76 + "%";
+        sp.style.top = 8 + Math.random() * 70 + "%";
+        sp.style.animationDelay = Math.random() * .7 + "s";
+        sp.style.width = sp.style.height = 8 + Math.random() * 10 + "px";
+        spot.append(sp);
+        setTimeout(() => sp.remove(), 2000);
+      }
+    }
+    function applyFinish(b) {
+      const spot = b.side === "me" ? meSpot : foeSpot, shine = b.side === "me" ? meShine : foeShine;
+      spot.className = "wq-spot " + (b.side === "me" ? "wq-spot-me" : "wq-spot-foe");
+      spot.querySelector(".wq-finish-tag")?.remove();
+      const f = finishOf(b);
+      if (!f) return;
+      spot.className += " " + f.cls;
+      const url = sprite(b.id);
+      shine.style.webkitMaskImage = shine.style.maskImage = "url(" + JSON.stringify(url) + ")";
+      if (f.sparkle) { sparkle(spot, f.cls.includes("sir") || f.cls.includes("cr") ? 24 : 16); setTimeout(() => sparkle(spot, 8), 900); }
+      const tag = el("span", "wq-finish-tag", "✦ " + f.label);
+      spot.append(tag);
+      setTimeout(() => tag.remove(), 2600);
+    }
     field.append(foeSpot, meSpot, foeCard, meCard);
     const box = el("div", "wq-box");
     const msg = el("div", "wq-msg");
@@ -51876,6 +52168,8 @@ void main() {
         foes.forEach(() => pips.append(el("i")));
         card.append(pips);
       }
+      const label = b.info?.label;
+      if (label === "Perfect DNA" || label === "Elite DNA") card.append(el("span", "wq-dna-badge " + (label === "Perfect DNA" ? "perfect" : "elite"), label.toUpperCase()));
       update(card, b, mine);
     }
     function update(card, b, mine) {
@@ -51885,12 +52179,13 @@ void main() {
       const num = card.querySelector(".wq-hp-num");
       if (num) num.textContent = b.hp + " / " + b.maxHp;
       const lv = card.querySelector(".wq-lv");
-      if (lv) lv.textContent = "Lv " + b.lv;
+      if (lv) lv.textContent = "Lv " + b.lv + (b.trueLv > b.lv ? "*" : "");
       const tags = card.querySelector(".wq-tags");
       if (tags) {
         const list = [];
         if (b.burn) list.push(["BRN", "#ff7b3a"]);
-        if (b.daze) list.push(["DAZE", "#a5b5ff"]);
+        if (b.daze) list.push(["CONF", "#a5b5ff"]);
+        if (b.veiled) list.push(["VEIL", "#bff3ff"]);
         if (b.hex) list.push(["HEX", "#d998df"]);
         if (b.root) list.push(["ROOT", "#91dd82"]);
         for (const [k, short] of [["power", "POW"], ["defense", "DEF"], ["speed", "SPD"]])
@@ -51922,6 +52217,7 @@ void main() {
         meImg.src = sprite(m.id);
         infoHtml(foeCard, f, false);
         infoHtml(meCard, m, true);
+        setTimeout(() => { applyFinish(f); applyFinish(m); }, reduced() ? 0 : 450);
         if (opts.kind === "crown") root.classList.add("wq-crown");
         animate(root, [{ opacity: 0, filter: "brightness(3)" }, { opacity: 1, filter: "brightness(1)" }], { duration: 450 });
         animate(foeSpot, [{ transform: "translateX(60vw)" }, { transform: "none" }], { duration: 650, easing: "ease-out" });
@@ -51934,6 +52230,7 @@ void main() {
         foeImg.style.opacity = 1;
         foeImg.style.transform = "";
         infoHtml(foeCard, f, false);
+        applyFinish(f);
         animate(foeSpot, [{ transform: "translateX(40vw)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 500, easing: "ease-out" });
       },
       setMe(m) {
@@ -51942,6 +52239,7 @@ void main() {
         meImg.style.opacity = 1;
         meImg.style.transform = "";
         infoHtml(meCard, m, true);
+        applyFinish(m);
         animate(meSpot, [{ transform: "translateX(-40vw)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 500, easing: "ease-out" });
       },
       refresh,
@@ -51956,6 +52254,7 @@ void main() {
       },
       lunge(b, self) {
         const img = b === foe ? foeImg : meImg;
+        if (!self) animate(b === foe ? foeShine : meShine, [{ translate: "0 0" }, { translate: (b === foe ? -34 : 34) + "px " + (b === foe ? 18 : -18) + "px" }, { translate: "0 0" }], { duration: 300, easing: "ease-out" });
         const dir = b === foe ? -1 : 1;
         if (self) animate(img, [{ filter: "brightness(1)" }, { filter: "brightness(1.8) drop-shadow(0 0 12px #fff)" }, { filter: "brightness(1)" }], { duration: 500 });
         else animate(img, [{ translate: "0 0" }, { translate: dir * 34 + "px " + (-dir * 18) + "px" }, { translate: "0 0" }], { duration: 300, easing: "ease-out" });
@@ -51972,6 +52271,12 @@ void main() {
         animate(img, [{ translate: "0 0" }, { translate: "-8px 0" }, { translate: "8px 0" }, { translate: "0 0" }], { duration: 260 });
         if (crit || mult >= 2) animate(field, [{ transform: "none" }, { transform: "translate(-6px,3px)" }, { transform: "translate(6px,-3px)" }, { transform: "none" }], { duration: 300 });
       },
+      trait(b) {
+        const spot = b === foe ? foeSpot : meSpot;
+        const pop = el("span", "wq-trait-pop", "✦ " + b.traitName);
+        spot.append(pop);
+        setTimeout(() => pop.remove(), 1700);
+      },
       fx(b, kind) {
         const spot = b === foe ? foeSpot : meSpot;
         const ring = el("i", "wq-fx wq-fx-" + kind);
@@ -51980,6 +52285,8 @@ void main() {
       },
       faint(b) {
         const img = b === foe ? foeImg : meImg;
+        const spot = b === foe ? foeSpot : meSpot;
+        spot.className = "wq-spot " + (b === foe ? "wq-spot-foe" : "wq-spot-me");
         const a = animate(img, [{ transform: img === meImg ? "scaleX(-1)" : "none", opacity: 1 }, { transform: (img === meImg ? "scaleX(-1) " : "") + "translateY(60px)", opacity: 0 }], { duration: 500, fill: "forwards", easing: "ease-in" });
         if (!a) img.style.opacity = 0;
         else a.onfinish = () => { img.style.opacity = 0; a.cancel(); };
@@ -52012,15 +52319,26 @@ void main() {
               b.type = "button";
               b.style.setProperty("--c", familyColor(mv.family));
               const mult = mv.power ? W().typeMultiplier(mv.family, f.family) : 1;
-              b.append(el("b", "", mv.name), el("small", "", mv.family + (mv.power ? " · " + mv.power + " pow" : " · " + (mv.effect || "status")) + " · " + mv.left + "/" + mv.uses));
+              b.append(el("b", "", mv.name), el("small", "", mv.family + (mv.power ? " · " + mv.power + " pow" : " · " + (mv.effect === "daze" ? "confuse" : mv.effect || "status")) + " · " + mv.left + "/" + mv.uses));
               if (mult >= 2) b.append(el("em", "wq-good", "Super"));
               else if (mult > 1) b.append(el("em", "wq-good", "Strong"));
               else if (mult < 1) b.append(el("em", "wq-bad", "Weak"));
               b.title = mv.desc || "";
               b.disabled = mv.left <= 0;
-              b.onclick = () => resolve({ type: "move", move: mv });
-              cmds.append(b);
+              let timer = 0, held = false;
+              const start = () => { held = false; clearTimeout(timer); timer = setTimeout(() => { held = true; moveInfo(mv, m, f); }, 420); };
+              const stop = () => { clearTimeout(timer); };
+              b.addEventListener("pointerdown", start);
+              b.addEventListener("pointerup", stop);
+              b.addEventListener("pointerleave", stop);
+              b.addEventListener("pointercancel", stop);
+              b.oncontextmenu = e => { e.preventDefault(); moveInfo(mv, m, f); held = true; };
+              b.onclick = () => { if (held) { held = false; return; } closeInfo(); resolve({ type: "move", move: mv }); };
+              // Disabled buttons don't get pointer events, so the info stays reachable from the wrapper.
+              if (b.disabled) { const wrap = el("div"); wrap.style.display = "grid"; wrap.append(b); wrap.addEventListener("pointerdown", start); wrap.addEventListener("pointerup", stop); cmds.append(wrap); }
+              else cmds.append(b);
             });
+            cmds.append(el("div", "wq-hint", "Press and hold a move to see what it does."));
             if (!usable) {
               const b = el("button", "wq-move", "Struggle");
               b.type = "button";
@@ -52029,15 +52347,40 @@ void main() {
             }
             const back = el("button", "wq-back", "Back");
             back.type = "button";
-            back.onclick = main;
+            back.onclick = () => { closeInfo(); main(); };
             cmds.append(back);
+          };
+          let infoEl = null;
+          const closeInfo = () => { infoEl?.remove(); infoEl = null; };
+          const moveInfo = (mv, a, d) => {
+            closeInfo();
+            const typeMult = mv.power ? W().typeMultiplier(mv.family, d.family) : 1;
+            const stab = mv.power && (mv.family === a.family || mv.family === a.secondary);
+            infoEl = el("div", "wq-move-info");
+            infoEl.style.setProperty("--c", familyColor(mv.family));
+            infoEl.append(el("b", "", mv.name));
+            const grid = el("div", "wq-mi-grid");
+            [["Type", mv.family], ["Power", mv.power ? (mv.effect === "multi" ? mv.power + "×2–5" : mv.power) : "—"], ["Accuracy", mv.accuracy + "%"], ["Uses", mv.left + "/" + mv.uses]]
+              .forEach(([k, v]) => { const c = el("div"); c.append(el("small", "", k), el("span", "", String(v))); grid.append(c); });
+            infoEl.append(grid);
+            infoEl.append(el("p", "", mv.desc || (mv.power ? "A straightforward attack." : "")));
+            const notes = [];
+            if (mv.power) notes.push(typeMult >= 2 ? "Super effective against " + d.name + "." : typeMult > 1 ? "Strong against " + d.name + "." : typeMult < 1 ? "Weak against " + d.name + "." : "Normal damage against " + d.name + ".");
+            if (stab) notes.push("Same type as " + a.name + ": +25% damage.");
+            if (a.hex > 0) notes.push("Hexed: costs 2 uses.");
+            if (notes.length) infoEl.append(el("p", "", notes.join(" ")));
+            const ok = el("button", "wq-mi-ok", "Got it");
+            ok.type = "button";
+            ok.onclick = closeInfo;
+            infoEl.append(ok);
+            box.append(infoEl);
           };
           const bag = () => {
             const q = S();
             cmds.innerHTML = "";
             cmds.className = "wq-cmds wq-cmds-list";
             msg.textContent = "Use which item?";
-            const keys = Object.keys(ITEMS).filter(k => q.items[k] > 0 && !ITEMS[k].field);
+            const keys = Object.keys(ITEMS).filter(k => q.items[k] > 0 && !ITEMS[k].field && !ITEMS[k].passive);
             if (!keys.length) msg.textContent = "Your bag has no battle items. Buy some at a Keeper Mart.";
             keys.forEach(k => {
               const b = el("button", "wq-item", ITEMS[k].name + " ×" + q.items[k]);
@@ -52110,6 +52453,25 @@ void main() {
     B.w.packs = B.w.packs || {};
     B.w.packs[id] = (B.w.packs[id] || 0) + n;
   }
+  // Offer to rip reward packs on the spot. The player is held in place while the shop's reveal runs.
+  async function offerOpen(list) {
+    list = list.filter(([id, n]) => n > 0);
+    if (!list.length || !B.openPacks) return;
+    const names = list.map(([id, n]) => n + " × " + (id === RARE_PACK ? "Wellspring Rare Pack" : "Wildbound Booster")).join(" and ");
+    const go = await choose("", "You earned " + names + ". Open " + (list.reduce((t, [, n]) => t + n, 0) > 1 ? "them" : "it") + " now?", [
+      { label: "Open now!", value: 1 }, { label: "Save for later", value: 0, sub: "They wait on your pack shelf" }]);
+    if (!go) return;
+    const p = B.le.player.position;
+    world.lock = { x: p.x, z: p.z };
+    try {
+      for (const [id, n] of list) {
+        if (!B.openPacks(id, n)) continue;
+        const until = Date.now() + 15 * 60e3;
+        await wait(400);
+        while (B.revealing() && Date.now() < until) await wait(300);
+      }
+    } finally { world.lock = null; }
+  }
   async function flash() {
     ensureUi();
     const f = el("div", "wq-flash");
@@ -52118,11 +52480,37 @@ void main() {
     await wait(reduced() ? 50 : 650);
     f.remove();
   }
-  async function blackout() {
+  async function blackout(opts = {}) {
     await talk("", ["Your whole team has fainted…", "You hurried back to the Wellspring, where the keepers patched everyone up."]);
+    await teamLoss(opts);
     healAll();
     const q = S();
     await fade(() => { const s = healSpot(q.lastHeal); placeAt(s.x, s.z, s.yaw); });
+  }
+  // After the first sigil, a full team wipe costs one random team card (never the partner).
+  // A Binding Charm breaks instead. The Rift never takes cards.
+  async function teamLoss(opts) {
+    const q = S();
+    if (opts.safe || q.sigils.length < 1) return;
+    const at = partyCards().filter(c => c.id !== q.partner);
+    if (!at.length) return;
+    if (q.items.charm > 0) {
+      q.items.charm--;
+      save();
+      await talk("", ["Your Binding Charm cracks and crumbles…", "It held your team together. No card was lost."]);
+      return;
+    }
+    const lostCard = at[Math.floor(Math.random() * at.length)];
+    const name = W().dna(lostCard)?.name || "A creature";
+    const i = B.w.collection.indexOf(lostCard);
+    if (i >= 0) B.w.collection.splice(i, 1);
+    q.party = q.party.filter(id => id !== lostCard.id);
+    delete q.mons[lostCard.id];
+    q.lost.push({ name, day: B.day() });
+    if (q.lost.length > 30) q.lost.shift();
+    save();
+    B.hud();
+    await talk("", [name + "'s echo slipped away into the Wilds while the team was down…", "Its card is gone for good. A Binding Charm from the Keeper Mart prevents this. Your partner can never be lost."]);
   }
   function scavenge(party) {
     if (party.some(b => b.hp > 0 && b.trait === "scavenger") && Math.random() < .35) {
@@ -52139,8 +52527,15 @@ void main() {
     B.releaseStick?.();
     await flash();
     const pickWild = given || rollWild(route);
-    const card = B.mint(basePrint(pickWild.id), "standard");
-    const foe = makeBattler(card, pickWild.lv, "foe", { wild: true });
+    // The variation is rolled up front so a shimmering wild creature shows its finish in battle.
+    const roll = Math.random();
+    let print = basePrint(pickWild.id), finish = "standard", label = "";
+    const sr = W().prints.find(p => p.creatureId === pickWild.id && p.tier === "SR");
+    if (sr && roll < .015) { print = sr; label = "Super Rare variation!"; }
+    else if (roll < .065) { finish = "holo"; label = "Holo variation!"; }
+    else if (roll < .185) { finish = "reverse"; label = "Reverse Holo variation!"; }
+    const card = B.mint(print, finish);
+    const foe = makeBattler(card, pickWild.lv, "foe", { wild: true, variation: label });
     // Wild creatures are a little scrappier than bound ones.
     foe.maxHp = foe.hp = Math.max(8, Math.round(foe.maxHp * .9));
     foe.stats = { ...foe.stats, power: Math.round(foe.stats.power * .9), defense: Math.round(foe.stats.defense * .9) };
@@ -52150,7 +52545,16 @@ void main() {
     if (res.outcome === "win") {
       q.stats.wilds++;
       const found = scavenge(res.party);
-      await wildReward(card, foe);
+      questTick("wild", foe);
+      const day = today();
+      if (day.cards >= WILD_CARD_CAP) {
+        addCash(2);
+        await talk("", ["The wild " + foe.name + "'s echo fades before it can settle into a card.",
+          "You've earned " + WILD_CARD_CAP + " cards from the Wilds today: the echoes return tomorrow. You still found " + money(2) + "."]);
+      } else {
+        day.cards++;
+        await wildReward(card, foe);
+      }
       if (found) await talk("", "Your Scavenger found a Tonic in the grass!");
     } else if (res.outcome === "lose") await blackout();
     save();
@@ -52159,13 +52563,8 @@ void main() {
   // Beating a wild creature earns that exact copy as a card, sometimes as a rarer variation.
   async function wildReward(card, foe) {
     const q = S();
-    const roll = Math.random();
-    let print = basePrint(foe.id), finish = "standard", label = "";
-    const sr = W().prints.find(p => p.creatureId === foe.id && p.tier === "SR");
-    if (sr && roll < .015) { print = sr; label = "Super Rare variation!"; }
-    else if (roll < .065) { finish = "holo"; label = "Holo variation!"; }
-    else if (roll < .185) { finish = "reverse"; label = "Reverse Holo variation!"; }
-    const prize = B.mint(print, finish);
+    const label = foe.variation || "";
+    const prize = B.mint(W().printsById[card.wildboundPrintId], card.finish || "standard");
     prize.id = card.id;
     const owned = (B.w.collection || []).filter(c => c.wildboundPrintId === prize.wildboundPrintId && (c.finish || "standard") === prize.finish).length;
     B.w.collection.push(prize);
@@ -52223,6 +52622,7 @@ void main() {
     if (res.outcome === "win") {
       q.beaten[npc.key] = true;
       q.stats.trainers++;
+      questTick("trainer");
       const prize = Math.round(Math.max(...npc.levels) * .8 + 3);
       addCash(prize);
       const found = scavenge(res.party);
@@ -52264,6 +52664,8 @@ void main() {
     npc.mesh.rotation.y = npc.yaw;
     if (res.outcome === "win") {
       const lines = [w.lose];
+      const opened = [];
+      questTick("trainer");
       if (first) {
         q.sigils.push(idx);
         const cash = Math.max(...w.levels) * 2;
@@ -52271,19 +52673,23 @@ void main() {
         grantPacks(BOOSTER, 3);
         const rare = Math.random() < .35;
         if (rare) grantPacks(RARE_PACK, 1);
+        opened.push([BOOSTER, 3], [RARE_PACK, rare ? 1 : 0]);
         lines.push("You received the " + SIGILS[idx] + "!", "You also got " + money(cash) + " and 3 Wildbound Boosters" + (rare ? "… and a Wellspring Rare Pack!" : "."),
-          "Open them from Buy packs → Wildbound back at your shop.",
+          "Your creatures can now grow to Lv " + levelCap() + ".",
+          ...(q.sigils.length === 1 ? ["A word of warning, keeper: from now on, if your whole team faints, one team card may slip away for good. Your partner is always safe, and a Binding Charm protects the rest."] : []),
           idx < 5 ? "The way south is open. The " + TOWNS[idx + 1].family + " Well waits in " + TOWNS[idx + 1].name + "." :
             "That's all six sigils. The Aurora Summit is open, past the Lantern Marsh.");
       } else {
         q.rematch[town.key] = today;
         const rare = Math.random() < .12;
         grantPacks(rare ? RARE_PACK : BOOSTER, 1);
+        opened.push([rare ? RARE_PACK : BOOSTER, 1]);
         lines.push("You got a " + (rare ? "Wellspring Rare Pack!" : "Wildbound Booster."));
       }
       save();
       sfx("win");
       await talk(w.name, lines);
+      await offerOpen(opened);
     } else if (res.outcome === "lose") {
       await talk(w.name, "Rest your team and come back. The well isn't going anywhere.");
       await blackout();
@@ -52320,12 +52726,14 @@ void main() {
         save();
         await wildReward(card, foe);
         await talk("", ["The light settles into a Crown print.", "You also earned " + money(150) + " and a Wellspring Rare Pack.",
-          "Crownmorrow will return to the shrine each day. Story creatures may answer here someday too…"]);
+          "Crownmorrow will return to the shrine each day. Your creatures can now reach Lv " + MAX_LV + ", and the Rift Gate beside the shrine has opened."]);
+        await offerOpen([[RARE_PACK, 1]]);
       } else {
         const rare = Math.random() < .25;
         grantPacks(rare ? RARE_PACK : BOOSTER, 1);
         save();
         await talk("", "Crownmorrow fades into the light, leaving a " + (rare ? "Wellspring Rare Pack!" : "Wildbound Booster."));
+        await offerOpen([[rare ? RARE_PACK : BOOSTER, 1]]);
       }
     } else if (res.outcome === "lose") await blackout();
   }
@@ -52334,12 +52742,33 @@ void main() {
     const q = S();
     const p = B.le.player.position;
     if (npc.kind === "warden") return wardenTalk(npc);
+    if (npc.kind === "ranger") return rangerTalk(npc);
+    if (npc.kind === "coach") return coachTalk(npc);
+    if (npc.kind === "rift") return riftTalk(npc);
     if (npc.kind === "guide") {
       if (!q.flags.started) return intro();
       const next = TOWNS.findIndex((t, i) => !t.final && !q.sigils.includes(i));
-      await talk(npc.name, next < 0 ? ["All six sigils! Go to the Aurora Summit, keeper. The light is waiting."] :
+      const topic = await choose(npc.name, "What would you like to know, keeper?", [
+        { label: "Where should I go next?", value: "next" }, { label: "Type matchups", value: "types" },
+        { label: "Moves and status effects", value: "moves" }, { label: "Rules of the Wilds", value: "rules" }, { label: "Nothing, thanks", value: "" }]);
+      if (topic === "next") await talk(npc.name, next < 0 ? ["All six sigils! Go to the Aurora Summit, keeper. Crownmorrow and the Rift Gate are waiting."] :
         ["Your next challenge is the " + TOWNS[next].family + " Well in " + TOWNS[next].name + ".",
-          "Open the Keeper menu to change your team. Any Wildbound creature card in your collection can join."]);
+          "Every town has a Ranger Lodge with three daily quests, and a Training Hall where a coach will train your creatures for a fee."]);
+      else if (topic === "types") {
+        const chart = ["Grove", "Ember", "Tide", "Stone", "Gale", "Dusk"].map(a => {
+          const strong = ["Grove", "Ember", "Tide", "Stone", "Gale", "Dusk"].filter(d => W().typeMultiplier(a, d) > 1);
+          const weak = ["Grove", "Ember", "Tide", "Stone", "Gale", "Dusk"].filter(d => W().typeMultiplier(a, d) < 1);
+          return a + " hits " + (strong.join(" & ") || "nothing") + " hard" + (weak.length ? ", but " + weak.join(" & ") + " shrug it off." : ".");
+        });
+        await talk(npc.name, [...chart, "A move that matches its user's type also hits 25% harder."]);
+      } else if (topic === "moves") await talk(npc.name, ["Press and hold any move in battle to see exactly what it does.",
+        "Multi-hit moves strike 2–5 times. Flinch moves only work if you act first. Crit moves land critical hits 1 time in 4.",
+        "Confusion lasts 2–4 turns: a confused creature may hurt itself. Hex makes moves cost double and halves healing. Roots trap a foe and sap its HP to you.",
+        "A veil blocks a whole turn of damage, but never twice in a row. Big moves hit hard but miss more, or hurt the user."]);
+      else if (topic === "rules") await talk(npc.name, ["A day pass opens the gate until your shop closes. It costs more as you earn sigils.",
+        "Sigils raise how far your creatures can grow: Lv 14 to start, 8 more per sigil. Stronger creatures fight at the cap.",
+        "You can earn " + WILD_CARD_CAP + " wild cards a day. After your first sigil, a full team wipe costs one team card. Your partner is always safe, and a Binding Charm protects the rest.",
+        "Nothing is ever lost in the Rift."]);
       return;
     }
     const face = Math.atan2(p.x - npc.mesh.position.x, p.z - npc.mesh.position.z);
@@ -52368,6 +52797,7 @@ void main() {
     const card = B.mint(basePrint(pickId), "standard");
     B.w.collection.push(card);
     q.mons[card.id] = { lv: 6, xp: 0 };
+    q.partner = card.id;
     q.party = [card.id, ...q.party.filter(id => id !== card.id)].slice(0, 6);
     q.items.tonic = (q.items.tonic || 0) + 5;
     q.items.clear = (q.items.clear || 0) + 2;
@@ -52381,13 +52811,193 @@ void main() {
       "Rest at any Wellspring. If your team faints, that's where you'll wake up."]);
   }
 
+  // --- Ranger quests (3 a day), Training Hall and the Rift --------------------------------------
+  const FAMS = ["Grove", "Ember", "Tide", "Stone", "Gale", "Dusk"];
+  function rollQuests(d) {
+    const r = seeded(9001 + d * 31);
+    const fam = FAMS[Math.floor(r() * 6)];
+    const pool = [
+      { id: "wild5", name: "Win 5 wild battles", key: "wild", target: 5 },
+      { id: "fam3", name: "Beat 3 wild " + fam + " creatures", key: "fam:" + fam, target: 3 },
+      { id: "trainer2", name: "Beat 2 keepers or Wardens", key: "trainer", target: 2 },
+      { id: "item3", name: "Use 3 items during battles", key: "item", target: 3 },
+      { id: "wild10", name: "Win 10 wild battles", key: "wild", target: 10 },
+      { id: "rift2", name: "Clear 2 Rift floors", key: "rift", target: 2, needSigils: 6 }
+    ];
+    const pickList = [];
+    while (pickList.length < 3) {
+      const qd = pool[Math.floor(r() * pool.length)];
+      if (!pickList.some(x => x.key === qd.key)) pickList.push(qd);
+    }
+    return pickList;
+  }
+  function questReward(i) {
+    const n = S().sigils.length;
+    return [{ cash: 20 + 8 * n, item: "tonic", count: 3 }, { cash: 30 + 10 * n, item: "grand", count: 2 }, { cash: 40 + 12 * n, booster: 1 }][i];
+  }
+  function questList() {
+    const day = today();
+    return day.quests.map((qd, i) => {
+      const locked = qd.needSigils && S().sigils.length < qd.needSigils;
+      return { ...qd, i, locked, value: Math.min(qd.target, day.progress[qd.id] || 0), claimed: !!day.claimed[qd.id], reward: questReward(i) };
+    });
+  }
+  function rewardText(r) {
+    return [r.cash ? money(r.cash) : "", r.item ? r.count + "× " + ITEMS[r.item].name : "", r.booster ? r.booster + " Wildbound Booster" : ""].filter(Boolean).join(" + ");
+  }
+  function questTick(kind, foe) {
+    const day = today();
+    const keys = [kind];
+    if (kind === "wild" && foe) keys.push("fam:" + foe.family);
+    let done = false;
+    for (const qd of day.quests) {
+      if (!keys.includes(qd.key) || day.claimed[qd.id]) continue;
+      const before = day.progress[qd.id] || 0;
+      day.progress[qd.id] = before + 1;
+      if (before < qd.target && before + 1 >= qd.target) done = true;
+    }
+    if (done) B.toast("Ranger quest complete! Claim it at any Ranger Lodge or in Keeper › Quests.");
+    save();
+  }
+  async function claimQuest(qd) {
+    const day = today();
+    if (day.claimed[qd.id] || qd.value < qd.target) return;
+    day.claimed[qd.id] = true;
+    const r = qd.reward, q = S();
+    if (r.cash) addCash(r.cash);
+    if (r.item) q.items[r.item] = (q.items[r.item] || 0) + r.count;
+    if (r.booster) grantPacks(BOOSTER, r.booster);
+    let bonus = false;
+    if (day.quests.every(x => day.claimed[x.id]) && !day.claimed.all) { day.claimed.all = true; grantPacks(BOOSTER, 1); bonus = true; }
+    save();
+    sfx("coin");
+    B.toast("Quest reward: " + rewardText(r) + (bonus ? " · All three done: +1 Wildbound Booster!" : ""));
+    const packs = (r.booster || 0) + (bonus ? 1 : 0);
+    if (packs) await offerOpen([[BOOSTER, packs]]);
+  }
+  async function rangerTalk(npc) {
+    const list = questList();
+    const ready = list.filter(x => !x.claimed && !x.locked && x.value >= x.target);
+    const h = panel(npc.name + " · Ranger quests");
+    const render = () => {
+      h.body.innerHTML = "";
+      h.body.append(el("p", "wq-muted", "Three new quests every day. Finish all three for a bonus Wildbound Booster. Progress counts anywhere in the Wilds."));
+      questList().forEach(qd => {
+        const row = el("div", "wq-row");
+        const text = el("div", "wq-row-text");
+        text.append(el("b", "", qd.name + (qd.locked ? " (needs " + qd.needSigils + " sigils)" : "")), el("small", "", qd.value + " / " + qd.target + " · " + rewardText(qd.reward)));
+        row.append(text);
+        if (qd.claimed) row.append(el("small", "wq-lock", "Claimed"));
+        else {
+          const b = button(row, "Claim", async () => { h.close?.(); await claimQuest(qd); }, "small gold");
+          b.disabled = qd.locked || qd.value < qd.target;
+        }
+        h.body.append(row);
+      });
+      h.body.append(el("p", "wq-muted", "Wild cards earned today: " + today().cards + " / " + WILD_CARD_CAP + "."));
+    };
+    render();
+    if (ready.length) B.toast(ready.length + " quest" + (ready.length > 1 ? "s" : "") + " ready to claim!");
+  }
+  async function coachTalk(npc) {
+    const q = S(), day = today();
+    day.trained = day.trained || 0;
+    if (day.trained >= 3) return talk(npc.name, "That's three sessions today. Rest up and come back tomorrow!");
+    const cards = partyCards();
+    if (!cards.length) return talk(npc.name, "Bring a team and I'll train them.");
+    const cap = levelCap();
+    const opts = cards.map(card => {
+      const m = monState(card), name = W().dna(card).name;
+      const cost = 6 * m.lv;
+      return { label: name + " · Lv " + m.lv, sub: m.lv >= cap ? "At the sigil cap" : "Train for " + money(cost) + " (half a level)", value: card.id, disabled: m.lv >= cap || B.w.cash < cost };
+    });
+    opts.push({ label: "Not today", value: "" });
+    const id = await choose(npc.name, "Training Hall: pay for a focused session and a creature gains half a level of XP. " + (3 - day.trained) + " sessions left today.", opts);
+    if (!id) return;
+    const card = cardById(id), m = monState(card), cost = 6 * m.lv;
+    if (!B.spend(cost)) return B.toast("Not enough cash.");
+    day.trained++;
+    m.xp += Math.round(xpToNext(m.lv) * .5);
+    let grew = 0;
+    while (m.lv < Math.min(MAX_LV, levelCap()) && m.xp >= xpToNext(m.lv)) { m.xp -= xpToNext(m.lv); m.lv++; grew++; }
+    if (m.lv >= levelCap()) m.xp = Math.min(m.xp, xpToNext(m.lv) - 1);
+    questTick("train");
+    save();
+    B.hud();
+    sfx(grew ? "rare" : "coin", .6);
+    await talk(npc.name, grew ? W().dna(card).name + " grew to Lv " + m.lv + "! Great session." : "Good work. " + W().dna(card).name + " is closer to its next level.");
+  }
+
+  // The Rift: endless floors. Team damage carries over; every 5th floor is a rest stop.
+  // No card loss here, and rewards are only paid once per floor each day.
+  function riftFoes(floor) {
+    const r = seeded(floor * 977 + B.day() * 13);
+    const roster = W().roster.filter(c => c.id !== 151);
+    const n = floor % 10 === 0 ? 4 : floor % 5 === 0 ? 3 : 2;
+    const lv = clamp(16 + floor * 2, 10, MAX_LV);
+    const extra = floor > 22 ? 1 + (floor - 22) * .03 : 1;
+    return Array.from({ length: n }, (_, i) => {
+      const c = roster[Math.floor(r() * roster.length)];
+      const b = trainerBattler("rift-" + floor + "-" + B.day(), c.id, lv, i);
+      if (extra > 1) {
+        b.stats = { ...b.stats, power: Math.round(b.stats.power * extra), defense: Math.round(b.stats.defense * extra), speed: Math.round(b.stats.speed * extra) };
+        b.maxHp = b.hp = Math.round(b.maxHp * extra);
+      }
+      return b;
+    });
+  }
+  async function riftTalk(npc) {
+    const q = S(), day = today();
+    day.riftPaid = day.riftPaid || 0;
+    await talk(npc.name, ["Beyond this gate the echoes never end, keeper.", "Each floor is a team of echoes. Your team's wounds carry over, and every fifth floor you may rest.",
+      "Nothing is lost if you fall in the Rift. Your best floor: " + (q.rift.best || 0) + "."]);
+    const startAt = Math.max(1, Math.floor((q.rift.best || 0) / 5) * 5 - 4);
+    const opts = [{ label: "Start at floor 1", value: 1 }];
+    if (startAt > 1) opts.push({ label: "Start at floor " + startAt, value: startAt, sub: "Checkpoint from your best run" });
+    opts.push({ label: "Not now", value: 0 });
+    let floor = await choose(npc.name, "Where will you begin?", opts);
+    if (!floor) return;
+    const earned = { cash: 0, boosters: 0, rare: 0 };
+    while (true) {
+      if (!partyStatus().some(b => b.hp > 0)) break;
+      const res = await battle({ kind: "trainer", foes: riftFoes(floor), trainer: "Rift echoes · floor " + floor, area: world.current });
+      if (res.outcome !== "win") {
+        if (res.outcome === "lose") {
+          await talk(npc.name, "The Rift lets you go. You reached floor " + floor + ".");
+          await blackout({ safe: true });
+        }
+        break;
+      }
+      questTick("rift");
+      if (floor > (q.rift.best || 0)) q.rift.best = floor;
+      if (floor > day.riftPaid) {
+        day.riftPaid = floor;
+        const cash = 6 + floor * 3;
+        addCash(cash);
+        earned.cash += cash;
+        if (floor % 5 === 0) { grantPacks(BOOSTER, 1); earned.boosters++; }
+        if (floor % 10 === 0) { grantPacks(RARE_PACK, 1); earned.rare++; }
+      }
+      save();
+      const rest = floor % 5 === 0;
+      if (rest) { healAll(); }
+      const next = await choose(npc.name, "Floor " + floor + " cleared!" + (rest ? " The rest stop restored your team." : "") +
+        " Earned this run: " + money(earned.cash) + (earned.boosters ? ", " + earned.boosters + " Booster" + (earned.boosters > 1 ? "s" : "") : "") + (earned.rare ? ", " + earned.rare + " Rare Pack" : "") + ".",
+        [{ label: "Go deeper · floor " + (floor + 1), value: 1 }, { label: "Leave the Rift", value: 0 }]);
+      if (!next) break;
+      floor++;
+    }
+    save();
+    await offerOpen([[BOOSTER, earned.boosters], [RARE_PACK, earned.rare]]);
+  }
+
   // --- Keeper menu: team, bag and journey -------------------------------------------------
   function keeperMenu(tab = "team") {
     if (busy() || world.lock) return;
     const h = panel("Keeper");
     const tabs = el("div", "wq-tabs");
     h.body.before(tabs);
-    const tabNames = [["team", "Team"], ["bag", "Bag"], ["journey", "Journey"]];
+    const tabNames = [["team", "Team"], ["bag", "Bag"], ["quests", "Quests"], ["journey", "Journey"]];
     const show = name => {
       tab = name;
       tabs.innerHTML = "";
@@ -52396,6 +53006,7 @@ void main() {
       h.body.scrollTop = 0;
       if (tab === "team") teamTab(h, show);
       else if (tab === "bag") bagTab(h, show);
+      else if (tab === "quests") questsTab(h, show);
       else journeyTab(h);
     };
     show(tab);
@@ -52442,12 +53053,12 @@ void main() {
     img.src = sprite(b.id);
     img.alt = "";
     const t = el("div");
-    t.append(el("h3", "", b.name), el("p", "wq-muted", "Lv " + b.lv + " · " + b.family + (b.secondary ? " / " + b.secondary : "") + " · " + (b.hp <= 0 ? "Fainted" : b.hp + " / " + b.maxHp + " HP")));
+    t.append(el("h3", "", b.name), el("p", "wq-muted", "Lv " + m.lv + (m.lv > b.lv ? " (fights at " + b.lv + ")" : "") + " · " + b.family + (b.secondary ? " / " + b.secondary : "") + " · " + (b.hp <= 0 ? "Fainted" : b.hp + " / " + b.maxHp + " HP")));
     const xp = el("div", "wq-xp wq-xp-wide");
     const xi = el("i");
     xi.style.width = (m.lv >= MAX_LV ? 100 : Math.min(100, m.xp / xpToNext(m.lv) * 100)) + "%";
     xp.append(xi);
-    t.append(xp, el("small", "wq-muted", m.lv >= MAX_LV ? "Max level" : (xpToNext(m.lv) - Math.floor(m.xp)) + " XP to Lv " + (m.lv + 1)));
+    t.append(xp, el("small", "wq-muted", m.lv >= MAX_LV ? "Max level" : m.lv >= levelCap() ? "At the Lv " + levelCap() + " sigil cap" : (xpToNext(m.lv) - Math.floor(m.xp)) + " XP to Lv " + (m.lv + 1)));
     head.append(img, t);
     h.body.append(head);
     const stats = el("div", "wq-stats");
@@ -52457,7 +53068,23 @@ void main() {
       stats.append(s);
     });
     h.body.append(stats);
-    h.body.append(el("p", "wq-muted", "Wild DNA " + b.info.total + "/80" + (b.info.boost.mult > 1 ? " · " + b.info.boost.label + " boost ×" + b.info.boost.mult : "")));
+    h.body.append(el("p", "wq-muted", "Wild DNA " + b.info.total + "/80" + (b.info.label ? " · " + b.info.label : "") + (b.info.boost.mult > 1 ? " · " + b.info.boost.label + " boost ×" + b.info.boost.mult : "")));
+    // DNA breakdown: each stat's points out of 20, and how base × boost + DNA makes the final number.
+    const bars = el("div", "wq-dna-bars");
+    W().dnaStats.forEach(st => {
+      const pts = b.info.points[st.key];
+      const row = el("div", "wq-dna-bar");
+      const track = el("div", "wq-dna-track");
+      const fill = el("i");
+      fill.style.width = pts / 20 * 100 + "%";
+      fill.style.background = pts >= 18 ? "linear-gradient(90deg,#ff9ff3,#9ff3ff,#fff59f)" : pts >= 14 ? "#6ee7b7" : pts >= 8 ? "#f6c453" : "#ff8a7a";
+      track.append(fill);
+      row.append(el("b", "", st.label + " " + pts), track,
+        el("small", "", b.info.base[st.key] + (b.info.boost.mult > 1 ? "×" + b.info.boost.mult : "") + " + " + pts + " = " + b.info.stats[st.key]));
+      bars.append(row);
+    });
+    h.body.append(bars);
+    if (m.lv > levelCap()) h.body.append(el("p", "wq-muted", "Fights at Lv " + levelCap() + " until you earn more sigils (cap rises 8 levels per sigil)."));
     b.moves.forEach(mv => {
       const row = el("div", "wq-move-row");
       row.style.setProperty("--c", familyColor(mv.family));
@@ -52518,6 +53145,7 @@ void main() {
       const text = el("div", "wq-row-text");
       text.append(el("b", "", item.name + " ×" + q.items[k]), el("small", "", item.desc));
       row.append(text);
+      if (item.passive) { row.append(el("small", "wq-lock", "Carried")); h.body.append(row); return; }
       button(row, "Use", () => {
         if (item.field) {
           q.items[k]--;
@@ -52551,6 +53179,25 @@ void main() {
     });
   }
 
+  function questsTab(h, show) {
+    h.body.append(el("p", "wq-muted", "Ranger quests reset every day. Claim them here or at any Ranger Lodge. All three earn a bonus Booster."));
+    questList().forEach(qd => {
+      const row = el("div", "wq-row");
+      const text = el("div", "wq-row-text");
+      text.append(el("b", "", qd.name + (qd.locked ? " (needs " + qd.needSigils + " sigils)" : "")), el("small", "", qd.value + " / " + qd.target + " · " + rewardText(qd.reward)));
+      row.append(text);
+      if (qd.claimed) row.append(el("small", "wq-lock", "Claimed"));
+      else {
+        const b = button(row, "Claim", async () => { h.close?.(); await claimQuest(qd); }, "small gold");
+        b.disabled = qd.locked || qd.value < qd.target;
+      }
+      h.body.append(row);
+    });
+    const day = today();
+    h.body.append(el("p", "wq-muted", "Today: " + day.cards + " / " + WILD_CARD_CAP + " wild cards earned · Training sessions " + (day.trained || 0) + " / 3 · Day pass " + (day.pass ? "active" : "not bought") + "."));
+    if (S().sigils.length >= 6) h.body.append(el("p", "wq-muted", "Rift best floor: " + (S().rift.best || 0) + ". The Rift Gate is at the Aurora Summit."));
+  }
+
   function journeyTab(h) {
     const q = S();
     const grid = el("div", "wq-sigils");
@@ -52570,7 +53217,10 @@ void main() {
       stats.append(s);
     });
     h.body.append(stats);
-    h.body.append(el("p", "wq-muted", "Packs from Wardens go to your pack shelf: open them from Buy packs → Wildbound. Wellspring Rare Packs always hold a Super Rare or better."));
+    h.body.append(el("p", "wq-muted", "Level cap: Lv " + levelCap() + (q.flags.crown ? " (max)" : " · rises 8 levels with each sigil") + ". Creatures above it fight at the cap."));
+    if (q.sigils.length >= 1) h.body.append(el("p", "wq-muted", "Team wipes: one random team card is lost (never your partner" + (cardById(q.partner) ? ", " + W().dna(cardById(q.partner)).name : "") + "). Binding Charms carried: " + (q.items.charm || 0) + ". The Rift never takes cards."));
+    if (q.lost.length) h.body.append(el("p", "wq-muted", "Lost to the Wilds: " + q.lost.slice(-6).map(x => x.name).join(", ") + "."));
+    h.body.append(el("p", "wq-muted", "Reward packs can be opened on the spot, or later from Buy packs → Wildbound. Wellspring Rare Packs always hold a Super Rare or better."));
     h.body.append(el("p", "wq-muted", "Towns visited: " + TOWNS.filter(t => q.visited.includes(t.key)).map(t => t.name).join(", ")));
   }
 
@@ -52597,7 +53247,9 @@ void main() {
     debug: {
       teleport(z, x = 0) { placeAt(x, z, Math.PI); },
       wild(id, lv) { return wildEncounter(ROUTES[0], { id, lv }); },
-      intro, keeperMenu, healAll, enter, leave, world: () => world
+      intro, keeperMenu, healAll, enter, leave, world: () => world,
+      offerOpen, blackout, levelCap, today, shrine, questTick,
+      ranger: () => rangerTalk({ name: "Ranger" }), coach: () => coachTalk({ name: "Coach" }), rift: () => riftTalk({ name: "Rift Keeper" })
     }
   };
   if (window.__wildsBridge) attach(window.__wildsBridge);
