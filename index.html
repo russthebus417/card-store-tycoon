@@ -379,7 +379,22 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
 .binder-slab img { width: 100%; height: 100%; object-fit: contain; }
 .binder-nav { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; }
 .binder-nav .mini { flex: 1; min-height: 40px; }
-.binder-hint { margin: 8px 2px 0; font-size: 0.75rem; color: #b7c0ce; }
+.binder-hint { margin: 8px 2px 0; font-size: 0.72rem; color: #b7c0ce; }
+.binder-summary { display: flex; justify-content: space-between; gap: 8px; margin: 0 2px 4px; font-size: 0.72rem; color: #c9d3e0; font-weight: 700; }
+.binder-summary b { color: #fff; font-size: 0.85rem; }
+.binder-progress { height: 6px; border-radius: 99px; background: #0f1726; overflow: hidden; margin: 0 2px 8px; }
+.binder-progress i { display: block; height: 100%; background: var(--accent, #c65d1a); border-radius: inherit; transition: width .4s; }
+.binder-filters { display: flex; gap: 6px; margin: 0 2px 8px; }
+.binder-pocket.blank { background: #e6dfd1; box-shadow: inset 0 0 0 1px #d6cfc1; }
+.binder-pocket.missing { background: #e4ddcf; }
+.binder-pocket.missing img { filter: grayscale(1) contrast(.75) brightness(1.15); opacity: .3; }
+.binder-missing-name { position: absolute; left: 4px; right: 4px; bottom: 4px; text-align: center; background: rgba(15,23,38,.85);
+  font-size: 0.5rem; font-weight: 800; color: #9aa6b8; padding: 2px 3px; border-radius: 3px; pointer-events: none;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.binder-count { position: absolute; top: 4px; right: 4px; background: #141414; color: #ffd45e; font-size: 0.6rem; font-weight: 800;
+  padding: 1px 6px; border-radius: 99px; pointer-events: none; box-shadow: 0 1px 3px #0006; }
+.binder-par { position: absolute; left: 4px; right: 4px; bottom: 4px; background: rgba(20,20,20,.85); color: #ffe9a6; font-size: 0.5rem;
+  font-weight: 800; text-align: center; padding: 2px 3px; border-radius: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
 
 .cash.neg { color: #ff8a8a; }
 #rentLine { color: #d8c7a0; font-weight: 700; margin-top: 1px; font-size: 0.68rem; }
@@ -555,7 +570,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.06-r204</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.06-r205</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -39101,126 +39116,199 @@ void main() {
       return true
     }
 
+    // Checklist binder: one pocket per player (or Wildbound creature / support card).
+    // Owned entries show your best copy first; tapping opens every copy you own.
+    let binderFilter = "all",
+      binderEntries = [];
+    const binderGhosts = new Map();
+
+    function binderCopyRank(c) {
+      if (c.wildboundPrintId) {
+        const print = window.Wildbound?.printsById[c.wildboundPrintId];
+        const tier = { C: 0, U: 1, R: 2, CR: 3, SR: 4, SIR: 5 }[print?.tier] ?? 0;
+        return tier * 10 + (c.finish === "holo" ? 2 : c.finish === "reverse" ? 1 : 0);
+      }
+      const parallel = Bn(c.parallel);
+      return (parallel ? parallel.rarityRank : 0) * 10 + (c.auto ? 5 : 0) + (c.imageVar ? 1 : 0);
+    }
+
+    function binderSortCopies(list) {
+      return list.slice().sort((a, b) => binderCopyRank(b) - binderCopyRank(a) ||
+        (+(b.grade || b.psa || 0)) - (+(a.grade || a.psa || 0)) || wt(b) - wt(a));
+    }
+
+    function binderCopyTag(c) {
+      let tag = "";
+      if (c.wildboundPrintId) {
+        const print = window.Wildbound?.printsById[c.wildboundPrintId];
+        if (print && !print.kind && !["C", "U", "R"].includes(print.tier)) tag = window.Wildbound.rarity[print.tier].label;
+        if (c.finish === "holo" && !print?.fullArtShift) tag = (tag ? tag + " · " : "") + "Holo";
+        if (c.finish === "reverse") tag = (tag ? tag + " · " : "") + "Reverse";
+      } else {
+        if (c.parallel && c.parallel !== "Base") tag = c.parallel + (hn(c) ? " " + hn(c) : "");
+        if (c.auto) tag = (tag ? tag + " · " : "") + "Auto";
+      }
+      if (c.grade || c.psa) tag = (tag ? tag + " · " : "") + "Grade " + (c.grade || c.psa);
+      return tag;
+    }
+
+    function binderChecklist(sport) {
+      const owned = w.collection.filter(c => c && !$e(c) && (sport === "wildbound" ? !!c.wildboundPrintId : bg(c) === sport));
+      const groups = new Map();
+      const add = (key, c) => {
+        if (!key) return;
+        groups.has(key) || groups.set(key, []);
+        groups.get(key).push(c)
+      };
+      let entries = [];
+      if (sport === "wildbound") {
+        const W = window.Wildbound;
+        if (!W) return [];
+        owned.forEach(c => {
+          const print = W.printsById[c.wildboundPrintId];
+          print && add(print.kind ? "s:" + print.key : "c:" + print.creatureId, c)
+        });
+        entries = W.roster.map(creature => {
+          const base = W.prints.find(p => p.creatureId === creature.id && ["C", "U", "R", "CR"].includes(p.tier)) ||
+            W.prints.find(p => p.creatureId === creature.id);
+          return { key: "c:" + creature.id, label: "#" + String(creature.id).padStart(3, "0") + " " + creature.name,
+            section: "Creatures", ghost: { id: "chk-" + base.id, wildboundPrintId: base.id, brand: "wildbound", finish: "standard" } };
+        });
+        const seen = new Set();
+        W.supportPrints.filter(p => p.tier === "U").forEach(p => {
+          if (seen.has(p.key)) return;
+          seen.add(p.key);
+          entries.push({ key: "s:" + p.key, label: p.name, section: p.kind === "Trap" ? "Traps" : "Magic",
+            ghost: { id: "chk-" + p.id, wildboundPrintId: p.id, brand: "wildbound", finish: "standard" } });
+        });
+      } else {
+        const teamOrder = new Map(ts.map((team, index) => [team.id, index]));
+        owned.forEach(c => add(c.playerId, c));
+        entries = Ri.filter(p => p.sport === sport)
+          .sort((a, b) => (teamOrder.get(a.teamId) ?? 999) - (teamOrder.get(b.teamId) ?? 999) || a.number - b.number)
+          .map(p => ({ key: p.id, label: Lo(p), section: (Rn(p.teamId) || {}).name || "",
+            ghost: { id: "chk-" + p.id, playerId: p.id, parallel: "Base", serial: 0, serialTo: 0, plate: null, insert: null,
+              graded: false, rookie: !!p.rookie, auto: false, brand: "fleetwood", trueCond: 9, condObs: 9 } }));
+        const known = new Set(entries.map(e => e.key));
+        // Legends and other players outside the main rosters show after the checklist once owned.
+        [...groups.keys()].filter(k => !known.has(k)).forEach(k => {
+          const p = $t(k);
+          entries.push({ key: k, label: p ? Lo(p) : "Card", section: "Legends & extras", extra: true, ghost: groups.get(k)[0] });
+        });
+      }
+      entries.forEach(e => { e.copies = binderSortCopies(groups.get(e.key) || []) });
+      return entries;
+    }
+
+    function binderGhost(entry) {
+      if (!binderGhosts.has(entry.key)) binderGhosts.set(entry.key, Ji(entry.ghost, 150, 210));
+      return binderGhosts.get(entry.key);
+    }
+
     function Vi() {
-      let t = lg(),
-        e = Ri.length,
-        wildboundTab = { id: "wildbound", name: "Wildbound", league: "Wildbound TCG", icon: '<span class="wb-crest" aria-hidden="true"></span>' },
+      let wildboundTab = { id: "wildbound", name: "Wildbound", league: "Wildbound TCG", icon: '<span class="wb-crest" aria-hidden="true"></span>' },
         binderTabs = jr.concat([wildboundTab]),
         i = binderTabs.some(h => h.id === w.binderSport) ? w.binderSport : "football";
       w.binderSport = i;
       let n = i === "wildbound" ? wildboundTab : (In(i) || jr[0]),
-        s = Tf(i),
-        r = Math.max(1, Math.ceil(s.length / 9));
+        entries = binderChecklist(i),
+        core = entries.filter(e => !e.extra),
+        have = core.filter(e => e.copies.length).length,
+        shown = binderFilter === "owned" ? entries.filter(e => e.copies.length) :
+        binderFilter === "missing" ? core.filter(e => !e.copies.length) : entries,
+        r = Math.max(1, Math.ceil(shown.length / 9));
+      binderEntries = shown;
       w.binderPage >= r && (w.binderPage = r - 1), w.binderPage < 0 && (w.binderPage = 0);
       let a = w.binderPage,
         o = a * 9,
-        l = s.filter(Boolean).length,
         c = _m[i] || "#c65d1a",
+        pct = core.length ? Math.round(have / core.length * 100) : 0,
         u =
         '<div class="sheet-head binder-top"><h2>My collection · NINEFOLD</h2><button class="mini gold" id="achTab112">Achievements</button><button class="close-btn" data-close="book">Close</button></div>';
       u += '<div class="binder-tabs">', binderTabs.forEach(h => {
-          let f = h.id === "wildbound" ? w.collection.filter(m => m && m.wildboundPrintId).length : w.collection
-            .filter(m => bg(m) === h.id).length;
-          u += '<button type="button" class="binder-tab' + (h.id === i ? " on" : "") + '" data-binder-sport="' +
-            h.id + '" style="--accent:' + (_m[h.id] || c) + '">' + h.icon + " " + h.name + (f ? " \xB7 " + f :
-              "") + "</button>"
-        }), u += "</div>", u += '<div class="binder" style="--accent:' + c + '">', u +=
+        let list = h.id === i ? core : binderChecklist(h.id).filter(e => !e.extra),
+          got = list.filter(e => e.copies.length).length;
+        u += '<button type="button" class="binder-tab' + (h.id === i ? " on" : "") + '" data-binder-sport="' +
+          h.id + '" style="--accent:' + (_m[h.id] || c) + '">' + h.icon + " " + h.name + " \xB7 " + got + "/" + list.length + "</button>"
+      }), u += "</div>";
+      let detail = "";
+      if (i === "wildbound") {
+        const part = name => {
+          const list = core.filter(e => name === "Creatures" ? e.section === "Creatures" : e.section !== "Creatures");
+          return name + " " + list.filter(e => e.copies.length).length + "/" + list.length
+        };
+        detail = part("Creatures") + " \xB7 " + part("Magic & Traps");
+      } else detail = "Players " + have + "/" + core.length;
+      u += '<div class="binder-summary" style="--accent:' + c + '"><span><b>' + have + " / " + core.length +
+        "</b> collected \xB7 " + pct + "%</span><span>" + detail + '</span></div><div class="binder-progress" style="--accent:' +
+        c + '"><i style="width:' + pct + '%"></i></div>';
+      u += '<div class="binder-filters">' + [["all", "All"], ["owned", "Owned"], ["missing", "Missing"]].map(([id, label]) =>
+        '<button type="button" class="binder-tab' + (binderFilter === id ? " on" : "") + '" style="--accent:' + c +
+        '" data-binder-filter="' + id + '">' + label + "</button>").join("") + "</div>";
+      let sections = [...new Set(shown.slice(o, o + 9).map(e => e.section).filter(Boolean))];
+      u += '<div class="binder" style="--accent:' + c + '">', u +=
         '<div class="binder-rings" aria-hidden="true"><i></i><i></i><i></i></div>', u +=
-        '<div class="binder-page" id="binderPage">', u += '<div class="binder-head"><span>' + n.icon + " " + (n
-          .league || n.name).toUpperCase() + "</span><span>PAGE " + (a + 1) + " OF " + r + " \xB7 " + l +
-        " owned</span></div>", u += '<div class="binder-grid" id="binderGrid">';
+        '<div class="binder-page" id="binderPage">', u += '<div class="binder-head"><span>' + n.icon + " " +
+        (sections.length ? sections.slice(0, 2).join(" · ") + (sections.length > 2 ? " +" : "") : (n.league || n.name)).toUpperCase() +
+        "</span><span>PAGE " + (a + 1) + " / " + r + "</span></div>", u += '<div class="binder-grid" id="binderGrid">';
       for (let h = 0; h < 9; h++) {
-        let f = o + h,
-          m = s[f];
-        if (u += '<button type="button" class="binder-pocket' + (li === f ? " sel" : "") + (m ? " filled" :
-            " empty") + ($m(m) ? " slab" : "") + '" data-binder-slot="' + f + '">', m) {
-          let p = Ji(m, 150, 210),
-            A = m.psa || m.grade || "";
-          u += '<img alt="" src="' + p + '">', u += '<span class="binder-sheen"></span>'
+        let entry = shown[o + h];
+        if (!entry) {
+          u += '<div class="binder-pocket blank"></div>';
+          continue
         }
-        u += "</button>"
+        let best = entry.copies[0];
+        if (best) {
+          let tag = binderCopyTag(best);
+          u += '<button type="button" class="binder-pocket filled' + ($m(best) ? " slab" : "") + '" data-binder-entry="' + (o + h) +
+            '" aria-label="' + Ci(best).replace(/"/g, "&quot;") + '"><img alt="" src="' + Ji(best, 150, 210) +
+            '"><span class="binder-sheen"></span>' + (entry.copies.length > 1 ? '<span class="binder-count">\xD7' +
+              entry.copies.length + "</span>" : "") + (tag ? '<span class="binder-par">' + tag + "</span>" : "") + "</button>"
+        } else {
+          u += '<button type="button" class="binder-pocket missing" data-binder-entry="' + (o + h) + '" aria-label="Missing: ' +
+            entry.label.replace(/"/g, "&quot;") + '"><img alt="" src="' + binderGhost(entry) + '"><span class="binder-missing-name">' +
+            entry.label + "</span></button>"
+        }
       }
       u += "</div></div></div>", u += '<div class="binder-nav">', u +=
         '<button type="button" class="mini" data-binder-prev' + (a <= 0 ? " disabled" : "") +
-        ">\u2039 Prev</button>";
-      let d = li >= 0 ? s[li] : null;
-      u += '<button type="button" class="mini gold" data-binder-view' + (d ? "" : " disabled") + ">View</button>",
-        u += '<button type="button" class="mini" data-binder-next' + (a >= r - 1 ? " disabled" : "") +
-        ">Next \u203A</button>", u += "</div>", d && (u +=
-          '<button type="button" class="mini blue binder-grade" data-binder-stock="' + d.id + '"' + (Pf(d) || d
-            .grading || d.gradePending ? " disabled" : "") + '>Stock in Shop</button>'), d && cu(d) && (u +=
-          '<button type="button" class="mini gold binder-grade" data-binder-grade="' + d.id + '">' + uu(d) +
-          "</button>"), u += '<p class="hint binder-hint">' + (d && Math.floor(li / 9) !== a ?
-          "Holding " + Ci(d) + " from page " + (Math.floor(li / 9) + 1) +
-          ". Open any page and tap a pocket to move it there." :
-          "Tap a card, then a pocket. Prev and Next keep your pick, so you can move a card to another page.") +
-        " Players " + t + " / " + e + ".</p>",
-        z("bookSheet").innerHTML = u, E1(s)
+        ">‹ Prev</button>", u += '<button type="button" class="mini" data-binder-next' + (a >= r - 1 ? " disabled" : "") +
+        ">Next ›</button>", u += "</div>", u += '<p class="hint binder-hint">' + (shown.length ? "Tap a card to see every copy you own, best first. Grey cards are still missing." :
+          binderFilter === "missing" ? "Complete! You own every card in this checklist." : "Nothing collected here yet.") +
+        " Shop stock doesn't count.</p>",
+        z("bookSheet").innerHTML = u, E1()
     }
 
-    function E1(t) {
-      let e = z("binderGrid"),
-        i = z("binderPage");
-      if (!e) return;
-      let n = 0,
-        s = 0,
-        r = 0,
-        a = -1,
-        o = !1,
-        l = !1;
-
-      function c() {
-        n && (clearTimeout(n), n = 0)
+    function binderOpenEntry(index) {
+      let entry = binderEntries[index];
+      if (!entry) return;
+      if (!entry.copies.length) {
+        Ue("Not collected yet: " + entry.label);
+        return
       }
-      e.addEventListener("pointerdown", d => {
-        let h = d.target.closest("[data-binder-slot]");
-        if (!h) return;
-        let f = h.getAttribute("data-binder-slot") | 0;
-        a = f, s = d.clientX, r = d.clientY, o = !1, l = !1, c();
-        let m = t[f];
-        m && (n = setTimeout(() => {
-          o = !0, n = 0, li = f, kf(m, t.filter(Boolean))
-        }, 480))
-      }), e.addEventListener("pointermove", d => {
-        if (a < 0) return;
-        let h = d.clientX - s,
-          f = d.clientY - r;
-        Math.hypot(h, f) > 14 && c(), Math.abs(h) > 28 && Math.abs(h) > Math.abs(f) * 1.2 && (l = !0)
+      kf(entry.copies[0], entry.copies)
+    }
+
+    function E1() {
+      let page = z("binderPage");
+      if (!page) return;
+      let x = 0,
+        y = 0,
+        down = !1;
+      page.addEventListener("pointerdown", m => {
+        down = !0, x = m.clientX, y = m.clientY
       });
-
-      function u(d) {
-        if (a < 0) return;
-        let h = a,
-          f = d && d.clientX != null ? d.clientX - s : 0;
-        if (c(), a = -1, !o) {
-          if (l || Math.abs(f) > 50) {
-            f < -40 ? (w.binderPage += 1, Vi()) : f > 40 && (w.binderPage -= 1, Vi());
-            return
-          }
-          if (li >= 0 && li !== h) {
-            xg(w.binderSport, li, h), li = h, Vi();
-            return
-          }
-          li = li === h ? -1 : h, Vi()
+      page.addEventListener("pointerup", m => {
+        if (!down) return;
+        down = !1;
+        let dx = m.clientX - x,
+          dy = m.clientY - y;
+        if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+          page.dataset.swiped = "1";
+          w.binderPage += dx < 0 ? 1 : -1, Vi()
         }
-      }
-      if (e.addEventListener("pointerup", u), e.addEventListener("pointercancel", () => {
-          c(), a = -1
-        }), i) {
-        let d = 0,
-          h = 0,
-          f = !1;
-        i.addEventListener("pointerdown", m => {
-          m.target.closest("[data-binder-slot]") || (f = !0, d = m.clientX, h = m.clientY)
-        }), i.addEventListener("pointerup", m => {
-          if (!f) return;
-          f = !1;
-          let S = m.clientX - d,
-            p = m.clientY - h;
-          Math.abs(S) > 48 && Math.abs(S) > Math.abs(p) && (S < 0 ? w.binderPage += 1 : w.binderPage -= 1,
-            Vi())
-        })
-      }
+      });
+      page.addEventListener("pointercancel", () => { down = !1 })
     }
     const visualUpgrades = [{
       id: "VisualFloor",
@@ -40708,6 +40796,18 @@ void main() {
         let s = n.target.closest("[data-binder-sport]");
         if (s) {
           w.binderSport = s.getAttribute("data-binder-sport"), w.binderPage = 0, li = -1, Vi(), Rt();
+          return
+        }
+        let bf = n.target.closest("[data-binder-filter]");
+        if (bf) {
+          binderFilter = bf.getAttribute("data-binder-filter"), w.binderPage = 0, Vi();
+          return
+        }
+        let be = n.target.closest("[data-binder-entry]");
+        if (be) {
+          let page = z("binderPage");
+          if (page && page.dataset.swiped) return;
+          binderOpenEntry(+be.getAttribute("data-binder-entry"));
           return
         }
         if (n.target.closest("[data-binder-prev]")) {
