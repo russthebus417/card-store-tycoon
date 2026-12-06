@@ -78,6 +78,33 @@ Lives in `<script id="wilds-quest">` (`window.WildsQuest`). The main script hand
 - **Tapping a pocket** steps through all copies, best first.
 - **Only the collection counts,** not shop stock.
 
+### Serial specials (sports cards)
+
+- `serialSpecials(card)`: **#1 serial** (×1.75 value), **perfect serial** like 50/50 (×1.6), **jersey match** where serial = player number (×1.5). They stack. Printing plates and 1-of-1s don't count.
+- Gold or blue pills drawn on the card image (`drawSerialBadges`), chips in inspect, tag in the binder, pull tier at least 2 (3 with two specials).
+- Achievements `serial-first`, `serial-perfect`, `serial-jersey`, `serial-royalty`, `serial-ten` (milestones can use `needFn` / `progressFn`).
+
+### Shop economy (r219)
+
+- **Sealed resale is a thin margin on purpose:** book ×1.00–1.05 and markup ×1.10–1.16 by tier (about 15% profit). Each sealed sale in a day makes the next sealed buyer less likely (`chance / (1 + sold/5)`). Opening packs should be the exciting path.
+- **Rent:** $90 base, +$110 per expansion, +$30 every 2 weeks, cap $1,600 a week.
+- **Nightly running costs** (`dailyCosts()`): staff wages, ad and service upkeep (`upkeep219`), utilities. Ads can be paused in Upgrades › Advertising (pauses cost and traffic).
+- **Staff mood** (`w.biz219.mood`, 0–100): drops 6 a day (3 with the Break Room), +4 after a $150+ profit day, −12 if cash is negative. A bonus ($15 per staff, once a day) adds 25. Mood scales checkout speed and staff patience bonuses (`staffEfficiency()`, read by the world through `window.__cstStaffEff`).
+- **Log in anytime:** real-date visit streak with 7 rewards (`loginRewards219`), and staff sell up to 30% of displayed stock while you're away (2.5 items per hour per staff, 8 h cap, 92% of ask). Shown in a "Welcome back" popup after Continue. Two daily goals rotate in addition to the three fixed ones.
+- **Save:** `w.biz219` (mood, adsPaused, bonusDay, login, lastSeen), whitelisted in the loader.
+
+### Upgrades screen
+
+- Tiles grouped by tab with owned/total counts, price, daily upkeep, and requirement ("Needs Hire cashier"). Header shows cash, tier, traffic, daily costs and weekly rent.
+- r219 additions: Staff break room, Staff training, Premium sleeves, Climate control, Loyalty card program, Live market TV wall.
+
+### Shop layout
+
+- The Wildbound battle table is in the front-left game corner (rug and stools), not by the counter.
+- Entry runner and framed card art on the inside of the front wall (the in-store camera looks toward the front).
+- Convention grading ends with Keep in collection / Stock in shop buttons.
+- Closing: customers with no route walk straight to their target, and anyone still inside 25 s after closing is cleared (`le.forceClearCustomers()`).
+
 ### HUD
 
 The cash box shows cash, day/time and rent. The extra line appears only while an event is running.
