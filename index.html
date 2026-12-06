@@ -623,7 +623,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.06-r212</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.06-r213</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -39284,6 +39284,32 @@ void main() {
       return { owned: owned.size, total: _r.length }
     }
 
+    // Greyed-out stand-ins for every parallel / print finish of this entry you don't own yet.
+    function binderMissingVariants(entry) {
+      const out = [];
+      if (entry.key.startsWith("c:") || entry.key.startsWith("s:")) {
+        const W = window.Wildbound;
+        binderVariants(entry);
+        const all = wildboundVariantCache.get(entry.key) || new Set();
+        const owned = new Set(entry.copies.map(c => {
+          const print = W.printsById[c.wildboundPrintId];
+          return c.wildboundPrintId + "|" + (print?.fullArtShift ? "holo" : c.finish || "standard")
+        }));
+        all.forEach(k => {
+          if (owned.has(k)) return;
+          const [printId, finish] = k.split("|");
+          out.push({ id: "chk-" + printId + "-" + finish, wildboundPrintId: printId, brand: "wildbound", finish, ghost: true });
+        });
+      } else {
+        const base = entry.extra ? Object.assign({}, entry.ghost, { serial: 0, plate: null, insert: null, graded: false,
+          grade: null, psa: null, auto: false, imageVar: null, trueCond: 9, condObs: 9 }) : entry.ghost;
+        const owned = new Set(entry.copies.map(c => c.parallel || "Base"));
+        _r.filter(par => !owned.has(par.id)).forEach(par => out.push(Object.assign({}, base, {
+          id: "chk-" + entry.key + "-" + par.id, parallel: par.id, serial: 0, serialTo: par.serialTo || 0, ghost: true })));
+      }
+      return out.sort((a, b) => binderCopyRank(a) - binderCopyRank(b));
+    }
+
     function binderGhost(entry) {
       if (!binderGhosts.has(entry.key)) binderGhosts.set(entry.key, Ji(entry.ghost, 150, 210));
       return binderGhosts.get(entry.key);
@@ -39369,11 +39395,11 @@ void main() {
       let entry = binderEntries[index];
       if (!entry) return;
       if (!entry.copies.length) {
-        const ghost = Object.assign({}, entry.ghost, { ghost: true });
-        kf(ghost, [ghost], true);
+        const list = binderMissingVariants(entry);
+        kf(list[0], list, true);
         return
       }
-      kf(entry.copies[0], entry.copies)
+      kf(entry.copies[0], entry.copies.concat(binderMissingVariants(entry)))
     }
 
     function E1() {
@@ -40690,7 +40716,7 @@ void main() {
     function Of() {
       if (!Vt) return null;
       let t = Vt.list[Vt.index];
-      return t ? (Vt.previewCard ? t.card : k1(t.cardId)) : null
+      return t ? (Vt.previewCard || t.card?.ghost ? t.card : k1(t.cardId)) : null
     }
 
     function cf(t) {
@@ -40856,7 +40882,7 @@ void main() {
           '<button class="mini blue" id="inspKeep">Move to Collection</button>', h +=
           '<button class="mini" id="inspRemove">Remove from Shelf</button>'), h +=
         '<button class="ghost-btn span2" id="inspClose2">Close</button>', h += "</div>", e.innerHTML = h;
-      if (Vt.previewCard) {
+      if (Vt.previewCard || t.ghost) {
         for (const button of e.querySelectorAll(".inspect-actions button")) {
           if (button.id !== "inspClose2") button.remove();
         }
@@ -40868,7 +40894,9 @@ void main() {
           .forEach(el => el.remove());
         const note = document.createElement("div");
         note.className = "inspect-ghost-note";
-        note.textContent = "You don't own this card yet. Pull it from a pack to fill this pocket.";
+        const version = binderCopyTag(t) || (t.wildboundPrintId ? "Standard" : "Base");
+        note.textContent = "You don't own the " + version + " version yet." +
+          (Vt.list.length > 1 ? " Card " + (Vt.index + 1) + " of " + Vt.list.length + "." : "");
         e.querySelector(".inspect-meta")?.append(note);
       }
       function mountWildboundFace(showBack) {
