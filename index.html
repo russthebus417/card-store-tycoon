@@ -653,7 +653,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.06-r220</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.06-r221</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -40100,11 +40100,12 @@ void main() {
           const print = W.printsById[c.wildboundPrintId];
           print && add(print.kind ? "s:" + print.key : "c:" + print.creatureId, c)
         });
-        entries = W.roster.map(creature => {
-          const base = W.prints.find(p => p.creatureId === creature.id && ["C", "U", "R", "CR"].includes(p.tier)) ||
-            W.prints.find(p => p.creatureId === creature.id);
-          return { key: "c:" + creature.id, label: "#" + String(creature.id).padStart(3, "0") + " " + creature.name,
-            section: "Creatures", ghost: { id: "chk-" + base.id, wildboundPrintId: base.id, brand: "wildbound", finish: "standard" } };
+        entries = W.roster.filter(creature => !W.storyAvailable || W.storyAvailable(creature)).map(creature => {
+          const all = W.printsFor ? W.printsFor(creature.id) : W.prints.filter(p => p.creatureId === creature.id);
+          const base = all.find(p => ["C", "U", "R", "CR"].includes(p.tier)) || all[0];
+          return { key: "c:" + creature.id, label: creature.story ? "ST " + String(creature.story).padStart(2, "0") + " " + creature.name :
+            "#" + String(creature.id).padStart(3, "0") + " " + creature.name,
+            section: creature.story ? "Wellspring story" : "Creatures", ghost: { id: "chk-" + base.id, wildboundPrintId: base.id, brand: "wildbound", finish: "standard" } };
         });
         const seen = new Set();
         W.supportPrints.filter(p => p.tier === "U").forEach(p => {
@@ -40144,6 +40145,7 @@ void main() {
             (print.fullArtShift ? ["holo"] : ["standard", "reverse", "holo"]).forEach(f => wildboundVariantCache.get(key).add(print.id + "|" + f))
           };
           W.availablePrints.forEach(print => add("c:" + print.creatureId, print));
+          (W.readyStoryPrints ? W.readyStoryPrints() : []).forEach(print => add("c:" + print.creatureId, print));
           W.supportPrints.forEach(print => add("s:" + print.key, print));
         }
         const all = wildboundVariantCache.get(entry.key) || new Set();
@@ -40217,10 +40219,11 @@ void main() {
       let detail = "";
       if (i === "wildbound") {
         const part = name => {
-          const list = core.filter(e => name === "Creatures" ? e.section === "Creatures" : e.section !== "Creatures");
-          return name + " " + list.filter(e => e.copies.length).length + "/" + list.length
+          const list = core.filter(e => name === "Story" ? e.section === "Wellspring story" : name === "Creatures" ? e.section === "Creatures" :
+            e.section !== "Creatures" && e.section !== "Wellspring story");
+          return list.length ? name + " " + list.filter(e => e.copies.length).length + "/" + list.length : ""
         };
-        detail = part("Creatures") + " \xB7 " + part("Magic & Traps");
+        detail = [part("Creatures"), part("Story"), part("Magic & Traps")].filter(Boolean).join(" \xB7 ");
       } else detail = "Players " + have + "/" + core.length;
       u += '<div class="binder-summary" style="--accent:' + c + '"><span><b>' + have + " / " + core.length +
         "</b> collected \xB7 " + pct + "%</span><span>" + detail + '</span></div><div class="binder-progress" style="--accent:' +
@@ -40931,7 +40934,7 @@ void main() {
       let special = false;
       if (c.wildboundPrintId) {
         const print = window.Wildbound?.printsById[c.wildboundPrintId];
-        special = !!(print && !print.kind && !["C", "U", "R"].includes(print.tier)) || c.finish === "holo" || c.finish === "reverse" && print?.tier === "R";
+        special = !!(print && !print.kind && !["C", "U", "R"].includes(print.tier)) || c.finish === "holo" || c.finish === "reverse" && print?.tier === "R" || !!print?.story;
       } else {
         const parallel = Bn(c.parallel);
         special = pullKinds(c).length > 0 || !!(parallel && parallel.id !== "Base") || !!c.insert;
@@ -40947,6 +40950,7 @@ void main() {
         lines = [];
       if (c.wildboundPrintId) {
         const print = window.Wildbound?.printsById[c.wildboundPrintId];
+        if (print?.story) lines.push("STORY CREATURE");
         if (print && !print.kind && !["C", "U", "R"].includes(print.tier)) lines.push(window.Wildbound.rarity[print.tier].label.toUpperCase());
         if (c.finish === "holo" && !print?.fullArtShift) lines.push("HOLO");
         if (c.finish === "reverse") lines.push("REVERSE HOLO");
@@ -44097,7 +44101,7 @@ void main() {
       const W = window.Wildbound;
       const guide = ["Grove", "Ember", "Tide", "Stone", "Gale", "Dusk", "Aurora"].map(family => ({
         title: "Field guide · " + family,
-        list: W.roster.filter(creature => creature.family === family)
+        list: W.roster.filter(creature => creature.family === family && (!W.storyAvailable || W.storyAvailable(creature)))
           .map(creature => ({ id: creature.id, name: creature.name, note: W.fieldNotes[creature.name] || "" }))
       }));
       const parts = [
@@ -47213,16 +47217,40 @@ void main() {
     Vaporspool: "Tide", Veilwyrm: "Gale", Vineruff: "Gale", Wickmoth: "Ember",
     Windmantle: "Dusk"
   };
+  // Story creatures: Wellspring storyline exclusives (Rare Pack + rare Wilds spawns).
+  // [name, family, secondary, hp, guardian]. Creature ids 152-181, in this order. Append only.
+  const storyCreatures = [
+    ["Wellsprout", "Grove", "Tide", 112], ["Bramblebore", "Grove", "", 138], ["Mosshell", "Grove", "Stone", 150],
+    ["Thistlequill", "Grove", "", 104], ["Oakwarden", "Grove", "Gale", 184, 1],
+    ["Pearlotter", "Tide", "", 116], ["Beaconcrab", "Tide", "Ember", 132], ["Foamare", "Tide", "Gale", 120],
+    ["Tidepup", "Tide", "", 142], ["Leviafin", "Tide", "Dusk", 188, 1],
+    ["Candlemander", "Ember", "", 102], ["Forgebear", "Ember", "Stone", 152], ["Ashling", "Ember", "Gale", 106],
+    ["Sizzlebat", "Ember", "Dusk", 110], ["Kilnram", "Ember", "", 186, 1],
+    ["Quartzfox", "Stone", "", 114], ["Cairnback", "Stone", "Grove", 160], ["Scaleplate", "Stone", "", 136],
+    ["Amberbeetle", "Stone", "Ember", 124], ["Obelith", "Stone", "Dusk", 192, 1],
+    ["Breezeling", "Gale", "", 98], ["Stormstag", "Gale", "Ember", 140], ["Fluffseed", "Gale", "Grove", 104],
+    ["Skytalon", "Gale", "", 118], ["Cloudbaleen", "Gale", "Tide", 190, 1],
+    ["Lunacat", "Dusk", "", 112], ["Wispfox", "Dusk", "", 108], ["Omenrook", "Dusk", "Gale", 124],
+    ["Gloomjelly", "Dusk", "Tide", 130], ["Eclipsion", "Dusk", "Ember", 186, 1]
+  ];
+  const storyRoster = storyCreatures.map(([name, family, secondary, hp, guardian], index) => {
+    const familyIndex = families.findIndex(entry => entry.name === family);
+    if (secondary) secondaryFamilies[name] = secondary;
+    return { name, family, colors: Object.freeze(families[familyIndex].colors), familyIndex, variant: index * 3 + 1,
+      story: index + 1, guardian: !!guardian, hp };
+  });
+  // Story creatures stay hidden until their art is in the game. The art import tool adds names here.
+  const storyArtReady = new Set([]);
   const familyColors = Object.fromEntries(families.map(family => [family.name, Object.freeze(family.colors)]));
   const roster = Object.freeze(families.flatMap((family, familyIndex) =>
     family.names.split(" ").map((name, variant) => ({
       name, family: family.name, colors: Object.freeze(family.colors), familyIndex, variant
     }))
-  ).map((creature, index) => {
+  ).concat(storyRoster).map((creature, index) => {
     const choices = moveSets[creature.familyIndex];
     const [basic, signature, cost, bonus, effect] = choices[creature.variant % choices.length];
     const crown = creature.name === "Crownmorrow";
-    const hp = crown ? 208 : 82 + (index * 37 % 151);
+    const hp = crown ? 208 : creature.hp || 82 + (index * 37 % 151);
     const quick = crown ? 28 : 36 - Math.floor((hp - 82) / 10);
     const secondaryFamily = secondaryFamilies[creature.name];
     return Object.freeze({
@@ -47247,7 +47275,7 @@ void main() {
   const sir = [25, 50, 75, 100, 125, 150];
   const sirFraming = Object.freeze({ 171: .017, 173: .033, 175: .033, 327: .017, 328: .017, 329: .033, 330: .033 });
   const prints = Object.freeze([
-    ...roster.map(card => {
+    ...roster.filter(card => !card.story).map(card => {
       if (card.id === 151) return [card.id, "CR"];
       if ([50, 100, 150].includes(card.id)) return [card.id, "R"];
       const rank = card.id * 37 % 151;
@@ -47349,19 +47377,30 @@ void main() {
       effect: "Heal that creature for 18 HP." })
   ];
   const supportPrints = Object.freeze([...regularSupport, ...supportChases]);
+  // Two prints per story creature: a common (WB-341..370) and a Super Rare (WB-371..400).
+  const storyPrints = Object.freeze(storyRoster.flatMap(creature => [
+    Object.freeze({ id: "WB-" + (340 + creature.story), number: 340 + creature.story, creatureId: 151 + creature.story, tier: "C", story: creature.story }),
+    Object.freeze({ id: "WB-" + (370 + creature.story), number: 370 + creature.story, creatureId: 151 + creature.story, tier: "SR", story: creature.story })
+  ]));
+  function storyAvailable(creature) {
+    const card = typeof creature === "number" ? roster[creature - 1] : creature;
+    return !!card && (!card.story || storyArtReady.has(card.name) || !!window.__storyPreview);
+  }
+  const readyStoryPrints = () => storyPrints.filter(print => storyAvailable(print.creatureId));
+  // Every print of a creature, story prints included.
+  const printsFor = creatureId => [...prints, ...storyPrints].filter(print => print.creatureId === creatureId);
   const availablePrints = prints.filter(print => print.tier !== "SIR" || print.fullArtShift);
   const pools = Object.fromEntries(Object.keys(rarity).map(tier => [tier, availablePrints.filter(print => print.tier === tier)]));
-  const printsById = Object.freeze(Object.fromEntries([...prints, ...supportPrints].map(print => [print.id, print])));
+  const printsById = Object.freeze(Object.fromEntries([...prints, ...supportPrints, ...storyPrints].map(print => [print.id, print])));
   const packPrice = window.__game?.wildboundBooster.cost ?? 6;
   const rawPrices = Object.freeze({ C: .60, U: 1.56, R: 4.80, CR: 24, SR: 66, SIR: 110 });
   const hitOdds = Object.freeze({ SIR: .5, supportSIR: .1, SR: 5, CR: 1, support: 25, holo: 2, reverse: 8 });
 
   function rawPrice(print) {
+    if (print.story) return print.tier === "SR" ? 72 : 3.50;
     return print.tier === "R" && print.number % 5 === 0 ? 10.20 : rawPrices[print.tier];
   }
 
-  // Story-exclusive prints for Wellspring Rare Packs go here once they're designed.
-  const storyPrints = [];
 
   function openPack(random = Math.random, mode = "") {
     const rare = mode === "rare";
@@ -47391,7 +47430,15 @@ void main() {
       else if (finishRoll < hitOdds.reverse + hitOdds.holo) finish = "holo";
       pack.push({ ...print, finish: print.fullArtShift ? "holo" : finish });
     }
-    if (rare && storyPrints.length && random() < .2) pack[3] = { ...storyPrints[Math.floor(random() * storyPrints.length)], finish: "holo" };
+    // Wellspring Rare Packs: slot 4 is always a story creature once any have art; 1 in 6 is its Super Rare print.
+    const story = rare ? readyStoryPrints() : [];
+    if (story.length) {
+      const sr = random() < 1 / 6;
+      const options = story.filter(print => print.tier === (sr ? "SR" : "C"));
+      const print = options[Math.floor(random() * options.length)];
+      const finishRoll = random();
+      pack[3] = { ...print, finish: sr || finishRoll < .1 ? "holo" : finishRoll < .3 ? "reverse" : "standard" };
+    }
     return pack;
   }
 
@@ -47924,7 +47971,16 @@ void main() {
     if (card.name === "Crownmorrow") return { hp: 208, power: 110, defense: 100, speed: 95 };
     const roll = n => (card.id * n % 37) / 36;
     const bias = familyBias[card.family] || { power: 0, defense: 0, speed: 0 };
-    const bulk = Math.round((card.hp - 82) / 151 * 20);
+    const bulk = Math.round((Math.min(card.hp, 233) - 82) / 151 * 20);
+    if (card.story) {
+      const lift = card.guardian ? 12 : 5;
+      return {
+        hp: card.hp,
+        power: 54 + Math.round(roll(29) * 36) + bias.power + lift,
+        defense: 54 + Math.round(roll(41) * 36) + bias.defense + Math.round(bulk / 2) + lift,
+        speed: 58 + Math.round(roll(53) * 36) + bias.speed - bulk + lift
+      };
+    }
     return {
       hp: card.hp,
       power: 50 + Math.round(roll(29) * 40) + bias.power,
@@ -48157,9 +48213,39 @@ void main() {
     Twilightoad: "Croaks once at sunset and once at sunrise. Dusk villages set their clocks by it.",
     Orbitail: "Swings a glowing orb on its tail in slow circles. Its Gale current makes it hover.",
     Murkmonarch: "Ruler of the flooded lowlands. During the Long Still it sheltered creatures in the drowned forests.",
+    Wellsprout: "Its sapling antlers carry a single drop from the Grove Well. Keepers say the drop never dries while the fawn is happy.",
+    Bramblebore: "Charges straight through thickets and leaves a tunnel behind. Berry pickers follow its trails in late summer.",
+    Mosshell: "A tiny garden of standing stones grows on its shell. It slows down whenever a flower is about to bloom.",
+    Thistlequill: "Rolls up when startled and leaves a puff of thistle down behind it. Its quills only prick those who mean harm.",
+    Oakwarden: "Mossgate's old guardian. It has watched the Grove Well for longer than the town has stood.",
+    Pearlotter: "Never lets go of its pearl. Tidewater children trade shiny shells for a chance to hold it.",
+    Beaconcrab: "Its little lighthouse shell shines on stormy nights and guides fishing boats home.",
+    Foamare: "A foal of surf and spray. It is born where a wave breaks under a full moon.",
+    Tidepup: "Sings to the tide each morning. Old sailors say the sea answers with calmer water.",
+    Leviafin: "Tidewater's ancient guardian. When its spots glow, the whole bay glows with it.",
+    Candlemander: "The flame on its tail burns brighter when it is proud. Shrine keepers leave it spare wax.",
+    Forgebear: "Naps beside Emberfall's forges. Smiths say tools shaped near it never rust.",
+    Ashling: "Each time it rests in the embers it wakes a little brighter. No one has seen its final feathers.",
+    Sizzlebat: "Roosts in volcano caves. Its glowing wings light the tunnels for miners.",
+    Kilnram: "Emberfall's guardian. Its clay horns are fired hotter every year it lives.",
+    Quartzfox: "Its crystal tail splits sunlight into rainbows to confuse anything that follows it.",
+    Cairnback: "Travelers add a stone to its shell for luck. The oldest ones carry a whole mountain path.",
+    Scaleplate: "Rolls into a slate boulder to cross canyons. It always stops at the bottom to check its plates.",
+    Amberbeetle: "A leaf older than any well is sealed in its amber shell.",
+    Obelith: "Stonehollow's guardian. Its runes record every keeper who has passed the hollow.",
+    Breezeling: "Glides from peak to peak on a single breath of wind and never seems to tire.",
+    Stormstag: "Lightning finds its antlers first. Galecrest herders count the strikes to read the weather.",
+    Fluffseed: "Its dandelion tail scatters seeds wherever it hops. Meadows bloom along its paths.",
+    Skytalon: "The fastest flyer in Galecrest. It is said to outrace its own shadow.",
+    Cloudbaleen: "Galecrest's gentle guardian. It swims through the sky and rains only on thirsty fields.",
+    Lunacat: "Its crescent mark shines brightest on moonless nights, so travelers never walk in full dark.",
+    Wispfox: "Leads lost walkers in circles until they laugh. Then it shows them the way home.",
+    Omenrook: "Reads the future in the stars. Its third eye opens only once a season.",
+    Gloomjelly: "Drifts through the air as if it were water. Its glow is calm and a little sleepy.",
+    Eclipsion: "Duskmere's guardian. It rises only when the sun and the moon meet.",
     Crownmorrow: "The only creature of the seventh light. It rides Aurora between the wells and appears only when all six are in balance."
   });
-  window.Wildbound = { storyPrints, fieldNotes, dna, dnaStats, DNA_MAX, wildsTraits, wildsMovePools, wildsEffects, variationBoost, wildsBaseStats, roster, rarity, prints, availablePrints, supportPrints, printsById, packPrice, rawPrice, hitOdds, openPack, createBattle, takeTurn, practiceTurn, livingBenchSlots, supportLimit, validSupportLoadout, moveEffects, typeMultiplier, matchTone, matchPhrase };
+  window.Wildbound = { storyPrints, storyAvailable, readyStoryPrints, printsFor, storyArtReady, fieldNotes, dna, dnaStats, DNA_MAX, wildsTraits, wildsMovePools, wildsEffects, variationBoost, wildsBaseStats, roster, rarity, prints, availablePrints, supportPrints, printsById, packPrice, rawPrice, hitOdds, openPack, createBattle, takeTurn, practiceTurn, livingBenchSlots, supportLimit, validSupportLoadout, moveEffects, typeMultiplier, matchTone, matchPhrase };
 })();
 </script>
 <script id="wildbound-ui">
@@ -48760,7 +48846,7 @@ void main() {
     }
     const footer = element("footer", "wb-card-footer");
     const setMark = element("span", "wb-rarity", mark.symbol + " " + (!card.secondaryFamily && print.number <= roster.length ?
-      mark.label : print.tier) + " · " + String(print.number).padStart(3, "0") + "/151");
+      mark.label : print.tier) + " · " + (print.story ? "ST " + String(print.story).padStart(2, "0") + "/30" : String(print.number).padStart(3, "0") + "/151"));
     setMark.title = mark.label;
     footer.append(element("span", "wb-family-label", card.family));
     if (card.secondaryFamily) {
@@ -49668,7 +49754,7 @@ void main() {
         ${label(name, x + 16, y + 12, 9, "#fff6dd")}`;
     };
     const mark = rarity[print.tier] || rarity.C;
-    const setNumber = String(print.number).padStart(3, "0") + "/151";
+    const setNumber = print.story ? "ST " + String(print.story).padStart(2, "0") + "/30" : String(print.number).padStart(3, "0") + "/151";
     const fullArt = !!print.fullArtShift;
     const setText = print.kind && !fullArt ? print.id : mark.symbol + " " + print.tier + " · " + (fullArt ? print.id : setNumber);
     const holo = fullArt || copy.finish === "holo";
@@ -49853,21 +49939,81 @@ void main() {
   const ROUTES = [
     { name: "Route 1 · Rootbridge Path", families: ["Grove", "Gale", "Tide"], lv: [2, 5], tiers: ["C"], ground: "#67a24f", path: "#b59c6c",
       theme: "grove", trainers: [{ name: "Bug-net Pip", team: [1, 104], levels: [5, 5] }, { name: "Hiker Moss", team: [10, 76], levels: [6, 6] }] },
-    { name: "Route 2 · Saltflat Trail", families: ["Tide", "Stone", "Grove"], lv: [9, 13], tiers: ["C", "U"], ground: "#b8b083", path: "#e0d3a3",
+    { name: "Route 3 · Saltflat Trail", families: ["Tide", "Stone", "Grove"], lv: [9, 13], tiers: ["C", "U"], ground: "#b8b083", path: "#e0d3a3",
       theme: "coast", trainers: [{ name: "Fisher Rook", team: [55, 59, 71], levels: [11, 12, 12] }, { name: "Digger Ama", team: [79, 87], levels: [13, 13] },
         { name: "Sailor Tobi", team: [54, 62], levels: [12, 13] }] },
-    { name: "Route 3 · Cinder Switchbacks", families: ["Ember", "Stone", "Dusk"], lv: [15, 19], tiers: ["C", "U"], ground: "#8a7058", path: "#bf9468",
+    { name: "Route 5 · Cinder Switchbacks", families: ["Ember", "Stone", "Dusk"], lv: [15, 19], tiers: ["C", "U"], ground: "#8a7058", path: "#bf9468",
       theme: "ember", trainers: [{ name: "Smith Hale", team: [26, 31, 35], levels: [17, 18, 18] }, { name: "Lamplighter Ivo", team: [128, 136], levels: [19, 19] },
         { name: "Miner Bex", team: [80, 91], levels: [18, 19] }] },
-    { name: "Route 4 · Cairn Pass", families: ["Stone", "Gale", "Grove"], lv: [21, 25], tiers: ["C", "U", "R"], ground: "#9a9a7c", path: "#cbbd99",
+    { name: "Route 7 · Cairn Pass", families: ["Stone", "Gale", "Grove"], lv: [21, 25], tiers: ["C", "U", "R"], ground: "#9a9a7c", path: "#cbbd99",
       theme: "stone", trainers: [{ name: "Climber Sten", team: [76, 83, 96], levels: [23, 24, 24] }, { name: "Kite-flier Lo", team: [104, 120], levels: [25, 25] },
         { name: "Ranger Ash", team: [22, 6, 106], levels: [24, 24, 25] }] },
-    { name: "Route 5 · Kiteway Plateau", families: ["Gale", "Dusk", "Tide"], lv: [27, 31], tiers: ["C", "U", "R"], ground: "#94b37e", path: "#ddd2a6",
+    { name: "Route 9 · Kiteway Plateau", families: ["Gale", "Dusk", "Tide"], lv: [27, 31], tiers: ["C", "U", "R"], ground: "#94b37e", path: "#ddd2a6",
       theme: "gale", trainers: [{ name: "Courier Fae", team: [108, 112, 117], levels: [29, 30, 30] }, { name: "Mystic Oona", team: [129, 141], levels: [31, 31] },
         { name: "Diver Kel", team: [65, 67, 75], levels: [30, 30, 31] }] },
-    { name: "Route 6 · Lantern Marsh", families: ["Dusk", "Tide", "Grove", "Ember", "Stone", "Gale"], lv: [33, 38], tiers: ["C", "U", "R"], ground: "#56634f", path: "#7f7563",
+    { name: "Route 11 · Lantern Marsh", families: ["Dusk", "Tide", "Grove", "Ember", "Stone", "Gale"], lv: [33, 38], tiers: ["C", "U", "R"], ground: "#56634f", path: "#7f7563",
       theme: "dusk", trainers: [{ name: "Archivist Nell", team: [130, 137, 142], levels: [36, 37, 37] }, { name: "Ace Keeper Dov", team: [44, 61, 102], levels: [37, 38, 38] },
         { name: "Ace Keeper Rhea", team: [12, 97, 121, 146], levels: [36, 37, 37, 38] }] }
+  ];
+
+
+  // Every original route keeps its save key (route1..route6) and gets a few things to do.
+  ROUTES.forEach((r, i) => {
+    r.key = "route" + (i + 1);
+    r.feat = { berries: 2, trees: 2, glints: 2, ponds: r.theme === "grove" || r.theme === "gale" ? 1 : 0, crystals: r.theme === "stone" || r.theme === "ember" ? 2 : 0 };
+  });
+  // Between each pair of towns: the original route, then a landmark area, then a second route.
+  // feat: how many activity spots an area gets (berries, shake trees, glints, ponds with docks, crystals),
+  // plus an Alpha creature, a camp and a sigil-sealed cache (the number is the sigil it needs).
+  const LEGS = [
+    [{ key: "hollowroot", name: "Hollowroot Wood", landmark: "wood", families: ["Grove", "Dusk", "Gale"], lv: [4, 7], tiers: ["C", "U"],
+      ground: "#4a8040", path: "#9c8458", theme: "grove", sky: "#86b493", fog: "#7fa588",
+      trainers: [{ name: "Mushroomer Tilly", team: [9, 19], levels: [6, 7] }, { name: "Hermit Oaks", team: [3, 21, 128], levels: [7, 7, 8] }],
+      feat: { berries: 3, trees: 4, glints: 3, ponds: 1, alpha: true, camp: true, cache: 1 } },
+     { key: "route2b", name: "Route 2 · Fernbrook Ford", families: ["Grove", "Tide", "Gale"], lv: [6, 9], tiers: ["C", "U"],
+      ground: "#6aa552", path: "#c2a978", theme: "grove",
+      trainers: [{ name: "Angler Bea", team: [53, 57], levels: [8, 9] }, { name: "Scout Rowan", team: [2, 102, 15], levels: [8, 9, 9] }],
+      feat: { berries: 2, trees: 2, glints: 2, ponds: 2, cache: 2 } }],
+    [{ key: "brinelight", name: "Brinelight Cove", landmark: "cove", families: ["Tide", "Stone", "Gale"], lv: [11, 15], tiers: ["C", "U", "R"],
+      ground: "#d8c99a", path: "#efe3b8", theme: "coast", sky: "#9fdcef", fog: "#b8e3ee",
+      trainers: [{ name: "Diver Nami", team: [60, 66, 70], levels: [14, 14, 15] }, { name: "Shellcomber Aldo", team: [58, 74], levels: [15, 16] }],
+      feat: { berries: 1, trees: 2, glints: 3, crystals: 1, alpha: true, camp: true, cache: 2 } },
+     { key: "route4b", name: "Route 4 · Lighthouse Bluffs", families: ["Tide", "Gale", "Ember"], lv: [13, 17], tiers: ["C", "U"],
+      ground: "#a9b27c", path: "#e0d3a3", theme: "coast",
+      trainers: [{ name: "Lamp-tender Rhosyn", team: [52, 33, 64], levels: [16, 16, 17] }, { name: "Sailor Mags", team: [61, 69], levels: [17, 17] }],
+      feat: { berries: 2, trees: 2, glints: 2, ponds: 1, cache: 3 } }],
+    [{ key: "cinderglass", name: "Cinderglass Caldera", landmark: "caldera", families: ["Ember", "Stone", "Dusk"], lv: [17, 21], tiers: ["C", "U", "R"],
+      ground: "#5e4a42", path: "#9a7a62", theme: "ember", sky: "#e0a084", fog: "#c98f72",
+      trainers: [{ name: "Glassblower Fenna", team: [27, 39, 45], levels: [20, 21, 21] }, { name: "Vent-watcher Ruk", team: [32, 47], levels: [21, 22] }],
+      feat: { berries: 1, glints: 2, crystals: 5, alpha: true, camp: true, cache: 3 } },
+     { key: "route6b", name: "Route 6 · Ashen Steps", families: ["Ember", "Dusk", "Stone"], lv: [19, 23], tiers: ["C", "U", "R"],
+      ground: "#857060", path: "#c09a74", theme: "ember",
+      trainers: [{ name: "Pilgrim Sora", team: [29, 44, 135], levels: [22, 22, 23] }, { name: "Collier Dunn", team: [37, 85], levels: [23, 23] }],
+      feat: { berries: 2, trees: 1, glints: 2, crystals: 2, cache: 4 } }],
+    [{ key: "echoquarry", name: "Echoing Quarry", landmark: "quarry", families: ["Stone", "Ember", "Dusk"], lv: [23, 27], tiers: ["C", "U", "R"],
+      ground: "#a8977f", path: "#d2c09f", theme: "stone", sky: "#d4c8b4", fog: "#c4b8a5",
+      trainers: [{ name: "Foreman Brick", team: [78, 86, 93], levels: [26, 27, 27] }, { name: "Sculptor Ines", team: [82, 90], levels: [27, 28] }],
+      feat: { trees: 1, glints: 3, crystals: 6, alpha: true, camp: true, cache: 4 } },
+     { key: "route8b", name: "Route 8 · Windgap Ridge", families: ["Stone", "Gale", "Grove"], lv: [25, 29], tiers: ["C", "U", "R"],
+      ground: "#93a07c", path: "#cbbd99", theme: "stone",
+      trainers: [{ name: "Mountaineer Kai", team: [95, 99, 110], levels: [28, 28, 29] }, { name: "Echo-singer Lune", team: [89, 123], levels: [29, 29] }],
+      feat: { berries: 2, trees: 2, glints: 2, crystals: 2, cache: 5 } }],
+    [{ key: "skyreach", name: "Skyreach Meadow", landmark: "meadow", families: ["Gale", "Grove", "Tide"], lv: [29, 33], tiers: ["C", "U", "R"],
+      ground: "#9cc47f", path: "#e2d8ac", theme: "gale", sky: "#c4d8ff", fog: "#d2dffb",
+      trainers: [{ name: "Windmiller Odo", team: [101, 107, 114], levels: [32, 32, 33] }, { name: "Kite-champ Ayla", team: [109, 119], levels: [33, 34] }],
+      feat: { berries: 5, trees: 3, glints: 2, ponds: 1, alpha: true, camp: true, cache: 5 } },
+     { key: "route10b", name: "Route 10 · Cloudline Way", families: ["Gale", "Dusk", "Stone"], lv: [31, 35], tiers: ["C", "U", "R"],
+      ground: "#8fb07c", path: "#ddd2a6", theme: "gale",
+      trainers: [{ name: "Sky-courier Finch", team: [105, 115, 124], levels: [34, 34, 35] }, { name: "Stargazer Wen", team: [111, 131], levels: [35, 35] }],
+      feat: { berries: 2, trees: 2, glints: 2, ponds: 1, cache: 5 } }],
+    [{ key: "mirrorfen", name: "Mirrorfen", landmark: "fen", families: ["Dusk", "Tide", "Grove"], lv: [35, 40], tiers: ["C", "U", "R"],
+      ground: "#46523f", path: "#6f6656", theme: "dusk", sky: "#625a7c", fog: "#5c5770",
+      trainers: [{ name: "Lantern-sister Ida", team: [127, 134, 139, 145], levels: [38, 39, 39, 40] }, { name: "Bog-witch Morra", team: [143, 148], levels: [40, 41] }],
+      feat: { berries: 2, trees: 2, glints: 3, crystals: 1, alpha: true, camp: true, cache: 5 } },
+     { key: "route12b", name: "Route 12 · Starfall Causeway", families: ["Dusk", "Gale", "Ember", "Tide", "Stone", "Grove"], lv: [38, 43], tiers: ["C", "U", "R"],
+      ground: "#5a6452", path: "#8a8070", theme: "dusk",
+      trainers: [{ name: "Ace Keeper Juno", team: [23, 48, 72, 98], levels: [41, 41, 42, 42] }, { name: "Ace Keeper Corwin", team: [100, 125, 149], levels: [42, 43, 43] }],
+      feat: { berries: 2, trees: 2, glints: 3, ponds: 1, crystals: 1, cache: 5 } }]
   ];
 
   const ITEMS = {
@@ -49878,7 +50024,13 @@ void main() {
     grand: { name: "Grand Tonic", price: 10, desc: "Restores 120 HP.", heal: 120, sigils: 2 },
     ether: { name: "Ether Drop", price: 12, desc: "Refills every move's uses for one creature.", ether: true, sigils: 3 },
     flask: { name: "Wellwater Flask", price: 25, desc: "Fully restores HP and cures everything.", heal: 9999, cure: true, sigils: 4 },
-    charm: { name: "Binding Charm", price: 90, desc: "If your whole team faints, the charm breaks instead of a team card being lost.", sigils: 1, passive: true }
+    charm: { name: "Binding Charm", price: 90, desc: "If your whole team faints, the charm breaks instead of a team card being lost.", sigils: 1, passive: true },
+    rod: { name: "Keeper's Rod", price: 35, desc: "Lets you fish from any dock in the Wilds.", sigils: 0, passive: true, keyItem: true },
+    // Found in the Wilds, not sold.
+    sunberry: { name: "Sunberry", desc: "A sweet wild berry. Restores 30 HP.", heal: 30, noShop: true, sell: .5 },
+    mintberry: { name: "Mintberry", desc: "A cool wild berry. Cures Burn, Confusion, Hex and Root.", cure: true, noShop: true, sell: .5 },
+    goldberry: { name: "Goldberry", desc: "A rare golden berry. Fully restores HP and cures everything.", heal: 9999, cure: true, noShop: true, sell: 6 },
+    wellshard: { name: "Wellshard", desc: "Crystallized wellwater. Trade shards for packs at any camp, or sell them at a Keeper Mart.", noShop: true, passive: true, sell: .75 }
   };
 
   const RARE_PACK = "wildbound-wells-rare";
@@ -49888,6 +50040,7 @@ void main() {
 
   // --- Areas -------------------------------------------------------------------
   const AREAS = [];
+  const LANDMARK_LEN = 86, LANDMARK_HALF = 24;
   (() => {
     let z = START_Z;
     TOWNS.forEach((town, i) => {
@@ -49895,12 +50048,13 @@ void main() {
       AREAS.push({ kind: "town", index: i, town, key: town.key, name: town.name, family: town.family, z0: z, z1: z - len,
         half: TOWN_HALF, ground: town.ground, path: town.path, sky: town.sky, fog: town.fog });
       z -= len;
-      const route = ROUTES[i];
-      if (route) {
-        AREAS.push({ kind: "route", index: i, route, key: "route" + (i + 1), name: route.name, family: route.families[0], z0: z, z1: z - ROUTE_LEN,
-          half: ROUTE_HALF, ground: route.ground, path: route.path, sky: TOWNS[i].sky, fog: TOWNS[i].fog });
-        z -= ROUTE_LEN;
-      }
+      if (!ROUTES[i]) return;
+      [ROUTES[i], ...(LEGS[i] || [])].forEach((route, leg) => {
+        const rlen = route.landmark ? LANDMARK_LEN : ROUTE_LEN;
+        AREAS.push({ kind: "route", index: i, leg, route, key: route.key, name: route.name, family: route.families[0], z0: z, z1: z - rlen,
+          half: route.landmark ? LANDMARK_HALF : ROUTE_HALF, ground: route.ground, path: route.path, sky: route.sky || TOWNS[i].sky, fog: route.fog || TOWNS[i].fog });
+        z -= rlen;
+      });
     });
   })();
   const SOUTH_LIMIT = AREAS[AREAS.length - 1].z1 + 1;
@@ -49961,7 +50115,8 @@ void main() {
   // Day-scoped state: entry pass, wild card cap and the Ranger's quests reset every in-game day.
   function today() {
     const q = S(), d = B.day();
-    if (q.daily.day !== d) q.daily = { day: d, pass: false, cards: 0, quests: rollQuests(d), progress: {}, claimed: {} };
+    if (q.daily.day !== d) q.daily = { day: d, pass: false, cards: 0, quests: rollQuests(d), progress: {}, claimed: {}, done: {} };
+    if (!q.daily.done || typeof q.daily.done !== "object") q.daily.done = {};
     return q.daily;
   }
   const save = () => { try { B.save(); } catch (e) {} };
@@ -50013,7 +50168,7 @@ void main() {
     };
   }
   function basePrint(creatureId) {
-    const prints = W().prints;
+    const prints = W().printsFor ? W().printsFor(creatureId) : W().prints;
     return prints.find(p => p.creatureId === creatureId && ["C", "U", "R", "CR"].includes(p.tier)) ||
       prints.find(p => p.creatureId === creatureId);
   }
@@ -50071,7 +50226,7 @@ void main() {
     const roster = W().roster;
     const list = [];
     roster.forEach(c => {
-      if (c.id === 151 || !route.families.includes(c.family)) return;
+      if (c.id === 151 || c.story || !route.families.includes(c.family)) return;
       const tier = basePrint(c.id)?.tier;
       if (!route.tiers.includes(tier)) return;
       const weight = (tier === "C" ? 10 : tier === "U" ? 4 : 1) * (c.family === route.families[0] ? 1.4 : 1);
@@ -50080,7 +50235,19 @@ void main() {
     tableCache.set(route, list);
     return list;
   }
+  // Story creatures: a rare spawn on the route leading out of their home town (guardians rarer still).
+  const STORY_WILD_CHANCE = .04;
+  function rollStory(route) {
+    const home = W().roster.filter(c => c.story && c.family === route.families[0] && W().storyAvailable(c));
+    if (!home.length || Math.random() >= STORY_WILD_CHANCE) return null;
+    const total = home.reduce((sum, c) => sum + (c.guardian ? .25 : 1), 0);
+    let r = Math.random() * total;
+    const c = home.find(entry => (r -= entry.guardian ? .25 : 1) < 0) || home[0];
+    return { id: c.id, lv: route.lv[1] + (c.guardian ? 2 : 1), story: true };
+  }
   function rollWild(route) {
+    const story = rollStory(route);
+    if (story) return story;
     const table = encounterTable(route);
     const total = table.reduce((s, e) => s + e.weight, 0);
     let r = Math.random() * total;
@@ -50303,6 +50470,23 @@ void main() {
 .wq-special .wq-reveal-card img { box-shadow: 0 10px 40px #000c, 0 0 46px #7de2ffaa; }
 .wq-badge { position: absolute; top: -10px; right: -10px; background: #f6c453; color: #2b2340; font: 900 13px/1 system-ui; padding: 6px 10px; border-radius: 99px; box-shadow: 0 3px 10px #0008; }
 .wq-reveal p { color: #e6dcef; font-size: 14px; }
+.wq-fish-layer { background: #0008; display: grid; place-items: center; padding: 14px; }
+.wq-fish { width: min(100%, 360px); background: #fbf7ec; color: #1f1a2c; border: 4px solid #2b2340; border-radius: 16px; box-shadow: 0 0 0 3px #f6c453, 0 10px 30px #0008; padding: 14px; text-align: center; }
+.wq-fish h3 { margin: 0 0 10px; font-size: 15px; }
+.wq-fish p { font: 800 16px/1.3 system-ui, sans-serif; margin: 10px 0; min-height: 21px; }
+.wq-fish-water { position: relative; height: 110px; border-radius: 12px; background: linear-gradient(#5fb8d6, #2f7fa8); overflow: hidden; }
+.wq-fish-bob { position: absolute; left: 50%; top: 42%; width: 22px; height: 22px; margin-left: -11px; border-radius: 50%; background: linear-gradient(#fff 45%, #e83a3a 45%); box-shadow: 0 6px 0 -2px #ffffff55; animation: wqFloat 1.6s ease-in-out infinite alternate; }
+.wq-fish.bite .wq-fish-bob { animation: wqTug .12s linear infinite alternate; top: 52%; }
+.wq-fish.bite p { color: #c0392b; }
+.wq-fish-btn { width: 100%; min-height: 54px; font-size: 18px; }
+@keyframes wqFloat { to { transform: translateY(6px); } }
+@keyframes wqTug { from { transform: translate(-3px, 4px); } to { transform: translate(3px, 10px); } }
+.wq-map { display: grid; gap: 6px; }
+.wq-map-row { display: flex; padding: 8px 10px; border-radius: 10px; background: #ffffff10; border-left: 5px solid #8fd18f; }
+.wq-map-row.town { border-left-color: #f6c453; background: #f6c4531a; }
+.wq-map-row.landmark { border-left-color: #b49cf0; }
+.wq-map-row.here { outline: 2px solid #f6c453; }
+.wq-map-row.locked { opacity: .45; }
 `;
 
   // --- 3D world -------------------------------------------------------------------
@@ -50735,7 +50919,7 @@ void main() {
     galecrest: [["Kite-reader Vi", "The tails are pointing south. Something bright is waiting past the marsh."],
       ["Benny", "Stone stops Gale cold. Warden Aeris knows it and still smiles about it."]],
     duskmere: [["Archivist Pim", "Every chronicle you've read was first copied here, by lantern light."],
-      ["Mira", "Past the Lantern Marsh is the Aurora Summit. Only keepers with all six sigils have seen the light up close."]],
+      ["Mira", "Past the Lantern Marsh and the Mirrorfen is the Aurora Summit. Only keepers with all six sigils have seen the light up close."]],
     aurora: [["Archivist Sol", "Aurora has no region and no well. It appears where the six currents meet in balance. Six sigils... you might be that balance."]]
   };
 
@@ -50920,7 +51104,7 @@ void main() {
       return 0;
     };
     // Tall grass patches: some sit on the path, so you can't always walk around them.
-    const patches = 5;
+    const patches = route.landmark ? 6 : 5;
     for (let k = 0; k < patches; k++) {
       const z = area.z0 - 9 - k * (len - 18) / (patches - 1);
       const px = pathX(z);
@@ -50983,8 +51167,13 @@ void main() {
 
     sign(info, route.name.replace(" · ", "\n"), pathX(area.z0 - 3) + 3, area.z0 - 3, Math.PI);
 
+    // Landmarks get their own scenery; every route gets activity spots.
+    buildSpots(area, info, lit, glow, solid, keepClear, zc, rand, theme, pathX);
+
     // Theme details.
-    if (theme === THEMES.coast) {
+    if (route.landmark) {
+      // (scenery added by buildSpots)
+    } else if (theme === THEMES.coast) {
       const x = -half + 6, z = zc + 4;
       put(lit, G.cyl16, x, .03, z, 4.5, .06, 3.2, "#3f9fbf");
       put(lit, G.cyl16, x, .02, z, 5.1, .04, 3.8, "#d9cfa0");
@@ -51030,6 +51219,655 @@ void main() {
         solid(x, z, 1.2, 1.2);
       }
     }
+  }
+
+  // --- Things to do on the routes ---------------------------------------------------------
+  // Landmark scenery plus activity spots: berry bushes, fruit trees, glints, crystals, fishing docks,
+  // an Alpha creature, a camp and a sigil-sealed cache. Spots refill every in-game day (today().done).
+  const OBSTACLES = [
+    { name: "a wall of thorny brambles", clear: "The Root Sigil glows. The brambles uncurl and draw back." },
+    { name: "a shimmering water seal", clear: "The Current Sigil hums. The water seal parts like a curtain." },
+    { name: "a crust of hardened slag", clear: "The Forge Sigil flares. The slag cracks and crumbles away." },
+    { name: "a huge boulder", clear: "The Cairn Sigil pulses. The boulder rolls aside on its own." },
+    { name: "a howling gust seal", clear: "The Kite Sigil flutters. The gust dies down to a breeze." },
+    { name: "a veil of living shadow", clear: "The Lantern Sigil shines. The shadows flee." }
+  ];
+  const CAMPERS = { wood: "Camper Juniper", cove: "Beachcomber Sal", caldera: "Prospector Ottis", quarry: "Surveyor Maud", meadow: "Picnicker Bram", fen: "Wanderer Esk" };
+  const FISH_CASTS = 5;
+  const hasDocks = route => !!((route.feat && route.feat.ponds) || route.landmark === "cove" || route.landmark === "fen");
+  function featureText(route) {
+    const f = route.feat || {};
+    return [f.berries && "berry bushes", f.trees && "fruit trees", f.glints && "glints", hasDocks(route) && "fishing docks",
+      f.crystals && "crystals", f.alpha && "an Alpha", f.camp && "a camp", f.cache && "a sealed cache"].filter(Boolean).join(", ");
+  }
+
+  let SG = null;
+  function spotGeometry() {
+    if (SG) return SG;
+    const make = fn => { const b = batch(); fn(b); return bake(b, G.lit).geometry; };
+    SG = {
+      berries: make(b => { for (let k = 0; k < 8; k++) { const a = k * 2.4; put(b, G.ball, Math.cos(a) * .58, .5 + (k % 3) * .2, Math.sin(a) * .52, .12, .12, .12, k % 3 ? "#d6304a" : "#4a62d8"); } }),
+      fruit: make(b => { for (let k = 0; k < 7; k++) { const a = k * .9; put(b, G.ball, Math.cos(a) * 1.25, 2.0 + (k % 2) * .55, Math.sin(a) * 1.25, .18, .18, .18, k % 2 ? "#f2a623" : "#e2483a"); } }),
+      crystal: make(b => { [[0, 0, 0, 1.1], [.32, .12, .45, .7], [-.28, -.2, -.4, .65]].forEach(([x, z, tilt, hgt]) => put(b, G.cone6, x, hgt / 2 + .25, z, .22, hgt, .22, "#9ff2e6", 0, tilt, tilt * .6)); }),
+      glint: make(b => { put(b, G.cone4, 0, .13, 0, .17, .26, .17, "#fff6c9"); put(b, G.cone4, 0, -.13, 0, .17, .26, .17, "#ffe28a", 0, Math.PI); }),
+      bobber: make(b => { put(b, G.ball, 0, 0, 0, .13, .13, .13, "#e83a3a"); put(b, G.ball, 0, .09, 0, .11, .07, .11, "#ffffff"); }),
+      spark: make(b => { for (let k = 0; k < 4; k++) put(b, G.cone4, Math.cos(k * 1.57) * .5, 1.25, Math.sin(k * 1.57) * .5, .08, .22, .08, "#ffe28a"); })
+    };
+    return SG;
+  }
+
+  function buildSpots(area, info, lit, glow, solid, keepClear, zc, rand, theme, pathX) {
+    const route = area.route, half = area.half, len = area.z0 - area.z1, f = route.feat || {};
+    info.spots = [];
+    info.spinners = [];
+    const sg = spotGeometry();
+    const free = (pad, margin = 3) => {
+      for (let t = 0; t < 140; t++) {
+        const x = (rand() - .5) * (half * 2 - margin * 2), z = area.z1 + 6 + rand() * (len - 12);
+        if (keepClear.some(c => Math.abs(x - c[0]) < c[2] + pad && Math.abs(z - c[1]) < c[3] + pad)) continue;
+        return [x, z];
+      }
+      return null;
+    };
+    const addSpot = (type, x, z, extra = {}) => {
+      const sp = Object.assign({ key: area.key + "-" + type + info.spots.filter(o => o.type === type).length, type, x, z, info, route, reach: 1.9 }, extra);
+      info.spots.push(sp);
+      return sp;
+    };
+    const dyn = (geo, mat, x, y, z) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); info.group.add(m); return m; };
+
+    // A pond with docks you can fish from.
+    const pond = (x, z, rx, rz, water, rim, docks) => {
+      put(lit, G.cyl16, x, .02, z, rx + .7, .04, rz + .7, rim);
+      put(lit, G.cyl16, x, .045, z, rx, .05, rz, water);
+      put(lit, G.cyl16, x, .05, z, rx * .55, .05, rz * .55, shade(water, -.06));
+      solid(x, z, rx * .86, rz * .86);
+      keepClear.push([x, z, rx + 1.2, rz + 1.2]);
+      for (let d = 0; d < docks; d++) {
+        let sx, sz, bx, bz;
+        if (d === 0) {
+          const side = x > 0 ? -1 : 1; // toward the middle of the route
+          const a = x + side * (rx + .5), b = x + side * rx * .3;
+          cube(lit, (a + b) / 2, .16, z, Math.abs(a - b), .08, 1.1, "#8a6a48");
+          for (const s of [-1, 1]) put(lit, G.cyl6, b, .1, z + s * .5, .07, .5, .07, "#5b4330");
+          sx = x + side * (rx + 1.2); sz = z; bx = x + side * rx * .1; bz = z + .4;
+        } else {
+          const a = z + rz + .5, b = z + rz * .3;
+          cube(lit, x, .16, (a + b) / 2, 1.1, .08, Math.abs(a - b), "#8a6a48");
+          for (const s of [-1, 1]) put(lit, G.cyl6, x + s * .5, .1, b, .07, .5, .07, "#5b4330");
+          sx = x; sz = z + rz + 1.2; bx = x + .4; bz = z + rz * .1;
+        }
+        addSpot("fish", sx, sz, { mesh: dyn(sg.bobber, G.lit, bx, .06, bz), reach: 2.2 });
+      }
+    };
+
+    // --- Landmark scenery ---
+    const lm = route.landmark;
+    if (lm === "wood") {
+      const side = rand() < .5 ? -1 : 1, hx = side * (half - 7), hz = zc + 8;
+      put(lit, G.cyl10, hx, 3, hz, 2.3, 6, 2.3, "#5b4330");
+      for (let k = 0; k < 6; k++) put(lit, G.box, hx + Math.cos(k * 1.05) * 2.4, .35, hz + Math.sin(k * 1.05) * 2.4, .6, .5, 2.2, "#4b3726", -k * 1.05);
+      put(lit, G.leaf, hx, 7.6, hz, 5.2, 3.2, 5.2, "#2f6b3a");
+      put(lit, G.leaf, hx + 2.4, 6.6, hz + 1.6, 3.2, 2.2, 3.2, "#3b7a3f");
+      put(lit, G.leaf, hx - 2.2, 6.8, hz - 1.8, 3.4, 2.2, 3.4, "#2c6236");
+      cube(lit, hx - side * 2.28, 1.2, hz, .14, 2.3, 1.5, "#1b130d");
+      put(glow, G.ball, hx - side * 2.3, .5, hz, .18, .18, .18, "#9ff2d6");
+      solid(hx, hz, 2.5, 2.5);
+      keepClear.push([hx, hz, 5.5, 5.5]);
+      for (let k = 0; k < 30; k++) {
+        const at = free(.4, 2);
+        if (!at) break;
+        const [x, z] = at, h = .15 + rand() * .25;
+        cube(lit, x, h / 2, z, .07, h, .07, "#efe6d2");
+        put(glow, G.ball, x, h, z, .2 + rand() * .1, .12, .2 + rand() * .1, pick(["#9ff2d6", "#f5a3ff", "#ffe28a"], rand));
+      }
+      for (let k = 0; k < 16; k++) {
+        const at = free(1.6);
+        if (!at) break;
+        tree(lit, at[0], at[1], rand, 1.15, theme);
+        solid(at[0], at[1], .45, .45);
+        keepClear.push([at[0], at[1], 1.3, 1.3]);
+      }
+    } else if (lm === "cove") {
+      const side = rand() < .5 ? -1 : 1;
+      pond(side * (half - 8.5), zc, 6, 12, "#3fb4cf", "#efe3b8", 2);
+      for (let k = 0; k < 4; k++) put(lit, G.rock, side * (half - 8.5) + (rand() - .5) * 6, .2, zc + (rand() - .5) * 16, .6, .5, .6, "#8f8a7c", rand() * 3);
+      const bx = -side * (half - 5), bz = zc - 18;
+      put(lit, G.box, bx, .45, bz, 1.4, .7, 3.2, "#8a5a3c", .4);
+      put(lit, G.box, bx, .78, bz, 1.2, .1, 2.9, "#c9a36a", .4);
+      solid(bx, bz, 1.4, 1.8);
+      keepClear.push([bx, bz, 2.2, 2.4]);
+      for (let k = 0; k < 40; k++) {
+        const x = (rand() - .5) * (half * 2 - 4), z = area.z1 + 2 + rand() * (len - 4);
+        put(lit, G.ball, x, .05, z, .12, .06, .1, pick(["#f6c6c8", "#ffffff", "#f4d9a6"], rand), rand() * 3);
+      }
+    } else if (lm === "caldera") {
+      for (let k = 0; k < 4; k++) {
+        const r = 2 + rand() * 1.6, at = free(r + 1.5, r + 2);
+        if (!at) break;
+        const [x, z] = at;
+        put(lit, G.cyl16, x, .04, z, r + .7, .08, r + .7, "#2a2026");
+        put(glow, G.cyl16, x, .07, z, r, .04, r, "#ff6a1f");
+        put(glow, G.cyl16, x, .08, z, r * .55, .04, r * .55, "#ffc23a");
+        solid(x, z, r * .9, r * .9);
+        keepClear.push([x, z, r + 1, r + 1]);
+      }
+      for (let k = 0; k < 16; k++) {
+        const at = free(1);
+        if (!at) break;
+        const h = 1.2 + rand() * 2.2;
+        put(lit, G.cone4, at[0], h / 2, at[1], .45 + rand() * .2, h, .45, pick(["#2b2235", "#3a2f4a", "#1f1a28"], rand), rand() * 3, (rand() - .5) * .3);
+        solid(at[0], at[1], .4, .4);
+        keepClear.push([at[0], at[1], 1, 1]);
+      }
+    } else if (lm === "quarry") {
+      for (const side of [-1, 1]) {
+        for (let z = area.z0 - 4; z > area.z1 + 4; z -= 8) {
+          const h = 2.2 + rand() * 2.8;
+          cube(lit, side * (half - 1.6), h / 2, z - 4, 2.4, h, 7.8, shade(theme.rock, (rand() - .5) * .08));
+          cube(lit, side * (half - 3.4), h * .3, z - 4, 1.4, h * .6, 7.8, shade(theme.rock, -.05));
+          solid(side * (half - 2), z - 4, 2.2, 3.9);
+        }
+      }
+      keepClear.push([-(half - 2), zc, 3.2, len / 2], [half - 2, zc, 3.2, len / 2]);
+      const at = free(3);
+      if (at) {
+        const [x, z] = at;
+        for (const s of [-1, 1]) put(lit, G.box, x + s * 1.2, 2.2, z, .2, 4.4, .2, "#6b4a2e");
+        cube(lit, x, 4.4, z, 2.8, .25, .25, "#6b4a2e");
+        put(lit, G.cyl6, x, 2.6, z, .03, 3.4, .03, "#3a3a3a");
+        put(lit, G.box, x, .9, z, .9, .6, .7, "#7a6a5a");
+        solid(x, z, 1.5, .6);
+        keepClear.push([x, z, 2.5, 1.5]);
+      }
+      for (let k = 0; k < 3; k++) {
+        const c = free(1.5);
+        if (!c) break;
+        cube(lit, c[0], .5, c[1], 1.1, .7, 1.6, "#6a6058");
+        put(lit, G.rock, c[0], .95, c[1], .45, .3, .6, "#9a948a");
+        solid(c[0], c[1], .6, .85);
+        keepClear.push([c[0], c[1], 1.2, 1.4]);
+      }
+    } else if (lm === "meadow") {
+      for (let k = 0; k < 2; k++) {
+        const at = free(3.2, 4);
+        if (!at) break;
+        const [x, z] = at;
+        put(lit, G.cyl10, x, 2.6, z, 1.2, 5.2, 1.2, "#f4f1fb");
+        put(lit, G.cone8, x, 5.9, z, 1.5, 1.6, 1.5, "#b5523b");
+        cube(lit, x, 1, z + 1.21, .8, 1.5, .06, "#6b4a2e");
+        const b = batch();
+        for (let a = 0; a < 4; a++) put(b, G.box, Math.cos(a * Math.PI / 2) * 1.6, Math.sin(a * Math.PI / 2) * 1.6, 0, .45, 3.2, .06, a % 2 ? "#f4f1fb" : "#e8dcc8", 0, 0, a * Math.PI / 2 + Math.PI / 2);
+        put(b, G.cyl10, 0, 0, 0, .28, .3, .28, "#6b4a2e", 0, Math.PI / 2);
+        const blades = bake(b, G.lit);
+        blades.position.set(x, 4.6, z + 1.45);
+        blades.userData.speed = .7 + rand() * .4;
+        info.group.add(blades);
+        info.spinners.push(blades);
+        solid(x, z, 1.25, 1.25);
+        keepClear.push([x, z, 3, 3]);
+      }
+      for (let k = 0; k < 6; k++) {
+        const at = free(1);
+        if (!at) break;
+        put(lit, G.cyl10, at[0], .45, at[1], .55, .9, .55, "#d9b85a", rand() * 3, 0, Math.PI / 2);
+        solid(at[0], at[1], .5, .5);
+        keepClear.push([at[0], at[1], .9, .9]);
+      }
+      for (let k = 0; k < 200; k++) {
+        const x = (rand() - .5) * (half * 2 - 2), z = area.z1 + 1 + rand() * (len - 2);
+        if (keepClear.some(c => Math.abs(x - c[0]) < c[2] && Math.abs(z - c[1]) < c[3])) continue;
+        cube(lit, x, .1, z, .16, .1, .16, pick(theme.flower.concat(["#f6c453", "#e98ab0"]), rand));
+      }
+    } else if (lm === "fen") {
+      for (let k = 0; k < 3; k++) {
+        const rx = 3 + rand() * 1.5, rz = 4 + rand() * 2, at = free(rz + 1.5, rx + 3);
+        if (!at) break;
+        pond(at[0], at[1], rx, rz, "#26323a", "#3a4636", k === 0 ? 1 : 0);
+        for (let l = 0; l < 4; l++) put(lit, G.cyl10, at[0] + (rand() - .5) * rx, .09, at[1] + (rand() - .5) * rz, .35, .02, .35, "#4f7a4a");
+      }
+      for (let k = 0; k < 10; k++) {
+        const at = free(.8);
+        if (!at) break;
+        put(lit, G.box, at[0], .9, at[1], .1, 1.8, .1, "#2b2420");
+        put(glow, G.ball, at[0], 1.9, at[1], .18, .24, .18, "#c9a7ff");
+        solid(at[0], at[1], .2, .2);
+        keepClear.push([at[0], at[1], .8, .8]);
+      }
+      for (let k = 0; k < 24; k++) put(glow, G.ball, (rand() - .5) * (half * 2 - 4), 1 + rand() * 1.6, area.z1 + 3 + rand() * (len - 6), .06, .06, .06, "#9ff2d6");
+    }
+
+    // --- Activity spots ---
+    for (let k = 0; k < (f.ponds || 0); k++) {
+      const rx = 2.6 + rand(), rz = 3.2 + rand() * 1.4, at = free(rz + 1.5, rx + 3);
+      if (at) pond(at[0], at[1], rx, rz, "#3f9fbf", shade(area.ground, .1), 1);
+    }
+    for (let k = 0; k < (f.berries || 0); k++) {
+      const at = free(1.2);
+      if (!at) break;
+      const [x, z] = at;
+      put(lit, G.ball, x, .55, z, .75, .62, .7, shade(theme.leaf[0], .04));
+      put(lit, G.ball, x + .3, .45, z - .25, .5, .42, .5, shade(theme.leaf[0], .1));
+      solid(x, z, .6, .6);
+      keepClear.push([x, z, 1.4, 1.4]);
+      addSpot("berry", x, z, { mesh: dyn(sg.berries, G.lit, x, 0, z) });
+    }
+    for (let k = 0; k < (f.trees || 0); k++) {
+      const at = free(1.8);
+      if (!at) break;
+      const [x, z] = at;
+      put(lit, G.cyl10, x, 1.1, z, .32, 2.2, .32, "#6b4a2e");
+      put(lit, G.leaf, x, 2.6, z, 1.6, 1.3, 1.6, theme === THEMES.ember || theme === THEMES.dusk ? "#5a6a3a" : "#3f8a3a");
+      put(lit, G.leaf, x + .6, 2.2, z + .4, 1, .8, 1, "#4a9a42");
+      solid(x, z, .5, .5);
+      keepClear.push([x, z, 2, 2]);
+      addSpot("tree", x, z, { mesh: dyn(sg.fruit, G.lit, x, 0, z), reach: 2.1 });
+    }
+    for (let k = 0; k < (f.glints || 0); k++) {
+      const at = free(.8);
+      if (!at) break;
+      keepClear.push([at[0], at[1], .8, .8]);
+      addSpot("glint", at[0], at[1], { mesh: dyn(sg.glint, G.glow, at[0], .55, at[1]), reach: 1.6 });
+    }
+    for (let k = 0; k < (f.crystals || 0); k++) {
+      const at = free(1.2);
+      if (!at) break;
+      const [x, z] = at;
+      put(lit, G.rock, x, .3, z, .8, .5, .7, shade(theme.rock, -.08), rand() * 3);
+      solid(x, z, .6, .6);
+      keepClear.push([x, z, 1.3, 1.3]);
+      addSpot("crystal", x, z, { mesh: dyn(sg.crystal, G.glow, x, 0, z) });
+    }
+    if (f.alpha) {
+      const at = free(3.6, 5);
+      if (at) {
+        const [x, z] = at;
+        put(glow, G.cyl16, x, .03, z, 2.3, .02, 2.3, "#ffd45e");
+        put(lit, G.cyl16, x, .04, z, 2, .02, 2, shade(area.ground, -.1));
+        keepClear.push([x, z, 3.6, 3.6]);
+        const sp = creatureSprite(1, 2.8);
+        info.group.add(sp);
+        sp.position.set(x, 0, z);
+        addSpot("alpha", x, z, { mesh: sp, reach: 3.2, landmarkIndex: area.index });
+      }
+    }
+    if (f.camp) {
+      const at = free(3.2);
+      if (at) {
+        const [x, z] = at;
+        put(lit, G.cone4, x - 1.4, .9, z, 1.4, 1.8, 1.6, pick(["#c0763a", "#3f6e8a", "#7a3f5a", "#5a7a3f"], rand), Math.PI / 4);
+        cube(lit, x - .5, .5, z, .05, .9, .7, "#2b1d14");
+        put(lit, G.cyl6, x + 1.3, .12, z + .4, .55, .24, .55, "#6b6058");
+        put(glow, G.cone6, x + 1.3, .5, z + .4, .3, .6, .3, "#ffb03a");
+        put(glow, G.cone6, x + 1.3, .45, z + .4, .18, .8, .18, "#ffe28a");
+        put(lit, G.cyl10, x + 1.3, .2, z + 1.5, .2, 1.4, .2, "#6b4a2e", 0, 0, Math.PI / 2);
+        solid(x - 1.4, z, 1.2, 1.2);
+        solid(x + 1.3, z + .4, .5, .5);
+        keepClear.push([x, z, 3.2, 2.4]);
+        addNpc(info, { kind: "camp", name: CAMPERS[route.landmark] || "Camper", x: x + .2, z: z - 1.3, yaw: 0, route, look: LOOKS[(area.index * 5 + 3) % LOOKS.length] });
+      }
+    }
+    if (f.cache) {
+      const at = free(2.4);
+      if (at) {
+        const [x, z] = at, need = f.cache - 1;
+        cube(lit, x, .35, z, 1.1, .7, .75, "#7a4a2a");
+        cube(lit, x, .74, z, 1.15, .12, .8, "#c9a050");
+        cube(lit, x, .45, z + .39, .2, .25, .04, "#f6c453");
+        solid(x, z, .6, .45);
+        keepClear.push([x, z, 2.2, 2.2]);
+        const ob = obstacleMesh(need, rand);
+        ob.position.set(x, 0, z);
+        info.group.add(ob);
+        const spark = dyn(sg.spark, G.glow, x, 0, z);
+        addSpot("cache", x, z, { mesh: spark, spark, obstacle: ob, need, level: f.cache, reach: 2.4, landmark: !!route.landmark });
+      }
+    }
+  }
+
+  // The barrier around a sealed cache: one per sigil.
+  function obstacleMesh(i, rand) {
+    const b = batch();
+    let group;
+    if (i === 0) {
+      for (let k = 0; k < 14; k++) {
+        const a = k / 14 * Math.PI * 2;
+        put(b, G.cone4, Math.cos(a) * 1.2, .6, Math.sin(a) * 1.2, .3, 1.2 + rand() * .6, .3, k % 2 ? "#2f4a2a" : "#4a3a5a", rand() * 3, (rand() - .5) * .5);
+      }
+      put(b, G.cyl10, 0, .35, 0, 1.25, .6, 1.25, "#2f5a2e");
+    } else if (i === 2 || i === 3) {
+      if (i === 2) for (let k = 0; k < 8; k++) put(b, G.rock, Math.cos(k * .8) * .8, .45, Math.sin(k * .8) * .8, .65, .55, .65, k % 2 ? "#3a2a26" : "#6a3a24", k);
+      else put(b, G.rock, 0, .9, 0, 1.45, 1.15, 1.35, "#8d8b84");
+    }
+    if (b.p.length) group = bake(b, G.lit);
+    else {
+      const color = i === 1 ? "#5fc8ff" : i === 4 ? "#dfe8ff" : "#2b2340";
+      group = new T.Mesh(G.ball, new T.MeshLambertMaterial({ color, transparent: true, opacity: i === 5 ? .78 : .5, depthWrite: false }));
+      group.scale.set(1.35, 1.1, 1.35);
+    }
+    return group;
+  }
+
+  function spotOpen(sp, q, day) {
+    if (sp.type === "cache") return !q.flags["cache:" + sp.key];
+    if (sp.type === "fish") return (day.done[sp.key] || 0) < FISH_CASTS;
+    return !day.done[sp.key];
+  }
+  function spotLabel(sp) {
+    switch (sp.type) {
+      case "berry": return "Pick berries";
+      case "tree": return "Shake the tree";
+      case "glint": return "Search the glint";
+      case "crystal": return "Mine the crystal";
+      case "fish": return "Fish from the dock";
+      case "alpha": return "Challenge the Alpha " + W().roster[alphaFor(sp).id - 1].name;
+      case "cache": return S().sigils.includes(sp.need) ? "Open the sealed cache" : "Sealed cache";
+    }
+    return "Look";
+  }
+
+  // Water creatures for the docks: Tide-type (or Tide-secondary) creatures of the area's rarity tiers.
+  const fishCache = new Map();
+  function fishTable(route) {
+    if (fishCache.has(route)) return fishCache.get(route);
+    const list = [];
+    W().roster.forEach(c => {
+      if (c.id === 151 || c.story || (c.family !== "Tide" && c.secondaryFamily !== "Tide")) return;
+      const tier = basePrint(c.id)?.tier;
+      if (!route.tiers.includes(tier)) return;
+      list.push({ id: c.id, weight: (tier === "C" ? 10 : tier === "U" ? 4 : 1.2) * (c.family === "Tide" ? 1 : .7) });
+    });
+    fishCache.set(route, list);
+    return list;
+  }
+  function weighted(list, r = Math.random) {
+    const total = list.reduce((s, e) => s + e.weight, 0);
+    let x = r() * total;
+    return list.find(e => (x -= e.weight) < 0) || list[0];
+  }
+  // Each landmark's Alpha changes daily. It leans toward the area's rarer creatures.
+  function alphaFor(sp) {
+    const day = B.day();
+    if (sp.alpha && sp.alpha.day === day) return sp.alpha;
+    const r = seeded(day * 977 + sp.landmarkIndex * 131 + 7);
+    const list = encounterTable(sp.route).map(e => ({ id: e.id, weight: e.weight >= 10 ? 1 : e.weight >= 4 ? 3 : 5 }));
+    sp.alpha = { day, id: weighted(list, r).id, lv: sp.route.lv[1] + 4 };
+    return sp.alpha;
+  }
+  function addItem(key, n = 1) {
+    const q = S();
+    q.items[key] = (q.items[key] || 0) + n;
+  }
+  function itemName(key, n) {
+    const name = ITEMS[key].name;
+    return n > 1 ? n + " " + (name.endsWith("y") && !name.endsWith("ey") ? name.slice(0, -1) + "ies" : name + "s") : "a " + name;
+  }
+
+  let spotBusy = false;
+  async function useSpot(sp) {
+    if (spotBusy) return;
+    spotBusy = true;
+    try { await useSpotInner(sp); } finally { spotBusy = false; save(); B.hud(); }
+  }
+  async function useSpotInner(sp) {
+    const q = S(), day = today(), route = sp.route;
+    if (!spotOpen(sp, q, day)) return;
+    const tier = Math.max(0, route.lv[1] - 5) / 38; // 0 early → 1 late
+    if (sp.type === "berry") {
+      day.done[sp.key] = true;
+      const r = Math.random();
+      const [key, n] = r < .05 ? ["goldberry", 1] : r < .38 ? ["mintberry", 1 + (Math.random() < .3 ? 1 : 0)] : ["sunberry", 2 + (Math.random() < .35 ? 1 : 0)];
+      addItem(key, n);
+      questTick("forage");
+      sfx("coin", .6);
+      B.toast("You picked " + itemName(key, n) + "!");
+    } else if (sp.type === "crystal") {
+      day.done[sp.key] = true;
+      const n = 2 + Math.floor(Math.random() * 3) + (route.landmark ? 1 : 0);
+      addItem("wellshard", n);
+      questTick("forage");
+      sfx("rare", .5);
+      B.toast("You chipped off " + n + " Wellshards. (" + q.items.wellshard + " carried)");
+    } else if (sp.type === "glint") {
+      day.done[sp.key] = true;
+      questTick("forage");
+      const r = Math.random();
+      if (r < .4) {
+        const cash = Math.round((2 + route.lv[1] * .35) * (.8 + Math.random() * .5));
+        addCash(cash);
+        sfx("coin");
+        B.toast("Something glinting in the dirt: " + money(cash) + "!");
+      } else if (r < .72) {
+        const n = 1 + (Math.random() < .5 ? 1 : 0);
+        addItem("wellshard", n);
+        sfx("rare", .5);
+        B.toast("You found " + (n > 1 ? n + " Wellshards" : "a Wellshard") + "!");
+      } else {
+        const key = pick(["tonic", "clear", "ether", "revive", "grand", "goldberry"].slice(0, 3 + Math.round(tier * 3)));
+        addItem(key);
+        sfx("coin", .7);
+        B.toast("You found " + itemName(key, 1) + "!");
+      }
+    } else if (sp.type === "tree") {
+      day.done[sp.key] = true;
+      questTick("forage");
+      const r = Math.random();
+      const fams = ["Grove", "Gale", "Dusk"];
+      const pool = encounterTable(route).filter(e => fams.includes(W().roster[e.id - 1].family));
+      if (r < .45 && pool.length && alive()) {
+        await talk("", "You shook the tree… and something tumbled out of the branches!");
+        await wildEncounter(route, { id: weighted(pool).id, lv: route.lv[1] + 1 });
+      } else if (r < .85) {
+        const key = Math.random() < .7 ? "sunberry" : Math.random() < .5 ? "mintberry" : "tonic";
+        const n = key === "tonic" ? 1 : 2;
+        addItem(key, n);
+        sfx("coin", .6);
+        B.toast("You shook the tree. " + itemName(key, n).replace(/^a /, "A ") + " fell out!");
+      } else B.toast("You shook the tree. Only leaves fell.");
+    } else if (sp.type === "fish") await fish(sp);
+    else if (sp.type === "alpha") await alphaFight(sp);
+    else if (sp.type === "cache") await openCache(sp);
+  }
+
+  // Fishing: wait for the bobber to dip, then tap Reel in! before the fish gets away.
+  async function fish(sp) {
+    const q = S(), day = today(), route = sp.route;
+    if (!(q.items.rod > 0)) {
+      await talk("", ["The water is full of ripples. Something is down there.", "You need a Keeper's Rod to fish. Any Keeper Mart sells one for " + money(ITEMS.rod.price) + "."]);
+      return;
+    }
+    day.done[sp.key] = (day.done[sp.key] || 0) + 1;
+    const left = FISH_CASTS - day.done[sp.key];
+    const { layer, close } = openLayer("wq-fish-layer");
+    const box = el("div", "wq-fish");
+    const water = el("div", "wq-fish-water");
+    const bob = el("i", "wq-fish-bob");
+    water.append(bob);
+    const msg = el("p", "", "Waiting for a bite…");
+    const reel = el("button", "wq-btn gold wq-fish-btn", "Reel in!");
+    reel.type = "button";
+    box.append(el("h3", "", "Fishing · " + left + " cast" + (left === 1 ? "" : "s") + " left here today"), water, msg, reel);
+    layer.append(box);
+    const result = await new Promise(resolve => {
+      let bite = false, done = false;
+      const finish = v => { if (done) return; done = true; clearTimeout(t1); clearTimeout(t2); resolve(v); };
+      const t1 = setTimeout(() => {
+        bite = true;
+        box.classList.add("bite");
+        msg.textContent = "!! Something's biting !!";
+        sfx("rare", .6);
+        t2 = setTimeout(() => finish("late"), 850);
+      }, 1200 + Math.random() * 2800);
+      let t2 = null;
+      reel.onclick = ev => { ev.stopPropagation(); finish(bite ? "hooked" : "early"); };
+    });
+    if (result !== "hooked") {
+      msg.textContent = result === "early" ? "You pulled too soon. The fish darted away." : "Too slow! The fish stole the bait.";
+      box.classList.remove("bite");
+      reel.textContent = "OK";
+      await new Promise(resolve => { reel.onclick = resolve; });
+      close();
+      return;
+    }
+    close();
+    questTick("fish");
+    const table = fishTable(route);
+    if (Math.random() < .72 && table.length && alive()) {
+      await talk("", "You hooked something big!");
+      const lv = route.lv[0] + Math.floor(Math.random() * (route.lv[1] - route.lv[0] + 2));
+      await wildEncounter(route, { id: weighted(table).id, lv });
+    } else {
+      const r = Math.random();
+      const [key, n] = r < .06 ? ["goldberry", 1] : r < .4 ? ["wellshard", 2] : r < .7 ? ["tonic", 1] : ["clear", 1];
+      addItem(key, n);
+      sfx("coin", .7);
+      await talk("", "You reeled in " + itemName(key, n) + "!");
+    }
+  }
+
+  async function alphaFight(sp) {
+    const q = S(), day = today(), route = sp.route;
+    const a = alphaFor(sp), creature = W().roster[a.id - 1];
+    const go = await choose("", "A huge Alpha " + creature.name + " (Lv " + a.lv + ") guards this place. Alphas are tougher than any wild creature, and beating one earns a holo card.", [
+      { label: "Challenge it!", value: 1, img: sprite(a.id) }, { label: "Leave it alone", value: 0 }]);
+    if (!go) return;
+    const sr = (W().printsFor ? W().printsFor(a.id) : W().prints).find(p => p.creatureId === a.id && p.tier === "SR");
+    const srHit = sr && Math.random() < .2;
+    const card = B.mint(srHit ? sr : basePrint(a.id), srHit ? "standard" : "holo");
+    await flash();
+    const foe = makeBattler(card, a.lv, "foe", { wild: true, alpha: true, variation: srHit ? "Alpha card · Super Rare!" : "Alpha card · Holo!" });
+    foe.maxHp = foe.hp = Math.round(foe.maxHp * 1.6);
+    foe.stats = { ...foe.stats, power: Math.round(foe.stats.power * 1.15), defense: Math.round(foe.stats.defense * 1.15) };
+    const res = await battle({ kind: "wild", foes: [foe], area: sp.info.area });
+    if (res.outcome === "win") {
+      day.done[sp.key] = true;
+      q.stats.wilds++;
+      questTick("wild", foe);
+      const cash = Math.round(route.lv[1] * 1.5);
+      addCash(cash);
+      addItem("wellshard", 3);
+      save();
+      await wildReward(card, foe);
+      await talk("", "The Alpha's den also held " + money(cash) + " and 3 Wellshards. A new Alpha will claim this place tomorrow.");
+    } else if (res.outcome === "lose") await blackout();
+  }
+
+  async function openCache(sp) {
+    const q = S(), ob = OBSTACLES[sp.need];
+    if (!q.sigils.includes(sp.need)) {
+      await talk("", ["A sturdy chest sits behind " + ob.name + ".", "It looks like the " + SIGILS[sp.need] + " could clear it."]);
+      return;
+    }
+    q.flags["cache:" + sp.key] = true;
+    const L = sp.level;
+    const cash = 25 * L + (sp.landmark ? 20 : 0), shards = 4 * L;
+    addCash(cash);
+    addItem("wellshard", shards);
+    addItem(L >= 3 ? "grand" : "tonic", 2);
+    addItem(L >= 2 ? "revive" : "clear", 1);
+    const rare = sp.landmark && L >= 5;
+    grantPacks(rare ? RARE_PACK : BOOSTER, 1);
+    save();
+    sfx("rare");
+    await talk("", [ob.clear, "Inside the cache: " + money(cash) + ", " + shards + " Wellshards, 2 " + ITEMS[L >= 3 ? "grand" : "tonic"].name + "s, a " + ITEMS[L >= 2 ? "revive" : "clear"].name +
+      " and a " + (rare ? "Wellspring Rare Pack!" : "Wildbound Booster!")]);
+    await offerOpen([[rare ? RARE_PACK : BOOSTER, 1]]);
+  }
+
+  // Camps: rest for free, trade Wellshards for packs, and hear what the area holds.
+  const SHARD_BOOSTER = 8, SHARD_RARE = 60;
+  async function campTalk(npc) {
+    const q = S(), day = today(), route = npc.route;
+    const shards = q.items.wellshard || 0;
+    const v = await choose(npc.name, "Pull up a log, keeper. You're carrying " + shards + " Wellshard" + (shards === 1 ? "" : "s") + ".", [
+      { label: "Rest by the fire", value: "rest", sub: "Heals your team" },
+      { label: "Trade " + SHARD_BOOSTER + " shards", value: "booster", sub: "Wildbound Booster", disabled: shards < SHARD_BOOSTER },
+      { label: "Trade " + SHARD_RARE + " shards", value: "rare", sub: day.done["camp-rare"] ? "Once a day · done" : "Wellspring Rare Pack · once a day", disabled: shards < SHARD_RARE || !!day.done["camp-rare"] },
+      { label: "What's around here?", value: "tips" },
+      { label: "Goodbye", value: "" }]);
+    if (v === "rest") {
+      healAll();
+      sfx("rare", .6);
+      await talk(npc.name, "The fire crackles. Your team curls up and rests. Everyone's feeling better.");
+    } else if (v === "booster" || v === "rare") {
+      const cost = v === "rare" ? SHARD_RARE : SHARD_BOOSTER, id = v === "rare" ? RARE_PACK : BOOSTER;
+      if (!(q.items.wellshard >= cost)) return;
+      q.items.wellshard -= cost;
+      if (v === "rare") day.done["camp-rare"] = true;
+      grantPacks(id, 1);
+      save();
+      sfx("coin");
+      await talk(npc.name, "A fair trade. Here's a " + (v === "rare" ? "Wellspring Rare Pack" : "Wildbound Booster") + ".");
+      await offerOpen([[id, 1]]);
+    } else if (v === "tips") {
+      const tips = { wood: "The hollow tree is older than Mossgate. Mushrooms glow brightest around it.",
+        cove: "The docks on the lagoon are the best fishing this side of Tidewater.",
+        caldera: "Crystals grow thick near the lava. Mind the vents.",
+        quarry: "The old miners left crystal seams all over these walls.",
+        meadow: "Those bushes are the best berry patch in the Wilds. They refill every morning.",
+        fen: "Strange things bite in the dark pools. And the lanterns? Nobody lit them." };
+      await talk(npc.name, [tips[route.landmark] || "Keep your eyes open.", "Around here you'll find " + featureText(route) + ".",
+        "An Alpha prowls this place. It changes every day, and it always leaves a holo card behind."]);
+    }
+  }
+
+  // Beaten keepers rematch once a day at a level that keeps up with your team.
+  async function trainerRematch(npc) {
+    const q = S(), key = "t:" + npc.key, d = B.day();
+    if (q.rematch[key] === d) { await talk(npc.name, [npc.loseLine, "Come back tomorrow for another round!"]); return; }
+    const go = await choose(npc.name, "Back again? My team's been training. Rematch?", [{ label: "Battle!", value: 1 }, { label: "Not now", value: 0 }]);
+    if (!go) return;
+    const top = Math.max(...npc.levels);
+    const boost = clamp(Math.min(highestLevel(), levelCap()) - top, 2, 12);
+    const res = await battle({ kind: "trainer", foes: trainerFoes(npc, boost), trainer: npc.name, area: npc.area.area });
+    if (res.outcome === "win") {
+      q.rematch[key] = d;
+      questTick("trainer");
+      const prize = Math.round((top + boost) * 1.1 + 5);
+      addCash(prize);
+      const shard = Math.random() < .5;
+      if (shard) addItem("wellshard", 1);
+      save();
+      await talk(npc.name, ["Still too strong!", "You got " + money(prize) + (shard ? " and a Wellshard." : ".")]);
+    } else if (res.outcome === "lose") {
+      await talk(npc.name, "Ha! Training paid off.");
+      await blackout();
+    }
+  }
+
+  // Keeper › Map: every area in order, what it holds and what you've cleared today.
+  function mapTab(h) {
+    const q = S(), day = today(), here = world.current;
+    h.body.append(el("p", "wq-muted", "Spots refill every morning. Shards: " + (q.items.wellshard || 0) + " · Rod: " + (q.items.rod ? "yes" : "buy one at a Keeper Mart") + "."));
+    const list = el("div", "wq-map");
+    const spotsBy = new Map(world.areas.map(i => [i.area, i.spots || []]));
+    AREAS.forEach(area => {
+      const reach = area.kind === "town" ? area.index === 0 || q.sigils.includes(area.index - 1) : q.sigils.includes(area.index);
+      const row = el("div", "wq-map-row " + (area.kind === "town" ? "town" : area.route.landmark ? "landmark" : "route") + (area === here ? " here" : "") + (reach ? "" : " locked"));
+      const text = el("div", "wq-row-text");
+      if (!reach) {
+        text.append(el("b", "", area.kind === "town" ? "??? (town)" : "???"), el("small", "", "Beat the Warden to the north to open the way."));
+      } else if (area.kind === "town") {
+        const t = area.town;
+        text.append(el("b", "", t.name + (area === here ? "  ◀ you" : "")), el("small", "", t.final ? "Aurora shrine" : t.family + " Well · " + (q.sigils.includes(area.index) ? "sigil won" : t.warden.name)));
+      } else {
+        const r = area.route, spots = spotsBy.get(area) || [];
+        const count = type => { const all = spots.filter(s => s.type === type); return all.length ? all.filter(s => spotOpen(s, q, day)).length + "/" + all.length : ""; };
+        const bits = [["Berries", count("berry")], ["Trees", count("tree")], ["Glints", count("glint")], ["Crystals", count("crystal")]].filter(b => b[1]).map(b => b[0] + " " + b[1]);
+        if (spots.some(s => s.type === "fish")) bits.push("Fishing");
+        const alpha = spots.find(s => s.type === "alpha");
+        if (alpha) bits.push("Alpha " + (spotOpen(alpha, q, day) ? W().roster[alphaFor(alpha).id - 1].name : "beaten today"));
+        if (r.feat?.camp) bits.push("Camp");
+        const cache = spots.find(s => s.type === "cache");
+        if (cache) bits.push(q.flags["cache:" + cache.key] ? "Cache opened" : "Cache (" + SIGILS[cache.need] + ")");
+        const beaten = r.trainers.filter((t, i) => q.beaten[area.key + "-t" + i]).length;
+        text.append(el("b", "", r.name + (area === here ? "  ◀ you" : "")),
+          el("small", "", "Lv " + r.lv[0] + "–" + r.lv[1] + " · Keepers " + beaten + "/" + r.trainers.length + (bits.length ? " · " + bits.join(" · ") : "")));
+      }
+      row.append(text);
+      list.append(row);
+    });
+    h.body.append(list);
   }
 
   // --- Collision ----------------------------------------------------------------------
@@ -51288,7 +52126,10 @@ void main() {
       if (!q.visited.includes(area.key)) { q.visited.push(area.key); save(); }
       const town = area.town;
       banner(town.name, town.final ? "The Aurora shrine" : town.family + " Well · " + town.warden.name);
-    } else banner(area.route.name.split(" · ")[1], area.route.name.split(" · ")[0] + " · Lv " + area.route.lv[0] + "–" + area.route.lv[1]);
+    } else {
+      const parts = area.route.name.split(" · "), lv = "Lv " + area.route.lv[0] + "–" + area.route.lv[1];
+      banner(parts[1] || parts[0], parts[1] ? parts[0] + " · " + lv : "Landmark · " + lv);
+    }
     const sc = B.le.scene;
     envFrom.fog = sc.fog.color.clone();
     envFrom.sky = sc.background?.clone?.() || null;
@@ -51339,6 +52180,24 @@ void main() {
     }
     const q = S();
     for (const item of world.items) item.mesh.visible = !q.flags["item:" + item.key];
+    const dayState = today();
+    for (const info of world.areas) {
+      if (!info.group.visible || !info.spots) continue;
+      for (const sp of info.spots) {
+        const on = spotOpen(sp, q, dayState);
+        if (sp.mesh) sp.mesh.visible = on;
+        if (sp.obstacle) sp.obstacle.visible = on;
+        if (!on || !sp.mesh) continue;
+        if (sp.type === "glint") { sp.mesh.rotation.y = now * 2.4; sp.mesh.position.y = .55 + Math.sin(now * 3 + sp.x) * .12; }
+        else if (sp.type === "fish") sp.mesh.position.y = .06 + Math.sin(now * 2.6 + sp.z) * .04;
+        else if (sp.type === "alpha") {
+          if (sp.shown !== dayState.day) { sp.shown = dayState.day; setCreatureSprite(sp.mesh, alphaFor(sp).id, 2.8); }
+          sp.mesh.position.y = Math.abs(Math.sin(now * 1.8)) * .2;
+        }
+        else if (sp.type === "cache" && sp.spark) sp.spark.rotation.y = now * 1.5;
+      }
+      for (const m of info.spinners || []) m.rotation.z = now * m.userData.speed;
+    }
     for (const npc of world.npcs) {
       if (!npc.area.group.visible) continue;
       npc.mesh.position.y = Math.abs(Math.sin(now * 2 + npc.phase)) * .03;
@@ -51473,6 +52332,14 @@ void main() {
     if (best) return { label: (best.kind === "warden" ? "Challenge " : best.kind === "rift" ? "Enter the Rift · " : "Talk to ") + best.name, type: "npc", npc: best };
     for (const info of infos) for (const item of info.items)
       if (!q.flags["item:" + item.key] && Math.hypot(p.x - item.x, p.z - item.z) < 1.7) return { label: "Pick up satchel", type: "item", item };
+    const dayState = today();
+    let bestSpot = null, spotD = 9;
+    for (const info of infos) for (const sp of info.spots || []) {
+      if (!spotOpen(sp, q, dayState)) continue;
+      const d = Math.hypot(p.x - sp.x, p.z - sp.z);
+      if (d < sp.reach && d < spotD) { spotD = d; bestSpot = sp; }
+    }
+    if (bestSpot) return { label: spotLabel(bestSpot), type: "spot", spot: bestSpot };
     if (world.shrine && Math.hypot(p.x - world.shrine.x, p.z - world.shrine.z) < 4.4) return { label: "Aurora shrine", type: "shrine" };
     for (const info of infos) for (const s of info.signs)
       if (Math.hypot(p.x - s.x, p.z - s.z) < 1.9) return { label: "Read sign", type: "sign", sign: s, info };
@@ -51499,6 +52366,7 @@ void main() {
     else if (hit.type === "mart") mart();
     else if (hit.type === "npc") npcTalk(hit.npc);
     else if (hit.type === "item") pickItem(hit.item);
+    else if (hit.type === "spot") useSpot(hit.spot);
     else if (hit.type === "shrine") shrine();
     else if (hit.type === "sign") readSign(hit.sign, hit.info);
     return true;
@@ -51512,7 +52380,8 @@ void main() {
     const a = info.area;
     if (a.kind === "town") await talk(a.town.name, [a.town.blurb, a.town.final ? "Six sigils open the way to the shrine." : "The " + a.town.family + " Well · " + a.town.warden.name]);
     else await talk(a.route.name, ["Wild creatures around Lv " + a.route.lv[0] + "–" + a.route.lv[1] + " live in the tall grass here.",
-      "Most common: " + a.route.families.slice(0, 3).join(", ") + " creatures."]);
+      "Most common: " + a.route.families.slice(0, 3).join(", ") + " creatures.",
+      ...(featureText(a.route) ? ["Things to find here: " + featureText(a.route) + "."] : [])]);
   }
   async function pickItem(item) {
     const q = S();
@@ -51557,11 +52426,24 @@ void main() {
       h.body.innerHTML = "";
       h.body.append(el("p", "wq-muted", "Cash " + money(B.w.cash) + " · Supplies are paid from your shop's cash."));
       Object.entries(ITEMS).forEach(([key, item]) => {
+        if (item.noShop) return;
         const row = el("div", "wq-row");
         const text = el("div", "wq-row-text");
-        text.append(el("b", "", item.name + "  ·  " + money(item.price)), el("small", "", item.desc + " You have " + (q.items[key] || 0) + "."));
+        text.append(el("b", "", item.name + "  ·  " + money(item.price)), el("small", "", item.desc + (item.keyItem ? "" : " You have " + (q.items[key] || 0) + ".")));
         row.append(text);
-        if (q.sigils.length < item.sigils) {
+        if (item.keyItem && q.items[key] > 0) {
+          row.append(el("small", "wq-lock", "Owned"));
+        } else if (item.keyItem) {
+          const b = button(row, "Buy", () => {
+            if (!B.spend(item.price)) { B.toast("Not enough cash."); return; }
+            q.items[key] = 1;
+            save();
+            B.hud();
+            sfx("coin");
+            render();
+          }, "small");
+          b.disabled = B.w.cash < item.price;
+        } else if (q.sigils.length < item.sigils) {
           row.append(el("small", "wq-lock", item.sigils + " sigil" + (item.sigils > 1 ? "s" : "")));
         } else {
           for (const n of [1, 5]) {
@@ -51578,6 +52460,28 @@ void main() {
         }
         h.body.append(row);
       });
+      const sellable = Object.entries(ITEMS).filter(([key, item]) => item.sell && q.items[key] > 0);
+      if (sellable.length) {
+        h.body.append(el("h3", "", "Sell finds"));
+        sellable.forEach(([key, item]) => {
+          const row = el("div", "wq-row");
+          const text = el("div", "wq-row-text");
+          text.append(el("b", "", item.name + " ×" + q.items[key]), el("small", "", money(item.sell) + " each"));
+          row.append(text);
+          for (const all of [false, true]) {
+            button(row, all ? "Sell all" : "Sell 1", () => {
+              const n = all ? q.items[key] : 1;
+              if (!(q.items[key] >= n)) return;
+              q.items[key] -= n;
+              addCash(item.sell * n);
+              save();
+              sfx("coin");
+              render();
+            }, "small");
+          }
+          h.body.append(row);
+        });
+      }
     };
     render();
   }
@@ -51951,7 +52855,8 @@ void main() {
 
     try {
       await ui.intro(me, foe);
-      if (opts.kind === "wild") await say(foe.variation ? "A shimmering wild " + foe.name + " appeared! (" + foe.variation.replace(" variation!", "") + ")" : "A wild " + foe.name + " appeared!");
+      if (opts.kind === "wild" && foe.alpha) await say("A towering Alpha " + foe.name + " blocks the way!");
+      else if (opts.kind === "wild") await say(foe.variation ? "A shimmering wild " + foe.name + " appeared! (" + foe.variation.replace(" variation!", "") + ")" : "A wild " + foe.name + " appeared!");
       else if (opts.kind === "crown") await say("Crownmorrow descends in a ribbon of light!");
       else {
         await say(opts.trainer + " wants to battle!");
@@ -52530,7 +53435,7 @@ void main() {
     // The variation is rolled up front so a shimmering wild creature shows its finish in battle.
     const roll = Math.random();
     let print = basePrint(pickWild.id), finish = "standard", label = "";
-    const sr = W().prints.find(p => p.creatureId === pickWild.id && p.tier === "SR");
+    const sr = (W().printsFor ? W().printsFor(pickWild.id) : W().prints).find(p => p.creatureId === pickWild.id && p.tier === "SR");
     if (sr && roll < .015) { print = sr; label = "Super Rare variation!"; }
     else if (roll < .065) { finish = "holo"; label = "Holo variation!"; }
     else if (roll < .185) { finish = "reverse"; label = "Reverse Holo variation!"; }
@@ -52678,7 +53583,7 @@ void main() {
           "Your creatures can now grow to Lv " + levelCap() + ".",
           ...(q.sigils.length === 1 ? ["A word of warning, keeper: from now on, if your whole team faints, one team card may slip away for good. Your partner is always safe, and a Binding Charm protects the rest."] : []),
           idx < 5 ? "The way south is open. The " + TOWNS[idx + 1].family + " Well waits in " + TOWNS[idx + 1].name + "." :
-            "That's all six sigils. The Aurora Summit is open, past the Lantern Marsh.");
+            "That's all six sigils. The Aurora Summit is open, south past the Lantern Marsh and the Mirrorfen.");
       } else {
         q.rematch[town.key] = today;
         const rare = Math.random() < .12;
@@ -52750,7 +53655,8 @@ void main() {
       const next = TOWNS.findIndex((t, i) => !t.final && !q.sigils.includes(i));
       const topic = await choose(npc.name, "What would you like to know, keeper?", [
         { label: "Where should I go next?", value: "next" }, { label: "Type matchups", value: "types" },
-        { label: "Moves and status effects", value: "moves" }, { label: "Rules of the Wilds", value: "rules" }, { label: "Nothing, thanks", value: "" }]);
+        { label: "Moves and status effects", value: "moves" }, { label: "Rules of the Wilds", value: "rules" }, { label: "Things to do on the routes", value: "routes" },
+        { label: "Nothing, thanks", value: "" }]);
       if (topic === "next") await talk(npc.name, next < 0 ? ["All six sigils! Go to the Aurora Summit, keeper. Crownmorrow and the Rift Gate are waiting."] :
         ["Your next challenge is the " + TOWNS[next].family + " Well in " + TOWNS[next].name + ".",
           "Every town has a Ranger Lodge with three daily quests, and a Training Hall where a coach will train your creatures for a fee."]);
@@ -52765,6 +53671,13 @@ void main() {
         "Multi-hit moves strike 2–5 times. Flinch moves only work if you act first. Crit moves land critical hits 1 time in 4.",
         "Confusion lasts 2–4 turns: a confused creature may hurt itself. Hex makes moves cost double and halves healing. Roots trap a foe and sap its HP to you.",
         "A veil blocks a whole turn of damage, but never twice in a row. Big moves hit hard but miss more, or hurt the user."]);
+      else if (topic === "routes") await talk(npc.name, ["Between every two towns there are two routes and a landmark: a wood, a cove, a caldera, a quarry, a meadow and a fen.",
+        "Pick berries from bushes and shake the big fruit trees. Sometimes a creature falls out!",
+        "Sparkling glints hide cash, items and Wellshards. Crystals in the hills can be mined for more shards.",
+        "Buy a Keeper's Rod at any Keeper Mart and fish from the docks: water creatures bite there that you won't see in the grass.",
+        "Every landmark has an Alpha, a huge creature that guards it. Beat it once a day for a guaranteed holo card.",
+        "Camps let you rest and trade Wellshards for packs. Sealed caches open once you hold the right sigil.",
+        "Keepers you've beaten will rematch you once a day. Spots refill every morning. Check Keeper › Map to see what each area has."]);
       else if (topic === "rules") await talk(npc.name, ["A day pass opens the gate until your shop closes. It costs more as you earn sigils.",
         "Sigils raise how far your creatures can grow: Lv 14 to start, 8 more per sigil. Stronger creatures fight at the cap.",
         "You can earn " + WILD_CARD_CAP + " wild cards a day. After your first sigil, a full team wipe costs one team card. Your partner is always safe, and a Binding Charm protects the rest.",
@@ -52773,9 +53686,10 @@ void main() {
     }
     const face = Math.atan2(p.x - npc.mesh.position.x, p.z - npc.mesh.position.z);
     npc.mesh.rotation.y = face;
-    if (npc.trainer && !q.beaten[npc.key]) {
+    if (npc.kind === "camp") await campTalk(npc);
+    else if (npc.trainer && !q.beaten[npc.key]) {
       await trainerFight(npc);
-    } else if (npc.trainer) await talk(npc.name, npc.loseLine);
+    } else if (npc.trainer) await trainerRematch(npc);
     else await talk(npc.name, npc.lines);
     npc.mesh.rotation.y = npc.yaw;
   }
@@ -52822,7 +53736,9 @@ void main() {
       { id: "trainer2", name: "Beat 2 keepers or Wardens", key: "trainer", target: 2 },
       { id: "item3", name: "Use 3 items during battles", key: "item", target: 3 },
       { id: "wild10", name: "Win 10 wild battles", key: "wild", target: 10 },
-      { id: "rift2", name: "Clear 2 Rift floors", key: "rift", target: 2, needSigils: 6 }
+      { id: "rift2", name: "Clear 2 Rift floors", key: "rift", target: 2, needSigils: 6 },
+      { id: "forage5", name: "Forage 5 times (berries, trees, glints, crystals)", key: "forage", target: 5 },
+      { id: "fish3", name: "Reel in 3 catches while fishing", key: "fish", target: 3 }
     ];
     const pickList = [];
     while (pickList.length < 3) {
@@ -52932,7 +53848,7 @@ void main() {
   // No card loss here, and rewards are only paid once per floor each day.
   function riftFoes(floor) {
     const r = seeded(floor * 977 + B.day() * 13);
-    const roster = W().roster.filter(c => c.id !== 151);
+    const roster = W().roster.filter(c => c.id !== 151 && !c.story);
     const n = floor % 10 === 0 ? 4 : floor % 5 === 0 ? 3 : 2;
     const lv = clamp(16 + floor * 2, 10, MAX_LV);
     const extra = floor > 22 ? 1 + (floor - 22) * .03 : 1;
@@ -52997,7 +53913,7 @@ void main() {
     const h = panel("Keeper");
     const tabs = el("div", "wq-tabs");
     h.body.before(tabs);
-    const tabNames = [["team", "Team"], ["bag", "Bag"], ["quests", "Quests"], ["journey", "Journey"]];
+    const tabNames = [["team", "Team"], ["bag", "Bag"], ["quests", "Quests"], ["map", "Map"], ["journey", "Journey"]];
     const show = name => {
       tab = name;
       tabs.innerHTML = "";
@@ -53007,6 +53923,7 @@ void main() {
       if (tab === "team") teamTab(h, show);
       else if (tab === "bag") bagTab(h, show);
       else if (tab === "quests") questsTab(h, show);
+      else if (tab === "map") mapTab(h);
       else journeyTab(h);
     };
     show(tab);
@@ -53241,12 +54158,12 @@ void main() {
     areas: AREAS,
     towns: TOWNS,
     routes: ROUTES,
-    // Story-exclusive creatures and cards will be added here later and can be
-    // mixed into Wellspring Rare Packs (see Wildbound.openPack's "rare" mode).
-    storyExclusives: [],
+    // Story creatures live in the Wildbound script (storyCreatures / storyPrints).
     debug: {
       teleport(z, x = 0) { placeAt(x, z, Math.PI); },
       wild(id, lv) { return wildEncounter(ROUTES[0], { id, lv }); },
+      roll: (i = 0) => rollWild(ROUTES[i]),
+      spots: () => world.areas.flatMap(i => i.spots || []), useSpot, fishTable, alphaFor, mapTab,
       intro, keeperMenu, healAll, enter, leave, world: () => world,
       offerOpen, blackout, levelCap, today, shrine, questTick,
       ranger: () => rangerTalk({ name: "Ranger" }), coach: () => coachTalk({ name: "Coach" }), rift: () => riftTalk({ name: "Rift Keeper" })

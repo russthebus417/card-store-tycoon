@@ -69,7 +69,28 @@ Lives in `<script id="wilds-quest">` (`window.WildsQuest`). The main script hand
 - **Towns:** a Ranger Lodge (3 daily quests from `rollQuests(day)`, all three earn a bonus Booster; also in Keeper › Quests) and a Training Hall (coach: half a level of XP for 6 × Lv cash, 3 sessions a day) on the west side. Warden Ilse answers questions (next goal, type chart, moves, rules).
 - **Rift Gate** (Aurora Summit, after 6 sigils): endless floors of 2–4 echoes, Lv 16 + 2 per floor and scaling past 60. Wounds carry over; every 5th floor heals. Cash each floor, a Booster every 5, a Rare Pack every 10, paid once per floor per day. Best floor and checkpoints in `q.rift`.
 - **Save additions** (all inside `w.wildsQuest`): `daily` (day, pass, cards, quests, progress, claimed, trained, riftPaid), `rift`, `lost`, `partner`.
-- **Not done yet:** new regions beyond Aurora (the Rift and daily systems are the endless content for now).
+- **Not done yet:** new regions beyond Aurora (the Rift, daily spots, Alphas and rematches are the endless content for now).
+
+#### Wilds round 3: more routes and things to do (r221)
+
+- **Map:** each gap between towns is now three areas: the original route, a **landmark**, then a second route (`LEGS` in wilds-quest). Landmarks are 86 long and 24 wide: Hollowroot Wood, Brinelight Cove, Cinderglass Caldera, Echoing Quarry, Skyreach Meadow, Mirrorfen. Routes are numbered 1–12 (originals are now 1, 3, 5, 7, 9, 11; their save keys stay `route1`..`route6`). New area keys: `hollowroot`, `route2b`, `brinelight`, `route4b`, … `route12b`. Aurora Summit is now at z −2186.
+- **Each area has a `feat` config** (berries, trees, glints, ponds, crystals, alpha, camp, cache). `buildSpots()` builds the landmark scenery and the activity spots (`info.spots`). Spots refill daily (`today().done`); caches stay open for good (`q.flags["cache:" + key]`).
+- **Activities:** berry bushes (Sunberry / Mintberry / rare Goldberry), fruit trees (45% chance a Grove/Gale/Dusk creature drops out), glints (cash, Wellshards or an item), crystals (Wellshards), fishing docks (needs Keeper's Rod, $35 key item; tap Reel in! inside 0.85 s; 5 casts per dock a day; 72% a Tide or Tide-secondary creature from `fishTable`).
+- **Alpha** per landmark, once a day: creature picked by day (leans toward U/R), Lv route max +4, HP ×1.6, Power/Defense ×1.15. A win always gives that copy as a holo (20% the SR print), ignoring the daily card cap, plus cash and 3 Wellshards.
+- **Camps** (landmarks): free heal, trade 8 Wellshards for a Booster or 60 for a Rare Pack (once a day), tips.
+- **Sealed caches:** need a sigil (thorns/Root, water/Current, slag/Forge, boulder/Cairn, gust/Kite); cash, shards, items and a Booster (Rare Pack in the level 5 landmark caches).
+- **Rematches:** beaten keepers rematch once a day (`q.rematch["t:" + key]`), boosted to your level (+2 to +12).
+- **Keeper › Map** lists every area in order with what's left today. Marts hide found-only items (`noShop`) and buy finds back (`sell`). New Ranger quest kinds: `forage`, `fish`. Warden Ilse explains the routes.
+- Story creatures spawn in every area whose `families[0]` is their home family (so the route, landmark and second route south of their town).
+
+### Story creatures (Wellspring storyline)
+
+- **30 creatures**, ids 152–181, defined in `storyCreatures` in `<script id="wildbound">`: 5 per region (Mossgate Grove … Duskmere Dusk); the 5th of each is the region's guardian (high HP, bigger base-stat lift). Append only, never reorder.
+- **Prints:** a common (`WB-341`–`370`) and a Super Rare (`WB-371`–`400`) each, in `storyPrints` (kept out of `prints`, so existing print numbers never shift). Set label "ST nn/30". Book value $3.50 / $72.
+- **Hidden until their art exists:** `storyArtReady` (a name list) gates everything: binder ("Wellspring story" section), field guide, Rare Pack, Wilds spawns. `Wildbound.storyAvailable()`, `readyStoryPrints()`, `printsFor(id)`.
+- **Wellspring Rare Pack:** slot 4 is always a ready story card; 1 in 6 is the Super Rare (holo). Pull label "STORY CREATURE".
+- **Wilds:** 4% of wild rolls on the route out of the creature's home town (route `families[0]`) are a story creature (guardians ¼ weight), Lv route max +1 (+2 guardians). Excluded from normal encounter tables and the Rift.
+- **Art** is made by the owner with ChatGPT/Grok from `tools/storyart/prompts/*.md` + `review/style-reference.png` (code-drawn art was rejected as off-style). Import with `python3 tools/storyart/import_art.py <Name> --sprite … --common … --sr …`: removes the magenta background, crops/resizes (sprite 144×126 max → `assets/wildbound/battle/<id>.webp`; card art 145×96 inlined into `illustratedPrints`), and adds the name to `storyArtReady`.
 
 ### Card game (Wildbound TCG battles)
 
