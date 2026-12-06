@@ -555,7 +555,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.06-r202</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.06-r203</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -39769,7 +39769,7 @@ void main() {
         origin = null;
       const setFace = () => {
         if (card.wildboundPrintId) {
-          surface.firstElementChild.replaceWith(wildboundFace(card, back));
+          surface.firstElementChild.replaceWith(wildboundFace(card, back, true));
         } else {
           img.src = Ji(card, 450, 630, back);
         }
@@ -39847,7 +39847,16 @@ void main() {
       };
     }
 
-    function wildboundFace(copy, back) {
+    function wildboundFace(copy, back, inspect = false) {
+      if (back && inspect && window.Wildbound.renderDnaBack && window.Wildbound.dna?.(copy)) {
+        return window.Wildbound.renderDnaBack(copy, {
+          revealed: !!copy.dnaRevealed,
+          onReveal: () => {
+            copy.dnaRevealed = true;
+            df()
+          }
+        });
+      }
       return back ? window.Wildbound.renderBack() : window.Wildbound.renderCopy(copy);
     }
 
@@ -40521,7 +40530,7 @@ void main() {
         if (!t.wildboundPrintId || artworkIsGraded(t) || !window.Wildbound?.renderCopy) return false;
         const old = e.querySelector(".inspect-art");
         if (!old) return false;
-        const face = showBack ? window.Wildbound.renderBack() : window.Wildbound.renderCopy(t);
+        const face = wildboundFace(t, showBack, true);
         face.classList.add("inspect-art");
         old.replaceWith(face);
         const sheen = e.querySelector(".inspect-sheen");
@@ -46048,6 +46057,68 @@ void main() {
 @media (max-width: 480px) { .wb-grid:has(> .wb-pick) { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 .wb-collection { margin-top: 12px; }
 .wb-collection ul { max-height: 12em; overflow: auto; padding-inline-start: 22px; }
+.wb-dna-card { position: relative; display: block; width: 100%; aspect-ratio: 5 / 7; container-type: inline-size; border-radius: 10px; }
+.inspect-card-3d > .wb-dna-card { width: 100%; height: 100%; aspect-ratio: auto; pointer-events: none; }
+.wb-dna-panel { position: absolute; inset: 0; box-sizing: border-box; overflow: hidden; border-radius: inherit;
+  display: flex; flex-direction: column; justify-content: space-between; gap: 1.4cqw; padding: 4.5cqw 4.5cqw 4cqw;
+  background: radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--dna-ground) 55%, #031813) 0%, #031813 70%);
+  border: 1.2cqw solid #c99a3a; box-shadow: inset 0 0 0 .5cqw #031813, inset 0 0 0 .9cqw #f6c45366;
+  color: #f6f1e8; font: 600 3.4cqw/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; text-align: left;
+  transition: opacity .55s ease, transform .55s ease; }
+.wb-dna-hidden .wb-dna-panel { opacity: 0; transform: scale(.96); }
+.wb-dna-head { display: grid; grid-template-columns: 1fr auto; align-items: end; row-gap: .4cqw; }
+.wb-dna-kicker { grid-column: 1 / -1; font-size: 2.8cqw; font-weight: 900; letter-spacing: .32em; color: #f6c453; }
+.wb-dna-name { font-size: 6cqw; font-weight: 900; line-height: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wb-dna-types { display: flex; gap: 1cqw; }
+.wb-dna-type { font-size: 2.6cqw; font-weight: 800; padding: .5cqw 1.8cqw; border-radius: 99px; color: #10141a;
+  background: var(--chip); }
+.wb-dna-score { display: flex; align-items: baseline; gap: 1.4cqw; padding-bottom: 1.4cqw; border-bottom: .3cqw solid #f6c45344; }
+.wb-dna-score b { font-size: 7.5cqw; font-weight: 900; color: #f6c453; line-height: 1; }
+.wb-dna-score span { font-size: 3cqw; color: #cbbfd8; }
+.wb-dna-score em { margin-left: auto; font-style: normal; font-size: 2.8cqw; font-weight: 900; color: #10141a;
+  background: var(--dna-accent); padding: .6cqw 1.8cqw; border-radius: 99px; }
+.wb-dna-score em.wb-dna-perfect { background: linear-gradient(90deg, #ffd45e, #fff6c9, #7de2ff, #ffd45e); }
+.wb-dna-stats { display: grid; gap: 1.5cqw; }
+.wb-dna-stat { display: grid; grid-template-columns: 16cqw 1fr 6.5cqw 12cqw; align-items: center; gap: 1.6cqw; font-size: 3.6cqw; }
+.wb-dna-label { color: #cbbfd8; font-weight: 800; }
+.wb-dna-bar { height: 2.8cqw; border-radius: 99px; background: #ffffff1a; overflow: hidden; }
+.wb-dna-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--dna-accent), #f6c453); }
+.wb-dna-pts { text-align: right; font-weight: 900; }
+.wb-dna-final { color: #cbbfd8; font-size: 3.2cqw; text-align: right; }
+.wb-dna-max .wb-dna-pts { color: #10141a; background: #f6c453; border-radius: 1cqw; text-align: center; }
+.wb-dna-max .wb-dna-bar i { background: linear-gradient(90deg, #f6c453, #fff6c9, #f6c453); }
+.wb-dna-section { font-size: 2.6cqw; font-weight: 900; letter-spacing: .2em; color: #f6c453aa; margin-bottom: -.4cqw; }
+.wb-dna-boost { font-size: 3cqw; font-weight: 800; color: #cbbfd8; text-align: center; padding: .9cqw;
+  border-radius: 1.6cqw; background: #ffffff0d; }
+.wb-dna-boost.wb-dna-boosted { color: #10141a; background: linear-gradient(90deg, #f6c453, #ffe9a6, #f6c453); }
+.wb-dna-moves { display: grid; gap: 1.3cqw; }
+.wb-dna-move { padding: 1.4cqw 2cqw; border-radius: 1.8cqw; background: #ffffff10; border-left: 1cqw solid var(--chip); }
+.wb-dna-move.wb-dna-wild { background: linear-gradient(90deg, #f6c4532e, #ffffff10); box-shadow: inset 0 0 0 .3cqw #f6c45366; }
+.wb-dna-move-top { display: flex; align-items: baseline; gap: 1.4cqw; }
+.wb-dna-move-top strong { font-size: 3.9cqw; font-weight: 900; white-space: nowrap; }
+.wb-dna-move-top span { margin-left: auto; font-size: 2.8cqw; color: #cbbfd8; white-space: nowrap; }
+.wb-dna-dot { display: none; }
+.wb-dna-move small { display: block; font-size: 2.8cqw; color: #cbbfd8; margin-top: .3cqw; }
+.wb-dna-wild small { color: #f6c453; }
+.wb-dna-trait { padding: 1.6cqw 2cqw; border-radius: 1.8cqw; background: #f6c4531c; border: .3cqw solid #f6c45355; }
+.wb-dna-trait b { display: block; font-size: 3.8cqw; color: #f6c453; }
+.wb-dna-trait span { font-size: 3.1cqw; color: #e6dcef; }
+.wb-dna-cover { position: absolute; inset: 0; border-radius: inherit; z-index: 2; }
+.wb-dna-tile { position: absolute; display: block; background-repeat: no-repeat; will-change: transform, opacity; }
+.wb-dna-crack { position: absolute; inset: 0; opacity: 0; pointer-events: none; mix-blend-mode: screen; transition: opacity .5s;
+  background:
+    linear-gradient(62deg, transparent 47%, #fff6c9 49.5%, #f6c453 50%, transparent 52.5%),
+    linear-gradient(-48deg, transparent 47.5%, #fff6c9 49.6%, #7de2ff 50%, transparent 52%),
+    radial-gradient(circle at 50% 50%, #fff6c9cc, transparent 45%); }
+.wb-dna-charging .wb-dna-crack { opacity: 1; }
+.wb-dna-breaking .wb-dna-crack, .wb-dna-breaking .wb-dna-hint { opacity: 0; animation: none; }
+.wb-dna-hint { position: absolute; left: 0; right: 0; bottom: 6%; text-align: center; color: #f6c453; text-shadow: 0 0 2cqw #000;
+  font: 900 3.6cqw/1 system-ui, sans-serif; letter-spacing: .12em; transition: opacity .2s;
+  animation: wbDnaHint 1s ease-in-out infinite alternate; }
+@keyframes wbDnaHint { from { opacity: .45; } to { opacity: 1; } }
+.wb-terrain { position: absolute; left: 50%; top: 6px; transform: translateX(-50%); z-index: 3; pointer-events: none;
+  font: 800 11px/1 system-ui, sans-serif; letter-spacing: .04em; color: #10141a; background: var(--wb-terrain, #ffd45e);
+  padding: 4px 10px; border-radius: 99px; box-shadow: 0 2px 8px #0008; white-space: nowrap; }
 </style>
 <script id="wildbound">
 (() => {
@@ -46343,7 +46414,24 @@ void main() {
       ["Magic", "Trap"].every(kind => support.filter(print => print.kind === kind).length <= supportLimit);
   }
 
-  function createBattle(playerIds, opponentIds, playerSupport = [], opponentSupport = []) {
+  const battleFamilies = ["Grove", "Ember", "Tide", "Stone", "Gale", "Dusk"];
+  const aiStyles = Object.freeze({
+    aggressive: "Aggressive",
+    tactician: "Tactician",
+    guardian: "Guardian"
+  });
+
+  function shuffled(list, random) {
+    const copy = list.slice();
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+  function createBattle(playerIds, opponentIds, playerSupport = [], opponentSupport = [], options = {}) {
+    const random = options.random || Math.random;
     const createTeam = (ids, supportIds) => {
       if (ids.length !== 3 || new Set(ids).size !== 3 || ids.some(id => !Number.isInteger(id) || !roster[id - 1])) {
         throw new Error("A squad needs three different creatures.");
@@ -46352,6 +46440,7 @@ void main() {
       if (!validSupportLoadout(support)) {
         throw new Error("Choose up to two different Magic cards and two different Traps.");
       }
+      support.splice(0, support.length, ...shuffled(support, random));
       return {
         active: 0, charge: 0, cards: ids.map(id => ({ id, hp: roster[id - 1].hp, guard: 0, weakened: false })),
         hand: support.slice(0, 2), deck: support.slice(2), trap: null, usedSupport: false,
@@ -46359,17 +46448,28 @@ void main() {
       };
     };
     const teams = [createTeam(playerIds, playerSupport), createTeam(opponentIds, opponentSupport)];
-    teams[0].charge = 1;
-    return { teams, turn: 0, winner: null, log: [] };
+    const first = options.first ?? (random() < .5 ? 0 : 1);
+    teams[first].charge = 1;
+    const terrain = options.terrain === undefined ? battleFamilies[Math.floor(random() * battleFamilies.length)] : options.terrain;
+    const styleKeys = Object.keys(aiStyles);
+    const style = options.aiStyle || styleKeys[Math.floor(random() * styleKeys.length)];
+    const skill = Math.max(0, Math.min(2, options.skill || 0));
+    const battle = { teams, turn: first, winner: null, log: [], terrain, random,
+      ai: { style, label: aiStyles[style], slip: [.22, .1, .03][skill] } };
+    if (terrain) battleSay(battle, "charge", toneText("charge", terrain + " terrain") + ": " + terrain + " creatures deal 20% more damage.");
+    battleSay(battle, "switch", "Coin flip: " + toneText("switch", first === 0 ? "you go first" : "the rival goes first") +
+      ". Rival style: " + aiStyles[style] + ".");
+    return battle;
   }
 
-  function attackDamage(move, actor, target, team, enemy) {
+  function attackDamage(move, actor, target, team, enemy, battle) {
     const underHalf = target.hp * 2 < roster[target.id - 1].hp;
     const bonus = (move.effect === "finish" && underHalf ? 12 : 0) + (move.cost === 0 ? team.freeBonus : team.paidBonus);
     const guard = move.effect === "pierce" || team.pierceNext ? 0 : target.guard + enemy.ward;
     const base = Math.max(1, move.damage + bonus - guard - (actor.weakened ? 12 : 0));
     const mult = typeMultiplier(roster[actor.id - 1].family, roster[target.id - 1].family);
-    return Math.round(base * mult);
+    const terrain = battle && battle.terrain && roster[actor.id - 1].family === battle.terrain ? 1.2 : 1;
+    return Math.round(base * mult * terrain);
   }
 
   function escapeBattle(value) {
@@ -46586,7 +46686,10 @@ void main() {
       team.charge -= move.cost;
       const pierced = (move.effect === "pierce" || team.pierceNext) && (target.guard || enemy.ward);
       const mult = typeMultiplier(card.family, defender.family);
-      let damage = attackDamage(move, actor, target, team, enemy);
+      let damage = attackDamage(move, actor, target, team, enemy, battle);
+      const roll = battle.random || Math.random;
+      const critical = roll() < 1 / 16;
+      damage = Math.round(damage * (0.9 + roll() * 0.2) * (critical ? 1.5 : 1));
       if (mult >= 1.5 && springTrap(battle, enemy, "reprisal")) damage -= 30;
       if (move.cost >= 3 && springTrap(battle, enemy, "faultline")) damage -= 24;
       if (move.cost === 0 && springTrap(battle, enemy, "trip")) damage -= 16;
@@ -46614,6 +46717,10 @@ void main() {
           tintSide(battle, 1 - side, "heal");
           banner(battle, 1 - side, "heal", "+" + healed + " HP");
         }
+      }
+      if (critical && damage > 0) {
+        battleSay(battle, "super", toneText("super", "Critical hit!"));
+        banner(battle, 1 - side, "super", "CRIT!");
       }
       if (pierced) battleSay(battle, "pierce", toneText("pierce", "Guard ignored") + ".");
       if (move.effect === "heal") {
@@ -46678,25 +46785,216 @@ void main() {
     return true;
   }
 
+  const supportTaste = Object.freeze({
+    aggressive: { cinder: 5, chargedLens: 5, breach: 4, siltwash: 3, reservoir: 2 },
+    tactician: { unravel: 5, siltwash: 4, reservoir: 4, tailwind: 3, breach: 2 },
+    guardian: { mending: 5, prism: 5, confluence: 5, grove: 4, accord: 4, clear: 3 }
+  });
+
   function practiceTurn(battle) {
     const enemy = battle.teams[1];
     const player = battle.teams[0];
-    for (const print of enemy.hand) {
-      const targetSlot = print.key === "accord" ? livingBenchSlots(enemy)
-        .sort((a, b) => (roster[enemy.cards[b].id - 1].hp - enemy.cards[b].hp) -
-          (roster[enemy.cards[a].id - 1].hp - enemy.cards[a].hp))[0] : undefined;
-      if (takeTurn(battle, 1, { type: "support", printId: print.id, targetSlot })) break;
+    const ai = battle.ai || { style: "aggressive", slip: 0 };
+    const random = battle.random || Math.random;
+    const actor = enemy.cards[enemy.active];
+    const card = roster[actor.id - 1];
+    const hurt = actor.hp * 2 < card.hp;
+    const taste = supportTaste[ai.style] || {};
+    const score = print => (taste[print.key] || 1) + (print.kind === "Trap" ? (ai.style === "tactician" ? 3 : 1) : 0) +
+      (hurt && ["mending", "confluence", "clear"].includes(print.key) ? 4 : 0);
+    // Tacticians sometimes hold a card back instead of playing on curve.
+    const hold = ai.style === "tactician" ? .3 : ai.style === "guardian" && !hurt ? .25 : .08;
+    if (random() >= hold) {
+      for (const print of enemy.hand.slice().sort((a, b) => score(b) - score(a))) {
+        const targetSlot = print.key === "accord" ? livingBenchSlots(enemy)
+          .sort((a, b) => (roster[enemy.cards[b].id - 1].hp - enemy.cards[b].hp) -
+            (roster[enemy.cards[a].id - 1].hp - enemy.cards[a].hp))[0] : undefined;
+        if (takeTurn(battle, 1, { type: "support", printId: print.id, targetSlot })) break;
+      }
     }
     if (battle.winner !== null) return true;
-    const actor = enemy.cards[enemy.active];
+    const active = enemy.cards[enemy.active];
     const target = player.cards[player.active];
-    const [quick, special] = roster[actor.id - 1].moves;
-    const quickDamage = attackDamage(quick, actor, target, enemy, player);
-    return takeTurn(battle, 1, { type: "attack", move: enemy.charge >= special.cost && target.hp > quickDamage ? 1 : 0 });
+    const self = roster[active.id - 1];
+    const foe = roster[target.id - 1];
+    // Switch out of a bad matchup when a benched ally handles it better.
+    if (ai.style !== "aggressive" && typeMultiplier(foe.family, self.family) >= 2 && active.hp > 20) {
+      const better = livingBenchSlots(enemy).find(slot =>
+        typeMultiplier(foe.family, roster[enemy.cards[slot].id - 1].family) < 1);
+      if (better !== undefined && random() < (ai.style === "tactician" ? .6 : .4) &&
+          takeTurn(battle, 1, { type: "switch", slot: better })) return true;
+    }
+    const [quick, special] = self.moves;
+    const canSpecial = enemy.charge >= special.cost;
+    let move = 0;
+    if (random() < ai.slip) {
+      move = canSpecial && random() < .5 ? 1 : 0;
+    } else {
+      const quickDamage = attackDamage(quick, active, target, enemy, player, battle);
+      const specialDamage = attackDamage(special, active, target, enemy, player, battle);
+      if (!canSpecial || quickDamage >= target.hp) move = 0;
+      else if (specialDamage >= target.hp) move = 1;
+      else if (ai.style === "aggressive") move = 1;
+      else if (ai.style === "guardian") move = ["heal", "guard", "rally"].includes(special.effect) && active.hp * 2 < self.hp ||
+        enemy.charge > special.cost ? 1 : random() < .5 ? 1 : 0;
+      else move = enemy.charge > special.cost || random() < .6 ? 1 : 0;
+    }
+    return takeTurn(battle, 1, { type: "attack", move });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Wild DNA: battle data for the future Wilds creature-battle game.
+  // Every physical copy gets its own DNA, derived only from the copy's unique id,
+  // so nothing new is saved and older collections get DNA automatically.
+  // The card game does not read any of this.
+  // ---------------------------------------------------------------------------
+  const DNA_MAX = 20;
+  const dnaStats = Object.freeze([
+    { key: "hp", label: "HP" },
+    { key: "power", label: "Power" },
+    { key: "defense", label: "Defense" },
+    { key: "speed", label: "Speed" }
+  ]);
+  const wildsEffects = Object.freeze({
+    burn: "May Burn (damage each turn)",
+    soak: "May Soak (lowers Speed)",
+    root: "May Root (can't switch out)",
+    crack: "May Crack (lowers Defense)",
+    daze: "May Daze (may miss its next move)",
+    hex: "May Hex (moves cost an extra use)",
+    heal: "Restores 35% HP",
+    guard: "Raises Defense",
+    boost: "Raises Power",
+    quick: "Always strikes first",
+    drain: "Heals half the damage dealt",
+    recoil: "User takes some recoil"
+  });
+  // [name, power, accuracy, uses, effect]
+  const wildsMovePools = Object.freeze({
+    Grove: [["Vine Lash", 45, 100, 20, ""], ["Thornburst", 70, 90, 10, ""], ["Rootbind", 35, 100, 15, "root"],
+      ["Pollen Mend", 0, 100, 8, "heal"], ["Bark Brace", 0, 100, 10, "guard"], ["Overgrowth", 95, 80, 5, ""],
+      ["Sap Leech", 50, 100, 10, "drain"]],
+    Ember: [["Ember Snap", 45, 100, 20, ""], ["Scorch", 40, 100, 15, "burn"], ["Flame Rush", 70, 90, 10, ""],
+      ["Kindle", 0, 100, 10, "boost"], ["Cinderfall", 95, 80, 5, "recoil"], ["Spark Dart", 35, 100, 15, "quick"],
+      ["Kiln Breath", 60, 95, 10, "burn"]],
+    Tide: [["Splash Jab", 45, 100, 20, ""], ["Brine Spray", 40, 100, 15, "soak"], ["Riptide", 70, 90, 10, ""],
+      ["Tidal Rest", 0, 100, 8, "heal"], ["Undertow Crash", 95, 80, 5, ""], ["Current Slip", 35, 100, 15, "quick"],
+      ["Mist Shell", 0, 100, 10, "guard"]],
+    Stone: [["Pebble Toss", 45, 100, 20, ""], ["Shale Crush", 40, 100, 15, "crack"], ["Boulder Ram", 70, 90, 10, ""],
+      ["Bedrock", 0, 100, 10, "guard"], ["Landslide", 95, 80, 5, "recoil"], ["Grit Up", 0, 100, 10, "boost"],
+      ["Quarry Slam", 60, 95, 10, "crack"]],
+    Gale: [["Gust Peck", 45, 100, 20, ""], ["Whirl Daze", 40, 100, 15, "daze"], ["Skyrake", 70, 90, 10, ""],
+      ["Tailwind Dash", 35, 100, 15, "quick"], ["Cyclone Drop", 95, 80, 5, ""], ["Updraft", 0, 100, 10, "boost"],
+      ["Squall Cut", 60, 95, 10, "daze"]],
+    Dusk: [["Shade Nip", 45, 100, 20, ""], ["Hexing Gaze", 40, 100, 15, "hex"], ["Night Rend", 70, 90, 10, ""],
+      ["Moonsip", 50, 100, 10, "drain"], ["Eclipse Fall", 95, 80, 5, ""], ["Veil Step", 0, 100, 10, "guard"],
+      ["Gloom Pulse", 60, 95, 10, "hex"]],
+    Aurora: [["Prism Beam", 80, 100, 10, ""], ["Aurora Veil", 0, 100, 8, "guard"], ["Crown Radiance", 110, 85, 5, ""],
+      ["Dawnlight", 0, 100, 6, "heal"]],
+    Wild: [["Feral Swipe", 40, 100, 25, ""], ["Wild Rush", 65, 95, 10, "recoil"], ["Dash Strike", 35, 100, 15, "quick"],
+      ["Sharp Howl", 0, 100, 10, "boost"], ["Hunker Down", 0, 100, 10, "guard"], ["Catch Breath", 0, 100, 6, "heal"]]
+  });
+  const wildsTraits = Object.freeze([
+    ["thickHide", "Thick Hide", "The first hit it takes each battle deals 25% less."],
+    ["quickstart", "Quickstart", "Always acts first on its first turn."],
+    ["scavenger", "Scavenger", "Finds extra items after Wilds wins."],
+    ["tenacious", "Tenacious", "Once per battle, survives a knockout hit with 1 HP."],
+    ["sharpEye", "Sharp Eye", "Its moves get +10% accuracy."],
+    ["wellspring", "Wellspring", "Recovers 5% HP at the end of each turn."],
+    ["homeTurf", "Home Turf", "+15% power on terrain of its own type."],
+    ["thornCoat", "Thorn Coat", "Attackers that hit it take a little damage."],
+    ["focused", "Focused", "Can't be Dazed."],
+    ["luckyStar", "Lucky Star", "Double critical-hit chance."],
+    ["lateBloomer", "Late Bloomer", "+20% power once its HP falls below half."],
+    ["packLeader", "Pack Leader", "Benched allies recover 3% HP each turn."]
+  ].map(([key, name, desc]) => Object.freeze({ key, name, desc })));
+  // Rare variations raise base stats. Only the highest boost applies.
+  const variationBoosts = Object.freeze({
+    tier: { CR: [1.5, "Crown"], SIR: [1.35, "Special Illustration Rare"], SR: [1.25, "Super Rare"] },
+    finish: { holo: [1.2, "Holo"], reverse: [1.1, "Reverse Holo"] }
+  });
+  const familyBias = Object.freeze({
+    Grove: { power: 0, defense: 8, speed: -2 }, Ember: { power: 10, defense: -5, speed: 3 },
+    Tide: { power: 2, defense: 4, speed: 0 }, Stone: { power: 4, defense: 12, speed: -10 },
+    Gale: { power: -2, defense: -4, speed: 12 }, Dusk: { power: 6, defense: -2, speed: 6 }
+  });
+
+  function wildsBaseStats(card) {
+    if (card.name === "Crownmorrow") return { hp: 208, power: 110, defense: 100, speed: 95 };
+    const roll = n => (card.id * n % 37) / 36;
+    const bias = familyBias[card.family] || { power: 0, defense: 0, speed: 0 };
+    const bulk = Math.round((card.hp - 82) / 151 * 20);
+    return {
+      hp: card.hp,
+      power: 50 + Math.round(roll(29) * 40) + bias.power,
+      defense: 50 + Math.round(roll(41) * 40) + bias.defense + Math.round(bulk / 2),
+      speed: 55 + Math.round(roll(53) * 40) + bias.speed - bulk
+    };
+  }
+
+  function variationBoost(print, finish) {
+    let best = [1, "Standard"];
+    const tier = variationBoosts.tier[print.tier];
+    const fin = variationBoosts.finish[print.fullArtShift ? "holo" : finish];
+    if (tier && tier[0] > best[0]) best = tier;
+    if (fin && fin[0] > best[0]) best = fin;
+    return { mult: best[0], label: best[1] };
+  }
+
+  function dnaRandom(text) {
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619) >>> 0;
+    let a = h;
+    return () => {
+      a = a + 0x6D2B79F5 >>> 0;
+      let t = a;
+      t = Math.imul(t ^ t >>> 15, t | 1);
+      t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  const dnaCache = new Map();
+  function dna(copy) {
+    const print = copy && printsById[copy.wildboundPrintId];
+    if (!print || print.kind || !copy.id) return null;
+    const key = copy.id + "|" + print.id + "|" + (copy.finish || "standard");
+    if (dnaCache.has(key)) return dnaCache.get(key);
+    const card = roster[print.creatureId - 1];
+    const rand = dnaRandom("wild-dna:" + copy.id);
+    const points = {};
+    dnaStats.forEach(stat => { points[stat.key] = Math.floor(rand() * (DNA_MAX + 1)); });
+    const total = dnaStats.reduce((sum, stat) => sum + points[stat.key], 0);
+    const max = DNA_MAX * dnaStats.length;
+    const boost = variationBoost(print, copy.finish);
+    const base = wildsBaseStats(card);
+    const stats = {};
+    dnaStats.forEach(stat => { stats[stat.key] = Math.round(base[stat.key] * boost.mult) + points[stat.key]; });
+    const picked = new Set();
+    const take = family => {
+      const pool = wildsMovePools[family].filter(move => !picked.has(move[0]));
+      const move = pool[Math.floor(rand() * pool.length)];
+      picked.add(move[0]);
+      const [name, power, accuracy, uses, effect] = move;
+      return Object.freeze({ name, family: family === "Wild" ? "Neutral" : family, power, accuracy, uses, effect,
+        desc: effect ? wildsEffects[effect] : "" });
+    };
+    const moves = [take(card.family), take(card.family), take(card.secondaryFamily || "Wild")];
+    const wildPools = Object.keys(wildsMovePools).filter(family => family !== "Aurora");
+    moves.push(take(wildPools[Math.floor(rand() * wildPools.length)]));
+    const trait = wildsTraits[Math.floor(rand() * wildsTraits.length)];
+    const result = Object.freeze({
+      version: 1, creatureId: card.id, name: card.name, family: card.family, secondaryFamily: card.secondaryFamily || null,
+      points: Object.freeze(points), total, max, pct: Math.round(total / max * 100),
+      label: total === max ? "Perfect DNA" : total >= 72 ? "Elite DNA" : total >= 56 ? "Strong DNA" : "",
+      boost, base: Object.freeze(base), stats: Object.freeze(stats), moves: Object.freeze(moves), wildSlot: 3, trait
+    });
+    dnaCache.set(key, result);
+    return result;
   }
 
   // The battle rules accept any two valid squads and report the winner without touching shop saves.
-  window.Wildbound = { roster, rarity, prints, availablePrints, supportPrints, printsById, packPrice, rawPrice, hitOdds, openPack, createBattle, takeTurn, practiceTurn, livingBenchSlots, supportLimit, validSupportLoadout, moveEffects, typeMultiplier, matchTone, matchPhrase };
+  window.Wildbound = { dna, dnaStats, DNA_MAX, wildsTraits, wildsMovePools, variationBoost, wildsBaseStats, roster, rarity, prints, availablePrints, supportPrints, printsById, packPrice, rawPrice, hitOdds, openPack, createBattle, takeTurn, practiceTurn, livingBenchSlots, supportLimit, validSupportLoadout, moveEffects, typeMultiplier, matchTone, matchPhrase };
 })();
 </script>
 <script id="wildbound-ui">
@@ -47312,8 +47610,9 @@ void main() {
     return tile;
   }
 
-  function moveDescription(move) {
-    return move.damage + " damage" + (move.effect ? " · " + moveEffects[move.effect] : "");
+  function moveDescription(move, terrainBoost = false) {
+    return "~" + Math.round(move.damage * (terrainBoost ? 1.2 : 1)) + " damage" + (terrainBoost ? " (terrain)" : "") +
+      (move.effect ? " · " + moveEffects[move.effect] : "");
   }
 
   function battleCollection() {
@@ -47481,6 +47780,7 @@ void main() {
       battleTray = "";
       drawBattle();
       screen.querySelector(".wb-actions button")?.focus();
+      rivalOpening();
     }, true);
   }
 
@@ -47736,6 +48036,27 @@ void main() {
     await Promise.allSettled(animations);
   }
 
+  // When the rival wins the coin flip it takes the opening turn.
+  async function rivalOpening() {
+    const running = battle;
+    if (!running || running.turn !== 1 || running.winner !== null || animatingBattle) return;
+    animatingBattle = true;
+    screen.querySelectorAll(".wb-command button").forEach(button => { button.disabled = true; });
+    try {
+      await new Promise(resolve => setTimeout(resolve, 700));
+      if (battle !== running) return;
+      const before = running.teams.map(team => ({ slot: team.active, hp: team.cards[team.active]?.hp ?? 0 }));
+      practiceTurn(running);
+      await animateBattleAction(1, before, running.visualAction);
+    } finally {
+      animatingBattle = false;
+      if (battle === running) {
+        drawBattle();
+        if (dialog.open) screen.querySelector(".wb-command button:enabled")?.focus({ preventScroll: true });
+      }
+    }
+  }
+
   async function perform(action) {
     if (animatingBattle) return;
     const snapshot = () => battle.teams.map(team => ({ slot: team.active, hp: team.cards[team.active]?.hp ?? 0 }));
@@ -47804,6 +48125,11 @@ void main() {
     const readouts = element("div", "wb-battle-readouts");
     stage.append(arena, readouts);
     arena.style.backgroundImage = `url("${arenaArtwork}")`;
+    if (battle.terrain) {
+      const terrain = element("div", "wb-terrain", battle.terrain + " terrain · +20%");
+      terrain.style.setProperty("--wb-terrain", (roster.find(creature => creature.family === battle.terrain)?.colors || ["#433556", "#ffd45e"])[1]);
+      arena.append(terrain);
+    }
     battle.teams.forEach((team, side) => {
       const combatant = element("div", "wb-combatant " + (side ? "wb-rival" : "wb-player"));
       const active = team.cards[team.active];
@@ -47880,7 +48206,7 @@ void main() {
       actor.moves.forEach((move, index) => {
         const button = element("button", "pill wb-command-move", move.label);
         const cost = move.cost ? move.cost + " charge" : "Free";
-        button.append(element("small", "", cost + " · " + moveDescription(move)));
+        button.append(element("small", "", cost + " · " + moveDescription(move, battle.terrain === actor.family)));
         const tag = mult === 2 ? "2× super" : mult === 1.5 ? "1.5× strong" : mult < 1 ? "½ resist" : "1× even";
         button.append(element("small", "wb-tone wb-tone-" + matchTone(mult), tag + " vs " + rivalCard.family));
         button.disabled = animatingBattle || player.charge < move.cost;
@@ -47973,13 +48299,14 @@ void main() {
       const skill = Math.abs(options.skill || 0);
       const rivalSquad = options.rival || rivals[skill % rivals.length];
       const rivalSupport = npcSupportIds(skill, options.rookie);
-      battle = createBattle(loadout.creatures, rivalSquad, loadout.support, rivalSupport);
+      battle = createBattle(loadout.creatures, rivalSquad, loadout.support, rivalSupport, { skill });
       battle.onStake = options.onFinish;
       battle.endLabels = options.endLabels || null;
       battleTray = "";
       drawBattle();
       stakeOpenedAt = performance.now();
       if (!dialog.open) dialog.showModal();
+      rivalOpening();
     } catch (err) {
       options.onFinish && options.onFinish("cancel");
     }
@@ -48001,6 +48328,135 @@ void main() {
     close.focus();
   };
   window.Wildbound.renderBack = cardBack;
+
+  // Wild DNA card back. The printed back art sits on top of the DNA panel the first
+  // time a copy is flipped, then breaks apart to reveal what was hidden underneath.
+  const dnaTint = family => family === "Neutral" ? ["#4a4458", "#cfc6dc", "#f3eefa"] :
+    (roster.find(creature => creature.family === family)?.colors || ["#4a4458", "#cfc6dc", "#f3eefa"]);
+
+  function dnaPanel(info) {
+    const panel = element("div", "wb-dna-panel");
+    const [ground, accent] = dnaTint(info.family);
+    panel.style.setProperty("--dna-accent", accent);
+    panel.style.setProperty("--dna-ground", ground);
+    const head = element("div", "wb-dna-head");
+    head.append(element("span", "wb-dna-kicker", "WILD DNA"), element("strong", "wb-dna-name", info.name));
+    const types = element("span", "wb-dna-types");
+    [info.family, info.secondaryFamily].filter(Boolean).forEach(family => {
+      const chip = element("span", "wb-dna-type", family);
+      chip.style.setProperty("--chip", dnaTint(family)[1]);
+      types.append(chip);
+    });
+    head.append(types);
+    const score = element("div", "wb-dna-score");
+    score.append(element("b", "", String(info.total)), element("span", "", "/" + info.max + " DNA points · " + info.pct + "%"));
+    if (info.label) score.append(element("em", info.total === info.max ? "wb-dna-perfect" : "", info.label));
+    const stats = element("div", "wb-dna-stats");
+    for (const stat of window.Wildbound.dnaStats) {
+      const value = info.points[stat.key];
+      const row = element("div", "wb-dna-stat" + (value === window.Wildbound.DNA_MAX ? " wb-dna-max" : ""));
+      const bar = element("span", "wb-dna-bar");
+      const fill = element("i", "");
+      fill.style.width = value / window.Wildbound.DNA_MAX * 100 + "%";
+      bar.append(fill);
+      row.append(element("span", "wb-dna-label", stat.label), bar, element("b", "wb-dna-pts", String(value)),
+        element("span", "wb-dna-final", "→ " + info.stats[stat.key]));
+      row.title = stat.label + ": base " + info.base[stat.key] + " × " + info.boost.mult + " + " + value + " DNA points";
+      stats.append(row);
+    }
+    const boost = element("div", "wb-dna-boost" + (info.boost.mult > 1 ? " wb-dna-boosted" : ""),
+      info.boost.mult > 1 ? info.boost.label + " boost · base stats ×" + info.boost.mult : "Standard print · base stats ×1.0");
+    const moves = element("div", "wb-dna-moves");
+    info.moves.forEach((move, index) => {
+      const row = element("div", "wb-dna-move" + (index === info.wildSlot ? " wb-dna-wild" : ""));
+      row.style.setProperty("--chip", dnaTint(move.family)[1]);
+      const top = element("div", "wb-dna-move-top");
+      top.append(element("i", "wb-dna-dot"), element("strong", "", move.name),
+        element("span", "", (move.power ? move.power + " pow · " : "") + move.accuracy + "% · " + move.uses + " uses"));
+      row.append(top);
+      const note = [index === info.wildSlot ? "Wild slot · " + move.family : "", move.desc].filter(Boolean).join(" · ");
+      if (note) row.append(element("small", "", note));
+      moves.append(row);
+    });
+    const trait = element("div", "wb-dna-trait");
+    trait.append(element("b", "", "Trait · " + info.trait.name), element("span", "", info.trait.desc));
+    panel.append(head, score, element("div", "wb-dna-section", "DNA POINTS → BATTLE STATS"), stats, boost,
+      element("div", "wb-dna-section", "WILDS MOVES"), moves, trait);
+    return panel;
+  }
+
+  window.Wildbound.renderDnaBack = (copy, options = {}) => {
+    const info = window.Wildbound.dna?.(copy);
+    if (!info) return cardBack();
+    const wrap = element("div", "wb-dna-card");
+    wrap.append(dnaPanel(info));
+    if (options.revealed) return wrap;
+    wrap.classList.add("wb-dna-hidden");
+    const cover = element("div", "wb-dna-cover");
+    const cols = 6, rows = 8;
+    const tiles = [];
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const tile = element("i", "wb-dna-tile");
+        tile.style.backgroundImage = `url("${backImage}")`;
+        tile.style.backgroundSize = cols * 100 + "% " + rows * 100 + "%";
+        tile.style.backgroundPosition = c / (cols - 1) * 100 + "% " + r / (rows - 1) * 100 + "%";
+        tile.style.left = c / cols * 100 + "%";
+        tile.style.top = r / rows * 100 + "%";
+        tile.style.width = 100 / cols + .4 + "%";
+        tile.style.height = 100 / rows + .4 + "%";
+        tile.dataset.r = r;
+        tile.dataset.c = c;
+        cover.append(tile);
+        tiles.push(tile);
+      }
+    }
+    cover.append(element("span", "wb-dna-crack"), element("span", "wb-dna-hint", "Wild DNA detected…"));
+    wrap.append(cover);
+    const reveal = () => {
+      if (!wrap.isConnected || !cover.isConnected) return;
+      options.onReveal?.();
+      const finish = () => {
+        cover.remove();
+        wrap.classList.remove("wb-dna-hidden");
+      };
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches || !cover.animate) {
+        cover.animate?.([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: "forwards" });
+        setTimeout(finish, 320);
+        return;
+      }
+      window.cstAudio?.effect?.("rare", 1);
+      cover.classList.add("wb-dna-charging");
+      const charge = cover.animate([
+        { transform: "none", filter: "brightness(1)" },
+        { transform: "translate(-1.5%, .5%) rotate(-.6deg)", filter: "brightness(1.25)", offset: .25 },
+        { transform: "translate(1.5%, -.5%) rotate(.6deg)", filter: "brightness(1.4)", offset: .5 },
+        { transform: "translate(-1%, 0) rotate(-.3deg)", filter: "brightness(1.7)", offset: .75 },
+        { transform: "none", filter: "brightness(2.1)" }
+      ], { duration: 650, easing: "ease-in" });
+      charge.onfinish = () => {
+        cover.classList.remove("wb-dna-charging");
+        cover.classList.add("wb-dna-breaking");
+        wrap.classList.remove("wb-dna-hidden");
+        const flights = tiles.map(tile => {
+          const r = +tile.dataset.r, c = +tile.dataset.c;
+          const dx = (c - (cols - 1) / 2) * (28 + Math.random() * 30);
+          const dy = (r - (rows - 1) / 2) * (22 + Math.random() * 26) + 60 + Math.random() * 80;
+          const spin = (Math.random() - .5) * 220;
+          const distance = Math.hypot(c - (cols - 1) / 2, r - (rows - 1) / 2);
+          return tile.animate([
+            { transform: "none", opacity: 1, filter: "brightness(2)" },
+            { transform: `translate(${dx * .25}px, ${dy * .1 - 14}px) rotate(${spin * .2}deg) scale(1.05)`, opacity: 1, offset: .25 },
+            { transform: `translate(${dx}px, ${dy}px) rotate(${spin}deg) scale(.25)`, opacity: 0, filter: "brightness(1)" }
+          ], { duration: 720 + Math.random() * 200, delay: distance * 45 + Math.random() * 60,
+            easing: "cubic-bezier(.45, 0, .8, .4)", fill: "forwards" }).finished.catch(() => {});
+        });
+        Promise.all(flights).then(finish);
+      };
+    };
+    setTimeout(reveal, options.delay ?? 450);
+    return wrap;
+  };
   function printCard(print) {
     return print.kind ? { name: print.name, family: print.kind, colors: supportColors[print.kind], moves: [] } :
       roster[print.creatureId - 1];
