@@ -393,6 +393,9 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .binder-count { position: absolute; top: 4px; right: 4px; background: #141414; color: #ffd45e; font-size: 0.6rem; font-weight: 800;
   padding: 1px 6px; border-radius: 99px; pointer-events: none; box-shadow: 0 1px 3px #0006; }
+.binder-count-none { background: rgba(15,23,38,.7); color: #7f8a9c; box-shadow: none; }
+.binder-copies { position: absolute; top: 4px; left: 4px; background: rgba(20,20,20,.75); color: #fff; font-size: 0.55rem; font-weight: 800;
+  padding: 1px 5px; border-radius: 99px; pointer-events: none; }
 .binder-par { position: absolute; left: 4px; right: 4px; bottom: 4px; background: rgba(20,20,20,.85); color: #ffe9a6; font-size: 0.5rem;
   font-weight: 800; text-align: center; padding: 2px 3px; border-radius: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
 
@@ -570,7 +573,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.06-r205</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.06-r206</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -39200,6 +39203,31 @@ void main() {
       return entries;
     }
 
+    // Parallels for one checklist entry: owned / possible.
+    let wildboundVariantCache = null;
+    function binderVariants(entry) {
+      if (entry.key.startsWith("c:") || entry.key.startsWith("s:")) {
+        const W = window.Wildbound;
+        if (!wildboundVariantCache) {
+          wildboundVariantCache = new Map();
+          const add = (key, print) => {
+            wildboundVariantCache.has(key) || wildboundVariantCache.set(key, new Set());
+            (print.fullArtShift ? ["holo"] : ["standard", "reverse", "holo"]).forEach(f => wildboundVariantCache.get(key).add(print.id + "|" + f))
+          };
+          W.availablePrints.forEach(print => add("c:" + print.creatureId, print));
+          W.supportPrints.forEach(print => add("s:" + print.key, print));
+        }
+        const all = wildboundVariantCache.get(entry.key) || new Set();
+        const owned = new Set(entry.copies.map(c => {
+          const print = W.printsById[c.wildboundPrintId];
+          return c.wildboundPrintId + "|" + (print?.fullArtShift ? "holo" : c.finish || "standard")
+        }).filter(k => all.has(k)));
+        return { owned: owned.size, total: all.size }
+      }
+      const owned = new Set(entry.copies.map(c => c.parallel || "Base").filter(id => _r.some(p => p.id === id)));
+      return { owned: owned.size, total: _r.length }
+    }
+
     function binderGhost(entry) {
       if (!binderGhosts.has(entry.key)) binderGhosts.set(entry.key, Ji(entry.ghost, 150, 210));
       return binderGhosts.get(entry.key);
@@ -39224,7 +39252,7 @@ void main() {
         c = _m[i] || "#c65d1a",
         pct = core.length ? Math.round(have / core.length * 100) : 0,
         u =
-        '<div class="sheet-head binder-top"><h2>My collection · NINEFOLD</h2><button class="mini gold" id="achTab112">Achievements</button><button class="close-btn" data-close="book">Close</button></div>';
+        '<div class="sheet-head binder-top"><h2>Collection</h2><button class="mini gold" id="achTab112">Achievements</button><button class="close-btn" data-close="book">Close</button></div>';
       u += '<div class="binder-tabs">', binderTabs.forEach(h => {
         let list = h.id === i ? core : binderChecklist(h.id).filter(e => !e.extra),
           got = list.filter(e => e.copies.length).length;
@@ -39262,18 +39290,20 @@ void main() {
           let tag = binderCopyTag(best);
           u += '<button type="button" class="binder-pocket filled' + ($m(best) ? " slab" : "") + '" data-binder-entry="' + (o + h) +
             '" aria-label="' + Ci(best).replace(/"/g, "&quot;") + '"><img alt="" src="' + Ji(best, 150, 210) +
-            '"><span class="binder-sheen"></span>' + (entry.copies.length > 1 ? '<span class="binder-count">\xD7' +
+            '"><span class="binder-sheen"></span><span class="binder-count" title="Parallels owned">' + binderVariants(entry).owned + "/" +
+            binderVariants(entry).total + "</span>" + (entry.copies.length > 1 ? '<span class="binder-copies">\xD7' +
               entry.copies.length + "</span>" : "") + (tag ? '<span class="binder-par">' + tag + "</span>" : "") + "</button>"
         } else {
           u += '<button type="button" class="binder-pocket missing" data-binder-entry="' + (o + h) + '" aria-label="Missing: ' +
-            entry.label.replace(/"/g, "&quot;") + '"><img alt="" src="' + binderGhost(entry) + '"><span class="binder-missing-name">' +
+            entry.label.replace(/"/g, "&quot;") + '"><img alt="" src="' + binderGhost(entry) + '"><span class="binder-count binder-count-none">0/' + binderVariants(entry).total +
+            '</span><span class="binder-missing-name">' +
             entry.label + "</span></button>"
         }
       }
       u += "</div></div></div>", u += '<div class="binder-nav">', u +=
         '<button type="button" class="mini" data-binder-prev' + (a <= 0 ? " disabled" : "") +
         ">‹ Prev</button>", u += '<button type="button" class="mini" data-binder-next' + (a >= r - 1 ? " disabled" : "") +
-        ">Next ›</button>", u += "</div>", u += '<p class="hint binder-hint">' + (shown.length ? "Tap a card to see every copy you own, best first. Grey cards are still missing." :
+        ">Next ›</button>", u += "</div>", u += '<p class="hint binder-hint">' + (shown.length ? "Badges show parallels owned / possible. Tap a card to see every copy, best first." :
           binderFilter === "missing" ? "Complete! You own every card in this checklist." : "Nothing collected here yet.") +
         " Shop stock doesn't count.</p>",
         z("bookSheet").innerHTML = u, E1()
