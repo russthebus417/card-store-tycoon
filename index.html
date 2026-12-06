@@ -555,7 +555,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.06-r203</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.06-r204</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -40527,10 +40527,11 @@ void main() {
         }
       }
       function mountWildboundFace(showBack) {
-        if (!t.wildboundPrintId || artworkIsGraded(t) || !window.Wildbound?.renderCopy) return false;
+        if (!t.wildboundPrintId || !window.Wildbound?.renderCopy) return false;
         const old = e.querySelector(".inspect-art");
         if (!old) return false;
-        const face = wildboundFace(t, showBack, true);
+        let face = wildboundFace(t, showBack, true);
+        if (artworkIsGraded(t) && window.Wildbound.renderSlab) face = window.Wildbound.renderSlab(t, face);
         face.classList.add("inspect-art");
         old.replaceWith(face);
         const sheen = e.querySelector(".inspect-sheen");
@@ -46057,6 +46058,10 @@ void main() {
 @media (max-width: 480px) { .wb-grid:has(> .wb-pick) { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 .wb-collection { margin-top: 12px; }
 .wb-collection ul { max-height: 12em; overflow: auto; padding-inline-start: 22px; }
+.wb-slab { position: relative; display: block; width: 100%; aspect-ratio: 5 / 7; background-size: 100% 100%; }
+.inspect-card-3d > .wb-slab { height: 100%; aspect-ratio: auto; pointer-events: none; }
+.wb-slab-well { position: absolute; container-type: inline-size; }
+.wb-slab-well > .wb-card, .wb-slab-well > .wb-card-back, .wb-slab-well > .wb-dna-card { width: 100%; height: 100%; aspect-ratio: auto; }
 .wb-dna-card { position: relative; display: block; width: 100%; aspect-ratio: 5 / 7; container-type: inline-size; border-radius: 10px; }
 .inspect-card-3d > .wb-dna-card { width: 100%; height: 100%; aspect-ratio: auto; pointer-events: none; }
 .wb-dna-panel { position: absolute; inset: 0; box-sizing: border-box; overflow: hidden; border-radius: inherit;
@@ -48384,6 +48389,19 @@ void main() {
       element("div", "wb-dna-section", "WILDS MOVES"), moves, trait);
     return panel;
   }
+
+  // A graded copy: the real card (or its DNA back) sitting inside the slab frame.
+  window.Wildbound.renderSlab = (copy, inner) => {
+    const slab = window.__game?.slabFrame?.(copy);
+    if (!slab) return inner;
+    const wrap = element("div", "wb-slab");
+    wrap.style.backgroundImage = `url("${slab.image}")`;
+    const well = element("div", "wb-slab-well");
+    Object.assign(well.style, { left: slab.x / 3 + "%", top: slab.y / 4.2 + "%", width: slab.width / 3 + "%", height: slab.height / 4.2 + "%" });
+    well.append(inner);
+    wrap.append(well);
+    return wrap;
+  };
 
   window.Wildbound.renderDnaBack = (copy, options = {}) => {
     const info = window.Wildbound.dna?.(copy);
