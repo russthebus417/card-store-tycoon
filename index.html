@@ -620,7 +620,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.06-r209</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.06-r210</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -39834,21 +39834,19 @@ void main() {
     let hitSeen = new WeakSet();
     // Pull excitement tiers (0 none → 4 jackpot) shared by sports and Wildbound.
     function pullTier(c) {
+      // Excitement follows value; special features only guarantee the card gets noticed.
       const value = wt(c);
-      let tier = value >= 1000 ? 4 : value >= 250 ? 3 : value >= 50 ? 2 : value >= 10 ? 1 : 0;
+      let tier = value >= 500 ? 4 : value >= 100 ? 3 : value >= 40 ? 2 : value >= 8 ? 1 : 0;
+      let special = false;
       if (c.wildboundPrintId) {
         const print = window.Wildbound?.printsById[c.wildboundPrintId];
-        tier = Math.max(tier, { CR: 4, SIR: 3, SR: 2 }[print?.tier] || 0);
-        if (c.finish === "holo" || c.finish === "reverse" && print?.tier === "R") tier = Math.max(tier, 1);
+        special = !!(print && !print.kind && !["C", "U", "R"].includes(print.tier)) || c.finish === "holo" || c.finish === "reverse" && print?.tier === "R";
       } else {
-        const kinds = pullKinds(c),
-          parallel = Bn(c.parallel);
-        if (rh(c) || ["logoman", "leagueLogo"].includes(c.hit)) tier = 4;
-        if (kinds.includes("AUTOGRAPH") || kinds.includes("CHASE CARD") || parallel && parallel.serialTo > 1 && parallel.serialTo <= 25) tier = Math.max(tier, 3);
-        if (kinds.includes("RELIC") || kinds.includes("RARE PARALLEL")) tier = Math.max(tier, 2);
-        if (parallel && parallel.id !== "Base" || c.insert) tier = Math.max(tier, 1);
+        const parallel = Bn(c.parallel);
+        special = pullKinds(c).length > 0 || !!(parallel && parallel.id !== "Base") || !!c.insert;
+        if (rh(c) || ["logoman", "leagueLogo"].includes(c.hit)) tier = Math.max(tier, 3);
       }
-      return tier
+      return special ? Math.max(tier, 1) : tier
     }
 
     function pullLabels(c, tier) {
@@ -39865,7 +39863,7 @@ void main() {
         if (!lines.length && parallel && parallel.id !== "Base") lines.push(c.parallel.toUpperCase());
         if (!lines.length && c.insert) lines.push(String(c.insert).toUpperCase());
       }
-      if (value >= 50) lines.unshift(value >= 1000 ? "JACKPOT " + Pe(value) : "BIG PULL " + Pe(value));
+      if (value >= 40) lines.unshift(value >= 500 ? "JACKPOT " + Pe(value) : "BIG PULL " + Pe(value));
       if (!lines.length) lines.push(["", "NICE PULL", "BIG HIT", "HUGE HIT", "INCREDIBLE"][tier]);
       return [...new Set(lines)].slice(0, 3)
     }
