@@ -623,7 +623,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.06-r217</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.06-r218</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -11342,7 +11342,7 @@ window.CSTCoach = (() => {
       const packs = Math.max(1, Math.round((product.cards || 5) / 5));
       const cards = [];
       for (let n = 0; n < packs; n++) {
-        cards.push(...game.openPack(random).map(print => Yi({
+        cards.push(...game.openPack(random, product.wellsReward ? "rare" : "").map(print => Yi({
           id: "c" + f0++ + "-" + Date.now().toString(36),
           wildboundPrintId: print.id,
           brand: product.brand,
@@ -11426,6 +11426,9 @@ window.CSTCoach = (() => {
   }
   const wildboundBooster = { id: "wildbound-booster", name: "Wildbound Booster", brand: "wildbound",
     oddsTier: "retail", cards: 5, cost: 14.9, wildbound: true, bulkDiscount: 0 };
+  // Won from Well Wardens in the Wilds; not sold in the shop. Always holds a Super Rare or better.
+  const wellsRarePack = { id: "wildbound-wells-rare", name: "Wellspring Rare Pack", brand: "wildbound",
+    oddsTier: "retail", cards: 5, cost: 39.9, wildbound: true, wellsReward: true, bulkDiscount: 0 };
   const wildboundProducts = [wildboundBooster, ...[
     ["value", "Value Pack", 20, .01],
     ["blaster", "Blaster Box", 40, .02],
@@ -11450,6 +11453,7 @@ window.CSTCoach = (() => {
     addProductFormats();
     addSportProducts();
     for (const product of wildboundProducts) B.packs[product.id] = product;
+    B.packs[wellsRarePack.id] = wellsRarePack;
     Tu();
     Oo();
     ju();
@@ -37008,7 +37012,7 @@ void main() {
         }));
         e.convention97 = { day: t.convention97.day, tables };
       }
-      if (t.wilds97 && typeof t.wilds97 === "object" && !Array.isArray(t.wilds97)) e.wilds97 = t.wilds97;
+      if (t.wildsQuest && typeof t.wildsQuest === "object" && !Array.isArray(t.wildsQuest)) e.wildsQuest = t.wildsQuest;
       if (t.venueEventDays73 && typeof t.venueEventDays73 === "object") {
         const ids = ["convention-double", "casino-free-bets"];
         e.venueEventDays73 = Object.fromEntries(ids.flatMap(id =>
@@ -37464,7 +37468,7 @@ void main() {
 
     function og(t) {
       let e = B.packs[t];
-      return !!e
+      return !!e && !e.wellsReward
     }
 
     function iu() {
@@ -37929,7 +37933,7 @@ void main() {
       customerModal = null;
 
     function paused() {
-      return titleActive || manualPause || !!customerModal || !!re || !!Vt?.previewCard || !!z("wildboundDialog")?.open
+      return titleActive || manualPause || !!customerModal || !!re || !!Vt?.previewCard || !!z("wildboundDialog")?.open || !!window.WildsQuest?.busy()
     }
 
     function pauseLabel() {
@@ -39483,7 +39487,7 @@ void main() {
       t += '<details data-brand="wildbound" class="block"' +
         (first || previous.includes("wildbound") ? " open" : "") +
         '><summary style="cursor:pointer;font-weight:800;padding:8px 0"><span class="wb-brand-label"><span class="wb-crest" aria-hidden="true"></span>Wildbound TCG</span></summary><div class="pack-grid">' +
-        wildboundProducts.map(product => packTile(product)).join("") + '</div></details>';
+        wildboundProducts.concat(w.packs[wellsRarePack.id] > 0 ? [wellsRarePack] : []).map(product => packTile(product)).join("") + '</div></details>';
       sheet.innerHTML = t;
 
       function packTile(product, sportSelect = "") {
@@ -39495,11 +39499,11 @@ void main() {
           '"' + (og(id) && w.cash >= price ? "" : " disabled") +
           '><img class="product-art" alt="" src="' + Ji({
             kind: "sealed", brand: product.brand, name: product.name, cards: product.cards, sport: productSportPrefs[id] || product.sport
-          }, 120, 150) + '">' + product.name + '<span class="price">' + Pe(price) + ' · ' + product.cards +
+          }, 120, 150) + '">' + product.name + '<span class="price">' + (product.wellsReward ? 'Wilds Warden prize' : Pe(price)) + ' · ' + product.cards +
           ' cards</span><span class="muted">' + Pe(price / product.cards) + '/card' +
           (product.bulkDiscount ? ' · ' + (product.bulkDiscount * 100).toFixed(1).replace(/\.0$/, '') + '% bulk savings' : '') +
           '</span><span class="muted">Owned: ' + owned + '</span></button>';
-        tile += '<button class="mini" style="width:100%;margin-top:4px" data-buymax="' + id + '"' +
+        if (!product.wellsReward) tile += '<button class="mini" style="width:100%;margin-top:4px" data-buymax="' + id + '"' +
           (og(id) && maxQty > 0 ? "" : " disabled") + '>Buy Max (' + maxQty + ')</button>';
         if (owned > 0) tile += '<div class="choice-actions"><button class="mini" data-openpack="' + id +
           '">Open one</button><button class="mini blue" data-openall="' + id + '">Open all (' + owned +
@@ -43385,922 +43389,47 @@ void main() {
     }
 
     // ---------------------------------------------------------------------------
-    // The Wilds: a separate world through the gate at the south end of the road.
-    // It sits far south of town (beyond the camera's far plane), so it reads as
-    // its own place while reusing the player, camera and collision code.
+    // The Wilds: a creature-battling adventure through the gate at the south end
+    // of the road. The game itself lives in the "wilds-quest" script block
+    // (window.WildsQuest); this bridge hands it the world, the save and helpers.
     // ---------------------------------------------------------------------------
-    const WILDS_GATE97 = { x: 0, z: -160.5 };
-    const WILDS_CENTER97 = { x: 0, z: -525 };
-    const WILDS_BOUNDS97 = { minX: -46, maxX: 46, minZ: -571, maxZ: -474 };
-    const WILDS_RETURN97 = { x: 0, z: -476.5 };
-    const WILDS_WELLS97 = [
-      { family: "Grove", lore: "The Grove Well once fed the root bridges. Moss still creeps toward it from every direction." },
-      { family: "Ember", lore: "The Ember Well warmed the valleys. The stones around it never quite cool." },
-      { family: "Tide", lore: "The Tide Well carried water inland. You can hear a current far below the surface." },
-      { family: "Stone", lore: "The Stone Well held the mountain passes open. Its rim is a single carved boulder." },
-      { family: "Gale", lore: "The Gale Well drove the seed winds. Loose leaves circle it even on still days." },
-      { family: "Dusk", lore: "The Dusk Well drew tired magic back into the earth. It is darker than the night around it." }
-    ];
-    const WILDS_NPCS97 = [
-      { id: "scout", name: "Scout Mara", x: -6, z: -484, coat: "#305e70" },
-      { id: "keeper", name: "Keeper Rowan", x: 7, z: -520, coat: "#715335" }
-    ];
-    const WILDS_CACHES97 = [
-      { id: "west", x: -43, z: -493, turn: .7 },
-      { id: "east", x: 42, z: -547, turn: -1.3 },
-      { id: "south", x: -24, z: -565, turn: 2.1 }
-    ];
     let wildsWorld97 = null;
 
-    function wildsState97() {
-      const day = If();
-      if (!w.wilds97 || typeof w.wilds97 !== "object") w.wilds97 = { day, beaten: [], crownWon: false, crownDay: -1 };
-      const state = w.wilds97;
-      if (!Array.isArray(state.beaten)) state.beaten = [];
-      state.caches ??= [];
-      state.passThrough ??= -1;
-      state.keeperWells ??= [...new Set(state.beaten)];
-      state.missionRewards ??= [];
-      if (state.day !== day) {
-        state.day = day;
-        state.beaten = [];
-      }
-      return state;
-    }
-
-    function wildsRandom97(seed) {
-      let a = seed >>> 0;
-      return () => {
-        a = a + 0x6D2B79F5 >>> 0;
-        let t = a;
-        t = Math.imul(t ^ t >>> 15, t | 1);
-        t ^= t + Math.imul(t ^ t >>> 7, t | 61);
-        return ((t ^ t >>> 14) >>> 0) / 4294967296
-      }
-    }
-
-    // Keep the well's roaming leader and draw companions from two different families.
-    function wildsSquad97(wellIndex, day) {
-      const rand = wildsRandom97(day * 977 + wellIndex * 131 + 7);
-      const familyCount = WILDS_WELLS97.length;
-      const crown = wellIndex === familyCount;
-      const creature = family => family * 25 + 1 + Math.floor(rand() * 25);
-      const leader = crown ? 151 : creature(wellIndex);
-      const families = WILDS_WELLS97.map((_, index) => index).filter(index => index !== wellIndex);
-      const [first] = families.splice(Math.floor(rand() * families.length), 1);
-      const second = families[Math.floor(rand() * families.length)];
-      return [leader, creature(first), creature(second)];
-    }
-
-    function wildsInside97(x, z) {
-      return z < -300
-    }
-
     function buildWilds97() {
-      const root = new Ot,
-        solids = [],
-        materials = new Map,
-        geometries = new Map;
-      le.scene.add(root);
-
-      function mat(color, basic = false, extra) {
-        const key = color + (basic ? "|b" : "") + (extra ? JSON.stringify(extra) : "");
-        if (!materials.has(key)) materials.set(key, basic ? new Vl(Object.assign({ color }, extra || {})) :
-          new Gs(Object.assign({ color }, extra || {})));
-        return materials.get(key)
-      }
-
-      function geo(key, make) {
-        if (!geometries.has(key)) geometries.set(key, make());
-        return geometries.get(key)
-      }
-
-      function box(parent, x, y, z, dx, dy, dz, color) {
-        const m = new Wt(geo("box", () => new Jn(1, 1, 1)), mat(color));
-        m.scale.set(dx, dy, dz);
-        m.position.set(x, y, z);
-        parent.add(m);
-        return m
-      }
-
-      function cyl(parent, x, y, z, rTop, rBottom, h, color, segments = 10, basic = false) {
-        const m = new Wt(geo("cyl" + rTop + "|" + rBottom + "|" + segments, () => new Xn(rTop, rBottom, 1, segments)), mat(color, basic));
-        m.scale.y = h;
-        m.position.set(x, y, z);
-        parent.add(m);
-        return m
-      }
-
-      function cone(parent, x, y, z, r, h, color) {
-        const m = new Wt(geo("cone", () => new Ga(1, 1, 8)), mat(color));
-        m.scale.set(r, h, r);
-        m.position.set(x, y, z);
-        parent.add(m);
-        return m
-      }
-
-      function ball(parent, x, y, z, r, color, segments = 8) {
-        const m = new Wt(geo("ball" + segments, () => new ps(1, segments, Math.max(4, segments - 2))), mat(color));
-        m.scale.set(r, r, r);
-        m.position.set(x, y, z);
-        parent.add(m);
-        return m
-      }
-
-      function solid(x, z, hx, hz) {
-        solids.push([x - hx, x + hx, z - hz, z + hz])
-      }
-
-      // --- Gate in town, at the south end of the road --------------------------
-      const townGate = new Ot;
-      root.add(townGate);
-      townGate.position.set(WILDS_GATE97.x, 0, WILDS_GATE97.z);
-      const gatePortals = [];
-
-      function buildGate(parent) {
-        for (const side of [-1, 1]) {
-          box(parent, side * 2.6, 2.6, 0, .95, 5.2, .95, "#7d7a70");
-          box(parent, side * 2.6, .25, 0, 1.3, .5, 1.3, "#68655d");
-          box(parent, side * 2.6, 5.3, 0, 1.2, .3, 1.2, "#68655d");
-        }
-        box(parent, 0, 5.65, 0, 6.6, .55, 1.1, "#7d7a70");
-        box(parent, 0, 6.05, 0, 2.2, .35, .9, "#68655d");
-        WILDS_WELLS97.forEach((well, i) => {
-          const colors = window.Wildbound?.roster[i * 25]?.colors || ["#888", "#bbb", "#fff"];
-          box(parent, -2.1 + i * .84, 5.65, .58, .5, .32, .06, colors[1]);
-        });
-        const portal = new Wt(new Va(4.25, 5.05), new Vl({
-          color: "#9ff2d6",
-          transparent: true,
-          opacity: .55,
-          side: 2,
-          depthWrite: false
-        }));
-        portal.position.set(0, 2.55, 0);
-        parent.add(portal);
-        gatePortals.push(portal);
-        return portal
-      }
-      buildGate(townGate);
-      solid(WILDS_GATE97.x - 2.6, WILDS_GATE97.z, .65, .65);
-      solid(WILDS_GATE97.x + 2.6, WILDS_GATE97.z, .65, .65);
-      // A short path off the end of the road.
-      box(root, 0, .05, -158.2, 4.2, .1, 4.6, "#9a8a6a");
-      const gateGlow = new Qs("#8ff0cf", 1.6, 9, 1.4);
-      gateGlow.position.set(0, 2.6, WILDS_GATE97.z + 1.2);
-      root.add(gateGlow);
-
-      // --- The Wilds -------------------------------------------------------------
-      const wilds = new Ot;
-      root.add(wilds);
-      const C = WILDS_CENTER97;
-      box(wilds, C.x, -.15, C.z, 190, .3, 190, "#4c8a47");
-      // Paths: from the return gate to the shrine, then a ring through the wells.
-      box(wilds, 0, .02, (WILDS_RETURN97.z + C.z) / 2, 3.2, .06, WILDS_RETURN97.z - C.z, "#a08c64");
-      for (let k = 0; k < 48; k++) {
-        const a = k / 48 * Math.PI * 2;
-        const piece = box(wilds, C.x + Math.sin(a) * 22, .021, C.z + Math.cos(a) * 22, 3.1, .06, 3.2, "#a08c64");
-        piece.rotation.y = a;
-      }
-
-      // Return gate (faces the player when they arrive).
-      const returnGate = new Ot;
-      wilds.add(returnGate);
-      returnGate.position.set(WILDS_RETURN97.x, 0, WILDS_RETURN97.z);
-      buildGate(returnGate);
-      solid(WILDS_RETURN97.x - 2.6, WILDS_RETURN97.z, .65, .65);
-      solid(WILDS_RETURN97.x + 2.6, WILDS_RETURN97.z, .65, .65);
-      const returnGlow = new Qs("#8ff0cf", 1.6, 9, 1.4);
-      returnGlow.position.set(0, 2.6, WILDS_RETURN97.z - 1.2);
-      wilds.add(returnGlow);
-
-      // Wells.
-      const wells = WILDS_WELLS97.map((well, i) => {
-        const a = (i * 60 + 30) * Math.PI / 180;
-        const x = C.x + Math.sin(a) * 22,
-          z = C.z + Math.cos(a) * 22;
-        const colors = window.Wildbound?.roster[i * 25]?.colors || ["#555", "#aaa", "#fff"];
-        const group = new Ot;
-        group.position.set(x, 0, z);
-        wilds.add(group);
-        cyl(group, 0, .45, 0, 1.55, 1.7, .9, "#8b8577", 14);
-        cyl(group, 0, .93, 0, 1.6, 1.6, .12, "#a39d8d", 14);
-        const water = cyl(group, 0, .9, 0, 1.25, 1.25, .04, colors[1], 20, true);
-        for (const side of [-1, 1]) box(group, side * 1.35, 1.9, 0, .18, 2, .18, "#6b4f39");
-        box(group, 0, 2.95, 0, 3.1, .18, .3, "#6b4f39");
-        const crest = box(group, 0, 3.35, 0, .62, .62, .1, colors[1]);
-        crest.rotation.z = Math.PI / 4;
-        const light = new Qs(colors[1], 2.2, 11, 1.3);
-        light.position.set(0, 1.6, 0);
-        group.add(light);
-        const motes = [];
-        for (let m = 0; m < 6; m++) {
-          const mote = new Wt(geo("mote", () => new ps(.07, 6, 4)), mat(colors[2], true));
-          group.add(mote);
-          motes.push({ mesh: mote, phase: m * 1.05, r: 1.9 + (m % 3) * .5 });
-        }
-        solid(x, z, 1.75, 1.75);
-        // Home ground for the wild creature: a little further out from the ring.
-        const hx = C.x + Math.sin(a) * 31,
-          hz = C.z + Math.cos(a) * 31;
-        return { ...well, index: i, x, z, homeX: hx, homeZ: hz, colors, group, water, crest, light, motes }
-      });
-
-      // Crown shrine in the middle.
-      const shrine = new Ot;
-      shrine.position.set(C.x, 0, C.z);
-      wilds.add(shrine);
-      cyl(shrine, 0, .05, 0, 4.2, 4.5, .1, "#8b8577", 20);
-      cyl(shrine, 0, .11, 0, 3.4, 3.4, .03, "#b8b0a0", 20);
-      for (let k = 0; k < 6; k++) {
-        const a = (k * 60 + 30) * Math.PI / 180;
-        box(shrine, Math.sin(a) * 3.4, 1.6, Math.cos(a) * 3.4, .45, 2.4, .45, "#a39d8d");
-        solid(C.x + Math.sin(a) * 3.4, C.z + Math.cos(a) * 3.4, .35, .35);
-      }
-      const crystal = new Wt(geo("crystal", () => new ps(1, 4, 2)), new Vl({
-        color: "#b5eef0",
-        transparent: true,
-        opacity: .8
-      }));
-      crystal.scale.set(.55, 1.1, .55);
-      crystal.position.set(0, 2.2, 0);
-      shrine.add(crystal);
-      const crownLight = new Qs("#ffe1a6", 0, 14, 1.2);
-      crownLight.position.set(0, 3, 0);
-      shrine.add(crownLight);
-
-      const guides = WILDS_NPCS97.map(npc => {
-        const group = new Ot;
-        group.position.set(npc.x, 0, npc.z);
-        wilds.add(group);
-        for (const side of [-1, 1]) {
-          box(group, side * .17, .35, 0, .24, .7, .3, "#282633");
-          box(group, side * .44, 1, 0, .2, .65, .23, npc.coat);
-          ball(group, side * .44, .66, 0, .11, "#be895f");
-        }
-        box(group, 0, 1, 0, .72, .78, .43, npc.coat);
-        box(group, 0, .83, .225, .73, .1, .05, "#a57542");
-        ball(group, 0, 1.64, 0, .26, "#be895f");
-        cyl(group, 0, 1.83, 0, .35, .35, .08, "#352c29");
-        cyl(group, 0, 1.94, 0, .21, .28, .19, npc.coat);
-        const marker = box(group, 0, 2.53, 0, .22, .22, .22, "#ffdd82");
-        marker.rotation.z = Math.PI / 4;
-        solid(npc.x, npc.z, .53, .4);
-        return { ...npc, marker };
-      });
-      const caches = WILDS_CACHES97.map(cache => {
-        const group = new Ot;
-        group.position.set(cache.x, 0, cache.z);
-        group.rotation.y = cache.turn;
-        wilds.add(group);
-        box(group, 0, .23, 0, .84, .46, .61, "#4a4531");
-        box(group, 0, .47, 0, .89, .1, .66, "#595c3e");
-        for (const side of [-1, 1]) box(group, side * .28, .53, 0, .1, .05, .66, "#68573c");
-        box(group, 0, .35, .32, .13, .13, .035, "#aa8b52");
-        const cover = new Ot;
-        cover.position.copy(group.position);
-        cover.rotation.y = cache.turn;
-        wilds.add(cover);
-        ball(cover, -.64, .44, -.48, .67, "#63725e", 6);
-        ball(cover, .72, .36, -.31, .55, "#596552", 6);
-        for (const side of [-1, 1]) cone(cover, side * .64, .54, .25, .43, .85, "#365a39");
-        return { ...cache, group };
-      });
-
-      // Trees, rocks and flowers, placed the same way every time.
-      const rand = wildsRandom97(97);
-
-      function clear(x, z, pad) {
-        if (Math.hypot(x - C.x, z - C.z) < 6 + pad) return false;
-        if (Math.abs(x) < 3 + pad && z > C.z && z < WILDS_RETURN97.z + 4) return false;
-        const ring = Math.hypot(x - C.x, z - C.z);
-        if (Math.abs(ring - 22) < 2.6 + pad) return false;
-        for (const well of wells) {
-          if (Math.hypot(x - well.x, z - well.z) < 4 + pad) return false;
-          if (Math.hypot(x - well.homeX, z - well.homeZ) < 5 + pad) return false;
-        }
-        if (Math.hypot(x - WILDS_RETURN97.x, z - WILDS_RETURN97.z) < 7 + pad) return false;
-        if (guides.some(npc => Math.hypot(x - npc.x, z - npc.z) < 3 + pad)) return false;
-        if (caches.some(cache => Math.hypot(x - cache.x, z - cache.z) < 2.5 + pad)) return false;
-        return true
-      }
-      const leafColors = ["#2f6b3a", "#3b7a3f", "#2a5e37", "#4a8640", "#5c8f3c"];
-      let placed = 0;
-      for (let tries = 0; tries < 2600 && placed < 150; tries++) {
-        // Dense near the edges, sparse in the middle.
-        const edge = rand() < .55;
-        let x, z;
-        if (edge) {
-          const side = Math.floor(rand() * 4),
-            t = rand(),
-            depth = rand() * 9;
-          x = side === 0 ? WILDS_BOUNDS97.minX + depth : side === 1 ? WILDS_BOUNDS97.maxX - depth : WILDS_BOUNDS97.minX + t * 92;
-          z = side === 2 ? WILDS_BOUNDS97.minZ + depth : side === 3 ? WILDS_BOUNDS97.maxZ - depth : WILDS_BOUNDS97.minZ + t * 97;
-        } else {
-          x = WILDS_BOUNDS97.minX + rand() * 92;
-          z = WILDS_BOUNDS97.minZ + rand() * 97;
-        }
-        if (!clear(x, z, 1)) continue;
-        if (solids.some(r => x > r[0] - 1.2 && x < r[1] + 1.2 && z > r[2] - 1.2 && z < r[3] + 1.2)) continue;
-        const size = .8 + rand() * .7;
-        cyl(wilds, x, .8 * size, z, .2, .3, 1.6 * size, "#5b4330", 7);
-        const leaf = leafColors[Math.floor(rand() * leafColors.length)];
-        if (rand() < .55) {
-          cone(wilds, x, 2.3 * size, z, 1.5 * size, 2.4 * size, leaf);
-          cone(wilds, x, 3.5 * size, z, 1.05 * size, 1.9 * size, leaf);
-        } else {
-          ball(wilds, x, 2.6 * size, z, 1.4 * size, leaf);
-          ball(wilds, x + .5 * size, 2.2 * size, z + .3 * size, .9 * size, leaf);
-        }
-        solid(x, z, .45, .45);
-        placed++;
-      }
-      // Trees just outside the edge, so the fog reveals forest instead of empty grass.
-      for (let k = 0; k < 90; k++) {
-        const a = k / 90 * Math.PI * 2;
-        const r = 64 + rand() * 18;
-        const x = C.x + Math.sin(a) * r,
-          z = C.z + Math.cos(a) * r;
-        const size = 1.1 + rand() * .6;
-        cyl(wilds, x, .8 * size, z, .2, .3, 1.6 * size, "#5b4330", 7);
-        cone(wilds, x, 2.4 * size, z, 1.7 * size, 3 * size, leafColors[k % leafColors.length]);
-      }
-      for (let k = 0; k < 34; k++) {
-        const x = WILDS_BOUNDS97.minX + 3 + rand() * 86,
-          z = WILDS_BOUNDS97.minZ + 3 + rand() * 91;
-        if (!clear(x, z, .5)) continue;
-        const r = .35 + rand() * .7;
-        const rock = ball(wilds, x, r * .45, z, r, rand() < .5 ? "#8d8b84" : "#76746e", 6);
-        rock.scale.y = r * .7;
-        rock.rotation.y = rand() * 3;
-        if (r > .55) solid(x, z, r * .8, r * .8);
-      }
-      const petals = ["#f2d36b", "#e98ab0", "#ffffff", "#b49cf0", "#f28a5b"];
-      for (let k = 0; k < 140; k++) {
-        const x = WILDS_BOUNDS97.minX + rand() * 92,
-          z = WILDS_BOUNDS97.minZ + rand() * 97;
-        if (!clear(x, z, -.5)) continue;
-        box(wilds, x, .12, z, .16, .12, .16, petals[k % petals.length]);
-      }
-
-      // Wild creatures. Each well has one roaming creature per day.
-      const creatures = wells.map(well => {
-        const sprite = new Oa(new kr({ transparent: true, alphaTest: .05, depthWrite: true }));
-        sprite.center.set(.5, 0);
-        sprite.scale.set(2.2, 2.2, 1);
-        sprite.position.set(well.homeX, 0, well.homeZ);
-        wilds.add(sprite);
-        const shadow = new Wt(geo("shadow", () => new Xn(1, 1, .02, 16)), new Vl({
-          color: "#000000",
-          transparent: true,
-          opacity: .22,
-          depthWrite: false
-        }));
-        shadow.scale.set(.9, 1, .55);
-        wilds.add(shadow);
-        return { well, sprite, shadow, id: 0, phase: well.index * 1.7 }
-      });
-      const crown = new Oa(new kr({ transparent: true, alphaTest: .05 }));
-      crown.center.set(.5, 0);
-      crown.scale.set(2.6, 2.6, 1);
-      crown.position.set(C.x, .15, C.z + 1.3);
-      crown.visible = false;
-      shrine.position.y = 0;
-      wilds.add(crown);
-
-      const textures = new Map;
-
-      function creatureTexture(id, sprite, height) {
-        let entry = textures.get(id);
-        if (!entry) {
-          const img = new Image;
-          const tex = new zs(img);
-          tex.colorSpace = ri;
-          entry = { tex, img, aspect: 1, loaded: false, waiting: [] };
-          img.onload = () => {
-            entry.loaded = true;
-            entry.aspect = img.naturalWidth / Math.max(1, img.naturalHeight);
-            tex.needsUpdate = true;
-            for (const fn of entry.waiting) fn();
-            entry.waiting = [];
-          };
-          img.src = (window.WB_SPRITES && window.WB_SPRITES[id] || "assets/wildbound/battle/" + id + ".webp");
-          textures.set(id, entry);
-        }
-        const apply = () => {
-          sprite.scale.set(height * entry.aspect, height, 1);
-          sprite.material.visible = true;
-        };
-        sprite.material.map = entry.tex;
-        sprite.material.visible = entry.loaded;
-        sprite.material.needsUpdate = true;
-        if (entry.loaded) apply();
-        else entry.waiting.push(apply);
-      }
-
-      wildsWorld97 = {
-        root,
-        wilds,
-        townGate,
-        gateGlow,
-        solids,
-        wells,
-        guides,
-        caches,
-        creatures,
-        crown,
-        crownLight,
-        crystal,
-        gatePortals,
-        textures,
-        creatureTexture,
-        squad: [],
-        day: null,
-        saved: null
+      wildsWorld97 = true;
+      window.__wildsBridge = {
+        THREE: { Group: Ot, Mesh: Wt, BoxGeometry: Jn, CylinderGeometry: Xn, ConeGeometry: Ga, PlaneGeometry: Va, SphereGeometry: ps,
+          MeshBasicMaterial: Vl, MeshLambertMaterial: Gs, SpriteMaterial: kr, Sprite: Oa, CanvasTexture: zs, BufferGeometry: _i,
+          BufferAttribute: Zi, Quaternion: mn, Euler: Hn, Color: lt, Vector3: Q, PointLight: Qs, SRGB: ri },
+        le,
+        get w() { return w },
+        save: () => df(),
+        hud: () => Et(),
+        toast: text => Ue(text),
+        spend: amount => xs(amount),
+        money: amount => Pe(amount),
+        mint: (print, finish) => mintWildboundCopy(print, finish),
+        cardImage: (card, width, height) => Ji(card, width, height),
+        day: () => If(),
+        getCommute: () => commute84,
+        setCommute: value => { commute84 = value },
+        driving: () => driving84,
+        releaseStick: () => { try { hg() } catch (e) {} }
       };
-      le.scene.userData.wildsCollision = (x, z) => {
-        if (wildsInside97(x, z) && (x < WILDS_BOUNDS97.minX || x > WILDS_BOUNDS97.maxX || z < WILDS_BOUNDS97.minZ ||
-            z > WILDS_BOUNDS97.maxZ)) return true;
-        return solids.some(r => x + .38 > r[0] && x - .38 < r[1] && z + .38 > r[2] && z - .38 < r[3])
-      };
-      wilds.visible = false;
-      wildsRefresh97();
-    }
-
-    // Pick today's creatures and hide the ones already beaten.
-    function wildsRefresh97() {
-      const world = wildsWorld97;
-      if (!world || !window.Wildbound) return;
-      const state = wildsState97();
-      if (world.day !== state.day) {
-        world.day = state.day;
-        for (const creature of world.creatures) {
-          creature.squad = wildsSquad97(creature.well.index, state.day);
-          creature.id = creature.squad[0];
-          world.creatureTexture(creature.id, creature.sprite, 2.1);
-        }
-        world.creatureTexture(151, world.crown, 2.6);
-      }
-      for (const creature of world.creatures) {
-        const beaten = state.beaten.includes(creature.well.index);
-        creature.sprite.visible = creature.shadow.visible = !beaten;
-      }
-      for (const cache of world.caches) cache.group.visible = !state.caches.includes(cache.id);
-      for (const npc of world.guides) npc.marker.visible = !state.missionRewards.includes(npc.id);
-      const awake = state.beaten.length >= 6 && state.crownDay !== state.day;
-      world.crown.visible = awake;
-      world.crownLight.intensity = awake ? 3 : 0;
+      window.WildsQuest?.attach(window.__wildsBridge);
     }
 
     function wildsFrame97() {
-      const world = wildsWorld97;
-      if (!world) return;
-      const t = performance.now() / 1000;
-      for (const portal of world.gatePortals) portal.material.opacity = .42 + Math.sin(t * 2.2) * .12;
-      const p = le.player.position;
-      const inside = wildsInside97(p.x, p.z);
-      // Only one side is drawn at a time, so the town never pays for the Wilds' lights and trees.
-      if (world.wilds.visible !== inside) {
-        world.wilds.visible = inside;
-        world.townGate.visible = world.gateGlow.visible = !inside;
-      }
-      if (!inside) return;
-      if (world.day !== wildsState97().day) wildsRefresh97();
-      for (const well of world.wells) {
-        well.crest.rotation.y = t * .8;
-        well.light.intensity = 2 + Math.sin(t * 1.7 + well.index) * .45;
-        for (const mote of well.motes) {
-          const a = t * .6 + mote.phase;
-          mote.mesh.position.set(Math.sin(a) * mote.r, 1.3 + Math.sin(t * 1.3 + mote.phase) * .7, Math.cos(a) * mote.r);
-        }
-      }
-      for (const creature of world.creatures) {
-        if (!creature.sprite.visible) continue;
-        const well = creature.well;
-        const near = Math.hypot(p.x - creature.sprite.position.x, p.z - creature.sprite.position.z) < 4;
-        // Wander in a slow loop around its home; stop and hop when the player is close.
-        if (!near) creature.phase += .004;
-        const a = creature.phase * 2.2;
-        const x = well.homeX + Math.sin(a) * 3.2,
-          z = well.homeZ + Math.sin(a * 2) * 1.8;
-        const hop = Math.abs(Math.sin(t * (near ? 5 : 3) + well.index)) * (near ? .35 : .18);
-        creature.sprite.position.set(x, hop, z);
-        creature.shadow.position.set(x, .02, z);
-      }
-      for (const npc of world.guides) npc.marker.rotation.y = t;
-      world.crystal.rotation.y = t * .5;
-      world.crystal.position.y = 2.2 + Math.sin(t * 1.4) * .15;
-      if (world.crown.visible) world.crown.position.y = .2 + Math.sin(t * 2) * .12;
+      window.WildsQuest?.frame();
     }
 
     // Returns a button label, "" for nothing nearby inside the Wilds, or null to let the town decide.
     function wildsLabel97(p) {
-      const world = wildsWorld97;
-      if (!world) return null;
-      if (!wildsInside97(p.x, p.z)) {
-        if (!driving84 && Math.hypot(p.x - WILDS_GATE97.x, p.z - (WILDS_GATE97.z + 1.6)) < 3.2) return "Enter the Wilds";
-        return null
-      }
-      if (Math.hypot(p.x - WILDS_RETURN97.x, p.z - (WILDS_RETURN97.z - 1.6)) < 3.2) return "Return to town";
-      if (world.crown.visible && Math.hypot(p.x - world.crown.position.x, p.z - world.crown.position.z) < 4.6)
-        return "Challenge Crownmorrow";
-      for (const npc of world.guides)
-        if (Math.hypot(p.x - npc.x, p.z - npc.z) < 3.2) return "Talk to " + npc.name;
-      for (const cache of world.caches)
-        if (cache.group.visible && Math.hypot(p.x - cache.x, p.z - cache.z) < 1.7) return "Recover supply crate";
-      let best = null,
-        bestDist = 3.4;
-      for (const creature of world.creatures) {
-        if (!creature.sprite.visible) continue;
-        const d = Math.hypot(p.x - creature.sprite.position.x, p.z - creature.sprite.position.z);
-        if (d < bestDist) {
-          best = creature;
-          bestDist = d
-        }
-      }
-      if (best) return "Challenge wild " + window.Wildbound.roster[best.id - 1].name;
-      for (const well of world.wells)
-        if (Math.hypot(p.x - well.x, p.z - well.z) < 3.2) return well.family + " Well";
-      if (Math.hypot(p.x - WILDS_CENTER97.x, p.z - WILDS_CENTER97.z) < 4.8) return "Crown shrine";
-      return ""
-    }
-
-    function wildsFade97(during) {
-      let veil = z("wildsVeil97");
-      if (!veil) {
-        veil = document.createElement("div");
-        veil.id = "wildsVeil97";
-        veil.style.cssText =
-          "position:fixed;inset:0;background:#0b1a12;opacity:0;pointer-events:none;z-index:60;transition:opacity .35s ease";
-        document.body.append(veil);
-      }
-      const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (reduce) {
-        during();
-        return
-      }
-      veil.style.pointerEvents = "auto";
-      veil.style.opacity = "1";
-      setTimeout(() => {
-        during();
-        setTimeout(() => {
-          veil.style.opacity = "0";
-          veil.style.pointerEvents = "none";
-        }, 120);
-      }, 360);
-    }
-
-    function wildsAdmission97() {
-      const state = wildsState97();
-      const day = state.day;
-      if (state.passThrough >= day) {
-        wildsEnter97();
-        return;
-      }
-      const box = customerShell("Wilds admission");
-      customerText(box, "Re-enter all you like while your pass is valid. The week pass includes today and the next six in-game days.");
-      customerText(box, "Cash · " + Pe(w.cash));
-      for (const [label, price, days] of [["Day pass", 20, 1], ["Week pass", 90, 7]]) {
-        const purchase = customerButton(box, label + " · " + Pe(price), () => {
-          const current = wildsState97();
-          if (current.day !== day) return wildsAdmission97();
-          if (current.passThrough >= day) return;
-          const cash = w.cash;
-          if (!xs(price)) return Ue("You don’t have enough cash for that pass.");
-          const previous = current.passThrough;
-          current.passThrough = day + days - 1;
-          if (!df()) {
-            current.passThrough = previous;
-            w.cash = cash;
-            Et();
-            return;
-          }
-          Et();
-          closeCustomer();
-          wildsEnter97();
-        });
-        purchase.disabled = w.cash < price;
-      }
-      customerButton(box, "Back", closeCustomer);
-    }
-
-    function wildsEnter97() {
-      const world = wildsWorld97;
-      const state = wildsState97();
-      if (!(state.passThrough >= state.day) || world.entering || world.saved) return;
-      const scene = le.scene;
-      world.entering = true;
-      wildsFade97(() => {
-        world.entering = false;
-        world.saved = {
-          commute: commute84,
-          background: scene.background.getHex(),
-          fog: scene.fog.color.getHex(),
-          near: scene.fog.near,
-          far: scene.fog.far
-        };
-        // The shop's clock waits while you are away, as it does at the casino.
-        commute84 = true;
-        scene.fog.near = 22;
-        scene.fog.far = 78;
-        scene.fog.color.lerp(new lt("#a9d9b8"), .55);
-        scene.background.lerp(new lt("#9fd8c2"), .35);
-        wildsRefresh97();
-        le.placePlayer(WILDS_RETURN97.x, WILDS_RETURN97.z - 4);
-        le.player.rotation.y = Math.PI;
-        le.camSph.yaw = Math.PI;
-        le.camSph.pitch = .38;
-        le.camSph.dist = 9;
-        le.snapCamera();
-        window.cstAudio?.effect("win", 1);
-        const state = wildsState97();
-        const left = 6 - state.beaten.length;
-        Ue(left > 0 ? "The Wilds · " + left + " wild creature" + (left === 1 ? "" : "s") +
-          " roam near the wells today. Scout Mara is by the entry path." :
-          "The Wilds · Every well is calm today. Scout Mara is by the entry path.");
-      });
-    }
-
-    function wildsLeave97() {
-      const world = wildsWorld97;
-      const scene = le.scene;
-      wildsFade97(() => {
-        const saved = world.saved;
-        if (saved) {
-          scene.background.setHex(saved.background);
-          scene.fog.color.setHex(saved.fog);
-          scene.fog.near = saved.near;
-          scene.fog.far = saved.far;
-          commute84 = saved.commute;
-        } else {
-          scene.fog.near = 40;
-          scene.fog.far = 99;
-        }
-        world.saved = null;
-        le.placePlayer(WILDS_GATE97.x, WILDS_GATE97.z + 3.4);
-        le.player.rotation.y = 0;
-        le.camSph.yaw = 0;
-        le.camSph.pitch = .38;
-        le.camSph.dist = 9;
-        le.snapCamera();
-      });
-    }
-
-    function wildsWell97(name) {
-      const world = wildsWorld97;
-      const well = world.wells.find(entry => entry.family + " Well" === name);
-      if (!well) return;
-      const state = wildsState97();
-      const creature = world.creatures[well.index];
-      const box = customerShell(well.family + " Well");
-      customerText(box, well.lore);
-      customerText(box, state.beaten.includes(well.index) ? "The well is calm for today." :
-        "A wild " + window.Wildbound.roster[creature.id - 1].name + " is roaming close by with two companions.");
-      customerText(box, "Wells beaten today: " + state.beaten.length + " of 6.");
-      customerButton(box, "Leave", closeCustomer);
-    }
-
-    function wildsMission97(npc) {
-      const state = wildsState97();
-      const supplies = npc.id === "scout";
-      const title = supplies ? "Lost supplies" : "Keep the wells";
-      const box = customerShell(npc.name);
-      customerText(box, title);
-      customerText(box, supplies ?
-        "Three supply crates went missing at the edges of the Wilds. Search the northwest scrub, the southeast rocks, and the southern tree line. Look under the brush. Keep the boosters you find." :
-        "Calm three different wells and I’ll give you a foil Wildbound support card. You can bring it into battle or put it up for sale at your shop.");
-      const progress = supplies ? state.caches.length : state.keeperWells.length;
-      customerText(box, (supplies ? "Crates found" : "Different wells calmed") + " · " + Math.min(3, progress) + " / 3");
-      if (state.missionRewards.includes(npc.id)) {
-        customerText(box, "Reward claimed");
-      } else {
-        const claim = customerButton(box, supplies ? "Claim $45 recovery fee" : "Claim foil support card", () => {
-          if (state.missionRewards.includes(npc.id)) return;
-          const cash = w.cash;
-          let card;
-          if (supplies) {
-            if (state.caches.length < 3) return;
-            Is(45, true);
-          } else {
-            if (state.keeperWells.length < 3) return;
-            if (So() >= ws().cards) {
-              Ue("Make room in your card inventory first.");
-              return;
-            }
-            const print = window.Wildbound.supportPrints.find(print => print.key === "trip");
-            if (!print) return;
-            card = mintWildboundCopy(print, "holo");
-            w.collection.push(card);
-          }
-          state.missionRewards.push(npc.id);
-          if (!df()) {
-            state.missionRewards.pop();
-            if (card) w.collection.pop();
-            else w.cash = cash;
-            Et();
-            return;
-          }
-          Et();
-          wildsRefresh97();
-          window.cstAudio?.effect("win", 1);
-          Ue(card ? Ci(card) + " added to your collection." : "Recovered supplies · $45 added to your cash.");
-          wildsMission97(npc);
-        });
-        claim.disabled = progress < 3;
-      }
-      customerButton(box, "Leave", closeCustomer);
-    }
-
-    function wildsOpenCache97(cache) {
-      const state = wildsState97();
-      if (state.caches.includes(cache.id)) return;
-      const key = wildboundBooster.id;
-      const count = w.packs[key] || 0;
-      state.caches.push(cache.id);
-      w.packs[key] = count + 1;
-      if (!df()) {
-        state.caches.pop();
-        w.packs[key] = count;
-        return;
-      }
-      Et();
-      wildsRefresh97();
-      window.cstAudio?.effect("win", 1);
-      Ue("Supply crate recovered · Wildbound Booster added to your sealed packs.");
-    }
-
-    function wildsShrine97() {
-      const state = wildsState97();
-      const box = customerShell("Crown shrine");
-      customerText(box, "Six channels run from the wells to this stone. When every well is calm, the Crownmorrow comes to drink.");
-      customerText(box, state.crownDay === state.day ? "The Crownmorrow has already visited today." :
-        state.beaten.length >= 6 ? "The crystal is humming. Something is waiting at the shrine." :
-        "Wells beaten today: " + state.beaten.length + " of 6.");
-      customerButton(box, "Leave", closeCustomer);
-    }
-
-    function wildsChallenge97(crownFight) {
-      const world = wildsWorld97;
-      const game = window.Wildbound;
-      if (!game) return;
-      const p = le.player.position;
-      let creature = null;
-      if (!crownFight) {
-        let bestDist = 3.6;
-        for (const entry of world.creatures) {
-          if (!entry.sprite.visible) continue;
-          const d = Math.hypot(p.x - entry.sprite.position.x, p.z - entry.sprite.position.z);
-          if (d < bestDist) {
-            creature = entry;
-            bestDist = d
-          }
-        }
-        if (!creature) return;
-      }
-      const name = crownFight ? "Crownmorrow" : game.roster[creature.id - 1].name;
-      const box = customerShell((crownFight ? "" : "Wild ") + name);
-      customerText(box, crownFight ?
-        "The Crownmorrow guards the shrine. Its party brings support cards." :
-        "A wild " + name + " challenges your squad.");
-      customerText(box, "Its companions are hidden until they enter the fight. Expect Magic and Trap cards.");
-      customerText(box, "No ante. Win and the " + name + " leaves you its card. Lose and nothing is taken.");
-      const owned = w.collection.filter(card => card && card.wildboundPrintId && !card.sealed && card.kind !== "sealed" &&
-        !card.grading && !card.gradePending);
-      if (!owned.length) {
-        customerText(box, "You need Wildbound cards to battle. Open a Wildbound pack or buy from a convention vendor first.");
-        customerButton(box, "Leave", closeCustomer);
-        return
-      }
-      customerButton(box, "Choose your squad", () => game.chooseStakeSquad(world.squad || [], copies => {
-        world.squad = copies;
-        wildsChallenge97(crownFight);
-      }, "Choose squad"));
-      if (!game.battleLoadout(world.squad || [])) {
-        customerButton(box, "Leave", closeCustomer);
-        return
-      }
-      customerButton(box, "Battle", () => {
-        if (!game.battleLoadout(world.squad || [])) {
-          Ue("Choose a squad from your collection first.");
-          return
-        }
-        const day = wildsState97().day;
-        closeCustomer();
-        game.playStake({
-          copies: [...world.squad],
-          skill: crownFight ? 2 : 0,
-          rival: crownFight ? wildsSquad97(WILDS_WELLS97.length, day) : creature.squad,
-          endLabels: ["Claim the card", "Head back", "Call it a draw"],
-          onFinish(result) {
-            wildsSettle97(result, crownFight ? null : creature, day)
-          }
-        });
-      });
-      customerButton(box, "Leave", closeCustomer);
-    }
-
-    function wildsSettle97(result, creature, day) {
-      const game = window.Wildbound;
-      const state = wildsState97();
-      if (result !== 0) {
-        if (result === 1) Ue(creature ? "The wild " + game.roster[creature.id - 1].name +
-          " slips back into the brush. Try again when you are ready." : "The Crownmorrow holds the shrine. Try again.");
-        else if (result === "cancel") Ue("You stepped away from the fight.");
-        else Ue("A draw. The wild creatures circle back to the wells.");
-        return
-      }
-      if (state.day !== day) return;
-      if (creature ? state.beaten.includes(creature.well.index) : state.crownDay === day) return;
-      const previous = { crownDay: state.crownDay, crownWon: state.crownWon };
-      const newKeeperWell = creature && !state.keeperWells.includes(creature.well.index);
-      let print, title;
-      if (creature) {
-        state.beaten.push(creature.well.index);
-        if (newKeeperWell) state.keeperWells.push(creature.well.index);
-        print = game.prints.find(entry => entry.creatureId === creature.id);
-        title = "Wild " + game.roster[creature.id - 1].name + " beaten";
-      } else {
-        state.crownDay = state.day;
-        if (!state.crownWon) {
-          print = game.prints.find(entry => entry.creatureId === 151 && entry.tier === "CR") ||
-            game.prints.find(entry => entry.creatureId === 151);
-          state.crownWon = true;
-        } else {
-          const pool = game.prints.filter(entry => entry.tier === "SR");
-          print = pool[Math.floor(Math.random() * pool.length)];
-        }
-        title = "The Crownmorrow bows";
-      }
-      const roll = print.fullArtShift ? 0 : Math.random();
-      const finish = roll < .10 ? "holo" : roll < .35 ? "reverse" : "standard";
-      const card = mintWildboundCopy(print, finish);
-      w.collection.push(card);
-      if (!df()) {
-        w.collection.pop();
-        if (creature) state.beaten.pop();
-        if (newKeeperWell) state.keeperWells.pop();
-        Object.assign(state, previous);
-        return;
-      }
-      wildsRefresh97();
-      window.cstAudio?.effect("win", 2);
-      const box = customerShell(title);
-      const img = cardThumb(card);
-      img.style.cssText = "display:block;width:min(190px,55vw);aspect-ratio:5/7;object-fit:contain;margin:16px auto";
-      box.append(img);
-      const parallel = !print.fullArtShift && finish !== "standard" ? (finish === "holo" ? "Holo parallel · " : "Reverse Holo parallel · ") : "";
-      customerText(box, parallel + "Added " + Ci(card) + " (" + Pe(wt(card)) + ") to your collection.");
-      const left = 6 - state.beaten.length;
-      customerText(box, creature ? (left > 0 ? left + " well" + (left === 1 ? "" : "s") + " still have wild creatures today." :
-        "Every well is calm. The Crown shrine is humming.") : "Come back tomorrow for new wild creatures.");
-      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        img.animate([{ transform: "scale(.55) rotate(-10deg)", opacity: 0 },
-          { transform: "scale(1.1) rotate(3deg)", opacity: 1, offset: .65 },
-          { transform: "scale(1) rotate(0)" }], { duration: 630, easing: "ease-out" });
-      }
-      customerButton(box, "Done", closeCustomer);
+      return window.WildsQuest ? window.WildsQuest.label(p) : null;
     }
 
     function wildsAction97(label) {
-      if (!wildsWorld97) return false;
-      if (label === "Enter the Wilds") {
-        wildsAdmission97();
-        return true
-      }
-      if (label === "Return to town") {
-        wildsLeave97();
-        return true
-      }
-      if (label.startsWith("Talk to ")) {
-        const npc = wildsWorld97.guides.find(npc => label === "Talk to " + npc.name);
-        if (!npc) return false;
-        wildsMission97(npc);
-        return true;
-      }
-      if (label === "Recover supply crate") {
-        const p = le.player.position;
-        const cache = wildsWorld97.caches.find(cache => cache.group.visible &&
-          Math.hypot(p.x - cache.x, p.z - cache.z) < 1.7);
-        if (cache) wildsOpenCache97(cache);
-        return true;
-      }
-      if (label === "Challenge Crownmorrow") {
-        wildsChallenge97(true);
-        return true
-      }
-      if (label.startsWith("Challenge wild ")) {
-        wildsChallenge97(false);
-        return true
-      }
-      if (label === "Crown shrine") {
-        wildsShrine97();
-        return true
-      }
-      if (label.endsWith(" Well")) {
-        wildsWell97(label);
-        return true
-      }
-      return false
+      return !!window.WildsQuest?.action(label);
     }
 
     // Sports almanac. Player names are filled in from the roster by id ({player-id}),
@@ -47807,11 +46936,17 @@ void main() {
     return print.tier === "R" && print.number % 5 === 0 ? 10.20 : rawPrices[print.tier];
   }
 
-  function openPack(random = Math.random) {
+  // Story-exclusive prints for Wellspring Rare Packs go here once they're designed.
+  const storyPrints = [];
+
+  function openPack(random = Math.random, mode = "") {
+    const rare = mode === "rare";
     const roll = Math.floor(random() * 1000);
     const srLimit = (hitOdds.CR + hitOdds.SR) * 10;
     const sirLimit = srLimit + hitOdds.SIR * 10;
-    const hit = roll < hitOdds.CR * 10 ? "CR" : roll < srLimit ? "SR" : roll < sirLimit ? "SIR" :
+    // Wellspring Rare Packs: the hit slot is always Super Rare or better.
+    const hit = rare ? (roll < 40 ? "CR" : roll < 150 ? "SIR" : "SR") :
+      roll < hitOdds.CR * 10 ? "CR" : roll < srLimit ? "SR" : roll < sirLimit ? "SIR" :
       roll < sirLimit + hitOdds.supportSIR * 10 ? "supportSIR" : "R";
     const pack = [];
     for (const tier of ["C", "C", "U", "U", hit]) {
@@ -47826,12 +46961,13 @@ void main() {
       } else {
         print = options[Math.floor(pick * options.length)];
       }
-      const finishRoll = random() * 100;
+      const finishRoll = random() * 100 / (rare ? 3 : 1);
       let finish = "standard";
       if (finishRoll < hitOdds.reverse) finish = "reverse";
       else if (finishRoll < hitOdds.reverse + hitOdds.holo) finish = "holo";
       pack.push({ ...print, finish: print.fullArtShift ? "holo" : finish });
     }
+    if (rare && storyPrints.length && random() < .2) pack[3] = { ...storyPrints[Math.floor(random() * storyPrints.length)], finish: "holo" };
     return pack;
   }
 
@@ -48577,7 +47713,7 @@ void main() {
     Murkmonarch: "Ruler of the flooded lowlands. During the Long Still it sheltered creatures in the drowned forests.",
     Crownmorrow: "The only creature of the seventh light. It rides Aurora between the wells and appears only when all six are in balance."
   });
-  window.Wildbound = { fieldNotes, dna, dnaStats, DNA_MAX, wildsTraits, wildsMovePools, variationBoost, wildsBaseStats, roster, rarity, prints, availablePrints, supportPrints, printsById, packPrice, rawPrice, hitOdds, openPack, createBattle, takeTurn, practiceTurn, livingBenchSlots, supportLimit, validSupportLoadout, moveEffects, typeMultiplier, matchTone, matchPhrase };
+  window.Wildbound = { storyPrints, fieldNotes, dna, dnaStats, DNA_MAX, wildsTraits, wildsMovePools, variationBoost, wildsBaseStats, roster, rarity, prints, availablePrints, supportPrints, printsById, packPrice, rawPrice, hitOdds, openPack, createBattle, takeTurn, practiceTurn, livingBenchSlots, supportLimit, validSupportLoadout, moveEffects, typeMultiplier, matchTone, matchPhrase };
 })();
 </script>
 <script id="wildbound-ui">
@@ -50185,6 +49321,2874 @@ void main() {
   const titleCard = document.querySelector("[data-wildbound-title-card]");
   if (titleCard) titleCard.src = window.Wildbound.cardImage({ wildboundPrintId: titleCard.dataset.wildboundTitleCard });
   document.querySelector(".view-btns").append(launch);
+})();
+</script>
+<script id="wilds-quest">
+// ---------------------------------------------------------------------------
+// The Wilds: a creature-battling adventure through the gate at the south end of
+// town. Walk six routes and seven towns, beat the six Well Wardens, and reach
+// the Aurora shrine. Your team is made of the Wildbound creature cards in your
+// collection; each copy battles with its own Wild DNA (stats, 4 moves, trait).
+// Beating a wild creature earns its card (sometimes a rarer variation).
+// Well Wardens award Wildbound packs and sometimes a Wellspring Rare Pack.
+//
+// The main game script hands this module a bridge (Three.js classes, the world,
+// the save and a few helpers) through window.__wildsBridge, and calls
+// WildsQuest.frame/label/action from its own loop. The card game never reads
+// any of this.
+// ---------------------------------------------------------------------------
+(() => {
+  "use strict";
+
+  const W = () => window.Wildbound;
+  let B = null; // bridge from the main script
+  let T = null; // Three.js classes
+  let world = null;
+
+  // --- Map --------------------------------------------------------------------
+  // Areas run north to south. Towns are wider than routes.
+  const START_Z = -470;
+  const TOWN_LEN = 52;
+  const ROUTE_LEN = 74;
+  const TOWN_HALF = 29;
+  const ROUTE_HALF = 19;
+  const GATE = { x: 0, z: -160.5 };
+  const RETURN_GATE_Z = -476.5;
+
+  const TOWNS = [
+    { key: "mossgate", name: "Mossgate", family: "Grove", ground: "#5d9a4a", path: "#b59c6c", roof: "#3d7a3c", wall: "#efe2c4",
+      sky: "#a8dcc0", fog: "#b3dcc2",
+      blurb: "A village of root bridges and shade. The oldest trees here were planted at first bindings.",
+      warden: { name: "Warden Bryony", title: "Keeper of the Grove Well", coat: "#2f6e45", team: [7, 24], levels: [10, 12],
+        hello: ["The Grove Well has been quiet since the Long Still.", "Roots are patient. Let's see if your bindings are too."],
+        lose: "You held like an old bridge. Take the Root Sigil." },
+      keepers: [{ name: "Keeper Fen", team: [6, 10], levels: [8, 9] }, { name: "Keeper Ilka", team: [18, 14], levels: [9, 9] }] },
+    { key: "tidewater", name: "Tidewater", family: "Tide", ground: "#c9b98a", path: "#e3d6a8", roof: "#2f6f96", wall: "#f3efe3",
+      sky: "#a9d9ec", fog: "#bfe0ea",
+      blurb: "Stilt houses over the lagoon. Everyone here greets visitors with a cup of wellwater.",
+      warden: { name: "Warden Marlo", title: "Keeper of the Tide Well", coat: "#235a87", team: [56, 72, 73], levels: [16, 17, 18],
+        hello: ["We carried water inland when every river failed.", "Show me you can carry a battle the same way."],
+        lose: "The current's yours today. Take the Current Sigil." },
+      keepers: [{ name: "Keeper Sula", team: [51, 59], levels: [14, 15] }, { name: "Keeper Brann", team: [63, 67], levels: [15, 15] }] },
+    { key: "emberfall", name: "Emberfall", family: "Ember", ground: "#8d6b52", path: "#c79a6a", roof: "#8f3324", wall: "#e8d6bf",
+      sky: "#f0c4a2", fog: "#e7c2a6",
+      blurb: "Forge town under the mountain. The fires here have burned for a hundred years.",
+      warden: { name: "Warden Cindra", title: "Keeper of the Ember Well", coat: "#972f41", team: [36, 40, 42], levels: [22, 23, 24],
+        hello: ["The braise rose this morning, and so did my creatures.", "Let's see how you hold up near the forge."],
+        lose: "Tempered, not burnt. The Forge Sigil is yours." },
+      keepers: [{ name: "Keeper Doran", team: [30, 34], levels: [20, 21] }, { name: "Keeper Pell", team: [38, 43], levels: [21, 21] }] },
+    { key: "stonehollow", name: "Stonehollow", family: "Stone", ground: "#a39380", path: "#cdbb9d", roof: "#684c5a", wall: "#e9ddc9",
+      sky: "#d6cbbb", fog: "#d4c9b9",
+      blurb: "A quarry town on the old passes. An oath sworn on a cairn here is never broken.",
+      warden: { name: "Warden Halden", title: "Keeper of the Stone Well", coat: "#684c5a", team: [77, 81, 94], levels: [28, 29, 30],
+        hello: ["The passes held when nothing else did.", "Let's find out if you do."],
+        lose: "Solid work. Take the Cairn Sigil, and keep your oath." },
+      keepers: [{ name: "Keeper Orla", team: [79, 84], levels: [26, 27] }, { name: "Keeper Tamsin", team: [88, 92], levels: [27, 27] }] },
+    { key: "galecrest", name: "Galecrest", family: "Gale", ground: "#8fb27a", path: "#d8d0a8", roof: "#365394", wall: "#f4f1fb",
+      sky: "#bfd0ff", fog: "#cbd6f4",
+      blurb: "Kites over the plateau. Villagers read the weather from their tails.",
+      warden: { name: "Warden Aeris", title: "Keeper of the Gale Well", coat: "#365394", team: [113, 117, 118], levels: [34, 35, 36],
+        hello: ["The wind tells me you came a long way.", "It also tells me you won't get much further."],
+        lose: "The wind changed. The Kite Sigil is yours." },
+      keepers: [{ name: "Keeper Wren", team: [104, 108], levels: [32, 33] }, { name: "Keeper Joss", team: [112, 116], levels: [33, 33] }] },
+    { key: "duskmere", name: "Duskmere", family: "Dusk", ground: "#4f5a4a", path: "#7d7466", roof: "#563768", wall: "#d9cfe0",
+      sky: "#7d6e93", fog: "#76708a",
+      blurb: "A lantern town in the drowned forest. Every chronicle was first copied in its library.",
+      warden: { name: "Warden Vesper", title: "Keeper of the Dusk Well", coat: "#563768", team: [133, 136, 138, 150], levels: [39, 40, 41, 42],
+        hello: ["Spent magic always comes home to Dusk.", "So will you, if you lose. Shall we?"],
+        lose: "The lanterns lean your way. Take the Lantern Sigil." },
+      keepers: [{ name: "Keeper Moth", team: [128, 132], levels: [37, 38] }, { name: "Keeper Liesl", team: [140, 144], levels: [38, 38] }] },
+    { key: "aurora", name: "Aurora Summit", family: "Aurora", ground: "#9fb7b4", path: "#e6efe8", roof: "#345762", wall: "#f5f7f2",
+      sky: "#cfe9ee", fog: "#d6eef0", final: true,
+      blurb: "Where the six currents meet. The oldest Crown prints are kept in the shrine here." }
+  ];
+  const SIGILS = ["Root Sigil", "Current Sigil", "Forge Sigil", "Cairn Sigil", "Kite Sigil", "Lantern Sigil"];
+
+  const ROUTES = [
+    { name: "Route 1 · Rootbridge Path", families: ["Grove", "Gale", "Tide"], lv: [2, 5], tiers: ["C"], ground: "#67a24f", path: "#b59c6c",
+      theme: "grove", trainers: [{ name: "Bug-net Pip", team: [1, 104], levels: [5, 5] }, { name: "Hiker Moss", team: [10, 76], levels: [6, 6] }] },
+    { name: "Route 2 · Saltflat Trail", families: ["Tide", "Stone", "Grove"], lv: [9, 13], tiers: ["C", "U"], ground: "#b8b083", path: "#e0d3a3",
+      theme: "coast", trainers: [{ name: "Fisher Rook", team: [55, 59, 71], levels: [11, 12, 12] }, { name: "Digger Ama", team: [79, 87], levels: [13, 13] },
+        { name: "Sailor Tobi", team: [54, 62], levels: [12, 13] }] },
+    { name: "Route 3 · Cinder Switchbacks", families: ["Ember", "Stone", "Dusk"], lv: [15, 19], tiers: ["C", "U"], ground: "#8a7058", path: "#bf9468",
+      theme: "ember", trainers: [{ name: "Smith Hale", team: [26, 31, 35], levels: [17, 18, 18] }, { name: "Lamplighter Ivo", team: [128, 136], levels: [19, 19] },
+        { name: "Miner Bex", team: [80, 91], levels: [18, 19] }] },
+    { name: "Route 4 · Cairn Pass", families: ["Stone", "Gale", "Grove"], lv: [21, 25], tiers: ["C", "U", "R"], ground: "#9a9a7c", path: "#cbbd99",
+      theme: "stone", trainers: [{ name: "Climber Sten", team: [76, 83, 96], levels: [23, 24, 24] }, { name: "Kite-flier Lo", team: [104, 120], levels: [25, 25] },
+        { name: "Ranger Ash", team: [22, 6, 106], levels: [24, 24, 25] }] },
+    { name: "Route 5 · Kiteway Plateau", families: ["Gale", "Dusk", "Tide"], lv: [27, 31], tiers: ["C", "U", "R"], ground: "#94b37e", path: "#ddd2a6",
+      theme: "gale", trainers: [{ name: "Courier Fae", team: [108, 112, 117], levels: [29, 30, 30] }, { name: "Mystic Oona", team: [129, 141], levels: [31, 31] },
+        { name: "Diver Kel", team: [65, 67, 75], levels: [30, 30, 31] }] },
+    { name: "Route 6 · Lantern Marsh", families: ["Dusk", "Tide", "Grove", "Ember", "Stone", "Gale"], lv: [33, 38], tiers: ["C", "U", "R"], ground: "#56634f", path: "#7f7563",
+      theme: "dusk", trainers: [{ name: "Archivist Nell", team: [130, 137, 142], levels: [36, 37, 37] }, { name: "Ace Keeper Dov", team: [44, 61, 102], levels: [37, 38, 38] },
+        { name: "Ace Keeper Rhea", team: [12, 97, 121, 146], levels: [36, 37, 37, 38] }] }
+  ];
+
+  const ITEMS = {
+    tonic: { name: "Tonic", price: 4, desc: "Restores 40 HP.", heal: 40, sigils: 0 },
+    clear: { name: "Clear Leaf", price: 3, desc: "Cures Burn, Daze, Hex and Root.", cure: true, sigils: 0 },
+    ward: { name: "Wardsmoke", price: 6, desc: "Wild creatures keep away for 150 steps.", ward: 150, sigils: 0, field: true },
+    revive: { name: "Revive Seed", price: 15, desc: "Revives a fainted creature with half its HP.", revive: .5, sigils: 1 },
+    grand: { name: "Grand Tonic", price: 10, desc: "Restores 120 HP.", heal: 120, sigils: 2 },
+    ether: { name: "Ether Drop", price: 12, desc: "Refills every move's uses for one creature.", ether: true, sigils: 3 },
+    flask: { name: "Wellwater Flask", price: 25, desc: "Fully restores HP and cures everything.", heal: 9999, cure: true, sigils: 4 }
+  };
+
+  const RARE_PACK = "wildbound-wells-rare";
+  const BOOSTER = "wildbound-booster";
+
+  // --- Areas -------------------------------------------------------------------
+  const AREAS = [];
+  (() => {
+    let z = START_Z;
+    TOWNS.forEach((town, i) => {
+      const len = town.final ? 44 : TOWN_LEN;
+      AREAS.push({ kind: "town", index: i, town, key: town.key, name: town.name, family: town.family, z0: z, z1: z - len,
+        half: TOWN_HALF, ground: town.ground, path: town.path, sky: town.sky, fog: town.fog });
+      z -= len;
+      const route = ROUTES[i];
+      if (route) {
+        AREAS.push({ kind: "route", index: i, route, key: "route" + (i + 1), name: route.name, family: route.families[0], z0: z, z1: z - ROUTE_LEN,
+          half: ROUTE_HALF, ground: route.ground, path: route.path, sky: TOWNS[i].sky, fog: TOWNS[i].fog });
+        z -= ROUTE_LEN;
+      }
+    });
+  })();
+  const SOUTH_LIMIT = AREAS[AREAS.length - 1].z1 + 1;
+  const areaAt = z => AREAS.find(a => z <= a.z0 && z > a.z1) || null;
+  const townArea = i => AREAS.find(a => a.kind === "town" && a.index === i);
+  const townCenter = i => { const a = townArea(i); return (a.z0 + a.z1) / 2; };
+
+  // --- Small helpers -------------------------------------------------------------
+  function seeded(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a = a + 0x6D2B79F5 >>> 0;
+      let t = a;
+      t = Math.imul(t ^ t >>> 15, t | 1);
+      t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const pick = (list, r = Math.random) => list[Math.floor(r() * list.length)];
+  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+  const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const el = (tag, cls, text) => {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text != null) node.textContent = text;
+    return node;
+  };
+  const sprite = id => (window.WB_SPRITES && window.WB_SPRITES[id]) || "assets/wildbound/battle/" + id + ".webp";
+  const familyColor = family => family === "Neutral" ? "#cfc6dc" :
+    family === "Aurora" ? "#b5eef0" : (W().roster.find(c => c.family === family)?.colors[1] || "#cfc6dc");
+  const money = v => B.money ? B.money(v) : "$" + v.toFixed(2);
+  const sfx = (name, v = 1) => { try { window.cstAudio?.effect?.(name, v); } catch (e) {} };
+
+  // --- Save state ----------------------------------------------------------------
+  function S() {
+    const w = B.w;
+    let q = w.wildsQuest;
+    if (!q || typeof q !== "object" || Array.isArray(q)) q = w.wildsQuest = {};
+    if (!Array.isArray(q.party)) q.party = [];
+    if (!q.mons || typeof q.mons !== "object") q.mons = {};
+    if (!q.items || typeof q.items !== "object") q.items = {};
+    if (!Array.isArray(q.sigils)) q.sigils = [];
+    if (!q.beaten || typeof q.beaten !== "object") q.beaten = {};
+    if (!q.flags || typeof q.flags !== "object") q.flags = {};
+    if (!Array.isArray(q.visited)) q.visited = ["mossgate"];
+    if (!q.rematch || typeof q.rematch !== "object") q.rematch = {};
+    if (!q.stats || typeof q.stats !== "object") q.stats = { wilds: 0, cards: 0, trainers: 0, variations: 0 };
+    if (typeof q.lastHeal !== "string") q.lastHeal = "mossgate";
+    q.ward = +q.ward || 0;
+    return q;
+  }
+  const save = () => { try { B.save(); } catch (e) {} };
+
+  function creatureCards() {
+    return (B.w.collection || []).filter(c => {
+      const print = c && W().printsById[c.wildboundPrintId];
+      return print && !print.kind && c.id;
+    });
+  }
+  function cardById(id) {
+    return creatureCards().find(c => c.id === id) || null;
+  }
+  // Party members that are still in the collection (cards can be sold or shelved).
+  function partyCards() {
+    const q = S();
+    const cards = q.party.map(cardById).filter(Boolean);
+    if (cards.length !== q.party.length) q.party = cards.map(c => c.id);
+    return cards;
+  }
+
+  // --- Creature stats from Wild DNA ------------------------------------------------
+  const MAX_LV = 60;
+  const xpToNext = lv => Math.round(lv * lv * 1.2 + 20);
+  function monState(card, lvDefault = 5) {
+    const q = S();
+    let m = q.mons[card.id];
+    if (!m || typeof m !== "object") m = q.mons[card.id] = { lv: lvDefault, xp: 0 };
+    m.lv = clamp(Math.round(+m.lv || lvDefault), 1, MAX_LV);
+    m.xp = Math.max(0, +m.xp || 0);
+    return m;
+  }
+  function scaledStats(info, lv) {
+    const st = info.stats;
+    const f = (lv + 10) / 60;
+    return {
+      maxHp: Math.floor(st.hp * (lv + 10) / 75) + lv + 6,
+      power: Math.round(st.power * f) + 5,
+      defense: Math.round(st.defense * f) + 5,
+      speed: Math.round(st.speed * f) + 5
+    };
+  }
+  function basePrint(creatureId) {
+    const prints = W().prints;
+    return prints.find(p => p.creatureId === creatureId && ["C", "U", "R", "CR"].includes(p.tier)) ||
+      prints.find(p => p.creatureId === creatureId);
+  }
+
+  // A battler is one creature in a battle: its card, DNA and current condition.
+  function makeBattler(card, lv, side, extra = {}) {
+    const info = W().dna(card);
+    const creature = W().roster[info.creatureId - 1];
+    const st = scaledStats(info, lv);
+    return Object.assign({
+      card, info, side, lv,
+      id: creature.id, name: creature.name, family: creature.family, secondary: creature.secondaryFamily || null,
+      maxHp: st.maxHp, hp: st.maxHp, stats: st,
+      moves: info.moves.map(m => ({ ...m, left: m.uses })),
+      trait: info.trait.key, traitName: info.trait.name,
+      stages: { power: 0, defense: 0, speed: 0 },
+      burn: false, daze: 0, hex: 0, root: false, firstHit: true, tenacity: true, turns: 0, joined: false
+    }, extra);
+  }
+  function partyBattler(card) {
+    const m = monState(card);
+    const b = makeBattler(card, m.lv, "me");
+    if (typeof m.hp === "number") b.hp = clamp(Math.round(m.hp), 0, b.maxHp);
+    if (Array.isArray(m.uses)) b.moves.forEach((mv, i) => { if (typeof m.uses[i] === "number") mv.left = clamp(m.uses[i], 0, mv.uses); });
+    return b;
+  }
+  function storeBattler(b) {
+    const m = monState(b.card);
+    m.hp = b.hp >= b.maxHp ? null : b.hp;
+    const full = b.moves.every(mv => mv.left >= mv.uses);
+    m.uses = full ? null : b.moves.map(mv => mv.left);
+  }
+  function healAll() {
+    const q = S();
+    partyCards().forEach(card => {
+      const m = monState(card);
+      m.hp = null;
+      m.uses = null;
+    });
+    save();
+  }
+  function partyStatus() {
+    return partyCards().map(card => partyBattler(card));
+  }
+  function trainerBattler(key, creatureId, lv, index) {
+    const print = basePrint(creatureId);
+    const card = { id: "wq-" + key + "-" + index, wildboundPrintId: print.id, finish: "standard", brand: "wildbound" };
+    return makeBattler(card, lv, "foe");
+  }
+
+  // --- Encounter tables ------------------------------------------------------------
+  const tableCache = new Map();
+  function encounterTable(route) {
+    if (tableCache.has(route)) return tableCache.get(route);
+    const roster = W().roster;
+    const list = [];
+    roster.forEach(c => {
+      if (c.id === 151 || !route.families.includes(c.family)) return;
+      const tier = basePrint(c.id)?.tier;
+      if (!route.tiers.includes(tier)) return;
+      const weight = (tier === "C" ? 10 : tier === "U" ? 4 : 1) * (c.family === route.families[0] ? 1.4 : 1);
+      list.push({ id: c.id, weight });
+    });
+    tableCache.set(route, list);
+    return list;
+  }
+  function rollWild(route) {
+    const table = encounterTable(route);
+    const total = table.reduce((s, e) => s + e.weight, 0);
+    let r = Math.random() * total;
+    const entry = table.find(e => (r -= e.weight) < 0) || table[0];
+    const lv = route.lv[0] + Math.floor(Math.random() * (route.lv[1] - route.lv[0] + 1));
+    return { id: entry.id, lv };
+  }
+
+  // --- Styles -------------------------------------------------------------------------
+  const CSS = `
+.wq-root { position: fixed; inset: 0; pointer-events: none; z-index: 10050; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+.wq-layer { position: absolute; inset: 0; pointer-events: auto; }
+.wq-talk-layer { background: linear-gradient(transparent 55%, #0006); }
+.wq-talk { position: absolute; left: 10px; right: 10px; bottom: calc(14px + env(safe-area-inset-bottom)); max-width: 620px; margin: 0 auto;
+  background: #fbf7ec; color: #1f1a2c; border: 4px solid #2b2340; border-radius: 16px; box-shadow: 0 0 0 3px #f6c453, 0 10px 30px #0008;
+  padding: 16px 18px 18px; font: 600 17px/1.4 system-ui, sans-serif; min-height: 70px; }
+.wq-talk-name { position: absolute; top: -16px; left: 14px; background: #2b2340; color: #f6c453; font: 900 13px/1 system-ui, sans-serif;
+  padding: 6px 12px; border-radius: 99px; letter-spacing: .03em; }
+.wq-talk-more { position: absolute; right: 14px; bottom: 6px; color: #c0392b; font-size: 13px; animation: wqBob .7s ease-in-out infinite alternate; }
+@keyframes wqBob { to { transform: translateY(3px); } }
+.wq-choices { display: grid; gap: 8px; margin-top: 12px; }
+.wq-choice { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 8px 14px; border-radius: 12px; border: 3px solid #2b2340;
+  background: #fff; color: #1f1a2c; font: 800 16px/1.2 system-ui, sans-serif; text-align: left; cursor: pointer; }
+.wq-choice:disabled { opacity: .45; }
+.wq-choice small { margin-left: auto; color: #6b6380; font-weight: 700; }
+.wq-choice img { width: 64px; height: 48px; object-fit: contain; }
+.wq-choice-img { min-height: 64px; }
+.wq-panel-layer { background: #0009; display: grid; place-items: center; padding: 12px; }
+.wq-panel { width: min(100%, 460px); max-height: 86vh; display: flex; flex-direction: column; background: #292338; color: #f6f1e8; border-radius: 18px;
+  box-shadow: 0 0 0 3px #f6c45399, 0 16px 40px #000a; overflow: hidden; }
+.wq-panel-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 8px; }
+.wq-panel-head h2 { margin: 0; font-size: 20px; }
+.wq-x { background: #ffffff1a; color: #fff; border: 0; border-radius: 99px; padding: 8px 14px; font-weight: 800; }
+.wq-panel-body { overflow: auto; padding: 4px 14px 16px; }
+.wq-tabs { display: flex; gap: 6px; padding: 0 14px 6px; }
+.wq-tabs .wq-btn { flex: 1; }
+.wq-btn { min-height: 40px; padding: 8px 14px; border-radius: 12px; border: 0; background: #3c3452; color: #fff; font: 800 14px/1.1 system-ui, sans-serif; cursor: pointer; }
+.wq-btn.on, .wq-btn.gold { background: linear-gradient(#f9d470, #e2a93a); color: #2b2340; }
+.wq-btn.small { min-height: 34px; padding: 6px 12px; }
+.wq-btn.wide { width: 100%; margin-top: 8px; }
+.wq-btn:disabled { opacity: .4; }
+.wq-muted { color: #cbbfd8; font-size: 13px; }
+.wq-row { display: flex; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid #ffffff14; }
+.wq-row-text { flex: 1; display: grid; gap: 2px; }
+.wq-row-text small, .wq-lock { color: #cbbfd8; }
+.wq-row-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.wq-row-actions .wq-btn { flex: 1; }
+.wq-mon-row, .wq-team-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; margin: 6px 0; border-radius: 14px; border: 0;
+  background: #ffffff10; color: inherit; text-align: left; cursor: pointer; }
+.wq-mon-row:disabled, .wq-team-row:disabled { opacity: .45; }
+.wq-mon-row img, .wq-team-row img { width: 58px; height: 44px; object-fit: contain; flex: none; }
+.wq-mon-row em, .wq-team-row em { font-style: normal; font-size: 11px; font-weight: 900; color: #2b2340; background: #f6c453; padding: 3px 8px; border-radius: 99px; }
+.wq-team-text { flex: 1; display: grid; gap: 3px; min-width: 0; }
+.wq-team-text b { font-size: 15px; }
+.wq-team-text small { color: #cbbfd8; font-size: 12px; }
+.wq-hp-track { display: block; height: 7px; border-radius: 99px; background: #0005; overflow: hidden; }
+.wq-hp-track i { display: block; height: 100%; border-radius: inherit; transition: width .45s ease, background .45s; }
+.wq-detail-head { display: flex; gap: 12px; align-items: center; }
+.wq-detail-head img { width: 120px; height: 92px; object-fit: contain; background: radial-gradient(#ffffff22, transparent 70%); }
+.wq-detail-head h3 { margin: 0; font-size: 22px; }
+.wq-detail-head > div { flex: 1; }
+.wq-xp { height: 5px; border-radius: 99px; background: #0005; overflow: hidden; margin-top: 4px; }
+.wq-xp i { display: block; height: 100%; background: #5bb8ff; transition: width .45s; }
+.wq-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 10px 0; }
+.wq-stats div { background: #ffffff10; border-radius: 10px; padding: 6px; text-align: center; display: grid; }
+.wq-stats small { color: #cbbfd8; font-size: 11px; }
+.wq-stats b { font-size: 18px; }
+.wq-move-row { padding: 7px 10px; margin: 5px 0; border-radius: 10px; background: #ffffff10; border-left: 6px solid var(--c); display: grid; }
+.wq-move-row small { color: #cbbfd8; }
+.wq-trait { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: #f6c4531c; border: 1px solid #f6c45355; display: grid; }
+.wq-trait b { color: #f6c453; }
+.wq-search { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; border: 1px solid #ffffff33; background: #1b1626; color: #fff; font-size: 15px; }
+.wq-sigils { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.wq-sigil { display: grid; justify-items: center; text-align: center; gap: 3px; padding: 8px 4px; border-radius: 12px; background: #ffffff0d; opacity: .5; }
+.wq-sigil i { width: 34px; height: 34px; transform: rotate(45deg); border-radius: 6px; background: #ffffff22; border: 2px solid #ffffff44; }
+.wq-sigil.got { opacity: 1; }
+.wq-sigil.got i { background: radial-gradient(#fff, var(--c) 60%); border-color: var(--c); box-shadow: 0 0 14px var(--c); }
+.wq-sigil b { font-size: 12px; }
+.wq-sigil small { font-size: 10px; color: #cbbfd8; }
+.wq-keeper { position: fixed; right: 12px; top: calc(118px + env(safe-area-inset-top)); z-index: 40; display: none; min-height: 44px; padding: 8px 16px;
+  border-radius: 99px; border: 3px solid #2b2340; background: linear-gradient(#f9d470, #e2a93a); color: #2b2340; font: 900 15px/1 system-ui, sans-serif;
+  box-shadow: 0 4px 14px #0007; cursor: pointer; }
+.wq-banner { position: fixed; left: 50%; top: calc(170px + env(safe-area-inset-top)); transform: translate(-50%, -20px); z-index: 45; opacity: 0; pointer-events: none;
+  background: #292338ee; color: #fff; border-radius: 14px; padding: 10px 18px; text-align: center; box-shadow: 0 0 0 2px #f6c45388, 0 8px 20px #0007;
+  transition: opacity .4s, transform .4s; display: grid; gap: 2px; min-width: 200px; }
+.wq-banner.show { opacity: 1; transform: translate(-50%, 0); }
+.wq-banner b { font-size: 18px; letter-spacing: .02em; }
+.wq-banner span { font-size: 12px; color: #f6c453; font-weight: 700; }
+.wq-veil { position: fixed; inset: 0; z-index: 10060; background: #0b1a12; opacity: 0; pointer-events: none; transition: opacity .35s ease; }
+.wq-veil.on { opacity: 1; pointer-events: auto; }
+.wq-flash { position: fixed; inset: 0; z-index: 10055; pointer-events: auto;
+  background: repeating-linear-gradient(90deg, #000 0 10%, transparent 10% 20%); animation: wqFlash .65s steps(1) forwards; }
+@keyframes wqFlash { 0% { background-color: #fff; } 15% { background-color: transparent; } 30% { background-color: #fff; } 45% { background-color: transparent; }
+  60% { background-color: #000; } 100% { background-color: #000; } }
+.wq-battle-layer { z-index: 2; }
+.wq-battle { position: absolute; inset: 0; display: flex; flex-direction: column; background: #111; color: #1f1a2c; }
+.wq-battle.wq-crown .wq-field { background: radial-gradient(80% 60% at 70% 20%, #fff6c9, transparent 60%), linear-gradient(#cfe9ee, #9fb7b4 62%, #8aa6a2 62%); }
+.wq-field { position: relative; flex: 1; overflow: hidden; min-height: 300px;
+  background: radial-gradient(120% 50% at 50% 0%, #ffffff55, transparent 60%), linear-gradient(var(--sky) 0%, color-mix(in srgb, var(--sky) 70%, #fff) 52%, var(--ground) 52%, color-mix(in srgb, var(--ground) 70%, #000) 100%); }
+.wq-spot { position: absolute; width: 46%; aspect-ratio: 1.6; display: grid; place-items: end center; }
+.wq-spot-foe { right: 4%; top: 15%; }
+.wq-spot-me { left: 2%; bottom: 6%; width: 52%; }
+.wq-pad { position: absolute; left: 6%; right: 6%; bottom: 0; height: 26%; border-radius: 50%;
+  background: radial-gradient(color-mix(in srgb, var(--ground) 65%, #000) 0%, color-mix(in srgb, var(--ground) 85%, #fff) 60%, transparent 72%); }
+.wq-mon { position: relative; width: 82%; height: 82%; object-fit: contain; object-position: bottom; margin-bottom: 9%; filter: drop-shadow(0 6px 4px #0005); }
+.wq-mon-me { transform: scaleX(-1); }
+.wq-info { position: absolute; background: #fbf7ec; border: 3px solid #2b2340; border-radius: 14px; padding: 7px 10px 8px; width: min(52%, 250px); box-sizing: border-box;
+  box-shadow: 0 4px 0 #2b234055; }
+.wq-info-foe { left: 3%; top: 4%; border-bottom-right-radius: 4px; }
+.wq-info-me { right: 3%; bottom: 40%; border-top-left-radius: 4px; }
+.wq-info-top { display: flex; align-items: baseline; gap: 6px; }
+.wq-info-top b { font-size: 16px; font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wq-lv { font-weight: 800; font-size: 13px; }
+.wq-chip { margin-left: auto; font-size: 10px; font-weight: 900; padding: 2px 7px; border-radius: 99px; color: #10141a; }
+.wq-hp { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+.wq-hp > span { font: 900 10px/1 system-ui; color: #f6c453; background: #2b2340; padding: 2px 4px; border-radius: 4px; }
+.wq-hp .wq-hp-track { flex: 1; height: 9px; background: #4a4458; border: 2px solid #2b2340; }
+.wq-info-row { display: flex; align-items: center; min-height: 18px; margin-top: 3px; }
+.wq-tags { display: flex; gap: 3px; flex-wrap: wrap; }
+.wq-tags i { font: 900 9px/1 system-ui; font-style: normal; color: #10141a; padding: 3px 5px; border-radius: 5px; }
+.wq-hp-num { margin-left: auto; font: 900 14px/1 system-ui; }
+.wq-pips { display: flex; gap: 4px; margin-top: 4px; }
+.wq-pips i { width: 10px; height: 10px; border-radius: 50%; background: #c0392b; border: 2px solid #2b2340; }
+.wq-pips i.down { background: #9a96a8; }
+.wq-box { flex: none; background: #2b2340; padding: 10px 10px calc(12px + env(safe-area-inset-bottom)); display: grid; gap: 8px; min-height: 210px; align-content: start; }
+.wq-msg { background: #fbf7ec; border: 3px solid #f6c453; border-radius: 12px; padding: 12px 14px; min-height: 52px; font: 700 17px/1.35 system-ui, sans-serif; color: #1f1a2c; }
+.wq-cmds { display: grid; gap: 8px; }
+.wq-cmds-main { grid-template-columns: 1fr 1fr; }
+.wq-cmds-moves { grid-template-columns: 1fr 1fr; }
+.wq-cmds-list { grid-template-columns: 1fr 1fr; }
+.wq-cmd { min-height: 52px; border-radius: 12px; border: 3px solid #1b1626; font: 900 18px/1 system-ui, sans-serif; color: #1b1626; cursor: pointer; }
+.wq-cmd.fight { background: #ff8a6b; } .wq-cmd.bag { background: #f6c453; } .wq-cmd.team { background: #7fd98f; } .wq-cmd.run { background: #8fb4ff; }
+.wq-cmd:disabled { opacity: .4; }
+.wq-move { position: relative; min-height: 58px; border-radius: 12px; border: 3px solid #1b1626; text-align: left; padding: 6px 10px; cursor: pointer;
+  background: linear-gradient(90deg, var(--c, #ddd) 0 8px, #fbf7ec 8px); color: #1f1a2c; display: grid; align-content: center; gap: 2px; }
+.wq-move b { font-size: 15px; }
+.wq-move small { font-size: 11px; color: #5e566e; font-weight: 700; }
+.wq-move em { position: absolute; right: 6px; top: 5px; font-style: normal; font: 900 9px/1 system-ui; padding: 3px 5px; border-radius: 5px; }
+.wq-move em.wq-good { background: #47d16c; color: #10301a; }
+.wq-move em.wq-bad { background: #9aa3b5; color: #1b1f28; }
+.wq-move:disabled { opacity: .45; }
+.wq-item { min-height: 46px; border-radius: 12px; border: 3px solid #1b1626; background: #fbf7ec; color: #1f1a2c; font: 800 14px/1.1 system-ui; cursor: pointer; }
+.wq-back { grid-column: 1 / -1; min-height: 40px; border-radius: 12px; border: 0; background: #ffffff22; color: #fff; font: 800 14px/1 system-ui; cursor: pointer; }
+.wq-team-sheet { position: absolute; inset: auto 0 0 0; max-height: 78%; overflow: auto; background: #292338; color: #fff; border-radius: 18px 18px 0 0;
+  padding: 12px 12px calc(14px + env(safe-area-inset-bottom)); box-shadow: 0 -10px 30px #0008; z-index: 3; }
+.wq-team-sheet h3 { margin: 4px 4px 8px; }
+.wq-team-sheet .wq-back { width: 100%; margin-top: 6px; }
+.wq-burst { position: absolute; left: 50%; top: 45%; width: 30%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(#fff 0 18%, var(--c) 40%, transparent 70%); animation: wqBurst .55s ease-out forwards; mix-blend-mode: screen; }
+@keyframes wqBurst { from { transform: scale(.2); opacity: 1; } to { transform: scale(2.2); opacity: 0; } }
+.wq-fx { position: absolute; left: 50%; top: 50%; width: 70%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; pointer-events: none; animation: wqFx .85s ease-out forwards; }
+.wq-fx-heal { background: radial-gradient(transparent 40%, #7dffb0aa 55%, transparent 70%); }
+.wq-fx-up { background: radial-gradient(transparent 40%, #ffd86aaa 55%, transparent 70%); }
+.wq-fx-down { background: radial-gradient(transparent 40%, #7d9cffaa 55%, transparent 70%); animation-direction: reverse; }
+.wq-fx-burn { background: radial-gradient(#ff7b3a88, transparent 65%); }
+.wq-fx-daze { background: radial-gradient(transparent 45%, #c9b8ffaa 55%, transparent 65%); }
+.wq-fx-hex { background: radial-gradient(#d998df99, transparent 65%); }
+@keyframes wqFx { from { transform: scale(.4); opacity: 1; } to { transform: scale(1.3); opacity: 0; } }
+.wq-reveal-layer { background: radial-gradient(circle, #2b2340ee, #0b0814f5); display: grid; place-items: center; padding: 14px; }
+.wq-reveal { width: min(100%, 380px); text-align: center; color: #fff; }
+.wq-reveal h2 { margin: 0 0 10px; font-size: 24px; color: #f6c453; text-shadow: 0 2px 10px #000; }
+.wq-reveal.wq-special h2 { background: linear-gradient(90deg, #ffd45e, #fff6c9, #7de2ff, #ffd45e); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.wq-reveal-card { position: relative; width: min(64vw, 240px); margin: 0 auto; perspective: 800px; }
+.wq-reveal-card img { width: 100%; border-radius: 12px; box-shadow: 0 10px 40px #000c, 0 0 30px #f6c45355; }
+.wq-special .wq-reveal-card img { box-shadow: 0 10px 40px #000c, 0 0 46px #7de2ffaa; }
+.wq-badge { position: absolute; top: -10px; right: -10px; background: #f6c453; color: #2b2340; font: 900 13px/1 system-ui; padding: 6px 10px; border-radius: 99px; box-shadow: 0 3px 10px #0008; }
+.wq-reveal p { color: #e6dcef; font-size: 14px; }
+`;
+
+  // --- 3D world -------------------------------------------------------------------
+  // Static scenery for each area is merged into two meshes (lit and glowing) with
+  // vertex colours, so a whole town or route costs only a couple of draw calls.
+  let G = null; // shared geometries and scratch objects
+
+  function setupGeometry() {
+    G = {
+      box: new T.BoxGeometry(1, 1, 1),
+      cyl6: new T.CylinderGeometry(1, 1, 1, 6),
+      cyl10: new T.CylinderGeometry(1, 1, 1, 10),
+      cyl16: new T.CylinderGeometry(1, 1, 1, 16),
+      cone4: new T.ConeGeometry(1, 1, 4),
+      cone6: new T.ConeGeometry(1, 1, 6),
+      cone8: new T.ConeGeometry(1, 1, 8),
+      ball: new T.SphereGeometry(1, 8, 6),
+      leaf: new T.SphereGeometry(1, 6, 4),
+      rock: new T.SphereGeometry(1, 5, 4),
+      v: new T.Vector3(), n: new T.Vector3(), q: new T.Quaternion(), e: new T.Euler(), c: new T.Color(),
+      lit: new T.MeshLambertMaterial({ vertexColors: true }),
+      glow: new T.MeshBasicMaterial({ vertexColors: true })
+    };
+  }
+
+  function batch() {
+    return { p: [], n: [], c: [] };
+  }
+  function put(b, geo, x, y, z, sx, sy, sz, color, ry = 0, rx = 0, rz = 0) {
+    const { v, n, q, e, c } = G;
+    e.set(rx, ry, rz, "YXZ");
+    q.setFromEuler(e);
+    c.set(color);
+    const pos = geo.attributes.position, nor = geo.attributes.normal, idx = geo.index;
+    const count = idx ? idx.count : pos.count;
+    for (let i = 0; i < count; i++) {
+      const k = idx ? idx.getX(i) : i;
+      v.fromBufferAttribute(pos, k);
+      v.set(v.x * sx, v.y * sy, v.z * sz).applyQuaternion(q);
+      b.p.push(v.x + x, v.y + y, v.z + z);
+      n.fromBufferAttribute(nor, k);
+      n.set(n.x / sx, n.y / sy, n.z / sz).normalize().applyQuaternion(q);
+      b.n.push(n.x, n.y, n.z);
+      b.c.push(c.r, c.g, c.b);
+    }
+  }
+  function bake(b, material) {
+    const g = new T.BufferGeometry();
+    g.setAttribute("position", new T.BufferAttribute(new Float32Array(b.p), 3));
+    g.setAttribute("normal", new T.BufferAttribute(new Float32Array(b.n), 3));
+    g.setAttribute("color", new T.BufferAttribute(new Float32Array(b.c), 3));
+    g.computeBoundingSphere();
+    return new T.Mesh(g, material);
+  }
+  function shade(hex, f) {
+    const c = new T.Color(hex);
+    c.offsetHSL(0, 0, f);
+    return "#" + c.getHexString();
+  }
+
+  // Box helper that takes a centre and size.
+  const cube = (b, x, y, z, w, h, d, color, ry = 0) => put(b, G.box, x, y, z, w, h, d, color, ry);
+
+  function textPlane(text, opts = {}) {
+    const w = opts.w || 512, h = opts.h || 128;
+    const cv = document.createElement("canvas");
+    cv.width = w;
+    cv.height = h;
+    const g = cv.getContext("2d");
+    g.fillStyle = opts.bg || "#5b3f28";
+    g.fillRect(0, 0, w, h);
+    g.strokeStyle = opts.edge || "#2f2014";
+    g.lineWidth = 10;
+    g.strokeRect(5, 5, w - 10, h - 10);
+    g.fillStyle = opts.color || "#fff3d6";
+    g.font = "900 " + (opts.size || 54) + "px system-ui, sans-serif";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    const lines = String(text).split("\n");
+    lines.forEach((line, i) => g.fillText(line, w / 2, h / 2 + (i - (lines.length - 1) / 2) * (opts.size || 54) * 1.1));
+    const tex = new T.CanvasTexture(cv);
+    tex.colorSpace = T.SRGB;
+    tex.anisotropy = 4;
+    return new T.Mesh(new T.PlaneGeometry(opts.pw || 2.4, opts.ph || .6), new T.MeshBasicMaterial({ map: tex, side: 2 }));
+  }
+
+  // A person, merged into one mesh so it can be moved and turned as one piece.
+  function person(look) {
+    const b = batch();
+    const skin = look.skin || "#c58e63", coat = look.coat || "#5a6b8a", pants = look.pants || "#2d2b36";
+    for (const side of [-1, 1]) {
+      cube(b, side * .16, .36, 0, .22, .72, .26, pants);
+      cube(b, side * .16, .04, .05, .24, .08, .34, "#1f1b1a");
+      cube(b, side * .43, 1.02, 0, .18, .62, .22, coat);
+      put(b, G.ball, side * .43, .67, 0, .1, .1, .1, skin);
+    }
+    cube(b, 0, 1.03, 0, .68, .76, .4, coat);
+    cube(b, 0, .86, 0, .7, .09, .42, look.belt || "#6b4a2e");
+    if (look.cape) cube(b, 0, 1.0, -.23, .74, 1.0, .06, look.cape);
+    put(b, G.ball, 0, 1.66, 0, .25, .27, .25, skin);
+    cube(b, -.09, 1.7, .22, .06, .07, .03, "#1b1820");
+    cube(b, .09, 1.7, .22, .06, .07, .03, "#1b1820");
+    const hair = look.hair || "#3a2a20";
+    put(b, G.ball, 0, 1.78, -.03, .26, .17, .26, hair);
+    if (look.hat === "wide") {
+      put(b, G.cyl10, 0, 1.88, 0, .44, .05, .44, look.hatColor || "#5b4330");
+      put(b, G.cyl10, 0, 1.98, 0, .22, .2, .22, look.hatColor || "#5b4330");
+    } else if (look.hat === "hood") {
+      put(b, G.ball, 0, 1.75, -.04, .3, .3, .3, look.hatColor || coat);
+      put(b, G.ball, 0, 1.66, .02, .25, .27, .25, skin);
+    } else if (look.hat === "cap") {
+      put(b, G.ball, 0, 1.82, 0, .27, .16, .27, look.hatColor || "#c0392b");
+      cube(b, 0, 1.8, .26, .3, .04, .2, look.hatColor || "#c0392b");
+    } else if (look.hat === "crown") {
+      put(b, G.cyl6, 0, 1.95, 0, .2, .16, .2, look.hatColor || "#f6c453");
+    }
+    if (look.staff) {
+      put(b, G.cyl6, .62, 1.0, .08, .04, 2.0, .04, "#6b4a2e");
+      put(b, G.ball, .62, 2.05, .08, .11, .11, .11, look.staff);
+    }
+    const mesh = bake(b, G.lit);
+    const group = new T.Group();
+    group.add(mesh);
+    return group;
+  }
+
+  function tree(b, x, z, r, s, kind) {
+    const leaf = kind.leaf[Math.floor(r() * kind.leaf.length)];
+    const size = s * (.85 + r() * .5);
+    if (kind.style === "pine") {
+      put(b, G.cyl6, x, .7 * size, z, .18 * size, 1.4 * size, .18 * size, kind.trunk);
+      put(b, G.cone6, x, 2.0 * size, z, 1.35 * size, 2.2 * size, 1.35 * size, leaf, r() * 3);
+      put(b, G.cone6, x, 3.1 * size, z, .95 * size, 1.8 * size, .95 * size, shade(leaf, .04), r() * 3);
+    } else if (kind.style === "dead") {
+      put(b, G.cyl6, x, 1.2 * size, z, .16 * size, 2.4 * size, .16 * size, kind.trunk);
+      put(b, G.cyl6, x + .4 * size, 2.0 * size, z, .07 * size, 1.0 * size, .07 * size, kind.trunk, 0, 0, -.8);
+      put(b, G.leaf, x, 2.7 * size, z, .9 * size, .5 * size, .9 * size, leaf);
+    } else if (kind.style === "palm") {
+      put(b, G.cyl6, x, 1.4 * size, z, .14 * size, 2.8 * size, .14 * size, kind.trunk, 0, .08);
+      for (let k = 0; k < 5; k++) put(b, G.box, x + Math.sin(k * 1.26) * .7 * size, 2.85 * size, z + Math.cos(k * 1.26) * .7 * size,
+        .3 * size, .06 * size, 1.5 * size, leaf, k * 1.26, -.35);
+    } else {
+      put(b, G.cyl6, x, .8 * size, z, .2 * size, 1.6 * size, .2 * size, kind.trunk);
+      put(b, G.leaf, x, 2.3 * size, z, 1.3 * size, 1.15 * size, 1.3 * size, leaf, x);
+      put(b, G.leaf, x + .45 * size, 2.0 * size, z + .3 * size, .8 * size, .7 * size, .8 * size, shade(leaf, .05), z);
+    }
+  }
+
+  const THEMES = {
+    grove: { leaf: ["#2f6b3a", "#3b7a3f", "#4a8640", "#5c8f3c"], trunk: "#5b4330", style: "round", rock: "#8d8b84", grass: "#2f7a33", flower: ["#f2d36b", "#e98ab0", "#fff"] },
+    coast: { leaf: ["#3f8a4a", "#4f9a52"], trunk: "#8a6a48", style: "palm", rock: "#b9ad93", grass: "#4f8a3a", flower: ["#fff", "#7fd3e0"] },
+    ember: { leaf: ["#5f6b38", "#6b5a32", "#4e5a30"], trunk: "#3d2b22", style: "dead", rock: "#5a4a44", grass: "#6a6a2e", flower: ["#ff7b3a", "#ffd24a"] },
+    stone: { leaf: ["#3d6a4a", "#33604a", "#4a7055"], trunk: "#4b3a2c", style: "pine", rock: "#9a948a", grass: "#5b7d3c", flower: ["#d8d0ff", "#fff"] },
+    gale: { leaf: ["#5f9a5a", "#78a85f", "#8ab56a"], trunk: "#6a5038", style: "round", rock: "#b0aaa0", grass: "#5e9447", flower: ["#b49cf0", "#fff", "#a5b5ff"] },
+    dusk: { leaf: ["#2f3f3a", "#3a3448", "#2c3a33"], trunk: "#2b2420", style: "dead", rock: "#5a5560", grass: "#34503c", flower: ["#d998df", "#9ff2d6"] },
+    aurora: { leaf: ["#7fb3a8", "#a9d4c8"], trunk: "#7a6a5a", style: "pine", rock: "#c9d3d0", grass: "#7fa894", flower: ["#ffe1a6", "#b5eef0"] }
+  };
+  const TOWN_THEME = ["grove", "coast", "ember", "stone", "gale", "dusk", "aurora"];
+
+  function buildWorld() {
+    setupGeometry();
+    const root = new T.Group();
+    B.le.scene.add(root);
+    world = { root, areas: [], solids: [], npcs: [], trainers: [], roamers: [], items: [], signs: [], barriers: [], wells: [], heals: [], marts: [],
+      portals: [], bob: [], lock: null, current: null, step: null, encounterAcc: 0, banner: null };
+
+    // Gate in town, at the south end of the road.
+    const townGate = new T.Group();
+    townGate.position.set(GATE.x, 0, GATE.z);
+    root.add(townGate);
+    gateArch(townGate);
+    const glow = new T.PointLight("#8ff0cf", 1.6, 9, 1.4);
+    glow.position.set(0, 2.6, 1.2);
+    townGate.add(glow);
+    const path = new T.Mesh(G.box, new T.MeshLambertMaterial({ color: "#9a8a6a" }));
+    path.scale.set(4.2, .1, 4.6);
+    path.position.set(0, .05, 2.3);
+    townGate.add(path);
+    const gateSign = textPlane("THE WILDS", { pw: 2.6, ph: .5, size: 60, bg: "#2d4a3a", color: "#d8ffe9", edge: "#173025" });
+    gateSign.position.set(0, 6.35, .5);
+    townGate.add(gateSign);
+    world.townGate = townGate;
+    world.townSolids = [[GATE.x - 3.25, GATE.x - 1.95, GATE.z - .65, GATE.z + .65], [GATE.x + 1.95, GATE.x + 3.25, GATE.z - .65, GATE.z + .65]];
+
+    AREAS.forEach((area, i) => buildArea(area, i));
+    world.realmSolids = world.solids;
+
+    world.bang = textSprite("!", "#ffdd55");
+    world.bang.visible = false;
+    root.add(world.bang);
+  }
+
+  function gateArch(parent, tint = "#9ff2d6") {
+    const b = batch();
+    for (const side of [-1, 1]) {
+      cube(b, side * 2.6, 2.6, 0, .95, 5.2, .95, "#7d7a70");
+      cube(b, side * 2.6, .25, 0, 1.3, .5, 1.3, "#68655d");
+      cube(b, side * 2.6, 5.3, 0, 1.2, .3, 1.2, "#68655d");
+    }
+    cube(b, 0, 5.65, 0, 6.6, .55, 1.1, "#7d7a70");
+    cube(b, 0, 6.05, 0, 2.2, .35, .9, "#68655d");
+    ["Grove", "Ember", "Tide", "Stone", "Gale", "Dusk"].forEach((f, i) => cube(b, -2.1 + i * .84, 5.65, .58, .5, .32, .06, familyColor(f)));
+    parent.add(bake(b, G.lit));
+    const portal = new T.Mesh(new T.PlaneGeometry(4.25, 5.05), new T.MeshBasicMaterial({ color: tint, transparent: true, opacity: .55, side: 2, depthWrite: false }));
+    portal.position.set(0, 2.55, 0);
+    parent.add(portal);
+    world.portals.push(portal);
+    return portal;
+  }
+
+  function textSprite(text, color) {
+    const cv = document.createElement("canvas");
+    cv.width = cv.height = 128;
+    const g = cv.getContext("2d");
+    g.fillStyle = "#fff";
+    g.beginPath();
+    g.arc(64, 60, 50, 0, Math.PI * 2);
+    g.fill();
+    g.strokeStyle = "#222";
+    g.lineWidth = 8;
+    g.stroke();
+    g.fillStyle = color === "#ffdd55" ? "#d63a2f" : color;
+    g.font = "900 84px system-ui, sans-serif";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillText(text, 64, 64);
+    const tex = new T.CanvasTexture(cv);
+    tex.colorSpace = T.SRGB;
+    const s = new T.Sprite(new T.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
+    s.scale.set(.8, .8, 1);
+    s.renderOrder = 10;
+    return s;
+  }
+
+  const spriteTextures = new Map();
+  function creatureSprite(id, height) {
+    const s = new T.Sprite(new T.SpriteMaterial({ transparent: true, alphaTest: .05 }));
+    s.center.set(.5, 0);
+    setCreatureSprite(s, id, height);
+    return s;
+  }
+  function setCreatureSprite(s, id, height) {
+    let entry = spriteTextures.get(id);
+    if (!entry) {
+      const img = new Image();
+      const tex = new T.CanvasTexture(img);
+      tex.colorSpace = T.SRGB;
+      entry = { tex, aspect: 1.3, loaded: false, waiting: [] };
+      img.onload = () => {
+        entry.loaded = true;
+        entry.aspect = img.naturalWidth / Math.max(1, img.naturalHeight);
+        tex.needsUpdate = true;
+        entry.waiting.splice(0).forEach(fn => fn());
+      };
+      img.src = sprite(id);
+      spriteTextures.set(id, entry);
+    }
+    s.material.map = entry.tex;
+    s.material.needsUpdate = true;
+    const apply = () => { s.scale.set(height * entry.aspect, height, 1); s.material.visible = true; };
+    s.material.visible = entry.loaded;
+    if (entry.loaded) apply(); else entry.waiting.push(apply);
+  }
+
+  function buildArea(area, areaIndex) {
+    const group = new T.Group();
+    world.root.add(group);
+    group.visible = false;
+    const lit = batch(), glow = batch();
+    const rand = seeded(9000 + areaIndex * 131);
+    const theme = THEMES[area.kind === "town" ? TOWN_THEME[area.index] : area.route.theme];
+    const zc = (area.z0 + area.z1) / 2, len = area.z0 - area.z1, half = area.half;
+    const solids = [];
+    const solid = (x, z, hx, hz) => solids.push([x - hx, x + hx, z - hz, z + hz]);
+    const keepClear = [];
+    const clear = (x, z, pad = 0) => !keepClear.some(c => Math.abs(x - c[0]) < c[2] + pad && Math.abs(z - c[1]) < c[3] + pad);
+    const info = { area, group, solids, grass: [], npcs: [], trainers: [], roamers: [], items: [], signs: [], wells: [], heal: null, mart: null, barrier: null };
+    world.areas.push(info);
+
+    // Ground and the land beyond the edges.
+    cube(lit, 0, -.15, zc, 150, .3, len + .2, area.ground);
+    for (let k = 0; k < 70; k++) {
+      const x = (rand() - .5) * half * 2, z = area.z1 + rand() * len;
+      cube(lit, x, .005 + rand() * .01, z, 1 + rand() * 3, .02, 1 + rand() * 3, shade(area.ground, (rand() - .5) * .035), rand() * 3);
+    }
+
+    // --- Paths ---
+    const pathPts = [];
+    if (area.kind === "town") {
+      cube(lit, 0, .02, zc, 4, .05, len, area.path);
+      keepClear.push([0, zc, 2.6, len / 2]);
+      pathPts.push([0, area.z0], [0, area.z1]);
+    } else {
+      // A path that weaves left and right down the route.
+      const pts = [[0, area.z0]];
+      const steps = 4;
+      for (let k = 1; k < steps; k++) pts.push([(k % 2 ? 1 : -1) * (5 + rand() * 4), area.z0 - len * k / steps]);
+      pts.push([0, area.z1]);
+      for (let k = 0; k < pts.length - 1; k++) {
+        const [x0, z0] = pts[k], [x1, z1] = pts[k + 1];
+        const dx = x1 - x0, dz = z1 - z0, l = Math.hypot(dx, dz);
+        cube(lit, (x0 + x1) / 2, .02, (z0 + z1) / 2, 3.4, .05, l + 3.4, area.path, Math.atan2(dx, dz));
+        for (let t = 0; t <= 1; t += 3 / l) keepClear.push([x0 + dx * t, z0 + dz * t, 2.4, 2.4]);
+      }
+      pathPts.push(...pts);
+    }
+
+    // --- Town buildings ---
+    if (area.kind === "town") buildTown(area, info, lit, glow, solid, keepClear, zc);
+    else buildRoute(area, info, lit, glow, solid, keepClear, zc, rand, theme, pathPts);
+
+    // --- Tree walls along both edges ---
+    const kindTrees = theme;
+    for (const side of [-1, 1]) {
+      for (let z = area.z0 - 1; z > area.z1 + 1; z -= 2.3 + rand() * .6) {
+        for (let row = 0; row < 2; row++) {
+          const x = side * (half + .8 + row * 2.6 + rand() * .8);
+          tree(lit, x, z + rand() * 1.2, rand, 1 + row * .15, kindTrees);
+        }
+      }
+    }
+    // Where a wide town meets a narrow route, close the gap with trees.
+    const prev = AREAS[areaIndex - 1], next = AREAS[areaIndex + 1];
+    for (const [edgeZ, other] of [[area.z0, prev], [area.z1, next]]) {
+      if (!other || other.half >= half) continue;
+      for (const side of [-1, 1]) {
+        for (let x = other.half + 1; x < half + 1; x += 2.2) {
+          tree(lit, side * x, edgeZ + (edgeZ === area.z0 ? -1.2 : 1.2), rand, 1, kindTrees);
+          solid(side * x, edgeZ + (edgeZ === area.z0 ? -1.2 : 1.2), 1.1, 1.2);
+        }
+      }
+    }
+
+    // --- Scattered trees, rocks and flowers inside the area ---
+    for (let k = 0, placed = 0; k < 400 && placed < (area.kind === "town" ? 10 : 26); k++) {
+      const x = (rand() - .5) * (half * 2 - 6), z = area.z1 + 4 + rand() * (len - 8);
+      if (!clear(x, z, 2.5) || info.grass.some(g => Math.abs(x - g.x) < g.w / 2 + 1.5 && Math.abs(z - g.z) < g.d / 2 + 1.5)) continue;
+      tree(lit, x, z, rand, 1, kindTrees);
+      solid(x, z, .45, .45);
+      keepClear.push([x, z, 1.2, 1.2]);
+      placed++;
+    }
+    for (let k = 0; k < 24; k++) {
+      const x = (rand() - .5) * (half * 2 - 4), z = area.z1 + 2 + rand() * (len - 4);
+      if (!clear(x, z, 1)) continue;
+      const r = .3 + rand() * .7;
+      put(lit, G.rock, x, r * .35, z, r, r * .7, r * .9, shade(theme.rock, (rand() - .5) * .1), rand() * 3);
+      if (r > .6) solid(x, z, r * .8, r * .8);
+    }
+    for (let k = 0; k < 90; k++) {
+      const x = (rand() - .5) * (half * 2 - 2), z = area.z1 + 1 + rand() * (len - 2);
+      if (!clear(x, z, .2)) continue;
+      cube(lit, x, .1, z, .14, .1, .14, pick(theme.flower, rand));
+      cube(lit, x, .05, z, .04, .1, .04, "#3f6e33");
+    }
+
+    const litMesh = bake(lit, G.lit);
+    group.add(litMesh);
+    if (glow.p.length) group.add(bake(glow, G.glow));
+    info.solidsIndex = solids;
+  }
+
+  function house(lit, glow, x, z, w, d, wall, roof, faceX, solid) {
+    cube(lit, x, 1.6, z, w, 3.2, d, wall);
+    cube(lit, x, .12, z, w + .3, .24, d + .3, shade(wall, -.25));
+    put(lit, G.cone4, x, 4.1, z, w * .78, 1.9, d * .78, roof, Math.PI / 4);
+    cube(lit, x, 3.25, z, w + .5, .14, d + .5, shade(roof, -.1));
+    const fx = x + faceX * (w / 2 + .03);
+    cube(lit, fx, 1.05, z, .08, 2.1, 1.2, "#4a3324");
+    for (const s of [-1, 1]) {
+      cube(lit, fx, 2.0, z + s * (d / 2 - 1.1), .06, .8, .8, "#2b3a4a");
+      put(glow, G.box, fx + faceX * .01, 2.0, z + s * (d / 2 - 1.1), .05, .62, .62, "#ffe7a8");
+    }
+    cube(lit, x - faceX * (w / 2 + .03), 2.0, z, .06, .8, .8, "#2b3a4a");
+    solid(x, z, w / 2 + .2, d / 2 + .2);
+  }
+
+  function hedge(lit, x0, x1, z, color, solid) {
+    const len = Math.abs(x1 - x0);
+    if (len < .2) return;
+    cube(lit, (x0 + x1) / 2, .55, z, len, 1.1, 1, color);
+    for (let x = Math.min(x0, x1) + .6; x < Math.max(x0, x1); x += 1.2) put(lit, G.ball, x, 1.05, z, .62, .45, .55, shade(color, .04));
+    solid((x0 + x1) / 2, z, len / 2, .55);
+  }
+
+  function addNpc(info, data) {
+    const mesh = person(data.look || {});
+    mesh.position.set(data.x, 0, data.z);
+    mesh.rotation.y = data.yaw || 0;
+    info.group.add(mesh);
+    const npc = Object.assign({ mesh, area: info, homeX: data.x, homeZ: data.z, phase: Math.random() * 6 }, data);
+    info.npcs.push(npc);
+    world.npcs.push(npc);
+    info.solids.push([data.x - .45, data.x + .45, data.z - .45, data.z + .45]);
+    if (data.trainer) { info.trainers.push(npc); world.trainers.push(npc); }
+    return npc;
+  }
+
+  function sign(info, text, x, z, yaw) {
+    const b = batch();
+    put(b, G.box, 0, .9, 0, .14, 1.8, .14, "#5b3f28");
+    put(b, G.box, 0, 1.75, 0, 2.6, .8, .12, "#5b3f28");
+    const post = bake(b, G.lit);
+    const holder = new T.Group();
+    holder.add(post);
+    const plate = textPlane(text, { pw: 2.4, ph: .66, w: 512, h: 140, size: text.length > 16 ? 40 : 52 });
+    plate.position.set(0, 1.75, .07);
+    holder.add(plate);
+    holder.position.set(x, 0, z);
+    holder.rotation.y = yaw || 0;
+    info.group.add(holder);
+    info.solids.push([x - .4, x + .4, z - .3, z + .3]);
+    info.signs.push({ text, x, z });
+  }
+
+  const LOOKS = [
+    { coat: "#8a5a3c", hat: "wide", hatColor: "#6b4a2e" }, { coat: "#3f6e8a", hair: "#c9a36a" }, { coat: "#7a3f5a", hat: "hood" },
+    { coat: "#5a7a3f", hat: "cap", hatColor: "#2f5d8a" }, { coat: "#9a7a3a", hair: "#222" }, { coat: "#4a4a6a", hat: "wide", hatColor: "#2d2b36" },
+    { coat: "#b0603a", hat: "cap", hatColor: "#f6c453" }, { coat: "#6a8a8a", hair: "#7a4a2a" }
+  ];
+  const FOLK = {
+    mossgate: [["Root-keeper Abe", "Every child here plants a tree on the day of their first binding. Mine is the crooked one by the Wellspring."],
+      ["Lia", "Tall grass is where wild creatures hide. Beat one and its echo settles into a card for you!"]],
+    tidewater: [["Net-mender Oto", "We carried water inland during the Long Still. The river towns still send us thank-you cards. Wildbound ones, mostly."],
+      ["Pearl", "Grove creatures drink up Tide moves. Bring an Ember or a Gale to the Tide Well and you'll have a harder time. Or an easier one? I forget."]],
+    emberfall: [["Old Smith Garr", "A fire tended for a hundred years becomes a creature. Some of mine are getting close."],
+      ["Kit", "Tide creatures put out Ember ones fast. Stone ones too, if you can believe it."]],
+    stonehollow: [["Quarry-boss Una", "Swear on the cairn and you keep your word. That's the whole of our law."],
+      ["Tomas", "Gale creatures hate the Stone Well. Bring Grove or Tide here instead."]],
+    galecrest: [["Kite-reader Vi", "The tails are pointing south. Something bright is waiting past the marsh."],
+      ["Benny", "Stone stops Gale cold. Warden Aeris knows it and still smiles about it."]],
+    duskmere: [["Archivist Pim", "Every chronicle you've read was first copied here, by lantern light."],
+      ["Mira", "Past the Lantern Marsh is the Aurora Summit. Only keepers with all six sigils have seen the light up close."]],
+    aurora: [["Archivist Sol", "Aurora has no region and no well. It appears where the six currents meet in balance. Six sigils... you might be that balance."]]
+  };
+
+  function buildTown(area, info, lit, glow, solid, keepClear, zc) {
+    const town = area.town, half = area.half;
+    const z0 = area.z0, z1 = area.z1;
+    const fam = familyColor(town.family);
+
+    // Wellspring (heals) and mart, facing the road.
+    const hx = -12, hz = zc + (town.final ? 8 : 11);
+    house(lit, glow, hx, hz, 7, 6, "#f4f1ea", "#2e8a8a", 1, solid);
+    put(glow, G.cyl16, hx + 4.4, .5, hz + 2.2, .8, .06, .8, "#7fe7e0");
+    put(lit, G.cyl16, hx + 4.4, .25, hz + 2.2, 1, .5, 1, "#a7a39a");
+    solid(hx + 4.4, hz + 2.2, .95, .95);
+    const wsSign = textPlane("WELLSPRING", { pw: 3.2, ph: .62, size: 54, bg: "#1d6e6e", edge: "#0e3c3c", color: "#e6fffb" });
+    wsSign.position.set(hx + 3.56, 3.0, hz);
+    wsSign.rotation.y = Math.PI / 2;
+    info.group.add(wsSign);
+    keepClear.push([hx + 2, hz, 6, 4.5]);
+    info.heal = { x: hx + 4.6, z: hz };
+    world.heals.push({ ...info.heal, area: info });
+
+    if (!town.final) {
+      const mx = 12, mz = zc + 11;
+      house(lit, glow, mx, mz, 7, 6, "#eef2f6", "#2f5d9a", -1, solid);
+      const mSign = textPlane("KEEPER MART", { pw: 3.2, ph: .62, size: 50, bg: "#2f5d9a", edge: "#173257", color: "#ffffff" });
+      mSign.position.set(mx - 3.56, 3.0, mz);
+      mSign.rotation.y = -Math.PI / 2;
+      info.group.add(mSign);
+      keepClear.push([mx - 2, mz, 6, 4.5]);
+      info.mart = { x: mx - 4.6, z: mz };
+
+      // Houses on the west side.
+      house(lit, glow, -14, zc - 4, 6, 5, town.wall, town.roof, 1, solid);
+      house(lit, glow, -14, zc - 15, 6, 5, shade(town.wall, -.05), shade(town.roof, .06), 1, solid);
+      keepClear.push([-13, zc - 9.5, 5, 9]);
+
+      // The Well arena.
+      const ax = 13, az = zc - 10;
+      put(lit, G.cyl16, ax, .12, az, 8, .24, 8, "#a49d8c");
+      put(lit, G.cyl16, ax, .26, az, 7.2, .06, 7.2, shade(fam, -.18));
+      put(lit, G.cyl16, ax, .3, az, 5.2, .04, 5.2, "#b8b0a0");
+      for (let k = 0; k < 8; k++) {
+        const a = k / 8 * Math.PI * 2;
+        if (Math.cos(a) < -.6) continue; // open towards the road
+        const px = ax + Math.cos(a) * 7.3, pz = az + Math.sin(a) * 7.3;
+        cube(lit, px, 1.6, pz, .6, 3.2, .6, "#8b8577");
+        cube(lit, px, 3.3, pz, .8, .25, .8, "#a39d8d");
+        cube(lit, px, 2.3, pz, .08, 1.4, .7, fam, -a);
+        solid(px, pz, .4, .4);
+      }
+      put(lit, G.cyl16, ax, .75, az, 1.6, .9, 1.6, "#8b8577");
+      put(lit, G.cyl16, ax, 1.24, az, 1.68, .12, 1.68, "#a39d8d");
+      put(glow, G.cyl16, ax, 1.22, az, 1.3, .04, 1.3, fam);
+      for (const s of [-1, 1]) cube(lit, ax, 2.3, az + s * 1.4, .18, 2.1, .18, "#6b4f39");
+      cube(lit, ax, 3.35, az, .3, .18, 3.1, "#6b4f39");
+      solid(ax, az, 1.8, 1.8);
+      const crest = new T.Mesh(G.box, new T.MeshBasicMaterial({ color: fam }));
+      crest.scale.set(.1, .7, .7);
+      crest.rotation.x = Math.PI / 4;
+      crest.position.set(ax, 3.85, az);
+      info.group.add(crest);
+      world.bob.push({ mesh: crest, spin: 1 });
+      const wSign = textPlane(town.family.toUpperCase() + " WELL", { pw: 3, ph: .6, size: 52, bg: shade(fam, -.3), edge: "#1b1820" });
+      wSign.position.set(ax - 7.9, 2.2, az + 3.4);
+      wSign.rotation.y = -Math.PI / 2;
+      info.group.add(wSign);
+      keepClear.push([ax, az, 8.5, 8.5]);
+      info.wells.push({ x: ax, z: az, town });
+      world.wells.push({ x: ax, z: az, town, area: info });
+
+      const w = town.warden;
+      addNpc(info, { kind: "warden", name: w.name, x: ax + 3.2, z: az, yaw: -Math.PI / 2, town,
+        look: { coat: w.coat, cape: shade(w.coat, -.15), hat: "crown", hatColor: fam, staff: fam, hair: "#2a2020" } });
+      town.keepers.forEach((k, i) => addNpc(info, { kind: "keeper", trainer: true, key: town.key + "-k" + i, name: k.name, team: k.team, levels: k.levels,
+        x: ax - 3.4, z: az + (i ? -4.2 : 4.2), yaw: -Math.PI / 2, sight: 4.5, town,
+        lines: ["The " + town.family + " Well tests every keeper who passes.", "You'll have to get past me first!"],
+        loseLine: "The Warden will be harder than me.", look: { coat: shade(fam, -.2), hat: "hood", hatColor: shade(fam, -.3) } }));
+    } else {
+      // Aurora shrine.
+      const sx = 0, sz = zc - 6;
+      put(lit, G.cyl6, sx, .1, sz, 7.5, .2, 7.5, "#c9d3d0");
+      put(lit, G.cyl6, sx, .24, sz, 6, .08, 6, "#e6efe8");
+      for (let k = 0; k < 6; k++) {
+        const a = k / 6 * Math.PI * 2 + Math.PI / 6;
+        const px = sx + Math.cos(a) * 6.2, pz = sz + Math.sin(a) * 6.2;
+        cube(lit, px, 2, pz, .7, 4, .7, "#dfe8e4");
+        cube(lit, px, 4.1, pz, .9, .25, .9, "#f5f7f2");
+        put(glow, G.ball, px, 4.5, pz, .28, .28, .28, familyColor(["Grove", "Ember", "Tide", "Stone", "Gale", "Dusk"][k]));
+        solid(px, pz, .45, .45);
+      }
+      const crystal = new T.Mesh(new T.SphereGeometry(1, 4, 2), new T.MeshBasicMaterial({ color: "#b5eef0", transparent: true, opacity: .85 }));
+      crystal.scale.set(.6, 1.2, .6);
+      crystal.position.set(sx, 4.2, sz);
+      info.group.add(crystal);
+      world.bob.push({ mesh: crystal, spin: .6, float: 4.2 });
+      const crown = creatureSprite(151, 3.2);
+      crown.position.set(sx, .3, sz);
+      info.group.add(crown);
+      info.shrine = { x: sx, z: sz, crown };
+      world.shrine = info.shrine;
+      solid(sx, sz, 1.2, 1.2);
+      keepClear.push([sx, sz, 8, 8]);
+    }
+
+    // Town sign, townsfolk and the hedges that close the town's ends.
+    sign(info, town.name, 4, z0 - (area.index === 0 ? 11 : 3), Math.PI);
+    (FOLK[town.key] || []).forEach(([name, line], i) => {
+      const spot = [[-5, zc + 3], [5.5, zc - 21], [-6, zc - 22]][i];
+      addNpc(info, { kind: "talk", name, x: spot[0], z: spot[1], yaw: i ? Math.PI : Math.PI / 2, lines: [line], look: LOOKS[(area.index * 3 + i) % LOOKS.length] });
+    });
+    const hedgeColor = "#3b6e3a";
+    if (area.index > 0) for (const s of [-1, 1]) hedge(lit, s * 3.2, s * half, z0 - .6, hedgeColor, solid);
+    if (!town.final) {
+      for (const s of [-1, 1]) hedge(lit, s * 3.2, s * half, z1 + .6, hedgeColor, solid);
+      // Barrier across the road until this town's Well is beaten.
+      const b = batch();
+      for (const s of [-1, 1]) {
+        put(b, G.box, s * 2.6, 1.6, 0, .6, 3.2, .6, "#7d7a70");
+        put(b, G.ball, s * 2.6, 3.4, 0, .4, .4, .4, fam);
+      }
+      put(b, G.box, 0, 3.2, 0, 5.8, .3, .5, "#7d7a70");
+      const frame = bake(b, G.lit);
+      frame.position.set(0, 0, z1 + .6);
+      info.group.add(frame);
+      solid(-2.6, z1 + .6, .35, .35);
+      solid(2.6, z1 + .6, .35, .35);
+      const veil = new T.Mesh(new T.PlaneGeometry(4.6, 3), new T.MeshBasicMaterial({ color: fam, transparent: true, opacity: .5, side: 2, depthWrite: false }));
+      veil.position.set(0, 1.5, z1 + .6);
+      info.group.add(veil);
+      info.barrier = { veil, z: z1 + .6, town, index: area.index };
+      world.barriers.push(info.barrier);
+    }
+    if (town.final) for (let x = -half; x <= half; x += 2.4) tree(lit, x, z1 + 1.5, seeded(31 + x * 7), 1.2, THEMES.aurora);
+    if (area.index === 0) {
+      // Return gate back to the shop's town, and a tree wall behind it.
+      const back = new T.Group();
+      back.position.set(0, 0, RETURN_GATE_Z);
+      info.group.add(back);
+      gateArch(back);
+      solid(-2.6, RETURN_GATE_Z, .65, .65);
+      solid(2.6, RETURN_GATE_Z, .65, .65);
+      for (let x = -half; x <= half; x += 2.2) tree(lit, x, z0 + .5, seeded(7 + x * 13), 1.1, THEMES.grove);
+      keepClear.push([0, RETURN_GATE_Z, 4, 4]);
+      addNpc(info, { kind: "guide", name: "Warden Ilse", x: 4.2, z: -481.5, yaw: -Math.PI / 2,
+        look: { coat: "#3c5f4c", cape: "#2b4537", hat: "wide", hatColor: "#4a3a2a", hair: "#c9c2b8", staff: "#9ff2d6" } });
+    }
+  }
+
+  function buildRoute(area, info, lit, glow, solid, keepClear, zc, rand, theme, pts) {
+    const route = area.route, half = area.half, len = area.z0 - area.z1;
+    const pathX = z => {
+      for (let k = 0; k < pts.length - 1; k++) {
+        const [x0, z0] = pts[k], [x1, z1] = pts[k + 1];
+        if (z <= z0 && z >= z1) return x0 + (x1 - x0) * (z0 - z) / (z0 - z1);
+      }
+      return 0;
+    };
+    // Tall grass patches: some sit on the path, so you can't always walk around them.
+    const patches = 5;
+    for (let k = 0; k < patches; k++) {
+      const z = area.z0 - 9 - k * (len - 18) / (patches - 1);
+      const px = pathX(z);
+      const side = k % 2 ? 1 : -1;
+      const w = 7 + rand() * 5, d = 6 + rand() * 3.5;
+      let x = px + side * (k === 2 ? 0 : 2 + rand() * 3);
+      x = clamp(x, -half + w / 2 + 1, half - w / 2 - 1);
+      info.grass.push({ x, z, w, d });
+      cube(lit, x, .012, z, w, .02, d, shade(theme.grass, -.08));
+      const tufts = Math.round(w * d * 2.1);
+      for (let t = 0; t < tufts; t++) {
+        const tx = x + (rand() - .5) * w, tz = z + (rand() - .5) * d;
+        put(lit, G.cone4, tx, .38, tz, .17, .75 + rand() * .35, .17, shade(theme.grass, (rand() - .5) * .12), rand() * 3);
+      }
+      keepClear.push([x, z, w / 2, d / 2]);
+    }
+
+    // Keepers who battle you on sight. They stand beside the path and look across it.
+    route.trainers.forEach((t, i) => {
+      const z = area.z0 - 16 - i * (len - 30) / Math.max(1, route.trainers.length - 1);
+      const px = pathX(z);
+      const side = i % 2 ? 1 : -1;
+      const x = clamp(px + side * 3.6, -half + 2, half - 2);
+      addNpc(info, { kind: "trainer", trainer: true, key: area.key + "-t" + i, name: t.name, team: t.team, levels: t.levels,
+        x, z, yaw: side > 0 ? -Math.PI / 2 : Math.PI / 2, sight: 6.5,
+        lines: [pick(["Our eyes met. That means a battle!", "I've been training out here all week. Let's go!", "Don't think you can sneak past me!",
+          "My team's been waiting for someone like you!"], rand)],
+        loseLine: pick(["Wow, you're strong.", "I need more practice.", "That was a great battle!", "Back to training, I guess."], rand),
+        look: LOOKS[(area.index * 2 + i) % LOOKS.length] });
+      keepClear.push([x, z, 1.5, 1.5]);
+    });
+
+    // A supply satchel or two to find.
+    for (let i = 0; i < 2; i++) {
+      for (let tries = 0; tries < 60; tries++) {
+        const x = (rand() - .5) * (half * 2 - 6), z = area.z1 + 6 + rand() * (len - 12);
+        if (keepClear.some(c => Math.abs(x - c[0]) < c[2] + 1 && Math.abs(z - c[1]) < c[3] + 1)) continue;
+        const mesh = new T.Mesh(G.box, new T.MeshLambertMaterial({ color: "#c0763a" }));
+        mesh.scale.set(.5, .4, .4);
+        mesh.position.set(x, .25, z);
+        info.group.add(mesh);
+        const item = { key: area.key + "-i" + i, x, z, mesh, item: pick(["tonic", "tonic", "clear", "ward", "revive", "grand", "ether"].slice(0, 4 + area.index), rand),
+          count: 1 + (rand() < .4 ? 1 : 0) };
+        info.items.push(item);
+        world.items.push(item);
+        keepClear.push([x, z, 1, 1]);
+        break;
+      }
+    }
+
+    // Wild creatures you can see wandering in the grass.
+    for (let i = 0; i < 2; i++) {
+      const patch = info.grass[1 + i * 2];
+      const sp = creatureSprite(1, 1.5);
+      info.group.add(sp);
+      const roamer = { sprite: sp, patch, phase: rand() * 6, area: info, id: 0, lv: 1, cooldown: 0 };
+      info.roamers.push(roamer);
+      world.roamers.push(roamer);
+    }
+
+    sign(info, route.name.replace(" · ", "\n"), pathX(area.z0 - 3) + 3, area.z0 - 3, Math.PI);
+
+    // Theme details.
+    if (theme === THEMES.coast) {
+      const x = -half + 6, z = zc + 4;
+      put(lit, G.cyl16, x, .03, z, 4.5, .06, 3.2, "#3f9fbf");
+      put(lit, G.cyl16, x, .02, z, 5.1, .04, 3.8, "#d9cfa0");
+      solid(x, z, 4.2, 2.9);
+    } else if (theme === THEMES.ember) {
+      for (let k = 0; k < 9; k++) {
+        const x = (rand() - .5) * (half * 2 - 6), z = area.z1 + 5 + rand() * (len - 10);
+        if (keepClear.some(c => Math.abs(x - c[0]) < c[2] && Math.abs(z - c[1]) < c[3])) continue;
+        put(glow, G.box, x, .03, z, .25, .03, 2 + rand() * 2, "#ff7a2a", rand() * 3);
+      }
+    } else if (theme === THEMES.dusk) {
+      for (let k = 0; k < 8; k++) {
+        const z = area.z0 - 6 - k * (len - 12) / 7, x = pathX(z) + (k % 2 ? 2.4 : -2.4);
+        put(lit, G.box, x, 1, z, .12, 2, .12, "#2b2420");
+        put(glow, G.ball, x, 2.1, z, .2, .26, .2, "#ffcf7a");
+        solid(x, z, .2, .2);
+      }
+    } else if (theme === THEMES.gale) {
+      for (let k = 0; k < 5; k++) {
+        const x = (rand() - .5) * (half * 2 - 6), z = area.z1 + 6 + rand() * (len - 12);
+        if (keepClear.some(c => Math.abs(x - c[0]) < c[2] && Math.abs(z - c[1]) < c[3])) continue;
+        put(lit, G.box, x, 1.6, z, .08, 3.2, .08, "#6a5038");
+        put(lit, G.box, x + .5, 3.6, z, .8, .8, .04, pick(["#a5b5ff", "#f6c453", "#e98ab0"], rand), 0, 0, Math.PI / 4);
+        solid(x, z, .2, .2);
+      }
+    } else if (theme === THEMES.stone) {
+      for (let k = 0; k < 6; k++) {
+        const x = (rand() - .5) * (half * 2 - 6), z = area.z1 + 6 + rand() * (len - 12);
+        if (keepClear.some(c => Math.abs(x - c[0]) < c[2] + 1 && Math.abs(z - c[1]) < c[3] + 1)) continue;
+        let y = 0;
+        for (let s = 0; s < 4; s++) {
+          const r = .55 - s * .1;
+          put(lit, G.rock, x, y + r * .6, z, r, r * .6, r, shade(theme.rock, s * .03), s);
+          y += r * 1.05;
+        }
+        solid(x, z, .55, .55);
+      }
+    } else if (theme === THEMES.grove) {
+      for (let k = 0; k < 4; k++) {
+        const x = (rand() - .5) * (half * 2 - 6), z = area.z1 + 6 + rand() * (len - 12);
+        if (keepClear.some(c => Math.abs(x - c[0]) < c[2] + 1 && Math.abs(z - c[1]) < c[3] + 1)) continue;
+        put(lit, G.cyl10, x, .35, z, .35, 2.4, .35, "#6b4a2e", rand() * 3, 0, Math.PI / 2);
+        solid(x, z, 1.2, 1.2);
+      }
+    }
+  }
+
+  // --- Collision ----------------------------------------------------------------------
+  function barrierLocked(b) {
+    return !S().sigils.includes(b.index);
+  }
+  function collide(x, z) {
+    if (!world) return false;
+    if (z >= -300) return world.townSolids.some(r => x + .38 > r[0] && x - .38 < r[1] && z + .38 > r[2] && z - .38 < r[3]);
+    if (z > START_Z - 2 || z < SOUTH_LIMIT) return true;
+    const area = areaAt(z);
+    if (!area || Math.abs(x) > area.half - .5) return true;
+    for (const info of world.areas) {
+      const a = info.area;
+      if (z > a.z0 + 3 || z < a.z1 - 3) continue;
+      for (const r of info.solids) if (x + .38 > r[0] && x - .38 < r[1] && z + .38 > r[2] && z - .38 < r[3]) return true;
+    }
+    for (const b of world.barriers) if (Math.abs(z - b.z) < .75 && Math.abs(x) < 2.7 && barrierLocked(b)) return true;
+    return false;
+  }
+
+  // --- Overlay UI ----------------------------------------------------------------------
+  let uiDepth = 0, fading = false, battleOn = false;
+  const busy = () => uiDepth > 0 || fading || battleOn;
+  let uiRoot = null;
+  function ensureUi() {
+    if (uiRoot) return uiRoot;
+    uiRoot = el("div", "wq-root");
+    document.body.append(uiRoot);
+    const style = el("style");
+    style.textContent = CSS;
+    document.head.append(style);
+    const btn = el("button", "wq-keeper", "Keeper");
+    btn.type = "button";
+    btn.id = "wqKeeperBtn";
+    btn.onclick = () => keeperMenu();
+    document.body.append(btn);
+    world.keeperBtn = btn;
+    const banner = el("div", "wq-banner");
+    document.body.append(banner);
+    world.bannerEl = banner;
+    return uiRoot;
+  }
+  function openLayer(cls) {
+    ensureUi();
+    uiDepth++;
+    B.releaseStick?.();
+    if (world.keeperBtn) world.keeperBtn.style.display = "none";
+    const layer = el("div", "wq-layer " + (cls || ""));
+    uiRoot.append(layer);
+    let closed = false;
+    return {
+      layer,
+      close() {
+        if (closed) return;
+        closed = true;
+        layer.remove();
+        uiDepth = Math.max(0, uiDepth - 1);
+      }
+    };
+  }
+
+  // Genre-style talk box at the bottom of the screen. Tap to continue.
+  async function talk(name, lines) {
+    const { layer, close } = openLayer("wq-talk-layer");
+    const box = el("div", "wq-talk");
+    if (name) box.append(el("div", "wq-talk-name", name));
+    const text = el("div", "wq-talk-text");
+    const more = el("span", "wq-talk-more", "▼");
+    box.append(text, more);
+    layer.append(box);
+    for (const line of [].concat(lines)) {
+      text.textContent = line;
+      await new Promise(resolve => { layer.onclick = resolve; });
+    }
+    close();
+  }
+  async function choose(name, prompt, options) {
+    const { layer, close } = openLayer("wq-talk-layer");
+    const box = el("div", "wq-talk");
+    if (name) box.append(el("div", "wq-talk-name", name));
+    box.append(el("div", "wq-talk-text", prompt));
+    const list = el("div", "wq-choices");
+    box.append(list);
+    layer.append(box);
+    const result = await new Promise(resolve => {
+      options.forEach(opt => {
+        const b = el("button", "wq-choice" + (opt.img ? " wq-choice-img" : ""));
+        b.type = "button";
+        if (opt.img) {
+          const img = el("img");
+          img.src = opt.img;
+          img.alt = "";
+          b.append(img);
+        }
+        b.append(el("span", "", opt.label));
+        if (opt.sub) b.append(el("small", "", opt.sub));
+        b.disabled = !!opt.disabled;
+        b.onclick = ev => { ev.stopPropagation(); resolve(opt.value); };
+        list.append(b);
+      });
+    });
+    close();
+    return result;
+  }
+  // A scrolling panel for menus (team, bag, mart).
+  function panel(title, onClose) {
+    const handle = openLayer("wq-panel-layer");
+    const box = el("div", "wq-panel");
+    const head = el("div", "wq-panel-head");
+    head.append(el("h2", "", title));
+    const x = el("button", "wq-x", "Close");
+    x.type = "button";
+    x.onclick = () => { handle.close(); onClose?.(); };
+    head.append(x);
+    const body = el("div", "wq-panel-body");
+    box.append(head, body);
+    handle.layer.append(box);
+    handle.body = body;
+    handle.head = head;
+    handle.title = head.querySelector("h2");
+    return handle;
+  }
+  function button(parent, label, fn, cls = "") {
+    const b = el("button", "wq-btn " + cls, label);
+    b.type = "button";
+    b.onclick = fn;
+    parent.append(b);
+    return b;
+  }
+
+  function fade(during) {
+    ensureUi();
+    let veil = document.getElementById("wqVeil");
+    if (!veil) {
+      veil = el("div", "wq-veil");
+      veil.id = "wqVeil";
+      document.body.append(veil);
+    }
+    fading = true;
+    B.releaseStick?.();
+    return new Promise(resolve => {
+      veil.classList.add("on");
+      setTimeout(() => {
+        try { during(); } catch (e) { console.error(e); }
+        setTimeout(() => {
+          veil.classList.remove("on");
+          fading = false;
+          resolve();
+        }, 160);
+      }, reduced() ? 10 : 380);
+    });
+  }
+
+  function banner(title, sub) {
+    if (!world.bannerEl) return;
+    const b = world.bannerEl;
+    b.innerHTML = "";
+    b.append(el("b", "", title));
+    if (sub) b.append(el("span", "", sub));
+    b.classList.remove("show");
+    void b.offsetWidth;
+    b.classList.add("show");
+    clearTimeout(world.bannerTimer);
+    world.bannerTimer = setTimeout(() => b.classList.remove("show"), 2600);
+  }
+
+  // --- Entering and leaving -----------------------------------------------------------
+  function placeAt(x, z, yaw) {
+    const le = B.le;
+    le.placePlayer(x, z);
+    le.player.rotation.y = yaw;
+    le.camSph.yaw = yaw;
+    le.camSph.pitch = .42;
+    le.camSph.dist = 9.5;
+    le.snapCamera();
+    world.step = { x, z };
+    world.current = null;
+    showAreasNear(z);
+  }
+  function showAreasNear(z) {
+    const inside = z < -300;
+    world.townGate.visible = !inside;
+    for (const info of world.areas) info.group.visible = inside && z < info.area.z0 + 80 && z > info.area.z1 - 72;
+  }
+  function healSpot(key) {
+    const i = TOWNS.findIndex(t => t.key === key);
+    const info = world.areas.find(a => a.area.kind === "town" && a.area.index === i);
+    if (!info || !info.heal) return { x: 0, z: RETURN_GATE_Z - 11, yaw: Math.PI };
+    return { x: info.heal.x + 1.2, z: info.heal.z, yaw: Math.PI / 2 };
+  }
+  function enter() {
+    if (world.saved || fading) return;
+    fade(() => {
+      const sc = B.le.scene;
+      world.saved = { commute: B.getCommute(), background: sc.background?.getHex?.(), fog: sc.fog.color.getHex(), near: sc.fog.near, far: sc.fog.far };
+      B.setCommute(true);
+      sc.fog.near = 26;
+      sc.fog.far = 84;
+      const q = S();
+      if (q.lastHeal !== "mossgate" && q.visited.includes(q.lastHeal)) {
+        const s = healSpot(q.lastHeal);
+        placeAt(s.x, s.z, s.yaw);
+      } else placeAt(0, RETURN_GATE_Z - 11, Math.PI);
+      sfx("win");
+    }).then(() => {
+      if (!S().flags.started) intro();
+    });
+  }
+  function leave() {
+    if (fading) return;
+    fade(() => {
+      const sc = B.le.scene, saved = world.saved;
+      if (saved) {
+        if (saved.background != null && sc.background?.setHex) sc.background.setHex(saved.background);
+        sc.fog.color.setHex(saved.fog);
+        sc.fog.near = saved.near;
+        sc.fog.far = saved.far;
+        B.setCommute(saved.commute);
+      } else {
+        sc.fog.near = 40;
+        sc.fog.far = 99;
+        B.setCommute(false);
+      }
+      world.saved = null;
+      placeAt(GATE.x, GATE.z + 3.4, 0);
+      save();
+    });
+  }
+
+  // --- Per-frame update -------------------------------------------------------------------
+  const envFrom = { fog: null, sky: null }, envTo = { fog: null, sky: null };
+  let envT = 1;
+  function enterArea(area) {
+    world.current = area;
+    const q = S();
+    if (area.kind === "town") {
+      if (!q.visited.includes(area.key)) { q.visited.push(area.key); save(); }
+      const town = area.town;
+      banner(town.name, town.final ? "The Aurora shrine" : town.family + " Well · " + town.warden.name);
+    } else banner(area.route.name.split(" · ")[1], area.route.name.split(" · ")[0] + " · Lv " + area.route.lv[0] + "–" + area.route.lv[1]);
+    const sc = B.le.scene;
+    envFrom.fog = sc.fog.color.clone();
+    envFrom.sky = sc.background?.clone?.() || null;
+    envTo.fog = new T.Color(area.fog);
+    envTo.sky = new T.Color(area.sky);
+    envT = 0;
+  }
+  function areaInfoAt(z) {
+    return world.areas.find(i => z <= i.area.z0 && z > i.area.z1) || null;
+  }
+  function inGrass(info, p) {
+    return info && info.grass.some(g => Math.abs(p.x - g.x) < g.w / 2 && Math.abs(p.z - g.z) < g.d / 2);
+  }
+  function alive() {
+    return partyStatus().some(b => b.hp > 0);
+  }
+
+  let lastT = 0;
+  function frame() {
+    if (!world) return;
+    const le = B.le, p = le.player.position;
+    const now = performance.now() / 1000;
+    const dt = Math.min(.1, lastT ? now - lastT : .016);
+    lastT = now;
+    for (const portal of world.portals) portal.material.opacity = .42 + Math.sin(now * 2.2) * .12;
+    const inside = p.z < -300;
+    showAreasNear(p.z);
+    if (world.keeperBtn) world.keeperBtn.style.display = inside && !busy() && !world.lock ? "block" : "none";
+    if (!inside) return;
+    const sc = le.scene;
+    if (envT < 1 && envTo.fog) {
+      envT = Math.min(1, envT + dt / 1.2);
+      sc.fog.color.copy(envFrom.fog).lerp(envTo.fog, envT);
+      if (envFrom.sky && sc.background?.copy) sc.background.copy(envFrom.sky).lerp(envTo.sky, envT);
+    }
+    const area = areaAt(p.z);
+    if (area && area !== world.current) enterArea(area);
+
+    // Life: wardens' crests, bobbing NPCs, barriers and the shrine.
+    for (const item of world.bob) {
+      item.mesh.rotation.y = now * item.spin;
+      if (item.float) item.mesh.position.y = item.float + Math.sin(now * 1.4) * .15;
+    }
+    for (const b of world.barriers) {
+      const locked = barrierLocked(b);
+      b.veil.visible = locked;
+      if (locked) b.veil.material.opacity = .35 + Math.sin(now * 2.4) * .12;
+    }
+    const q = S();
+    for (const item of world.items) item.mesh.visible = !q.flags["item:" + item.key];
+    for (const npc of world.npcs) {
+      if (!npc.area.group.visible) continue;
+      npc.mesh.position.y = Math.abs(Math.sin(now * 2 + npc.phase)) * .03;
+      if (npc.returning && !world.walker) {
+        const dx = npc.homeX - npc.mesh.position.x, dz = npc.homeZ - npc.mesh.position.z, d = Math.hypot(dx, dz);
+        if (d < .1) { npc.returning = false; npc.mesh.rotation.y = npc.yaw; }
+        else {
+          const s = Math.min(d, 3 * dt);
+          npc.mesh.position.x += dx / d * s;
+          npc.mesh.position.z += dz / d * s;
+          npc.mesh.rotation.y = Math.atan2(dx, dz);
+        }
+      }
+    }
+    if (world.shrine) {
+      const crownHere = q.sigils.length >= 6 && q.rematch.crown !== B.day();
+      world.shrine.crown.visible = crownHere;
+      if (crownHere) world.shrine.crown.position.y = .4 + Math.sin(now * 1.8) * .15;
+    }
+    for (const r of world.roamers) {
+      if (!r.area.group.visible) continue;
+      r.cooldown -= dt;
+      if (!r.id || (r.cooldown <= 0 && !r.sprite.visible)) {
+        const pickWild = rollWild(r.area.area.route);
+        r.id = pickWild.id;
+        r.lv = pickWild.lv;
+        setCreatureSprite(r.sprite, r.id, 1.5);
+        r.sprite.visible = true;
+      }
+      if (!r.sprite.visible) continue;
+      r.phase += dt * .35;
+      const g = r.patch;
+      const x = g.x + Math.sin(r.phase * .9) * (g.w / 2 - 1), z = g.z + Math.sin(r.phase * 1.6) * (g.d / 2 - 1);
+      r.sprite.position.set(x, Math.abs(Math.sin(now * 4 + r.phase)) * .15, z);
+    }
+
+    // Trainer walking up to you.
+    if (world.walker) {
+      const wk = world.walker, m = wk.npc.mesh;
+      const s = Math.min(wk.left, 4 * dt);
+      m.position.x += wk.fx * s;
+      m.position.z += wk.fz * s;
+      m.rotation.y = Math.atan2(wk.fx, wk.fz);
+      wk.left -= s;
+      if (wk.left <= 0.001) { world.walker = null; wk.done(); }
+    }
+    if (world.lock) {
+      p.x = world.lock.x;
+      p.z = world.lock.z;
+      return;
+    }
+    if (busy()) return;
+
+    // Steps: tall grass encounters, Wardsmoke, and keepers who spot you.
+    const last = world.step || (world.step = { x: p.x, z: p.z });
+    const moved = Math.hypot(p.x - last.x, p.z - last.z);
+    last.x = p.x;
+    last.z = p.z;
+    const info = areaInfoAt(p.z);
+    if (!info || !q.flags.started || !q.party.length) return;
+    if (moved > 0 && moved < 3) {
+      if (q.ward > 0) {
+        q.ward = Math.max(0, q.ward - moved);
+        if (!q.ward) B.toast("The Wardsmoke wore off.");
+      }
+      if (info.area.kind === "route" && inGrass(info, p)) {
+        world.encounterAcc += moved;
+        while (world.encounterAcc >= 1) {
+          world.encounterAcc -= 1;
+          if (!q.ward && Math.random() < .075 && alive()) {
+            world.encounterAcc = 0;
+            wildEncounter(info.area.route);
+            return;
+          }
+        }
+      }
+    }
+    for (const r of info.roamers) {
+      if (r.sprite.visible && r.cooldown <= 0 && !q.ward && Math.hypot(p.x - r.sprite.position.x, p.z - r.sprite.position.z) < 1.2 && alive()) {
+        r.sprite.visible = false;
+        r.cooldown = 45;
+        wildEncounter(info.area.route, { id: r.id, lv: r.lv });
+        return;
+      }
+    }
+    for (const npc of info.trainers) {
+      if (q.beaten[npc.key] || npc.returning) continue;
+      const fx = Math.sin(npc.yaw), fz = Math.cos(npc.yaw);
+      const dx = p.x - npc.homeX, dz = p.z - npc.homeZ;
+      const along = dx * fx + dz * fz, across = Math.abs(dx * fz - dz * fx);
+      if (along > .3 && along < npc.sight && across < 1.1 && alive()) {
+        spotted(npc);
+        return;
+      }
+    }
+  }
+
+  async function spotted(npc) {
+    if (engaged) return;
+    const p = B.le.player.position;
+    world.lock = { x: p.x, z: p.z };
+    B.releaseStick?.();
+    world.bang.position.set(npc.mesh.position.x, 2.5, npc.mesh.position.z);
+    world.bang.visible = true;
+    sfx("rare", .6);
+    await wait(800);
+    world.bang.visible = false;
+    const dx = p.x - npc.mesh.position.x, dz = p.z - npc.mesh.position.z, d = Math.hypot(dx, dz) || 1;
+    await new Promise(resolve => { world.walker = { npc, fx: dx / d, fz: dz / d, left: Math.max(0, d - 1.4), done: resolve }; });
+    await trainerFight(npc);
+    npc.returning = true;
+    world.lock = null;
+  }
+
+  // --- Labels and actions ------------------------------------------------------------------
+  function nearInfo(p) {
+    return world.areas.filter(i => p.z < i.area.z0 + 4 && p.z > i.area.z1 - 4);
+  }
+  function nearest(p) {
+    const q = S();
+    const infos = nearInfo(p);
+    if (Math.hypot(p.x, p.z - (RETURN_GATE_Z - 1.6)) < 3) return { label: "Return to town", type: "return" };
+    for (const info of infos) {
+      if (info.heal && Math.hypot(p.x - info.heal.x, p.z - info.heal.z) < 2.6) return { label: "Rest at the Wellspring", type: "heal", info };
+      if (info.mart && Math.hypot(p.x - info.mart.x, p.z - info.mart.z) < 2.6) return { label: "Keeper Mart", type: "mart", info };
+    }
+    let best = null, bestD = 2.4;
+    for (const info of infos) for (const npc of info.npcs) {
+      const d = Math.hypot(p.x - npc.mesh.position.x, p.z - npc.mesh.position.z);
+      if (d < bestD) { bestD = d; best = npc; }
+    }
+    if (best) return { label: (best.kind === "warden" ? "Challenge " : "Talk to ") + best.name, type: "npc", npc: best };
+    for (const info of infos) for (const item of info.items)
+      if (!q.flags["item:" + item.key] && Math.hypot(p.x - item.x, p.z - item.z) < 1.7) return { label: "Pick up satchel", type: "item", item };
+    if (world.shrine && Math.hypot(p.x - world.shrine.x, p.z - world.shrine.z) < 4.4) return { label: "Aurora shrine", type: "shrine" };
+    for (const info of infos) for (const s of info.signs)
+      if (Math.hypot(p.x - s.x, p.z - s.z) < 1.9) return { label: "Read sign", type: "sign", sign: s, info };
+    return null;
+  }
+  function label(p) {
+    if (!world) return null;
+    if (p.z >= -300) {
+      if (!B.driving() && Math.hypot(p.x - GATE.x, p.z - (GATE.z + 1.6)) < 3.2) return "Enter the Wilds";
+      return null;
+    }
+    if (busy() || world.lock) return "";
+    return nearest(p)?.label || "";
+  }
+  function action(text) {
+    if (!world) return false;
+    if (text === "Enter the Wilds") { enter(); return true; }
+    const p = B.le.player.position;
+    if (p.z >= -300 || busy() || world.lock) return false;
+    const hit = nearest(p);
+    if (!hit || hit.label !== text) return false;
+    if (hit.type === "return") returnGate();
+    else if (hit.type === "heal") wellspring(hit.info);
+    else if (hit.type === "mart") mart();
+    else if (hit.type === "npc") npcTalk(hit.npc);
+    else if (hit.type === "item") pickItem(hit.item);
+    else if (hit.type === "shrine") shrine();
+    else if (hit.type === "sign") readSign(hit.sign, hit.info);
+    return true;
+  }
+
+  async function returnGate() {
+    const v = await choose("", "Go back through the gate to your shop?", [{ label: "Back to the shop", value: 1 }, { label: "Stay in the Wilds", value: 0 }]);
+    if (v) leave();
+  }
+  async function readSign(s, info) {
+    const a = info.area;
+    if (a.kind === "town") await talk(a.town.name, [a.town.blurb, a.town.final ? "Six sigils open the way to the shrine." : "The " + a.town.family + " Well · " + a.town.warden.name]);
+    else await talk(a.route.name, ["Wild creatures around Lv " + a.route.lv[0] + "–" + a.route.lv[1] + " live in the tall grass here.",
+      "Most common: " + a.route.families.slice(0, 3).join(", ") + " creatures."]);
+  }
+  async function pickItem(item) {
+    const q = S();
+    if (q.flags["item:" + item.key]) return;
+    q.flags["item:" + item.key] = true;
+    q.items[item.item] = (q.items[item.item] || 0) + item.count;
+    save();
+    sfx("coin");
+    await talk("", "You found " + (item.count > 1 ? item.count + "× " : "a ") + ITEMS[item.item].name + "!");
+  }
+
+  async function wellspring(info) {
+    const q = S();
+    const town = info.area.town;
+    const v = await choose("Wellspring keeper", "Welcome to the " + town.name + " Wellspring. Rest your team in the wellwater?", [
+      { label: "Rest my team", value: "rest" },
+      { label: "Travel by kite post", value: "travel", disabled: q.visited.length < 2 },
+      { label: "Go back to my shop", value: "shop" },
+      { label: "Not now", value: "" }
+    ]);
+    if (v === "rest") {
+      healAll();
+      q.lastHeal = town.key;
+      save();
+      sfx("rare", .7);
+      await talk("Wellspring keeper", ["Your team is fully rested.", "If your team ever faints, you'll wake up back here."]);
+    } else if (v === "travel") {
+      const opts = TOWNS.filter(t => q.visited.includes(t.key) && t.key !== town.key).map(t => ({ label: t.name, value: t.key, sub: t.final ? "Aurora shrine" : t.family + " Well" }));
+      opts.push({ label: "Stay here", value: "" });
+      const to = await choose("Kite post", "Where should the kites carry you?", opts);
+      if (to) {
+        q.lastHeal = to;
+        await fade(() => { const s = healSpot(to); placeAt(s.x, s.z, s.yaw); });
+      }
+    } else if (v === "shop") leave();
+  }
+
+  async function mart() {
+    const q = S();
+    const h = panel("Keeper Mart");
+    const render = () => {
+      h.body.innerHTML = "";
+      h.body.append(el("p", "wq-muted", "Cash " + money(B.w.cash) + " · Supplies are paid from your shop's cash."));
+      Object.entries(ITEMS).forEach(([key, item]) => {
+        const row = el("div", "wq-row");
+        const text = el("div", "wq-row-text");
+        text.append(el("b", "", item.name + "  ·  " + money(item.price)), el("small", "", item.desc + " You have " + (q.items[key] || 0) + "."));
+        row.append(text);
+        if (q.sigils.length < item.sigils) {
+          row.append(el("small", "wq-lock", item.sigils + " sigil" + (item.sigils > 1 ? "s" : "")));
+        } else {
+          for (const n of [1, 5]) {
+            const b = button(row, "×" + n, () => {
+              if (!B.spend(item.price * n)) { B.toast("Not enough cash."); return; }
+              q.items[key] = (q.items[key] || 0) + n;
+              save();
+              B.hud();
+              sfx("coin");
+              render();
+            }, "small");
+            b.disabled = B.w.cash < item.price * n;
+          }
+        }
+        h.body.append(row);
+      });
+    };
+    render();
+  }
+
+  // --- Battle engine ----------------------------------------------------------------------
+  const STRUGGLE = { name: "Struggle", family: "Neutral", power: 35, accuracy: 100, uses: 1, effect: "recoil", left: 1, struggle: true };
+  const stageMul = s => s >= 0 ? (2 + s) / 2 : 2 / (2 - s);
+  const STAGE_NAMES = { power: "Power", defense: "Defense", speed: "Speed" };
+
+  function calcDamage(a, d, mv, crit) {
+    const atk = a.stats.power * stageMul(crit ? Math.max(0, a.stages.power) : a.stages.power);
+    const def = d.stats.defense * stageMul(crit ? Math.min(0, d.stages.defense) : d.stages.defense);
+    let dmg = ((2 * a.lv / 5 + 2) * mv.power * atk / def) / 46 + 2;
+    if (mv.family === a.family || (a.secondary && mv.family === a.secondary)) dmg *= 1.25;
+    const mult = W().typeMultiplier(mv.family, d.family);
+    dmg *= mult;
+    if (crit) dmg *= 1.5;
+    if (a.trait === "homeTurf" && world.current?.family === a.family) dmg *= 1.15;
+    if (a.trait === "lateBloomer" && a.hp < a.maxHp / 2) dmg *= 1.2;
+    if (d.trait === "thickHide" && d.firstHit) dmg *= .75;
+    dmg *= .9 + Math.random() * .2;
+    return { dmg: Math.max(1, Math.floor(dmg)), mult };
+  }
+  function speedOf(b) {
+    return b.stats.speed * stageMul(b.stages.speed);
+  }
+  function priority(b, mv) {
+    return (mv && mv.effect === "quick" ? 1 : 0) + (b.trait === "quickstart" && b.turns === 0 ? .5 : 0);
+  }
+  function aiChoose(f, m, kind) {
+    const usable = f.moves.filter(x => x.left > 0);
+    if (!usable.length) return STRUGGLE;
+    const heal = usable.find(x => x.effect === "heal");
+    if (heal && f.hp < f.maxHp * .4 && Math.random() < .7) return heal;
+    const sloppy = kind === "wild" ? .35 : kind === "leader" || kind === "crown" ? .06 : .18;
+    if (Math.random() < sloppy) return pick(usable);
+    let best = usable[0], bestScore = -1;
+    for (const mv of usable) {
+      let score;
+      if (mv.power) {
+        const est = calcDamage(f, m, mv, false).dmg * mv.accuracy / 100;
+        score = est + (est >= m.hp ? 40 : 0) + (mv.effect === "quick" && est >= m.hp ? 20 : 0);
+      } else if (mv.effect === "heal") score = f.hp < f.maxHp * .5 ? 45 : 0;
+      else {
+        const key = mv.effect === "guard" ? "defense" : "power";
+        score = f.stages[key] < 2 && f.hp > f.maxHp * .6 && f.turns < 3 ? 22 : 2;
+      }
+      score *= .85 + Math.random() * .3;
+      if (score > bestScore) { bestScore = score; best = mv; }
+    }
+    return best;
+  }
+
+  async function battle(opts) {
+    if (!partyStatus().some(b => b.hp > 0)) {
+      await talk("", "Your team is too tired to battle. Rest at a Wellspring first.");
+      return { outcome: "none", party: [] };
+    }
+    battleOn = true;
+    B.releaseStick?.();
+    ensureUi();
+    const party = partyCards().map(partyBattler);
+    const foes = opts.foes;
+    let me = party.find(b => b.hp > 0);
+    let foe = foes[0];
+    let foeIndex = 0;
+    const ui = battleScreen(opts, party, foes);
+    const who = b => b.side === "me" ? b.name : (opts.kind === "wild" || opts.kind === "crown" ? "Wild " : "Foe ") + b.name;
+    let outcome = null;
+    let leaderTonic = opts.kind === "leader" ? 1 : 0;
+    let runTries = 0;
+
+    async function say(text, ms) {
+      await ui.say(text, ms);
+    }
+    async function bump(b, key, by) {
+      const before = b.stages[key];
+      b.stages[key] = clamp(before + by, -3, 3);
+      ui.refresh();
+      if (b.stages[key] === before) await say(who(b) + "'s " + STAGE_NAMES[key] + " won't go any " + (by > 0 ? "higher" : "lower") + "!");
+      else {
+        ui.fx(b, by > 0 ? "up" : "down");
+        await say(who(b) + "'s " + STAGE_NAMES[key] + (by > 0 ? " rose!" : " fell!"));
+      }
+    }
+    async function hurt(b, amount) {
+      b.hp = Math.max(0, b.hp - amount);
+      ui.refresh();
+      await wait(380);
+    }
+    async function useMove(a, d, mv) {
+      if (mv !== STRUGGLE && mv.left <= 0) mv = STRUGGLE;
+      if (mv.struggle) await say(who(a) + " has no moves left!");
+      else mv.left = Math.max(0, mv.left - (a.hex > 0 ? 2 : 1));
+      await say(who(a) + " used " + mv.name + "!", 650);
+      if (a.daze > 0 && a.trait !== "focused" && Math.random() < .33) {
+        ui.fx(a, "daze");
+        await say(who(a) + " is dazed and stumbles!");
+        return;
+      }
+      if (!mv.power) {
+        ui.lunge(a, true);
+        if (mv.effect === "heal") {
+          if (a.hp >= a.maxHp) return say("But " + who(a) + " is already at full HP!");
+          a.hp = Math.min(a.maxHp, a.hp + Math.round(a.maxHp * .35));
+          ui.fx(a, "heal");
+          ui.refresh();
+          return say(who(a) + " recovered HP!");
+        }
+        if (mv.effect === "guard") return bump(a, "defense", 1);
+        if (mv.effect === "boost") return bump(a, "power", 1);
+        return;
+      }
+      const accuracy = mv.accuracy + (a.trait === "sharpEye" ? 10 : 0);
+      if (Math.random() * 100 >= accuracy) {
+        ui.lunge(a);
+        return say(who(a) + "'s attack missed!");
+      }
+      const crit = Math.random() < (a.trait === "luckyStar" ? 1 / 8 : 1 / 16);
+      let { dmg, mult } = calcDamage(a, d, mv, crit);
+      d.firstHit = false;
+      let held = false;
+      if (dmg >= d.hp && d.hp > 1 && d.trait === "tenacious" && d.tenacity) {
+        dmg = d.hp - 1;
+        d.tenacity = false;
+        held = true;
+      }
+      ui.lunge(a);
+      await wait(180);
+      ui.hit(d, mv.family, crit, mult);
+      await hurt(d, dmg);
+      if (crit) await say("A critical hit!");
+      if (mult >= 2) await say("It's super effective!");
+      else if (mult > 1) await say("It's quite effective.");
+      else if (mult < 1) await say("It's not very effective...");
+      if (held) await say(who(d) + " held on thanks to Tenacious!");
+      if (mv.effect === "drain" && a.hp > 0 && a.hp < a.maxHp) {
+        a.hp = Math.min(a.maxHp, a.hp + Math.max(1, Math.floor(dmg / 2)));
+        ui.fx(a, "heal");
+        ui.refresh();
+        await say(who(a) + " drained some energy!");
+      }
+      if (mv.effect === "recoil") {
+        await hurt(a, Math.max(1, Math.floor(dmg / 4)));
+        await say(who(a) + " is hurt by the recoil!");
+      }
+      if (d.trait === "thornCoat" && a.hp > 0) {
+        await hurt(a, Math.max(1, Math.floor(a.maxHp / 16)));
+        await say(who(a) + " was pricked by " + who(d) + "'s Thorn Coat!");
+      }
+      if (d.hp <= 0) return;
+      const chance = mv.effect === "soak" || mv.effect === "crack" ? .5 : .35;
+      if (!mv.effect || Math.random() >= chance) return;
+      if (mv.effect === "burn" && !d.burn) {
+        d.burn = true;
+        ui.fx(d, "burn");
+        ui.refresh();
+        await say(who(d) + " was burned!");
+      } else if (mv.effect === "soak") await bump(d, "speed", -1);
+      else if (mv.effect === "crack") await bump(d, "defense", -1);
+      else if (mv.effect === "root" && !d.root) {
+        d.root = true;
+        ui.refresh();
+        await say(who(d) + " is rooted in place!");
+      } else if (mv.effect === "daze" && !d.daze) {
+        if (d.trait === "focused") await say(who(d) + " stays Focused!");
+        else {
+          d.daze = 3;
+          ui.fx(d, "daze");
+          ui.refresh();
+          await say(who(d) + " is dazed!");
+        }
+      } else if (mv.effect === "hex" && !d.hex) {
+        d.hex = 3;
+        ui.fx(d, "hex");
+        ui.refresh();
+        await say(who(d) + " was hexed! Its moves cost an extra use.");
+      }
+    }
+
+    async function gainXp(b, xp, loud) {
+      const m = monState(b.card);
+      if (m.lv >= MAX_LV) return;
+      m.xp += xp;
+      if (loud) await say(b.name + " gained " + xp + " XP.", 700);
+      while (m.lv < MAX_LV && m.xp >= xpToNext(m.lv)) {
+        m.xp -= xpToNext(m.lv);
+        m.lv++;
+        const oldMax = b.maxHp;
+        b.lv = m.lv;
+        b.stats = scaledStats(b.info, m.lv);
+        b.maxHp = b.stats.maxHp;
+        if (b.hp > 0) b.hp = Math.min(b.maxHp, b.hp + (b.maxHp - oldMax));
+        ui.refresh();
+        sfx("rare", .5);
+        await say(b.name + " grew to Lv " + m.lv + "!");
+      }
+      ui.refresh();
+    }
+    async function foeFainted() {
+      ui.faint(foe);
+      sfx("hit", .6);
+      await say(who(foe) + " fainted!");
+      const base = foe.lv * (opts.kind === "wild" ? 9 : 13) * (opts.kind === "leader" || opts.kind === "crown" ? 1.5 : 1);
+      let shared = false;
+      for (const b of party) {
+        if (b.hp <= 0) continue;
+        if (b.joined) await gainXp(b, Math.round(base), true);
+        else { await gainXp(b, Math.round(base * .35), false); shared = true; }
+      }
+      if (shared) await say("The rest of your team gained some XP too.", 700);
+      party.forEach(b => { b.joined = false; });
+      me.joined = true;
+      if (foeIndex + 1 < foes.length) {
+        foeIndex++;
+        foe = foes[foeIndex];
+        ui.setFoe(foe);
+        await say(opts.trainer + " sent out " + foe.name + "!");
+        return false;
+      }
+      return true;
+    }
+    async function pickSwitch(forced) {
+      const choice = await ui.teamMenu(me, forced);
+      if (choice == null) return false;
+      const next = party[choice];
+      if (!forced) await say(me.name + ", come back!", 600);
+      resetVolatile(me);
+      me = next;
+      me.joined = true;
+      ui.setMe(me);
+      await say("Go, " + me.name + "!", 700);
+      return true;
+    }
+    function resetVolatile(b) {
+      b.stages = { power: 0, defense: 0, speed: 0 };
+      b.root = false;
+      b.daze = 0;
+      b.hex = 0;
+    }
+    async function meFainted() {
+      ui.faint(me);
+      await say(me.name + " fainted!");
+      if (!party.some(b => b.hp > 0)) return true;
+      await pickSwitch(true);
+      return false;
+    }
+    // Returns "win", "lose" or null.
+    async function checkFaints() {
+      if (foe.hp <= 0 && await foeFainted()) return "win";
+      if (me.hp <= 0 && await meFainted()) return "lose";
+      return null;
+    }
+    async function endOfTurn() {
+      for (const b of [me, foe]) {
+        if (b.hp <= 0) continue;
+        b.turns++;
+        if (b.burn) {
+          ui.fx(b, "burn");
+          await hurt(b, Math.max(1, Math.floor(b.maxHp / 12)));
+          await say(who(b) + " is hurt by its burn!", 650);
+        }
+        if (b.hp > 0 && b.trait === "wellspring" && b.hp < b.maxHp) {
+          b.hp = Math.min(b.maxHp, b.hp + Math.max(1, Math.round(b.maxHp * .05)));
+          ui.refresh();
+          await say(who(b) + " recovered a little HP with Wellspring.", 650);
+        }
+        if (b.daze > 0 && --b.daze === 0) await say(who(b) + " snapped out of its daze.", 600);
+        if (b.hex > 0 && --b.hex === 0) await say(who(b) + "'s hex wore off.", 600);
+      }
+      if (me.hp > 0 && me.trait === "packLeader") party.forEach(b => {
+        if (b !== me && b.hp > 0) b.hp = Math.min(b.maxHp, b.hp + Math.max(1, Math.round(b.maxHp * .03)));
+      });
+    }
+
+    try {
+      await ui.intro(me, foe);
+      if (opts.kind === "wild") await say("A wild " + foe.name + " appeared!");
+      else if (opts.kind === "crown") await say("Crownmorrow descends in a ribbon of light!");
+      else {
+        await say(opts.trainer + " wants to battle!");
+        await say(opts.trainer + " sent out " + foe.name + "!", 800);
+      }
+      await say("Go, " + me.name + "!", 700);
+      me.joined = true;
+      while (!outcome) {
+        const act = await ui.command(me, foe, opts);
+        const foeMove = aiChoose(foe, me, opts.kind);
+        let foeActs = true;
+        if (act.type === "run") {
+          runTries++;
+          const odds = speedOf(me) >= speedOf(foe) ? 1 : .45 + runTries * .2;
+          if (me.root) await say(me.name + " is rooted and can't get away!");
+          else if (Math.random() < odds) {
+            sfx("click");
+            await say("Got away safely!");
+            outcome = "run";
+            break;
+          } else await say("Couldn't get away!");
+        } else if (act.type === "switch") {
+          if (me.root) await say(me.name + " is rooted and can't switch out!");
+          else await pickSwitchTo(act.to);
+        } else if (act.type === "item") {
+          await useItem(act.key, act.target);
+        }
+        if (act.type === "move") {
+          const myMove = act.move;
+          const foeUsesTonic = leaderTonic && foe.hp < foe.maxHp * .25 && Math.random() < .8;
+          if (foeUsesTonic) {
+            leaderTonic = 0;
+            foe.hp = Math.min(foe.maxHp, foe.hp + 120);
+            ui.fx(foe, "heal");
+            ui.refresh();
+            await say(opts.trainer + " used a Grand Tonic on " + foe.name + "!");
+            foeActs = false;
+          }
+          const mine = priority(me, myMove), theirs = foeActs ? priority(foe, foeMove) : -9;
+          const meFirst = mine > theirs || (mine === theirs && (speedOf(me) > speedOf(foe) || (speedOf(me) === speedOf(foe) && Math.random() < .5)));
+          const order = meFirst ? [[me, foe, myMove], [foe, me, foeMove]] : [[foe, me, foeMove], [me, foe, myMove]];
+          for (const [a, d, mv] of order) {
+            if (a === foe && !foeActs) continue;
+            if (a.hp <= 0 || d.hp <= 0) continue;
+            await useMove(a, d, mv);
+            outcome = await checkFaints();
+            if (outcome) break;
+            if (a.hp <= 0 || d.hp <= 0) break;
+          }
+        } else if (!outcome && foeActs && foe.hp > 0 && me.hp > 0) {
+          await useMove(foe, me, foeMove);
+          outcome = await checkFaints();
+        }
+        if (outcome) break;
+        await endOfTurn();
+        outcome = await checkFaints();
+      }
+
+      async function pickSwitchTo(index) {
+        const next = party[index];
+        if (!next || next === me || next.hp <= 0) return;
+        await say(me.name + ", come back!", 600);
+        resetVolatile(me);
+        me = next;
+        me.joined = true;
+        ui.setMe(me);
+        await say("Go, " + me.name + "!", 700);
+      }
+      async function useItem(key, target) {
+        const q = S();
+        const item = ITEMS[key], b = party[target];
+        if (!item || !b || !(q.items[key] > 0)) return;
+        q.items[key]--;
+        await say("You used a " + item.name + " on " + b.name + ".", 700);
+        applyItem(item, b);
+        if (b === me) { ui.fx(b, "heal"); ui.refresh(); }
+        await say(itemMessage(item, b));
+      }
+    } finally {
+      party.forEach(storeBattler);
+      save();
+      await ui.close(outcome);
+      battleOn = false;
+    }
+    return { outcome, party };
+  }
+
+  function applyItem(item, b) {
+    if (item.revive) {
+      if (b.hp > 0) return false;
+      b.hp = Math.max(1, Math.round(b.maxHp * item.revive));
+    }
+    if (item.heal) {
+      if (b.hp <= 0) return false;
+      b.hp = Math.min(b.maxHp, b.hp + item.heal);
+    }
+    if (item.cure) { b.burn = false; b.daze = 0; b.hex = 0; b.root = false; }
+    if (item.ether) b.moves.forEach(mv => { mv.left = mv.uses; });
+    return true;
+  }
+  function itemMessage(item, b) {
+    if (item.revive) return b.name + " was revived!";
+    if (item.heal) return b.name + " recovered HP!";
+    if (item.ether) return b.name + "'s moves were refilled!";
+    return b.name + " feels clear-headed.";
+  }
+  function itemUsable(item, b, inBattle) {
+    if (item.field) return false;
+    if (item.revive) return b.hp <= 0;
+    if (b.hp <= 0) return false;
+    if (item.heal) return b.hp < b.maxHp || (item.cure && (b.burn || b.daze || b.hex || b.root));
+    if (item.cure) return !!(b.burn || b.daze || b.hex || b.root);
+    if (item.ether) return b.moves.some(mv => mv.left < mv.uses);
+    return false;
+  }
+
+  // --- Battle screen ------------------------------------------------------------------------
+  function hpColor(f) {
+    return f > .5 ? "#47d16c" : f > .2 ? "#f2c23a" : "#ef4f45";
+  }
+  function battleScreen(opts, party, foes) {
+    const { layer } = (() => { const h = openLayer("wq-battle-layer"); h.layer.dataset.close = "1"; return { layer: h.layer, h }; })();
+    uiDepth--; // the battle flag already pauses the town; don't double count
+    const area = opts.area || world.current || AREAS[0];
+    const root = el("div", "wq-battle");
+    root.style.setProperty("--sky", area.sky);
+    root.style.setProperty("--ground", area.ground);
+    const field = el("div", "wq-field");
+    const foeCard = el("div", "wq-info wq-info-foe");
+    const meCard = el("div", "wq-info wq-info-me");
+    const foeSpot = el("div", "wq-spot wq-spot-foe");
+    const meSpot = el("div", "wq-spot wq-spot-me");
+    const foeImg = el("img", "wq-mon");
+    const meImg = el("img", "wq-mon wq-mon-me");
+    foeImg.alt = meImg.alt = "";
+    foeSpot.append(el("i", "wq-pad"), foeImg);
+    meSpot.append(el("i", "wq-pad"), meImg);
+    field.append(foeSpot, meSpot, foeCard, meCard);
+    const box = el("div", "wq-box");
+    const msg = el("div", "wq-msg");
+    const cmds = el("div", "wq-cmds");
+    box.append(msg, cmds);
+    root.append(field, box);
+    layer.append(root);
+    let foe = null, me = null;
+
+    function infoHtml(card, b, mine) {
+      card.innerHTML = "";
+      const top = el("div", "wq-info-top");
+      top.append(el("b", "", b.name), el("span", "wq-lv", "Lv " + b.lv));
+      const chip = el("span", "wq-chip", b.family);
+      chip.style.background = familyColor(b.family);
+      top.append(chip);
+      const bar = el("div", "wq-hp");
+      bar.append(el("span", "", "HP"));
+      const track = el("div", "wq-hp-track");
+      const fill = el("i");
+      track.append(fill);
+      bar.append(track);
+      card.append(top, bar);
+      const row = el("div", "wq-info-row");
+      const tags = el("span", "wq-tags");
+      row.append(tags);
+      if (mine) row.append(el("span", "wq-hp-num"));
+      card.append(row);
+      if (mine) {
+        const xp = el("div", "wq-xp");
+        xp.append(el("i"));
+        card.append(xp);
+      } else if (opts.kind !== "wild" && opts.kind !== "crown") {
+        const pips = el("div", "wq-pips");
+        foes.forEach(() => pips.append(el("i")));
+        card.append(pips);
+      }
+      update(card, b, mine);
+    }
+    function update(card, b, mine) {
+      const f = b.hp / b.maxHp;
+      const fill = card.querySelector(".wq-hp-track i");
+      if (fill) { fill.style.width = Math.max(0, f * 100) + "%"; fill.style.background = hpColor(f); }
+      const num = card.querySelector(".wq-hp-num");
+      if (num) num.textContent = b.hp + " / " + b.maxHp;
+      const lv = card.querySelector(".wq-lv");
+      if (lv) lv.textContent = "Lv " + b.lv;
+      const tags = card.querySelector(".wq-tags");
+      if (tags) {
+        const list = [];
+        if (b.burn) list.push(["BRN", "#ff7b3a"]);
+        if (b.daze) list.push(["DAZE", "#a5b5ff"]);
+        if (b.hex) list.push(["HEX", "#d998df"]);
+        if (b.root) list.push(["ROOT", "#91dd82"]);
+        for (const [k, short] of [["power", "POW"], ["defense", "DEF"], ["speed", "SPD"]])
+          if (b.stages[k]) list.push([short + (b.stages[k] > 0 ? " ▲" : " ▼") + Math.abs(b.stages[k]), b.stages[k] > 0 ? "#f6c453" : "#9aa3b5"]);
+        tags.innerHTML = "";
+        list.forEach(([t, c]) => { const s = el("i", "", t); s.style.background = c; tags.append(s); });
+      }
+      const xp = card.querySelector(".wq-xp i");
+      if (xp) {
+        const m = monState(b.card);
+        xp.style.width = Math.min(100, m.xp / xpToNext(m.lv) * 100) + "%";
+      }
+      const pips = card.querySelectorAll(".wq-pips i");
+      pips.forEach((pip, i) => pip.classList.toggle("down", foes[i].hp <= 0));
+    }
+    const refresh = () => {
+      if (foe) update(foeCard, foe, false);
+      if (me) update(meCard, me, true);
+    };
+    const animate = (node, frames, o) => (!reduced() && node.animate) ? node.animate(frames, o) : null;
+
+    let skip = null;
+    box.onclick = () => skip?.();
+    const api = {
+      async intro(m, f) {
+        me = m;
+        foe = f;
+        foeImg.src = sprite(f.id);
+        meImg.src = sprite(m.id);
+        infoHtml(foeCard, f, false);
+        infoHtml(meCard, m, true);
+        if (opts.kind === "crown") root.classList.add("wq-crown");
+        animate(root, [{ opacity: 0, filter: "brightness(3)" }, { opacity: 1, filter: "brightness(1)" }], { duration: 450 });
+        animate(foeSpot, [{ transform: "translateX(60vw)" }, { transform: "none" }], { duration: 650, easing: "ease-out" });
+        animate(meSpot, [{ transform: "translateX(-60vw)" }, { transform: "none" }], { duration: 650, easing: "ease-out" });
+        await wait(reduced() ? 50 : 600);
+      },
+      setFoe(f) {
+        foe = f;
+        foeImg.src = sprite(f.id);
+        foeImg.style.opacity = 1;
+        foeImg.style.transform = "";
+        infoHtml(foeCard, f, false);
+        animate(foeSpot, [{ transform: "translateX(40vw)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 500, easing: "ease-out" });
+      },
+      setMe(m) {
+        me = m;
+        meImg.src = sprite(m.id);
+        meImg.style.opacity = 1;
+        meImg.style.transform = "";
+        infoHtml(meCard, m, true);
+        animate(meSpot, [{ transform: "translateX(-40vw)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 500, easing: "ease-out" });
+      },
+      refresh,
+      say(text, ms) {
+        msg.textContent = text;
+        cmds.innerHTML = "";
+        return new Promise(resolve => {
+          const t = setTimeout(done, ms || Math.max(900, 600 + text.length * 22));
+          function done() { clearTimeout(t); skip = null; resolve(); }
+          skip = done;
+        });
+      },
+      lunge(b, self) {
+        const img = b === foe ? foeImg : meImg;
+        const dir = b === foe ? -1 : 1;
+        if (self) animate(img, [{ filter: "brightness(1)" }, { filter: "brightness(1.8) drop-shadow(0 0 12px #fff)" }, { filter: "brightness(1)" }], { duration: 500 });
+        else animate(img, [{ translate: "0 0" }, { translate: dir * 34 + "px " + (-dir * 18) + "px" }, { translate: "0 0" }], { duration: 300, easing: "ease-out" });
+      },
+      hit(b, family, crit, mult) {
+        const img = b === foe ? foeImg : meImg;
+        const spot = b === foe ? foeSpot : meSpot;
+        const burst = el("i", "wq-burst");
+        burst.style.setProperty("--c", familyColor(family));
+        spot.append(burst);
+        setTimeout(() => burst.remove(), 600);
+        sfx(mult >= 2 || crit ? "rare" : "hit", .6);
+        animate(img, [{ opacity: 1 }, { opacity: .2 }, { opacity: 1 }, { opacity: .2 }, { opacity: 1 }], { duration: 420 });
+        animate(img, [{ translate: "0 0" }, { translate: "-8px 0" }, { translate: "8px 0" }, { translate: "0 0" }], { duration: 260 });
+        if (crit || mult >= 2) animate(field, [{ transform: "none" }, { transform: "translate(-6px,3px)" }, { transform: "translate(6px,-3px)" }, { transform: "none" }], { duration: 300 });
+      },
+      fx(b, kind) {
+        const spot = b === foe ? foeSpot : meSpot;
+        const ring = el("i", "wq-fx wq-fx-" + kind);
+        spot.append(ring);
+        setTimeout(() => ring.remove(), 900);
+      },
+      faint(b) {
+        const img = b === foe ? foeImg : meImg;
+        const a = animate(img, [{ transform: img === meImg ? "scaleX(-1)" : "none", opacity: 1 }, { transform: (img === meImg ? "scaleX(-1) " : "") + "translateY(60px)", opacity: 0 }], { duration: 500, fill: "forwards", easing: "ease-in" });
+        if (!a) img.style.opacity = 0;
+        else a.onfinish = () => { img.style.opacity = 0; a.cancel(); };
+        refresh();
+      },
+      command(m, f) {
+        return new Promise(resolve => {
+          const main = () => {
+            msg.textContent = "What will " + m.name + " do?";
+            cmds.innerHTML = "";
+            cmds.className = "wq-cmds wq-cmds-main";
+            const add = (label, cls, fn) => { const b = el("button", "wq-cmd " + cls, label); b.type = "button"; b.onclick = fn; cmds.append(b); return b; };
+            add("Fight", "fight", fight);
+            add("Bag", "bag", bag);
+            add("Team", "team", async () => {
+              const to = await api.teamMenu(m, false);
+              if (to == null) return main();
+              resolve({ type: "switch", to });
+            });
+            const run = add("Run", "run", () => resolve({ type: "run" }));
+            if (opts.kind !== "wild") run.disabled = true;
+          };
+          const fight = () => {
+            cmds.innerHTML = "";
+            cmds.className = "wq-cmds wq-cmds-moves";
+            msg.textContent = "";
+            const usable = m.moves.some(mv => mv.left > 0);
+            m.moves.forEach(mv => {
+              const b = el("button", "wq-move");
+              b.type = "button";
+              b.style.setProperty("--c", familyColor(mv.family));
+              const mult = mv.power ? W().typeMultiplier(mv.family, f.family) : 1;
+              b.append(el("b", "", mv.name), el("small", "", mv.family + (mv.power ? " · " + mv.power + " pow" : " · " + (mv.effect || "status")) + " · " + mv.left + "/" + mv.uses));
+              if (mult >= 2) b.append(el("em", "wq-good", "Super"));
+              else if (mult > 1) b.append(el("em", "wq-good", "Strong"));
+              else if (mult < 1) b.append(el("em", "wq-bad", "Weak"));
+              b.title = mv.desc || "";
+              b.disabled = mv.left <= 0;
+              b.onclick = () => resolve({ type: "move", move: mv });
+              cmds.append(b);
+            });
+            if (!usable) {
+              const b = el("button", "wq-move", "Struggle");
+              b.type = "button";
+              b.onclick = () => resolve({ type: "move", move: STRUGGLE });
+              cmds.append(b);
+            }
+            const back = el("button", "wq-back", "Back");
+            back.type = "button";
+            back.onclick = main;
+            cmds.append(back);
+          };
+          const bag = () => {
+            const q = S();
+            cmds.innerHTML = "";
+            cmds.className = "wq-cmds wq-cmds-list";
+            msg.textContent = "Use which item?";
+            const keys = Object.keys(ITEMS).filter(k => q.items[k] > 0 && !ITEMS[k].field);
+            if (!keys.length) msg.textContent = "Your bag has no battle items. Buy some at a Keeper Mart.";
+            keys.forEach(k => {
+              const b = el("button", "wq-item", ITEMS[k].name + " ×" + q.items[k]);
+              b.type = "button";
+              b.onclick = async () => {
+                const target = await api.teamMenu(m, false, ITEMS[k]);
+                if (target == null) return bag();
+                resolve({ type: "item", key: k, target });
+              };
+              cmds.append(b);
+            });
+            const back = el("button", "wq-back", "Back");
+            back.type = "button";
+            back.onclick = main;
+            cmds.append(back);
+          };
+          main();
+        });
+      },
+      // Pick a party member: to switch in, to use an item on, or after a faint.
+      teamMenu(m, forced, item) {
+        return new Promise(resolve => {
+          const sheet = el("div", "wq-team-sheet");
+          sheet.append(el("h3", "", item ? "Use " + item.name + " on…" : forced ? "Choose your next creature" : "Switch to…"));
+          party.forEach((b, i) => {
+            const row = el("button", "wq-team-row");
+            row.type = "button";
+            const img = el("img");
+            img.src = sprite(b.id);
+            img.alt = "";
+            const text = el("span", "wq-team-text");
+            text.append(el("b", "", b.name + "  Lv " + b.lv), el("small", "", b.hp <= 0 ? "Fainted" : b.hp + " / " + b.maxHp + " HP" + (b.burn ? " · Burned" : "")));
+            const track = el("span", "wq-hp-track");
+            const fill = el("i");
+            fill.style.width = b.hp / b.maxHp * 100 + "%";
+            fill.style.background = hpColor(b.hp / b.maxHp);
+            track.append(fill);
+            text.append(track);
+            row.append(img, text);
+            if (item) row.disabled = !itemUsable(item, b, true);
+            else row.disabled = b.hp <= 0 || b === m;
+            if (b === m && !item) row.append(el("em", "", "In battle"));
+            row.onclick = () => { sheet.remove(); resolve(i); };
+            sheet.append(row);
+          });
+          if (!forced) {
+            const back = el("button", "wq-back", "Back");
+            back.type = "button";
+            back.onclick = () => { sheet.remove(); resolve(null); };
+            sheet.append(back);
+          }
+          root.append(sheet);
+        });
+      },
+      async close(outcome) {
+        const a = animate(root, [{ opacity: 1 }, { opacity: 0 }], { duration: 350, fill: "forwards" });
+        await wait(a ? 340 : 0);
+        layer.remove();
+      }
+    };
+    return api;
+  }
+
+  // --- Encounters, keepers and Wardens ----------------------------------------------------
+  function addCash(amount) {
+    B.w.cash = Math.round((B.w.cash + amount) * 100) / 100;
+    B.hud();
+  }
+  function grantPacks(id, n) {
+    B.w.packs = B.w.packs || {};
+    B.w.packs[id] = (B.w.packs[id] || 0) + n;
+  }
+  async function flash() {
+    ensureUi();
+    const f = el("div", "wq-flash");
+    document.body.append(f);
+    sfx("rare", .5);
+    await wait(reduced() ? 50 : 650);
+    f.remove();
+  }
+  async function blackout() {
+    await talk("", ["Your whole team has fainted…", "You hurried back to the Wellspring, where the keepers patched everyone up."]);
+    healAll();
+    const q = S();
+    await fade(() => { const s = healSpot(q.lastHeal); placeAt(s.x, s.z, s.yaw); });
+  }
+  function scavenge(party) {
+    if (party.some(b => b.hp > 0 && b.trait === "scavenger") && Math.random() < .35) {
+      const q = S();
+      q.items.tonic = (q.items.tonic || 0) + 1;
+      return true;
+    }
+    return false;
+  }
+
+  async function wildEncounter(route, given) {
+    if (battleOn || fading) return;
+    battleOn = true;
+    B.releaseStick?.();
+    await flash();
+    const pickWild = given || rollWild(route);
+    const card = B.mint(basePrint(pickWild.id), "standard");
+    const foe = makeBattler(card, pickWild.lv, "foe", { wild: true });
+    // Wild creatures are a little scrappier than bound ones.
+    foe.maxHp = foe.hp = Math.max(8, Math.round(foe.maxHp * .9));
+    foe.stats = { ...foe.stats, power: Math.round(foe.stats.power * .9), defense: Math.round(foe.stats.defense * .9) };
+    battleOn = false;
+    const res = await battle({ kind: "wild", foes: [foe], area: world.current });
+    const q = S();
+    if (res.outcome === "win") {
+      q.stats.wilds++;
+      const found = scavenge(res.party);
+      await wildReward(card, foe);
+      if (found) await talk("", "Your Scavenger found a Tonic in the grass!");
+    } else if (res.outcome === "lose") await blackout();
+    save();
+  }
+
+  // Beating a wild creature earns that exact copy as a card, sometimes as a rarer variation.
+  async function wildReward(card, foe) {
+    const q = S();
+    const roll = Math.random();
+    let print = basePrint(foe.id), finish = "standard", label = "";
+    const sr = W().prints.find(p => p.creatureId === foe.id && p.tier === "SR");
+    if (sr && roll < .015) { print = sr; label = "Super Rare variation!"; }
+    else if (roll < .065) { finish = "holo"; label = "Holo variation!"; }
+    else if (roll < .185) { finish = "reverse"; label = "Reverse Holo variation!"; }
+    const prize = B.mint(print, finish);
+    prize.id = card.id;
+    const owned = (B.w.collection || []).filter(c => c.wildboundPrintId === prize.wildboundPrintId && (c.finish || "standard") === prize.finish).length;
+    B.w.collection.push(prize);
+    q.mons[prize.id] = { lv: foe.lv, xp: 0 };
+    q.stats.cards++;
+    if (label) q.stats.variations++;
+    save();
+    B.hud();
+    await cardReveal(prize, {
+      title: label || "Card earned!",
+      sub: "The wild " + foe.name + "'s echo settled into a card. It joins your collection at Lv " + foe.lv + ".",
+      badge: owned ? "×" + (owned + 1) : "NEW",
+      special: !!label
+    });
+  }
+
+  async function cardReveal(card, o) {
+    const { layer, close } = openLayer("wq-reveal-layer");
+    const box = el("div", "wq-reveal" + (o.special ? " wq-special" : ""));
+    box.append(el("h2", "", o.title));
+    const wrap = el("div", "wq-reveal-card");
+    const img = el("img");
+    img.alt = "";
+    try { img.src = B.cardImage(card, 300, 420); } catch (e) { img.src = sprite(W().printsById[card.wildboundPrintId].creatureId); }
+    wrap.append(img);
+    if (o.badge) wrap.append(el("span", "wq-badge", o.badge));
+    box.append(wrap, el("p", "", o.sub || ""));
+    const actions = el("div", "wq-row-actions");
+    const q = S();
+    await new Promise(resolve => {
+      if (q.party.length < 6 && !q.party.includes(card.id) && W().printsById[card.wildboundPrintId] && !W().printsById[card.wildboundPrintId].kind)
+        button(actions, "Add to team", () => { q.party.push(card.id); save(); resolve(); }, "gold");
+      button(actions, "Nice!", resolve);
+      box.append(actions);
+      layer.append(box);
+      if (!reduced() && img.animate) img.animate([{ transform: "scale(.4) rotateY(180deg)", opacity: 0 }, { transform: "scale(1.06) rotateY(0)", opacity: 1, offset: .7 }, { transform: "none" }], { duration: 700, easing: "ease-out" });
+      sfx(o.special ? "rare" : "win", .8);
+    });
+    close();
+  }
+
+  function trainerFoes(npc, boost = 0) {
+    return npc.team.map((id, i) => trainerBattler(npc.key + (boost ? "-r" : ""), id, clamp(npc.levels[i] + boost, 1, MAX_LV), i));
+  }
+  let engaged = false;
+  async function trainerFight(npc) {
+    if (engaged) return;
+    engaged = true;
+    try { await trainerFightInner(npc); } finally { engaged = false; }
+  }
+  async function trainerFightInner(npc) {
+    const q = S();
+    await talk(npc.name, npc.lines);
+    const res = await battle({ kind: "trainer", foes: trainerFoes(npc), trainer: npc.name, area: npc.area.area });
+    if (res.outcome === "win") {
+      q.beaten[npc.key] = true;
+      q.stats.trainers++;
+      const prize = Math.round(Math.max(...npc.levels) * .8 + 3);
+      addCash(prize);
+      const found = scavenge(res.party);
+      save();
+      await talk(npc.name, [npc.loseLine, "You got " + money(prize) + " for winning." + (found ? " Your Scavenger also found a Tonic." : "")]);
+    } else if (res.outcome === "lose") {
+      await talk(npc.name, "Better luck next time!");
+      await blackout();
+    }
+  }
+
+  function highestLevel() {
+    return Math.max(1, ...partyCards().map(c => monState(c).lv));
+  }
+  async function wardenTalk(npc) {
+    const q = S();
+    const town = npc.town, w = town.warden, idx = TOWNS.indexOf(town);
+    npc.mesh.rotation.y = Math.atan2(B.le.player.position.x - npc.mesh.position.x, B.le.player.position.z - npc.mesh.position.z);
+    const left = town.keepers.filter((k, i) => !q.beaten[town.key + "-k" + i]).length;
+    const first = !q.sigils.includes(idx);
+    if (first && left) {
+      await talk(w.name, [w.hello[0], "Beat " + (left > 1 ? "both of my keepers" : "my last keeper") + " here first, then come back to me."]);
+      npc.mesh.rotation.y = npc.yaw;
+      return;
+    }
+    const today = B.day();
+    if (!first && q.rematch[town.key] === today) {
+      await talk(w.name, "Good battle today. Come back tomorrow for a rematch.");
+      npc.mesh.rotation.y = npc.yaw;
+      return;
+    }
+    if (first) await talk(w.name, [w.title + ".", ...w.hello]);
+    const go = await choose(w.name, first ? "Will you take on the " + town.family + " Well?" :
+      "Back for a rematch? I'll put up a Wildbound pack, once a day.", [{ label: "Battle!", value: 1 }, { label: "Not yet", value: 0 }]);
+    if (!go) { npc.mesh.rotation.y = npc.yaw; return; }
+    const boost = first ? 0 : Math.max(3, Math.round((highestLevel() - Math.max(...w.levels)) * .9) + 3);
+    const foes = w.team.map((id, i) => trainerBattler(town.key + "-warden" + (first ? "" : "-r"), id, clamp(w.levels[i] + boost, 1, MAX_LV), i));
+    const res = await battle({ kind: "leader", foes, trainer: w.name, area: npc.area.area });
+    npc.mesh.rotation.y = npc.yaw;
+    if (res.outcome === "win") {
+      const lines = [w.lose];
+      if (first) {
+        q.sigils.push(idx);
+        const cash = Math.max(...w.levels) * 2;
+        addCash(cash);
+        grantPacks(BOOSTER, 3);
+        const rare = Math.random() < .35;
+        if (rare) grantPacks(RARE_PACK, 1);
+        lines.push("You received the " + SIGILS[idx] + "!", "You also got " + money(cash) + " and 3 Wildbound Boosters" + (rare ? "… and a Wellspring Rare Pack!" : "."),
+          "Open them from Buy packs → Wildbound back at your shop.",
+          idx < 5 ? "The way south is open. The " + TOWNS[idx + 1].family + " Well waits in " + TOWNS[idx + 1].name + "." :
+            "That's all six sigils. The Aurora Summit is open, past the Lantern Marsh.");
+      } else {
+        q.rematch[town.key] = today;
+        const rare = Math.random() < .12;
+        grantPacks(rare ? RARE_PACK : BOOSTER, 1);
+        lines.push("You got a " + (rare ? "Wellspring Rare Pack!" : "Wildbound Booster."));
+      }
+      save();
+      sfx("win");
+      await talk(w.name, lines);
+    } else if (res.outcome === "lose") {
+      await talk(w.name, "Rest your team and come back. The well isn't going anywhere.");
+      await blackout();
+    }
+  }
+
+  async function shrine() {
+    const q = S();
+    if (q.sigils.length < 6) {
+      await talk("", ["Six empty sockets ring the shrine pillars.", "You have " + q.sigils.length + " of 6 sigils. The light stays faint."]);
+      return;
+    }
+    const today = B.day();
+    if (q.rematch.crown === today) {
+      await talk("", "The light has faded for today. Crownmorrow will return tomorrow.");
+      return;
+    }
+    await talk("", q.flags.crown ? ["The pale light gathers again…"] :
+      ["Your six sigils glow on the pillars…", "The six currents meet in balance, and a pale light pours over the summit!"]);
+    const go = await choose("", "Crownmorrow is watching you.", [{ label: "Battle Crownmorrow", value: 1 }, { label: "Step back", value: 0 }]);
+    if (!go) return;
+    const crownPrint = W().prints.find(p => p.creatureId === 151 && p.tier === "CR");
+    const card = B.mint(crownPrint, "standard");
+    const lv = q.flags.crown ? clamp(Math.max(50, highestLevel() + 3), 50, MAX_LV) : 50;
+    await flash();
+    const foe = makeBattler(card, lv, "foe", { wild: true });
+    const res = await battle({ kind: "crown", foes: [foe], area: world.current });
+    if (res.outcome === "win") {
+      q.rematch.crown = today;
+      if (!q.flags.crown) {
+        q.flags.crown = true;
+        grantPacks(RARE_PACK, 1);
+        addCash(150);
+        save();
+        await wildReward(card, foe);
+        await talk("", ["The light settles into a Crown print.", "You also earned " + money(150) + " and a Wellspring Rare Pack.",
+          "Crownmorrow will return to the shrine each day. Story creatures may answer here someday too…"]);
+      } else {
+        const rare = Math.random() < .25;
+        grantPacks(rare ? RARE_PACK : BOOSTER, 1);
+        save();
+        await talk("", "Crownmorrow fades into the light, leaving a " + (rare ? "Wellspring Rare Pack!" : "Wildbound Booster."));
+      }
+    } else if (res.outcome === "lose") await blackout();
+  }
+
+  async function npcTalk(npc) {
+    const q = S();
+    const p = B.le.player.position;
+    if (npc.kind === "warden") return wardenTalk(npc);
+    if (npc.kind === "guide") {
+      if (!q.flags.started) return intro();
+      const next = TOWNS.findIndex((t, i) => !t.final && !q.sigils.includes(i));
+      await talk(npc.name, next < 0 ? ["All six sigils! Go to the Aurora Summit, keeper. The light is waiting."] :
+        ["Your next challenge is the " + TOWNS[next].family + " Well in " + TOWNS[next].name + ".",
+          "Open the Keeper menu to change your team. Any Wildbound creature card in your collection can join."]);
+      return;
+    }
+    const face = Math.atan2(p.x - npc.mesh.position.x, p.z - npc.mesh.position.z);
+    npc.mesh.rotation.y = face;
+    if (npc.trainer && !q.beaten[npc.key]) {
+      await trainerFight(npc);
+    } else if (npc.trainer) await talk(npc.name, npc.loseLine);
+    else await talk(npc.name, npc.lines);
+    npc.mesh.rotation.y = npc.yaw;
+  }
+
+  async function intro() {
+    const q = S();
+    if (q.flags.started) return;
+    await talk("Warden Ilse", ["Welcome to the Wilds, keeper. I'm Ilse, warden of the gate.",
+      "Since the Long Still, the six wells have slept. Now they're waking, and each one has a Warden who tests the keepers who pass.",
+      "Beat all six and the road opens to the Aurora Summit, where the seventh light is seen.",
+      "Your team is made from your Wildbound creature cards. Every copy has its own Wild DNA: its stats, four moves and a trait.",
+      "Beat a wild creature in the tall grass and its echo settles into a card for you. Sometimes a rarer one!",
+      "But first, every keeper needs a partner."]);
+    const starters = [1, 26, 51];
+    const pickId = await choose("Warden Ilse", "Which creature answers your call?", starters.map(id => {
+      const c = W().roster[id - 1];
+      return { label: c.name, sub: c.family, value: id, img: sprite(id) };
+    }));
+    const card = B.mint(basePrint(pickId), "standard");
+    B.w.collection.push(card);
+    q.mons[card.id] = { lv: 6, xp: 0 };
+    q.party = [card.id, ...q.party.filter(id => id !== card.id)].slice(0, 6);
+    q.items.tonic = (q.items.tonic || 0) + 5;
+    q.items.clear = (q.items.clear || 0) + 2;
+    q.items.revive = (q.items.revive || 0) + 1;
+    q.flags.started = true;
+    save();
+    await cardReveal(card, { title: W().roster[pickId - 1].name + " answered!", sub: "Its card is in your collection now, at Lv 6.", badge: "PARTNER" });
+    await talk("Warden Ilse", ["Here are 5 Tonics, 2 Clear Leaves and a Revive Seed to start you off.",
+      "Tap Keeper any time to see your team, use items and add more creatures from your collection.",
+      "Walk south through Mossgate to find the Grove Well. Its Warden, Bryony, is waiting.",
+      "Rest at any Wellspring. If your team faints, that's where you'll wake up."]);
+  }
+
+  // --- Keeper menu: team, bag and journey -------------------------------------------------
+  function keeperMenu(tab = "team") {
+    if (busy() || world.lock) return;
+    const h = panel("Keeper");
+    const tabs = el("div", "wq-tabs");
+    h.body.before(tabs);
+    const tabNames = [["team", "Team"], ["bag", "Bag"], ["journey", "Journey"]];
+    const show = name => {
+      tab = name;
+      tabs.innerHTML = "";
+      tabNames.forEach(([key, label]) => button(tabs, label, () => show(key), key === tab ? "on" : ""));
+      h.body.innerHTML = "";
+      h.body.scrollTop = 0;
+      if (tab === "team") teamTab(h, show);
+      else if (tab === "bag") bagTab(h, show);
+      else journeyTab(h);
+    };
+    show(tab);
+  }
+
+  function monRow(card, onClick, extra) {
+    const b = partyBattler(card);
+    const row = el("button", "wq-mon-row");
+    row.type = "button";
+    const img = el("img");
+    img.src = sprite(b.id);
+    img.alt = "";
+    const text = el("span", "wq-team-text");
+    const print = W().printsById[card.wildboundPrintId];
+    const tag = [print.tier !== "C" && print.tier !== "U" && print.tier !== "R" ? W().rarity[print.tier].label : "",
+      card.finish === "holo" && !print.fullArtShift ? "Holo" : card.finish === "reverse" ? "Reverse" : ""].filter(Boolean).join(" · ");
+    text.append(el("b", "", b.name + "  Lv " + b.lv), el("small", "", (b.hp <= 0 ? "Fainted" : b.hp + " / " + b.maxHp + " HP") + " · DNA " + b.info.total + "/80" + (tag ? " · " + tag : "")));
+    const track = el("span", "wq-hp-track");
+    const fill = el("i");
+    fill.style.width = b.hp / b.maxHp * 100 + "%";
+    fill.style.background = hpColor(b.hp / b.maxHp);
+    track.append(fill);
+    text.append(track);
+    row.append(img, text);
+    if (extra) row.append(el("em", "", extra));
+    row.onclick = onClick;
+    return row;
+  }
+
+  function teamTab(h, show) {
+    const q = S();
+    const cards = partyCards();
+    h.body.append(el("p", "wq-muted", "Your team battles in the Wilds. Tap a creature for its stats and moves. Any Wildbound creature card in your collection can join (up to 6)."));
+    cards.forEach((card, i) => h.body.append(monRow(card, () => monDetail(h, card, show), i === 0 ? "Lead" : "")));
+    if (cards.length < 6) button(h.body, "+ Add a creature from your collection", () => pickFromCollection(h, show), "gold wide");
+  }
+
+  function monDetail(h, card, show) {
+    const q = S();
+    const b = partyBattler(card), m = monState(card);
+    h.body.innerHTML = "";
+    const head = el("div", "wq-detail-head");
+    const img = el("img");
+    img.src = sprite(b.id);
+    img.alt = "";
+    const t = el("div");
+    t.append(el("h3", "", b.name), el("p", "wq-muted", "Lv " + b.lv + " · " + b.family + (b.secondary ? " / " + b.secondary : "") + " · " + (b.hp <= 0 ? "Fainted" : b.hp + " / " + b.maxHp + " HP")));
+    const xp = el("div", "wq-xp wq-xp-wide");
+    const xi = el("i");
+    xi.style.width = (m.lv >= MAX_LV ? 100 : Math.min(100, m.xp / xpToNext(m.lv) * 100)) + "%";
+    xp.append(xi);
+    t.append(xp, el("small", "wq-muted", m.lv >= MAX_LV ? "Max level" : (xpToNext(m.lv) - Math.floor(m.xp)) + " XP to Lv " + (m.lv + 1)));
+    head.append(img, t);
+    h.body.append(head);
+    const stats = el("div", "wq-stats");
+    [["HP", b.maxHp], ["Power", b.stats.power], ["Defense", b.stats.defense], ["Speed", b.stats.speed]].forEach(([k, v]) => {
+      const s = el("div");
+      s.append(el("small", "", k), el("b", "", String(v)));
+      stats.append(s);
+    });
+    h.body.append(stats);
+    h.body.append(el("p", "wq-muted", "Wild DNA " + b.info.total + "/80" + (b.info.boost.mult > 1 ? " · " + b.info.boost.label + " boost ×" + b.info.boost.mult : "")));
+    b.moves.forEach(mv => {
+      const row = el("div", "wq-move-row");
+      row.style.setProperty("--c", familyColor(mv.family));
+      row.append(el("b", "", mv.name), el("small", "", mv.family + " · " + (mv.power ? mv.power + " power · " : "") + mv.accuracy + "% · " + mv.left + "/" + mv.uses + " uses" + (mv.desc ? " · " + mv.desc : "")));
+      h.body.append(row);
+    });
+    const trait = el("div", "wq-trait");
+    trait.append(el("b", "", "Trait · " + b.info.trait.name), el("small", "", b.info.trait.desc));
+    h.body.append(trait);
+    const actions = el("div", "wq-row-actions");
+    const idx = q.party.indexOf(card.id);
+    if (idx > 0) button(actions, "Make lead", () => { q.party.splice(idx, 1); q.party.unshift(card.id); save(); show("team"); });
+    if (idx >= 0 && q.party.length > 1) button(actions, "Remove from team", () => { q.party.splice(idx, 1); save(); show("team"); });
+    button(actions, "Back", () => show("team"));
+    h.body.append(actions);
+  }
+
+  function pickFromCollection(h, show) {
+    const q = S();
+    h.body.innerHTML = "";
+    const search = el("input", "wq-search");
+    search.placeholder = "Search your creature cards";
+    search.type = "search";
+    const list = el("div");
+    const all = creatureCards().filter(c => !q.party.includes(c.id));
+    const render = () => {
+      list.innerHTML = "";
+      const term = search.value.trim().toLowerCase();
+      const rows = all.map(c => {
+        const info = W().dna(c);
+        return { c, info, lv: q.mons[c.id]?.lv || 5 };
+      }).filter(r => r.info && (!term || r.info.name.toLowerCase().includes(term) || r.info.family.toLowerCase().includes(term)))
+        .sort((a, b) => b.lv - a.lv || b.info.total - a.info.total).slice(0, 60);
+      if (!rows.length) list.append(el("p", "wq-muted", all.length ? "No matches." : "No other Wildbound creature cards in your collection yet. Win them in the tall grass or open Wildbound packs!"));
+      rows.forEach(r => list.append(monRow(r.c, () => {
+        if (q.party.length >= 6) return;
+        q.party.push(r.c.id);
+        save();
+        show("team");
+      }, "Add")));
+    };
+    search.oninput = render;
+    h.body.append(search, list);
+    render();
+    const back = el("div", "wq-row-actions");
+    button(back, "Back", () => show("team"));
+    h.body.append(back);
+  }
+
+  function bagTab(h, show) {
+    const q = S();
+    const keys = Object.keys(ITEMS).filter(k => q.items[k] > 0);
+    h.body.append(el("p", "wq-muted", "Buy more at any Keeper Mart." + (q.ward > 0 ? " Wardsmoke active for " + Math.ceil(q.ward) + " more steps." : "")));
+    if (!keys.length) h.body.append(el("p", "", "Your bag is empty."));
+    keys.forEach(k => {
+      const item = ITEMS[k];
+      const row = el("div", "wq-row");
+      const text = el("div", "wq-row-text");
+      text.append(el("b", "", item.name + " ×" + q.items[k]), el("small", "", item.desc));
+      row.append(text);
+      button(row, "Use", () => {
+        if (item.field) {
+          q.items[k]--;
+          q.ward = item.ward;
+          save();
+          B.toast("Wardsmoke drifts around you. Wild creatures will keep away for a while.");
+          show("bag");
+          return;
+        }
+        h.body.innerHTML = "";
+        h.body.append(el("p", "", "Use " + item.name + " on…"));
+        partyCards().forEach(card => {
+          const b = partyBattler(card);
+          const row2 = monRow(card, () => {
+            if (!itemUsable(item, b) || !(q.items[k] > 0)) return;
+            q.items[k]--;
+            applyItem(item, b);
+            storeBattler(b);
+            save();
+            B.toast(itemMessage(item, b));
+            show("bag");
+          });
+          row2.disabled = !itemUsable(item, b);
+          h.body.append(row2);
+        });
+        const back = el("div", "wq-row-actions");
+        button(back, "Back", () => show("bag"));
+        h.body.append(back);
+      }, "small");
+      h.body.append(row);
+    });
+  }
+
+  function journeyTab(h) {
+    const q = S();
+    const grid = el("div", "wq-sigils");
+    TOWNS.filter(t => !t.final).forEach((t, i) => {
+      const s = el("div", "wq-sigil" + (q.sigils.includes(i) ? " got" : ""));
+      s.style.setProperty("--c", familyColor(t.family));
+      s.append(el("i"), el("b", "", SIGILS[i]), el("small", "", t.warden.name + " · " + t.name));
+      grid.append(s);
+    });
+    h.body.append(el("h3", "", "Sigils · " + q.sigils.length + " / 6"), grid);
+    h.body.append(el("p", "wq-muted", q.flags.crown ? "You earned Crownmorrow's Crown print at the Aurora Summit. It returns each day." :
+      q.sigils.length >= 6 ? "The Aurora Summit is open. Crownmorrow waits at the shrine." : "Beat all six Wardens to open the Aurora Summit."));
+    const stats = el("div", "wq-stats");
+    [["Wild wins", q.stats.wilds || 0], ["Cards won", q.stats.cards || 0], ["Variations", q.stats.variations || 0], ["Keepers beaten", q.stats.trainers || 0]].forEach(([k, v]) => {
+      const s = el("div");
+      s.append(el("small", "", k), el("b", "", String(v)));
+      stats.append(s);
+    });
+    h.body.append(stats);
+    h.body.append(el("p", "wq-muted", "Packs from Wardens go to your pack shelf: open them from Buy packs → Wildbound. Wellspring Rare Packs always hold a Super Rare or better."));
+    h.body.append(el("p", "wq-muted", "Towns visited: " + TOWNS.filter(t => q.visited.includes(t.key)).map(t => t.name).join(", ")));
+  }
+
+  // --- Hook-up --------------------------------------------------------------------------------
+  function attach(bridge) {
+    if (B || !bridge || !window.Wildbound) return;
+    B = bridge;
+    T = bridge.THREE;
+    buildWorld();
+    ensureUi();
+    bridge.le.scene.userData.wildsCollision = (x, z) => collide(x, z);
+  }
+
+  window.WildsQuest = {
+    attach, frame, label, action,
+    busy: () => !!B && busy(),
+    get state() { return B ? S() : null; },
+    areas: AREAS,
+    towns: TOWNS,
+    routes: ROUTES,
+    // Story-exclusive creatures and cards will be added here later and can be
+    // mixed into Wellspring Rare Packs (see Wildbound.openPack's "rare" mode).
+    storyExclusives: [],
+    debug: {
+      teleport(z, x = 0) { placeAt(x, z, Math.PI); },
+      wild(id, lv) { return wildEncounter(ROUTES[0], { id, lv }); },
+      intro, keeperMenu, healAll, enter, leave, world: () => world
+    }
+  };
+  if (window.__wildsBridge) attach(window.__wildsBridge);
 })();
 </script>
 </body>
