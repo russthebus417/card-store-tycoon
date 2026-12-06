@@ -44414,40 +44414,101 @@ void main() {
       customerButton(box, "Leave table", closeCustomer);
     }
 
-    function openConventionGrader(id) {
+    const conventionInstantGradeMultiplier = 1.25;
+
+    function openConventionGrader(id, menu = {}) {
       const company = gradingCompanies[id];
       if (!company) return;
       const box = customerShell(company.name + " · Instant grading");
-      customerText(box, "Twice the standard single-card fee · No wait");
+      customerText(box, conventionInstantGradeMultiplier + "× the standard single-card fee · No wait");
       customerText(box, company.premium + " · Cash " + Pe(w.cash));
-      const eligible = w.collection.concat(w.shop).filter(conventionGradeEligible);
-      if (!eligible.length) customerText(box, "Bring an ungraded card from your collection or shop stock.");
-      else {
-        const search = document.createElement("input");
-        search.type = "search";
-        search.placeholder = "Search your cards";
-        search.setAttribute("aria-label", "Search your cards");
-        search.style.cssText = "width:100%;padding:10px;background:#191424;color:white";
-        const list = document.createElement("div");
-        list.style.cssText = "max-height:42vh;overflow:auto";
-        box.append(search, list);
-        function render() {
-          list.replaceChildren();
-          const query = search.value.trim().toLowerCase();
-          for (const card of eligible) {
-            const name = Ci(card);
-            if (query && !name.toLowerCase().includes(query)) continue;
-            const fee = conventionGradeFee(card, company);
-            const button = customerButton(list, name + " · " + ks(card) + " · " + Pe(fee), () => {
-              confirmConventionGrade(id, card);
-            });
-            button.style.textAlign = "left";
-          }
-          if (!list.childElementCount) customerText(list, "No matching cards.");
-        }
-        search.oninput = render;
-        render();
+      const stock = new Set(w.shop);
+      const categories = {
+        baseball: "Baseball", basketball: "Basketball", football: "Football", hockey: "Hockey",
+        mma: "MMA", soccer: "Soccer", wildbound: "Wildbound"
+      };
+      const locations = { collection: "Collection", shop: "Shop stock" };
+      const eligible = [...new Set([...w.collection, ...w.shop])].filter(conventionGradeEligible).map(card => {
+        const category = card.wildboundPrintId ? "wildbound" : $t(card.playerId)?.sport;
+        const location = stock.has(card) ? "shop" : "collection";
+        const name = Ci(card);
+        const condition = ks(card);
+        const book = wt(card);
+        const finish = card.wildboundPrintId ? { holo: "Holo", reverse: "Reverse Holo" }[card.finish] : card.parallel;
+        const market = categories[category] || category || "";
+        const identity = [market, finish, card.serialTo > 0 ? card.serial + "/" + card.serialTo : ""].filter(Boolean).join(" · ");
+        return {
+          card, name, condition, category, location, book, observed: card.condObs, identity,
+          searchText: [name, identity, card.insert, card.brand, card.wildboundPrintId, locations[location]].filter(Boolean).join(" ").toLowerCase()
+        };
+      });
+      if (!eligible.length) {
+        customerText(box, "Bring an ungraded card from your collection or shop stock.");
+        customerButton(box, "Leave stand", closeCustomer);
+        return;
       }
+
+      const fieldStyle = "width:100%;min-width:0;min-height:42px;padding:8px;background:#191424;color:white;font:inherit";
+      const search = document.createElement("input");
+      search.type = "search";
+      search.placeholder = "Search name, set, or parallel";
+      search.setAttribute("aria-label", "Search your cards");
+      search.style.cssText = fieldStyle;
+      search.value = menu.query || "";
+
+      function selectField(label, options, value) {
+        const field = document.createElement("label");
+        field.style.cssText = "display:grid;gap:3px;font-size:.83rem;min-width:0";
+        const select = document.createElement("select");
+        select.style.cssText = fieldStyle;
+        for (const [key, text] of options) select.add(new Option(text, key));
+        if (value && options.some(([key]) => key === value)) select.value = value;
+        field.append(label, select);
+        filters.append(field);
+        return select;
+      }
+
+      const filters = document.createElement("div");
+      filters.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:8px";
+      const sorts = [
+        ["bookDesc", "Book value · High first", (a, b) => b.book - a.book],
+        ["bookAsc", "Book value · Low first", (a, b) => a.book - b.book],
+        ["gradeDesc", "Estimated grade · High first", (a, b) => b.observed - a.observed],
+        ["gradeAsc", "Estimated grade · Low first", (a, b) => a.observed - b.observed],
+        ["name", "Name · A to Z", (a, b) => a.name.localeCompare(b.name)]
+      ];
+      const sort = selectField("Sort by", sorts, menu.sort);
+      const category = selectField("Sport or set", [["", "All cards"], ...Object.entries(categories)], menu.category);
+      const location = selectField("Inventory", [["", "All inventory"], ...Object.entries(locations)], menu.location);
+      const count = document.createElement("p");
+      count.setAttribute("aria-live", "polite");
+      const list = document.createElement("div");
+      list.style.cssText = "max-height:42vh;overflow:auto";
+      box.append(search, filters, count, list);
+
+      function render() {
+        Object.assign(menu, { query: search.value, sort: sort.value, category: category.value, location: location.value });
+        const words = menu.query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+        const compare = sorts.find(([key]) => key === menu.sort)[2];
+        const matching = eligible.filter(entry =>
+          (!menu.category || entry.category === menu.category) && (!menu.location || entry.location === menu.location) &&
+          words.every(word => entry.searchText.includes(word))
+        ).sort((a, b) => compare(a, b) || a.name.localeCompare(b.name));
+        count.textContent = matching.length + " of " + eligible.length + " cards";
+        list.replaceChildren();
+        list.scrollTop = 0;
+        for (const entry of matching) {
+          const fee = conventionGradeFee(entry.card, company);
+          const button = customerButton(list, entry.name, () => confirmConventionGrade(id, entry.card, menu));
+          button.style.cssText += ";text-align:left;display:grid;gap:3px;padding:8px 10px";
+          const details = document.createElement("small");
+          details.textContent = [entry.identity, entry.condition, Pe(entry.book) + " book", Pe(fee) + " fee"].filter(Boolean).join(" · ");
+          button.append(details);
+        }
+        if (!matching.length) customerText(list, "No matching cards.");
+      }
+      search.oninput = sort.onchange = category.onchange = location.onchange = render;
+      render();
       customerButton(box, "Leave stand", closeCustomer);
     }
 
@@ -44456,10 +44517,10 @@ void main() {
     }
 
     function conventionGradeFee(card, company) {
-      return Math.round(th(card) * company.fee * 200) / 100;
+      return Math.round(th(card) * company.fee * conventionInstantGradeMultiplier * 100) / 100;
     }
 
-    function confirmConventionGrade(id, card) {
+    function confirmConventionGrade(id, card, menu) {
       const company = gradingCompanies[id];
       if (!company) return;
       const box = customerShell("Grade with " + company.name);
@@ -44475,7 +44536,7 @@ void main() {
         if (!conventionGradeEligible(card) || !inShop && !w.collection.includes(card))
           return Ue("This card is no longer available for grading.");
         const price = conventionGradeFee(card, company);
-        if (price !== fee) return confirmConventionGrade(id, card);
+        if (price !== fee) return confirmConventionGrade(id, card, menu);
         const cash = w.cash, deals = w.deals;
         if (!xs(price)) return Ue("Not enough cash.");
         const before = wt(card);
@@ -44501,11 +44562,11 @@ void main() {
         result.append(slab);
         customerText(result, Ci(card) + " · " + gradeLabel(card) + " " + card.grade);
         customerText(result, "Raw book " + Pe(before) + " · Graded book " + Pe(wt(card)) + " · Fee " + Pe(price));
-        customerButton(result, "Grade another card", () => openConventionGrader(id));
+        customerButton(result, "Grade another card", () => openConventionGrader(id, menu));
         customerButton(result, "Done", closeCustomer);
       });
       submit.disabled = w.cash < fee;
-      customerButton(box, "Back", () => openConventionGrader(id));
+      customerButton(box, "Back", () => openConventionGrader(id, menu));
     }
 
     function openConventionBattle(name) {
