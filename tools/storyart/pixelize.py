@@ -455,12 +455,37 @@ def card(src, out, colors=56, focus=(.5, .5), size=(145, 96), bright=0.0):
     return small
 
 
+def sir(src, out, focus=(.5, .5), size=(384, 538), sat=1.05, sharpen=50):
+    """Special Illustration Rare full-art: crop the render to 5:7 around `focus`, LANCZOS-downscale to 384x538
+    (no quantization, so it matches the existing SIR art at roughly 100k colours), with a light unsharp mask and a
+    saturation nudge. The game shows it with object-fit:cover behind the card panels; see prompts/sir-style.md."""
+    from PIL import ImageFilter, ImageEnhance
+    im = Image.open(src).convert("RGB")
+    w, h = im.size
+    tw, th = size
+    if w / h > tw / th:
+        cw, ch = round(h * tw / th), h
+    else:
+        cw, ch = w, round(w * th / tw)
+    x = min(max(round(w * focus[0] - cw / 2), 0), w - cw)
+    y = min(max(round(h * focus[1] - ch / 2), 0), h - ch)
+    im = im.crop((x, y, x + cw, y + ch)).resize(size, Image.LANCZOS)
+    if sharpen:
+        im = im.filter(ImageFilter.UnsharpMask(radius=.8, percent=sharpen, threshold=2))
+    if sat != 1:
+        im = ImageEnhance.Color(im).enhance(sat)
+    im.save(out)
+    return im
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("kind", choices=["sprite", "card"]); ap.add_argument("src"); ap.add_argument("out")
+    ap.add_argument("kind", choices=["sprite", "card", "sir"]); ap.add_argument("src"); ap.add_argument("out")
     ap.add_argument("--colors", type=int); ap.add_argument("--grid", default="72x63"); ap.add_argument("--focus", default=".5,.5"); ap.add_argument("--no-clean", action="store_true"); ap.add_argument("--bright", type=float, default=0.0); ap.add_argument("--flatten", type=int, default=5); ap.add_argument("--style", type=int, default=2)
     a = ap.parse_args()
-    if a.kind == "sprite" and a.style == 3:
+    if a.kind == "sir":
+        sir(a.src, a.out, tuple(float(v) for v in a.focus.split(",")))
+    elif a.kind == "sprite" and a.style == 3:
         sprite_v3(a.src, a.out)
     elif a.kind == "sprite":
         sprite(a.src, a.out, a.colors or 48, tuple(int(v) for v in a.grid.split("x")), not a.no_clean, a.bright, a.flatten, a.style)
