@@ -665,7 +665,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.07-r247</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.07-r248</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -52427,8 +52427,9 @@ void main() {
       } else ambMuffled = !!indoors;
     }
     // Weather ambience: a quiet looped noise bed (rain, wind, dust...), following the sound-effects setting.
-    const WX_SOUND = { rain: { type: "lowpass", f: 1700, q: .4, vol: .06, lfo: 0 }, wind: { type: "bandpass", f: 520, q: 1.1, vol: .06, lfo: .13 },
-      ash: { type: "lowpass", f: 360, q: .7, vol: .05, lfo: .07 }, dust: { type: "bandpass", f: 900, q: .8, vol: .05, lfo: .18 }, snow: { type: "bandpass", f: 420, q: 1, vol: .03, lfo: .09 } };
+    // r248: much quieter (rain was drowning out the area music); rain also softer in tone.
+    const WX_SOUND = { rain: { type: "lowpass", f: 1100, q: .4, vol: .02, lfo: 0 }, wind: { type: "bandpass", f: 520, q: 1.1, vol: .03, lfo: .13 },
+      ash: { type: "lowpass", f: 360, q: .7, vol: .03, lfo: .07 }, dust: { type: "bandpass", f: 900, q: .8, vol: .025, lfo: .18 }, snow: { type: "bandpass", f: 420, q: 1, vol: .02, lfo: .09 } };
     let wxs = null, wxTry = 0;
     function wxStop() {
       if (!wxs) return;
