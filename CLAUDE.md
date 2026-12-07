@@ -276,6 +276,14 @@ Code: `SIDE_ROADS` (after `LEGS`), the strip setup after the main `AREAS`, and t
 - **Map:** side roads you've walked on are drawn turned, running east or west from their town's gate (`sideToMain`); the canvas widens and scrolls sideways. Closed gates you've seen show a 🔒. Keeper › Map lists known side roads: open, visited, or what they still need.
 - Story arrival scenes, visiting athletes and route gossip stay on the main road.
 
+#### Keeper's Field Guide (r253)
+
+Code: the "Keeper's Field Guide" block before `keeperMenu` in wilds-quest.
+- **A tutorial book** (`guideChapters()`, `renderGuide(body, state)`), one short page at a time with Back/Next and a contents page: What is Wildbound? (cards, packs, finishes, binder, card table vs the Wilds), Wild DNA and your team, Battles (turns, a live type chart, status, levels, losing), Catching creatures, Money/items/daily things, How the Wilds fit together (main road, side roads with live lock status, hidden places), Places (one page per town, built live: status, its Well and trial with directions, the road south with level ranges, its side road and what it still needs), The story and after.
+- **Where it opens:** Keeper › 📖 Guide tab; Warden Ilse's "Open the Field Guide" topic, and she offers it right after the starter; the shop's ❓ help has a "Wildbound & the Wilds guide" button (`WildsQuest.guide(chapterId)`).
+- **First-time tips** (`TIPS`, `queueTip`, `firstTips` in `frame()`): one short talk box the first time you reach a route, a landmark, a town past Mossgate, a side road gate, a side town, a trial entrance, or night. Flags `q.flags["tip:" + key]`; "Tips at new places" on the contents page sets `q.flags.noTips`.
+- Keep the guide's text in step when rules change (it reads numbers like the level cap, card limit and day pass live, but the wording is written by hand).
+
 ### Story creatures (Wellspring storyline)
 
 - **30 creatures**, ids 152–181, defined in `storyCreatures` in `<script id="wildbound">`: 5 per region (Mossgate Grove … Duskmere Dusk); the 5th of each is the region's guardian (high HP, bigger base-stat lift). Append only, never reorder.
