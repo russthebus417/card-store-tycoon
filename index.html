@@ -653,7 +653,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.07-r223</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.07-r224</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -50803,6 +50803,7 @@ void main() {
     const kindTrees = theme;
     for (const side of [-1, 1]) {
       for (let z = area.z0 - 1; z > area.z1 + 1; z -= 2.3 + rand() * .6) {
+        if (info.branches && info.branches.some(b => b.side === side && Math.abs(z - b.z) < 2.2)) continue;
         for (let row = 0; row < 2; row++) {
           const x = side * (half + .8 + row * 2.6 + rand() * .8);
           tree(lit, x, z + rand() * 1.2, rand, 1 + row * .15, kindTrees);
@@ -51300,6 +51301,133 @@ void main() {
       }
     }
 
+    // --- Hidden places off the main path ---
+    // A gap in the tree wall leads down a short trail to a secret clearing beyond the route's edge.
+    info.branches = [];
+    info.pockets = [];
+    info.pocketList = [];
+    const areaNo = AREAS.indexOf(area);
+    const nPockets = route.landmark ? 2 : 1;
+    const firstSide = rand() < .5 ? -1 : 1;
+    for (let k = 0; k < nPockets; k++) {
+      const side = k ? -firstSide : firstSide;
+      const type = POCKET_TYPES[(areaNo * 2 + k * 3) % POCKET_TYPES.length];
+      const R = route.landmark ? 8 : 7, L = 7;
+      let bz = null;
+      for (let t = 0; t < 40; t++) {
+        const z = area.z1 + R + 4 + rand() * (len - 2 * R - 8);
+        if (keepClear.some(c => Math.abs(side * (half - 2.5) - c[0]) < c[2] + 2.5 && Math.abs(z - c[1]) < c[3] + 2.4)) continue;
+        if (info.branches.some(b => Math.abs(b.z - z) < 2 * R + 4)) continue;
+        bz = z;
+        break;
+      }
+      if (bz == null) continue;
+      const cx = side * (half + L + R - 1), cz = bz, edge = side * (half - 1);
+      info.branches.push({ side, z: bz });
+      keepClear.push([side * (half - 2.5), bz, 3, 2.2]);
+      // Trail and clearing (allowed walking space outside the route's edge).
+      info.pockets.push([Math.min(edge, side * (half + L + 1)), Math.max(edge, side * (half + L + 1)), bz - 1.6, bz + 1.6]);
+      info.pockets.push([cx - R, cx + R, cz - R, cz + R]);
+      cube(lit, (edge + side * (half + L)) / 2, .02, bz, L + 1, .05, 3, shade(area.path, -.06));
+      put(lit, G.cyl16, cx, .015, cz, R, .03, R, shade(area.ground, .05));
+      // A ring of trees closes the clearing, open towards the trail.
+      for (let a = 0; a < Math.PI * 2; a += .34) {
+        const dx = Math.cos(a), dz = Math.sin(a);
+        if (dx * -side > .82) continue;
+        const tx = cx + dx * (R + .6), tz = cz + dz * (R + .6);
+        tree(lit, tx, tz, rand, 1.05, theme);
+        solid(tx, tz, .8, .8);
+        tree(lit, cx + dx * (R + 3), cz + dz * (R + 3), rand, 1.2, theme);
+      }
+      for (const s of [-1, 1]) for (let x = half + .5; x < half + L; x += 2.1) {
+        tree(lit, side * x, bz + s * 2.6, rand, 1, theme);
+        solid(side * x, bz + s * 2.6, .9, .9);
+      }
+      const name = POCKET_WORDS[theme === THEMES.coast ? "coast" : theme === THEMES.ember ? "ember" : theme === THEMES.stone ? "stone" : theme === THEMES.gale ? "gale" : theme === THEMES.dusk ? "dusk" : "grove"] + " " + POCKET_NAMES[type];
+      const pk = { key: area.key + "-pk" + k, type, name, cx, cz, r: R - 1, side, area: info };
+      info.pocketList.push(pk);
+      world.pocketCount = (world.pocketCount || 0) + 1;
+      const at = (dx, dz) => [cx + dx * side, cz + dz];
+      const bush = (x, z) => {
+        put(lit, G.ball, x, .55, z, .75, .62, .7, shade(theme.leaf[0], .04));
+        solid(x, z, .6, .6);
+        addSpot("berry", x, z, { mesh: dyn(sg.berries, G.lit, x, 0, z) });
+      };
+      const glint = (x, z) => addSpot("glint", x, z, { mesh: dyn(sg.glint, G.glow, x, .55, z), reach: 1.6 });
+      if (type === "hollow") {
+        // Rare grass: stronger and rarer creatures than the main path.
+        const [gx, gz] = at(1.5, 0);
+        info.grass.push({ x: gx, z: gz, w: 7, d: 7, rare: true });
+        cube(lit, gx, .012, gz, 7, .02, 7, shade(theme.grass, .02));
+        for (let t = 0; t < 100; t++) {
+          const tx = gx + (rand() - .5) * 7, tz = gz + (rand() - .5) * 7;
+          put(lit, G.cone4, tx, .42, tz, .17, .85 + rand() * .3, .17, shade(theme.grass, .06 + (rand() - .5) * .1), rand() * 3);
+        }
+        for (let t = 0; t < 14; t++) put(glow, G.ball, gx + (rand() - .5) * 7, .6 + rand() * 1.2, gz + (rand() - .5) * 7, .05, .05, .05, "#e8ffb0");
+        const [ix, iz] = at(-3.5, -4.2);
+        const mesh = new T.Mesh(G.box, new T.MeshLambertMaterial({ color: "#c0763a" }));
+        mesh.scale.set(.5, .4, .4);
+        mesh.position.set(ix, .25, iz);
+        info.group.add(mesh);
+        const item = { key: pk.key + "-i", x: ix, z: iz, mesh, item: ["revive", "grand", "ether", "flask", "flask", "flask"][area.index], count: 2 };
+        info.items.push(item);
+        world.items.push(item);
+        glint(...at(-3, 4));
+      } else if (type === "pool") {
+        const [px, pz] = at(1.5, 0);
+        pond(px, pz, 3.6, 4, "#3fa8cf", shade(area.ground, .12), 1);
+        bush(...at(-4, -4.5));
+        bush(...at(-4.5, 4));
+        put(lit, G.cyl10, px, .09, pz - 1, .4, .02, .4, "#4f7a4a");
+        put(lit, G.cyl10, px + .8, .09, pz + 1.2, .35, .02, .35, "#4f7a4a");
+      } else if (type === "ruins") {
+        for (let s = 0; s < 7; s++) {
+          const a = (s + .5) / 7 * Math.PI * 2, broken = s % 3 === 1, h = broken ? 1.1 : 2.6;
+          const sx = cx + Math.cos(a) * 4.6, sz = cz + Math.sin(a) * 4.6;
+          cube(lit, sx, h / 2, sz, .8, h, .6, shade(theme.rock, (s % 2) * .05), -a);
+          if (!broken) cube(lit, sx, h + .12, sz, 1, .25, .8, shade(theme.rock, .08), -a);
+          solid(sx, sz, .5, .5);
+        }
+        const [tx, tz] = at(0, 0);
+        cube(lit, tx, .6, tz, 1.6, 1.2, .35, shade(theme.rock, -.08));
+        put(glow, G.box, tx, .75, tz + .18, 1.1, .6, .02, "#9ff2d6");
+        solid(tx, tz, .85, .3);
+        addSpot("lore", tx, tz + 1, { reach: 1.6, label: "Read the old tablet", lines: TABLETS[areaNo % TABLETS.length] });
+        const [rx, rz] = at(3.4, -3);
+        cube(lit, rx, .35, rz, 1.1, .7, .75, "#5a4a3a");
+        cube(lit, rx, .74, rz, 1.15, .12, .8, "#8a7a4a");
+        solid(rx, rz, .6, .45);
+        addSpot("relic", rx, rz, { reach: 1.9, mesh: dyn(sg.spark, G.glow, rx, 0, rz) });
+      } else if (type === "overlook") {
+        const [ox, oz] = at(2.5, 0);
+        put(lit, G.cyl16, ox, .2, oz, 3.2, .4, 3.2, shade(theme.rock, -.04));
+        for (let s = -1; s <= 1; s++) put(lit, G.rock, ox + side * 3.2, .5, oz + s * 2, .9, .8, .9, shade(theme.rock, s * .04), s);
+        put(lit, G.cyl6, ox, 1.1, oz, .05, 1.2, .05, "#3a3530");
+        put(lit, G.cyl10, ox, 1.75, oz, .12, .9, .12, "#c9a050", 0, Math.PI / 2.5 * side);
+        solid(ox, oz, .3, .3);
+        cube(lit, ox - side * 2.5, .45, oz + 2, .5, .1, 1.8, "#8a6646");
+        for (const e of [-1, 1]) cube(lit, ox - side * 2.5, .22, oz + 2 + e * .7, .4, .44, .12, "#6b4a2e");
+        solid(ox - side * 2.5, oz + 2, .3, .95);
+        const next = TOWNS[area.index + 1];
+        addSpot("lore", ox - side * 1, oz, { reach: 1.7, label: "Look through the telescope",
+          lines: ["You peer through the old brass telescope...", next ? "Far to the south, the roofs of " + next.name + " glint in the light. " + next.blurb : "Far away, the six currents shimmer above the Aurora Summit.",
+            "Closer in, something moves between the trees. The Wilds are bigger than the paths."] });
+        glint(...at(-3.5, -4));
+      } else if (type === "den") {
+        for (let a = -1.4; a <= 1.4; a += .35) {
+          put(lit, G.rock, cx + side * (3 + Math.cos(a) * 2.6), .9, cz + Math.sin(a) * 3, 1.3, 1.4, 1.2, shade(theme.rock, (a * 7 % 1) * .06), a);
+        }
+        const [nx, nz] = at(1.8, 0);
+        put(lit, G.cyl16, nx, .08, nz, 1.6, .16, 1.6, "#b8963a");
+        solid(cx + side * 4.4, cz, 1, 3);
+        const sp = creatureSprite(1, 1.7);
+        info.group.add(sp);
+        sp.position.set(nx, .1, nz);
+        addSpot("den", nx - side * 1.2, nz, { reach: 2.4, mesh: sp, sx: nx, denIndex: areaNo });
+        bush(...at(-4, 4));
+      }
+    }
+
     // --- Landmark scenery ---
     const lm = route.landmark;
     if (lm === "wood") {
@@ -51363,6 +51491,7 @@ void main() {
       for (const side of [-1, 1]) {
         for (let z = area.z0 - 4; z > area.z1 + 4; z -= 8) {
           const h = 2.2 + rand() * 2.8;
+          if (info.branches.some(b => b.side === side && Math.abs(z - 4 - b.z) < 6)) continue;
           cube(lit, side * (half - 1.6), h / 2, z - 4, 2.4, h, 7.8, shade(theme.rock, (rand() - .5) * .08));
           cube(lit, side * (half - 3.4), h * .3, z - 4, 1.4, h * .6, 7.8, shade(theme.rock, -.05));
           solid(side * (half - 2), z - 4, 2.2, 3.9);
@@ -51570,6 +51699,8 @@ void main() {
   }
 
   function spotOpen(sp, q, day) {
+    if (sp.type === "lore") return true;
+    if (sp.type === "relic") return !q.flags["relic:" + sp.key];
     if (sp.type === "find") { const st = q.side[sp.quest]; return !!st && st.s === 1 && !st.got; }
     if (sp.type === "cache") return !q.flags["cache:" + sp.key];
     if (sp.type === "fish") return (day.done[sp.key] || 0) < FISH_CASTS;
@@ -51583,6 +51714,9 @@ void main() {
       case "crystal": return "Mine the crystal";
       case "fish": return "Fish from the dock";
       case "find": return "Pick up the " + SIDE[sp.quest].item;
+      case "lore": return sp.label;
+      case "relic": return "Open the old chest";
+      case "den": return "Approach the sleeping " + W().roster[denCreature(sp).id - 1].name;
       case "alpha": return "Challenge the Alpha " + W().roster[alphaFor(sp).id - 1].name;
       case "cache": return S().sigils.includes(sp.need) ? "Open the sealed cache" : "Sealed cache";
     }
@@ -51687,7 +51821,12 @@ void main() {
         sfx("coin", .6);
         B.toast("You shook the tree. " + itemName(key, n).replace(/^a /, "A ") + " fell out!");
       } else B.toast("You shook the tree. Only leaves fell.");
-    } else if (sp.type === "find") {
+    } else if (sp.type === "lore") {
+      await talk("", sp.lines);
+      if (!q.flags["lore:" + sp.key]) { q.flags["lore:" + sp.key] = true; addItem("wellshard", 1); B.toast("You found a Wellshard tucked beside it."); }
+    } else if (sp.type === "relic") await openRelic(sp);
+    else if (sp.type === "den") await denFight(sp);
+    else if (sp.type === "find") {
       q.side[sp.quest].got = true;
       sfx("rare", .6);
       const g = GIVERS[sp.quest];
@@ -51889,6 +52028,8 @@ void main() {
         if (alpha) bits.push("Alpha " + (spotOpen(alpha, q, day) ? W().roster[alphaFor(alpha).id - 1].name : "beaten today"));
         if (r.feat?.camp) bits.push("Camp");
         if (ROUTE_HOUSES[area.key]) bits.push(ROUTE_HOUSES[area.key].name);
+        const info2 = world.areas.find(i => i.area === area), pks = info2?.pocketList || [];
+        if (pks.length) bits.push("Hidden places " + pks.filter(pk => q.flags["found:" + pk.key]).length + "/" + pks.length);
         const cache = spots.find(s => s.type === "cache");
         if (cache) bits.push(q.flags["cache:" + cache.key] ? "Cache opened" : "Cache (" + SIGILS[cache.need] + ")");
         Object.entries(SIDE).forEach(([id, d]) => {
@@ -51980,6 +52121,84 @@ void main() {
     const door = { x: doorX + face * .9, z, face, house: hd, town, area: info, index };
     info.doors.push(door);
     return door;
+  }
+
+  // --- Hidden places (pockets) ---
+  const POCKET_TYPES = ["hollow", "ruins", "pool", "den", "overlook"];
+  const POCKET_NAMES = { hollow: "Hollow", ruins: "Ruins", pool: "Pool", den: "Den", overlook: "Overlook" };
+  const POCKET_WORDS = { grove: "Fern", coast: "Driftwood", ember: "Cinder", stone: "Granite", gale: "Breezy", dusk: "Moonlit" };
+  const TABLETS = [
+    ["The tablet is worn, but you can make out the words:", "'Six wells, six currents, one song. When the song stops, the land will sleep.'"],
+    ["Carved symbols of six creatures circle a seventh, larger one.", "Beneath it: 'The crown is not worn. It is earned, in balance.'"],
+    ["'Here the first keepers made their oath: to bind, never to own.'", "Someone has added, much later: 'and to always share snacks.'"],
+    ["'In the Long Still, the wells went quiet one by one. The last to sleep was Dusk.'"],
+    ["A map of the old Wilds. The paths are different. Some places on it have no name, only a star."],
+    ["'Echoes remember. Beat an echo and it remembers you, and becomes yours.'", "So that's why wild creatures turn into cards."],
+    ["The tablet lists names of keepers. The newest name has been scratched in very recently.", "It's... a name you don't recognise. Yet."],
+    ["'Beyond the summit, the Rift. Beyond the Rift, nobody has said.'"]
+  ];
+  // Rare grass in hollows: the area's rarer creatures, a little stronger.
+  function rareRoll(route) {
+    const list = encounterTable(route).map(e => ({ id: e.id, weight: e.weight >= 10 ? 2 : e.weight >= 4 ? 5 : 6 }));
+    const fams = FAMS.filter(f => !route.families.includes(f));
+    W().roster.forEach(c => {
+      if (c.id === 151 || c.story || !fams.includes(c.family)) return;
+      const tier = basePrint(c.id)?.tier;
+      if (tier === "U" || (tier === "R" && route.tiers.includes("R"))) list.push({ id: c.id, weight: .6 });
+    });
+    const lv = route.lv[1] + 1 + Math.floor(Math.random() * 3);
+    return { id: weighted(list).id, lv };
+  }
+  // Each den houses one creature that doesn't normally live in the area.
+  function denCreature(sp) {
+    if (sp.den) return sp.den;
+    const r = seeded(4400 + sp.denIndex * 37);
+    const fams = FAMS.filter(f => !sp.route.families.slice(0, 2).includes(f));
+    const list = W().roster.filter(c => c.id !== 151 && !c.story && fams.includes(c.family) && ["U", "R"].includes(basePrint(c.id)?.tier))
+      .map(c => ({ id: c.id, weight: basePrint(c.id).tier === "R" ? 1 : 2 }));
+    sp.den = { id: weighted(list, r).id, lv: sp.route.lv[1] + 3 };
+    return sp.den;
+  }
+  async function denFight(sp) {
+    const q = S(), day = today(), route = sp.route, d = denCreature(sp), c = W().roster[d.id - 1];
+    const go = await choose("", "A wild " + c.name + " (Lv " + d.lv + ") is curled up asleep in its den. It's not from around here.", [
+      { label: "Wake it up!", value: 1, img: sprite(d.id) }, { label: "Let it sleep", value: 0 }]);
+    if (!go) return;
+    const card = B.mint(basePrint(d.id), "reverse");
+    await flash();
+    const foe = makeBattler(card, d.lv, "foe", { wild: true, variation: "Den creature · Reverse Holo!" });
+    const res = await battle({ kind: "wild", foes: [foe], area: sp.info.area });
+    if (res.outcome === "win") {
+      day.done[sp.key] = true;
+      q.stats.wilds++;
+      questTick("wild", foe);
+      save();
+      await wildReward(card, foe);
+      await talk("", "The den is empty for now. Something will curl up in it again tomorrow.");
+    } else if (res.outcome === "lose") await blackout();
+  }
+  async function openRelic(sp) {
+    const q = S(), i = sp.route ? sp.info.area.index : 0;
+    q.flags["relic:" + sp.key] = true;
+    const r = { cash: 25 + 25 * i, shards: 4 + 2 * i, items: { [["tonic", "grand", "revive", "ether", "flask", "flask"][i]]: 2 } };
+    if (i >= 2) r.booster = 1;
+    const { text, packs } = applyReward(r);
+    sfx("rare");
+    await talk("", ["The old chest creaks open. Nobody has touched it in a very long time.", "Inside: " + text + "!"]);
+    await offerOpen(packs);
+  }
+  function checkDiscovery(info, p) {
+    if (!info || !info.pocketList) return;
+    const q = S();
+    for (const pk of info.pocketList) {
+      if (q.flags["found:" + pk.key] || Math.hypot(p.x - pk.cx, p.z - pk.cz) > pk.r) continue;
+      q.flags["found:" + pk.key] = true;
+      q.stats.found = (q.stats.found || 0) + 1;
+      addItem("wellshard", 2);
+      save();
+      sfx("rare", .7);
+      banner("Discovered: " + pk.name, "Hidden place · +2 Wellshards");
+    }
   }
 
   // --- Houses, residents and side quests ----------------------------------------------------
@@ -52533,7 +52752,11 @@ void main() {
     if (world.interior) return interiorCollide(x, z);
     if (z > START_Z - 2 || z < SOUTH_LIMIT) return true;
     const area = areaAt(z);
-    if (!area || Math.abs(x) > area.half - .5) return true;
+    if (!area) return true;
+    if (Math.abs(x) > area.half - .5) {
+      const own = world.areas.find(i => i.area === area);
+      if (!own || !own.pockets || !own.pockets.some(r => x > r[0] + .5 && x < r[1] - .5 && z > r[2] + .5 && z < r[3] - .5)) return true;
+    }
     for (const info of world.areas) {
       const a = info.area;
       if (z > a.z0 + 3 || z < a.z1 - 3) continue;
@@ -52846,6 +53069,9 @@ void main() {
         if (!on || !sp.mesh) continue;
         if (sp.type === "glint" || sp.type === "find") { sp.mesh.rotation.y = now * 2.4; sp.mesh.position.y = .55 + Math.sin(now * 3 + sp.x) * .12; }
         else if (sp.type === "fish") sp.mesh.position.y = .06 + Math.sin(now * 2.6 + sp.z) * .04;
+        else if (sp.type === "den") {
+          if (!sp.shown) { sp.shown = true; setCreatureSprite(sp.mesh, denCreature(sp).id, 1.7); }
+        }
         else if (sp.type === "alpha") {
           if (sp.shown !== dayState.day) { sp.shown = dayState.day; setCreatureSprite(sp.mesh, alphaFor(sp).id, 2.8); }
           sp.mesh.position.y = Math.abs(Math.sin(now * 1.8)) * .2;
@@ -52915,18 +53141,20 @@ void main() {
     last.z = p.z;
     const info = areaInfoAt(p.z);
     if (!info || !q.flags.started || !q.party.length) return;
+    if (!world.interior) checkDiscovery(info, p);
     if (moved > 0 && moved < 3) {
       if (q.ward > 0) {
         q.ward = Math.max(0, q.ward - moved);
         if (!q.ward) B.toast("The Wardsmoke wore off.");
       }
-      if (info.area.kind === "route" && inGrass(info, p)) {
+      const patch = info.area.kind === "route" && info.grass.find(g => Math.abs(p.x - g.x) < g.w / 2 && Math.abs(p.z - g.z) < g.d / 2);
+      if (patch) {
         world.encounterAcc += moved;
         while (world.encounterAcc >= 1) {
           world.encounterAcc -= 1;
-          if (!q.ward && Math.random() < .075 && alive()) {
+          if (!q.ward && Math.random() < (patch.rare ? .1 : .075) && alive()) {
             world.encounterAcc = 0;
-            wildEncounter(info.area.route);
+            wildEncounter(info.area.route, patch.rare ? rareRoll(info.area.route) : undefined);
             return;
           }
         }
@@ -54342,7 +54570,8 @@ void main() {
         "Every landmark has an Alpha, a huge creature that guards it. Beat it once a day for a guaranteed holo card.",
         "Camps let you rest and trade Wellshards for packs. Sealed caches open once you hold the right sigil.",
         "Keepers you've beaten will rematch you once a day. Spots refill every morning. Check Keeper › Map to see what each area has.",
-        "And knock on doors in town! Residents give tips, trade, and sometimes need help finding someone or something."]);
+        "And knock on doors in town! Residents give tips, trade, and sometimes need help finding someone or something.",
+        "Keep an eye on the tree lines, too. Gaps lead to hidden places: hollows with rare creatures, old ruins, secret pools, dens and overlooks."]);
       else if (topic === "rules") await talk(npc.name, ["A day pass opens the gate until your shop closes. It costs more as you earn sigils.",
         "Sigils raise how far your creatures can grow: Lv 14 to start, 8 more per sigil. Stronger creatures fight at the cap.",
         "You can earn " + WILD_CARD_CAP + " wild cards a day. After your first sigil, a full team wipe costs one team card. Your partner is always safe, and a Binding Charm protects the rest.",
@@ -54808,7 +55037,8 @@ void main() {
     h.body.append(el("p", "wq-muted", q.flags.crown ? "You earned Crownmorrow's Crown print at the Aurora Summit. It returns each day." :
       q.sigils.length >= 6 ? "The Aurora Summit is open. Crownmorrow waits at the shrine." : "Beat all six Wardens to open the Aurora Summit."));
     const stats = el("div", "wq-stats");
-    [["Wild wins", q.stats.wilds || 0], ["Cards won", q.stats.cards || 0], ["Variations", q.stats.variations || 0], ["Keepers beaten", q.stats.trainers || 0]].forEach(([k, v]) => {
+    [["Wild wins", q.stats.wilds || 0], ["Cards won", q.stats.cards || 0], ["Variations", q.stats.variations || 0], ["Keepers beaten", q.stats.trainers || 0],
+      ["Places found", (q.stats.found || 0) + " / " + (world.pocketCount || 0)], ["Side quests", (q.stats.side || 0)]].forEach(([k, v]) => {
       const s = el("div");
       s.append(el("small", "", k), el("b", "", String(v)));
       stats.append(s);
@@ -54845,6 +55075,7 @@ void main() {
       roll: (i = 0) => rollWild(ROUTES[i]),
       spots: () => world.areas.flatMap(i => i.spots || []), useSpot, fishTable, alphaFor, mapTab,
       doors: () => world.areas.flatMap(i => i.doors), enterHouse, exitHouse, side: SIDE, givers: GIVERS,
+      pockets: () => world.areas.flatMap(i => i.pocketList || []), rareRoll,
       intro, keeperMenu, healAll, enter, leave, world: () => world,
       offerOpen, blackout, levelCap, today, shrine, questTick,
       ranger: () => rangerTalk({ name: "Ranger" }), coach: () => coachTalk({ name: "Coach" }), rift: () => riftTalk({ name: "Rift Keeper" })

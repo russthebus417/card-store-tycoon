@@ -96,6 +96,18 @@ Lives in `<script id="wilds-quest">` (`window.WildsQuest`). The main script hand
   - Rewards scale with the town: cash, items, shards, Boosters, Rare Packs (Duskmere/Aurora), and a Keeper's Rod from Old Gil. Granny Fern gives a daily Tonic after her quest.
 - Keeper › Quests lists active side quests with hints and a done count; Keeper › Map shows ★ markers on target areas and side quests left per town. Warden Ilse mentions the homes.
 
+#### Wilds round 5: hidden places off the path (r224)
+
+- **Pockets:** every route has 1 hidden place and every landmark has 2 (24 in all), built in `buildSpots`. A gap in the tree line (`info.branches`) leads down a short trail to a clearing beyond the area's normal width. Collision allows these rectangles (`info.pockets`), and the list is kept in `info.pocketList`.
+- **5 kinds** (`POCKET_TYPES`), named by theme word + kind (e.g. "Fern Pool"):
+  - hollow: rare grass where encounters can be off-family U/R creatures (`rareRoll`), a satchel item and a glint
+  - pool: a pond with a fishing dock and berry bushes
+  - ruins: a standing-stone ring, a lore tablet (`TABLETS`) and a one-time relic chest (`openRelic`)
+  - overlook: a telescope (lore about the next town), a bench and a glint
+  - den: a sleeping off-family creature, fought once a day (`denFight`, Lv route max +3, reverse-holo reward)
+- **Discovery:** the first time you step in, you get a "Discovered: <name>" banner, +2 Wellshards, `q.flags["found:" + key]` and a `stats.found` count. Keeper › Map shows hidden places found per area, and Journey shows "Places found x / 24".
+- Flags: `relic:` (opened for good) and `lore:` (the first read gives a shard). Den fights reset daily through `today().done`.
+
 ### Story creatures (Wellspring storyline)
 
 - **30 creatures**, ids 152–181, defined in `storyCreatures` in `<script id="wildbound">`: 5 per region (Mossgate Grove … Duskmere Dusk); the 5th of each is the region's guardian (high HP, bigger base-stat lift). Append only, never reorder.
