@@ -142,6 +142,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("name", choices=STORY)
     ap.add_argument("--sprite"); ap.add_argument("--common"); ap.add_argument("--sr")
+    ap.add_argument("--sir", help="Special Illustration Rare art: a full-card WebP/PNG (about 384x538), inlined as print 400+n unchanged")
     ap.add_argument("--html", default=os.path.join(ROOT, "index.html"))
     ap.add_argument("--assets", default=os.path.join(ROOT, "assets", "wildbound", "battle"))
     ap.add_argument("--crop-common"); ap.add_argument("--crop-sr")
@@ -174,6 +175,15 @@ def main():
         sp.save(os.path.join(a.assets, "%d.webp" % cid), "WEBP", quality=92, method=6)
         if a.preview: sp.save(os.path.join(a.preview, a.name + "_sprite.png"))
         print("sprite", sp.size, "background", bg.astype(int).tolist())
+    if a.sir:
+        raw = open(a.sir, "rb").read()
+        if raw[:4] == b"RIFF" and raw[8:12] == b"WEBP":
+            uri = "data:image/webp;base64," + base64.b64encode(raw).decode()
+        else:
+            buf = io.BytesIO(); Image.open(a.sir).convert("RGB").save(buf, "WEBP", lossless=True, quality=100, method=6)
+            uri = "data:image/webp;base64," + base64.b64encode(buf.getvalue()).decode()
+        html = set_art(html, 400 + idx, uri)
+        print("sir -> print", 400 + idx)
     for kind, path, crop, focus, number in (("common", a.common, a.crop_common, a.focus_common, 340 + idx),
                                              ("sr", a.sr, a.crop_sr, a.focus_sr, 370 + idx)):
         if not path:
