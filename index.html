@@ -665,7 +665,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.07-r244</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.07-r245</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -44280,6 +44280,7 @@ void main() {
           return true
         },
         revealing: () => !!af,
+        packName: id => B.packs[id]?.name || id,
         // Open the shop's card inspect (zoom, flip to the DNA back) over the Wilds; resolves when it closes.
         inspect: card => new Promise(resolve => {
           const overlay = z("inspectOverlay");
@@ -51894,6 +51895,7 @@ void main() {
     wellshard: { name: "Wellshard", desc: "Crystallized wellwater. Trade shards for packs at any camp, or sell them at a Keeper Mart.", noShop: true, passive: true, sell: .75 }
   };
 
+  const WELLS_SWAP_CHANCE = .05;
   const RARE_PACK = "wildbound-wells-rare";
   const BOOSTER = "wildbound-booster";
   const WILD_CARD_CAP = 12;        // wild creature cards that can be earned per in-game day
@@ -55466,11 +55468,16 @@ void main() {
         if (res.outcome === "win") {
           const cash = 30 + area.index * 12;
           addCash(cash);
-          grantPacks(BOOSTER, 1);
+          // r245: about half the time they hand over a pack of sports cards instead of the Booster.
+          const sportsPack = Math.random() < STAR_SPORTS_PACK ? starSportsPack(area.index) : null;
+          if (sportsPack) grantPacks(sportsPack, 1); else grantPacks(BOOSTER, 1);
           save();
           sfx("win");
-          await talk(st.name, ["What a game! You'd make a great coach.", "Here: " + money(cash) + " and a Wildbound Booster. Don't tell my agent."]);
-          await offerOpen([[BOOSTER, 1]]);
+          const sportWord = (B.sports?.sportName?.(st.sport) || "sports");
+          await talk(st.name, ["What a game! You'd make a great coach.", sportsPack
+            ? "Here: " + money(cash) + " and a " + packLabel(sportsPack) + " from my sponsor. Maybe you'll pull one of my " + sportWord + " cards!"
+            : "Here: " + money(cash) + " and a Wildbound Booster. Don't tell my agent."]);
+          await offerOpen([[sportsPack || BOOSTER, 1]]);
         } else {
           healAll();
           save();
@@ -58147,14 +58154,47 @@ void main() {
     B.hud();
   }
   function grantPacks(id, n) {
+    // r245: now and then a Booster reward turns out to be a Wellspring Rare Pack instead.
+    B.w.packs = B.w.packs || {};
+    if (id === BOOSTER && n > 0) {
+      let swap = 0;
+      for (let i = 0; i < n; i++) if (Math.random() < WELLS_SWAP_CHANCE) swap++;
+      if (swap) {
+        n -= swap;
+        B.w.packs[RARE_PACK] = (B.w.packs[RARE_PACK] || 0) + swap;
+        world.packSwap = (world.packSwap || 0) + swap;
+        B.toast?.("✨ Lucky! " + (swap > 1 ? swap + " Boosters were" : "One Booster was") + " a Wellspring Rare Pack instead!");
+        sfx("rare", .5);
+      }
+    }
     B.w.packs = B.w.packs || {};
     B.w.packs[id] = (B.w.packs[id] || 0) + n;
   }
+  // Sports packs a visiting athlete can hand out: better packs further south, a Premium Pack now and then.
+  const STAR_SPORTS_PACK = .5;
+  function starSportsPack(areaIndex) {
+    const r = Math.random();
+    if (r < .06) return "donmore-hobby";
+    const tier = (areaIndex || 0) + Math.floor(Math.random() * 8);
+    return tier >= 18 ? "sandlot-jumbo" : tier >= 8 ? "topline-blaster" : "fleetwood-wax";
+  }
+  function packLabel(id) { return id === RARE_PACK ? "Wellspring Rare Pack" : id === BOOSTER ? "Wildbound Booster" : (B.packName ? B.packName(id) : id); }
   // Offer to rip reward packs on the spot. The player is held in place while the shop's reveal runs.
   async function offerOpen(list) {
+    // Boosters that were swapped for Rare Packs when granted are offered as Rare Packs.
+    let swap = world.packSwap || 0;
+    world.packSwap = 0;
+    if (swap) {
+      let moved = 0;
+      list = list.map(([id, n]) => { if (id !== BOOSTER || !swap) return [id, n]; const k = Math.min(n, swap); swap -= k; moved += k; return [id, n - k]; });
+      if (moved) {
+        const r = list.find(x => x[0] === RARE_PACK);
+        if (r) r[1] += moved; else list.push([RARE_PACK, moved]);
+      }
+    }
     list = list.filter(([id, n]) => n > 0);
     if (!list.length || !B.openPacks) return;
-    const names = list.map(([id, n]) => n + " × " + (id === RARE_PACK ? "Wellspring Rare Pack" : "Wildbound Booster")).join(" and ");
+    const names = list.map(([id, n]) => n + " × " + packLabel(id)).join(" and ");
     const go = await choose("", "You earned " + names + ". Open " + (list.reduce((t, [, n]) => t + n, 0) > 1 ? "them" : "it") + " now?", [
       { label: "Open now!", value: 1 }, { label: "Save for later", value: 0, sub: "They wait on your pack shelf" }]);
     if (!go) return;
@@ -60289,7 +60329,7 @@ void main() {
       roll: (i = 0) => rollWild(ROUTES[i]), weatherFor, weatherHere, conditionsFor, encounterTable,
       spots: () => world.areas.flatMap(i => i.spots || []), useSpot, fishTable, alphaFor, mapTab,
       doors: () => world.areas.flatMap(i => i.doors), enterHouse, exitHouse, side: SIDE, givers: GIVERS,
-      trials: TRIALS, trialDoors: () => world.trialDoors || [], trialEntrance, gotoTrialRoom, leaveTrial, trialTeams, interior: () => world.interior,
+      trials: TRIALS, trialDoors: () => world.trialDoors || [], trialEntrance, gotoTrialRoom, leaveTrial, trialTeams, interior: () => world.interior, grantPacks, starSportsPack, offerOpen, offerPeek: () => world.packSwap || 0,
       pockets: () => world.areas.flatMap(i => i.pocketList || []), rareRoll,
       star: (area, id) => { starForce = area ? { area, id } : null; return starToday(); }, sports: () => sportsData(),
       resident: name => { for (const hs of Object.values(HOUSES)) for (const hd of hs) for (const r of hd.residents) if (r.name === name) return residentTalk({ res: r, yaw: 0, mesh: { rotation: { y: 0 }, position: { x: 0, z: 0 } } }); },
