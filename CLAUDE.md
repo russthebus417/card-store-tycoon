@@ -21,7 +21,7 @@ A mobile-first 3D card shop tycoon game (Three.js) served by GitHub Pages from `
 - Work on a `claude/...` branch. Test in headless Chromium before calling anything done:
   - open `file:///…/index.html` with Playwright, launched with `--use-gl=swiftshader --enable-unsafe-swiftshader`
   - check for page errors and look at screenshots
-- **Ask before making anything live.** Going live means opening a PR into `main` and merging it, after which GitHub Pages deploys. Confirm the `pages build and deployment` run succeeded.
+- **Ask before making anything live.** Going live means opening a PR into `main` and merging it, after which GitHub Pages deploys. Confirm the `pages build and deployment` run succeeded. Now and then GitHub doesn't start that run after a merge (it happened with PR 30). If no run shows up for the merge commit within a few minutes, merging another small real change to `main` triggers it, or the owner can re-run the latest run from the Actions tab. This session can't reach the live site or the Pages API.
 - Explain changes in plain terms; the owner isn't reading code.
 
 ## Design decisions (keep these)
