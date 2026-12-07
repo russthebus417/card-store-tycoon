@@ -125,6 +125,16 @@ The shop's sports world turns up now and then in the Wilds. All names, finals an
   - 5% of glints are team memorabilia that a collector buys.
 - The card game still doesn't read DNA. Signing changes the sports card in the shop collection only.
 
+#### Wilds round 7: everyday chatter (r226)
+
+- **TVs:** about 2 in 3 homes, plus every home with a sports fan, have a TV on the left wall (`houseHasTv`). It shows today's game (`tvGame(seed, team)`), seeded by house and day. The score follows the shop clock (bridge `B.sports.dayProgress()`): pregame before 11 AM, live until about 6 PM, then the final. Scorers come from the real team rosters (`B.sports.roster`) and lean toward stars. The screen texture shows the score when you walk in. "Watch the TV" shows the teams, score and last highlight. Fans in a TV house react to their team's game.
+- **Plain residents and town folk** (no quest or service) add one extra line on most days (`chatterFor`):
+  - ~30%: a wild creature they saw on a nearby route, from that route's encounter table
+  - ~15%: their favourite creature
+  - ~20%: the TV game or finals gossip
+  - otherwise nothing extra
+- **Street conversations:** each town has a pair of chatting townsfolk (`kind: "chat"`, `CHAT_PAIRS`) with a speech bubble overhead. "Listen in" plays a short two-person exchange (`streetChat`), with a new topic each day: a creature sighting, favourite creatures, the TV game, arguing over the best final, or a nephew's card pull at "that card shop up past the gate".
+
 ### Story creatures (Wellspring storyline)
 
 - **30 creatures**, ids 152–181, defined in `storyCreatures` in `<script id="wildbound">`: 5 per region (Mossgate Grove … Duskmere Dusk); the 5th of each is the region's guardian (high HP, bigger base-stat lift). Append only, never reorder.

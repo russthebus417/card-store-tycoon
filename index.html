@@ -653,7 +653,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.07-r225</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.07-r226</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -43832,7 +43832,10 @@ void main() {
           signable: playerId => (w.collection || []).filter(c => c.playerId === playerId && !c.wildboundPrintId && !$e(c) && !$m(c) && !c.auto && !c.rpa && !Pf(c)),
           sign: card => { const before = wt(card); card.auto = true; card.hit = card.hit || "auto"; df(); return { before, after: wt(card) }; },
           cardName: card => Ci(card),
-          value: card => wt(card)
+          value: card => wt(card),
+          roster: teamId => js.filter(p => p.teamId === teamId && !p.legacyOnly).map(p => ({ id: p.id, name: almanacName(p.id), position: p.position || "", star: !!(p.isStar || p.isChase) })),
+          // How far through the shop day it is: 0 at 8 AM, 1 at 8 PM.
+          dayProgress: () => w.dayClosed ? 1 : Math.max(0, Math.min(1, ia()))
         }
       };
       window.WildsQuest?.attach(window.__wildsBridge);
@@ -51059,8 +51062,21 @@ void main() {
     sign(info, town.name, 4, z0 - (area.index === 0 ? 11 : 3), Math.PI);
     (FOLK[town.key] || []).forEach(([name, line], i) => {
       const spot = [[-4.6, zc + 12.6], [5.5, zc - 21], [-5, zc - 22]][i];
-      addNpc(info, { kind: "talk", name, x: spot[0], z: spot[1], yaw: i ? Math.PI : Math.PI / 2, lines: [line], look: LOOKS[(area.index * 3 + i) % LOOKS.length] });
+      addNpc(info, { kind: "talk", name, x: spot[0], z: spot[1], yaw: i ? Math.PI : Math.PI / 2, lines: [line], townIndex: area.index, look: LOOKS[(area.index * 3 + i) % LOOKS.length] });
     });
+    // Two townsfolk chatting on the street (a speech bubble floats over them).
+    {
+      const cz = zc + (town.final ? 5 : 12.8), names = CHAT_PAIRS[area.index % CHAT_PAIRS.length];
+      [[4.5, -Math.PI / 2 + Math.PI], [5.9, -Math.PI / 2]].forEach(([x, yaw], k) => {
+        const npc = addNpc(info, { kind: "chat", name: names[0] + " and " + names[1], x, z: cz, yaw: k ? -Math.PI / 2 : Math.PI / 2, townIndex: area.index, look: LOOKS[(area.index * 5 + k + 3) % LOOKS.length] });
+        if (!k) {
+          const bubble = bubbleSprite();
+          bubble.position.set(x + .7, 2.45, cz);
+          info.group.add(bubble);
+          world.bob.push({ mesh: bubble, spin: 0, float: 2.45 });
+        }
+      });
+    }
     const hedgeColor = "#3b6e3a";
     if (area.index > 0) for (const s of [-1, 1]) hedge(lit, s * 3.2, s * half, z0 - .6, hedgeColor, solid);
     if (!town.final) {
@@ -52421,6 +52437,7 @@ void main() {
     const lines = r.lines.map(l => fillTeam(l, t));
     const f = finalsStory("fan" + r.name, t.sport, t);
     if (f) lines.push(pick(["You know what I keep thinking about?", "Want to hear a story? Too late, I'm telling it.", "I was up all night reading about this again."]), finalsLine(f), f.story);
+    if (r.tvHouse) { const g = houseTvGame(r.tvHouse); if (g && (g.home.id === t.id || g.away.id === t.id)) lines.splice(1, 0, tvReaction(g, t)); }
     const owned = B.sports.cards(p => p.teamId === t.id).sort((x, y) => B.sports.value(y) - B.sports.value(x))[0];
     if (owned) lines.push("Wait. Is that a " + B.sports.cardName(owned) + " in your collection? A real " + t.short + " card! You lucky thing.");
     await talk(r.name, lines);
@@ -52428,6 +52445,162 @@ void main() {
   function sportsCardMatch(d) {
     if (!B.sports) return [];
     return B.sports.cards((p, c) => (!d.sport || p.sport === d.sport) && (!d.auto || c.auto));
+  }
+
+  // --- Everyday chatter: TV games, creature sightings, favourites, street conversations ---
+  const SPORT_ABBR = t => (t.short || t.name).replace(/[^A-Za-z ]/g, "").split(" ").map(w => w.slice(0, 3)).join("").slice(0, 3).toUpperCase();
+  // Today's televised game for a seed (a house or a town). The score follows the shop clock:
+  // it starts at 11 AM and ends around 6 PM.
+  function tvGame(seed, teamPref) {
+    const d = sportsData();
+    if (!d || !B.sports.roster) return null;
+    const r = seeded(hashStr(seed) + B.day() * 977);
+    const home = teamPref || pick(d.teams, r);
+    const others = d.teams.filter(t => t.sport === home.sport && t.id !== home.id);
+    if (!others.length) return null;
+    const away = pick(others, r), sport = home.sport;
+    const rosters = [home, away].map(t => { const list = B.sports.roster(t.id); return list.flatMap(p => p.star ? [p, p, p] : [p]); });
+    const POINTS = { football: [[7, "scores a touchdown"], [7, "catches a touchdown pass"], [3, "kicks a field goal"]],
+      basketball: [[3, "drains a three"], [2, "drives for a layup"], [2, "throws down a dunk"]],
+      hockey: [[1, "scores on a wrist shot"], [1, "tips one in"], [1, "scores on the power play"]],
+      soccer: [[1, "scores a header"], [1, "curls one into the top corner"], [1, "scores from the spot"]],
+      baseball: [[1, "drives in a run"], [2, "hits a two-run homer"], [1, "scores on a sacrifice fly"]] }[sport] || [[1, "scores"]];
+    const count = { football: 7, basketball: 14, hockey: 5, soccer: 3, baseball: 7 }[sport] || 5;
+    const events = [];
+    for (let k = 0; k < count + Math.floor(r() * 4); k++) {
+      const side = r() < .5 ? 0 : 1, [pts, verb] = pick(POINTS, r), who = pick(rosters[side], r);
+      events.push({ t: r(), side, pts: sport === "basketball" ? pts * 4 : pts, verb, who: who ? who.name : (side ? away : home).short });
+    }
+    events.sort((x, y) => x.t - y.t);
+    const prog = (B.sports.dayProgress() - .25) / .58;
+    const state = prog < 0 ? "pre" : prog >= 1 ? "final" : "live";
+    const shown = events.filter(e => e.t <= prog);
+    const score = [0, 0];
+    shown.forEach(e => { score[e.side] += e.pts; });
+    const f = Math.min(.999, Math.max(0, prog));
+    // Basketball has too many baskets to list: the steady scoring is added on top of the highlights.
+    if (sport === "basketball") { const base = state === "final" ? 1 : f; score[0] += Math.round(base * (44 + r() * 14)); score[1] += Math.round(base * (44 + r() * 14)); }
+    const nth = n => n + (n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th");
+    const period = sport === "football" || sport === "basketball" ? "Q" + (1 + Math.floor(f * 4))
+      : sport === "hockey" ? ["1st period", "2nd period", "3rd period"][Math.floor(f * 3)]
+      : sport === "soccer" ? Math.max(1, Math.round(f * 90)) + "'"
+      : (f * 9 % 1 < .5 ? "Top of the " : "Bottom of the ") + nth(1 + Math.floor(f * 9));
+    if (score[0] === score[1] && state === "final") score[r() < .5 ? 0 : 1] += POINTS[0][0];
+    return { home, away, sport, state, score, f, period: state === "final" ? "Final" : state === "pre" ? "11 AM" : period, last: shown[shown.length - 1] || null };
+  }
+  function tvBoard(g) {
+    const f = g.f, p = g.state !== "live" ? g.period.toUpperCase()
+      : g.sport === "baseball" ? (f * 9 % 1 < .5 ? "TOP " : "BOT ") + (1 + Math.floor(f * 9))
+      : g.sport === "hockey" ? "P" + (1 + Math.floor(f * 3)) : g.period;
+    return SPORT_ABBR(g.home) + " " + g.score[0] + "  " + SPORT_ABBR(g.away) + " " + g.score[1] + "\n" + p;
+  }
+  function tvLines(g) {
+    const head = g.home.name + " vs " + g.away.name + ".";
+    if (g.state === "pre") return ["The TV is showing the pregame show: " + head, "The panel is arguing about who will win. " + ({ football: "Kickoff", soccer: "Kickoff", basketball: "Tip-off", hockey: "Puck drop", baseball: "First pitch" }[g.sport] || "The start") + " is at 11 AM."];
+    const sc = g.home.short + " " + g.score[0] + ", " + g.away.short + " " + g.score[1];
+    if (g.state === "final") return ["The TV is showing highlights. " + head, "Final score: " + sc + "." + (g.last ? " The last highlight: " + g.last.who + " " + g.last.verb + "." : "")];
+    return ["The " + B.sports.sportName(g.sport) + " game is on. " + head, sc + " (" + g.period + ")." + (g.last ? " Replay: " + g.last.who + " " + g.last.verb + "!" : "")];
+  }
+  function tvReaction(g, fan) {
+    const mine = fan && fan.id === g.away.id ? 1 : 0, us = mine ? g.away : g.home, them = mine ? g.home : g.away;
+    const up = g.score[mine] > g.score[1 - mine], tied = g.score[0] === g.score[1];
+    if (g.state === "pre") return "The " + us.short + " play the " + them.short + " at 11. I've had my lucky chair warmed up since breakfast.";
+    if (g.state === "final") return tied ? "What a game on TV today." : up ? "Did you see? The " + us.short + " beat the " + them.short + "! " + g.score[mine] + " to " + g.score[1 - mine] + "!" : "The " + us.short + " lost to the " + them.short + ". I'm not talking about it. ...Okay, " + g.score[1 - mine] + " to " + g.score[mine] + ".";
+    const last = g.last ? " Did you see " + g.last.who + " just now?" : "";
+    return tied ? "It's tied! I can't watch. I'm watching." + last : up ? "Come on, " + us.short + "! Up " + g.score[mine] + " to " + g.score[1 - mine] + "." + last : "Ugh, the " + us.short + " are down " + g.score[1 - mine] + " to " + g.score[mine] + ". There's still time." + last;
+  }
+  function houseHasTv(hd) {
+    return hd && !hd.service && (hd.residents.some(r => r.sports) || hashStr("tv" + hd.name) % 3 !== 0);
+  }
+  function houseTvGame(hd) {
+    const fan = hd.residents.find(r => r.sports);
+    return tvGame("tv" + hd.name, fan ? fanTeam(fan.name, fan.sport) : null);
+  }
+  // Creatures people around town have seen or love.
+  function nearbyRoute(townIndex) {
+    const routes = AREAS.filter(a => a.kind === "route" && a.index === Math.min(townIndex, 5));
+    return routes.length ? routes[hashStr("r" + B.day() + townIndex) % routes.length] : null;
+  }
+  function creatureName(id) { return W().roster[id - 1].name; }
+  function sightingLine(seed, townIndex) {
+    const area = nearbyRoute(townIndex);
+    if (!area) return null;
+    const list = encounterTable(area.route);
+    if (!list.length) return null;
+    const r = seeded(hashStr(seed) + B.day() * 13), c = W().roster[weighted(list, r).id - 1];
+    const place = area.route.landmark ? area.name : area.name.split(" · ").pop(), on = (area.route.landmark ? "in " : "on ") + place;
+    return pick([
+      "I saw a wild " + c.name + " out " + on + " this morning. It stared at me like I owed it money.",
+      "Guess what I spotted " + on + "? A " + c.name + "! Bold little thing. Walked right up to my boots.",
+      "There's a " + c.name + " that hangs around " + place + ". I've named it Gerald. Gerald does not know this.",
+      "Watch yourself " + on + ". A " + c.name + " chased me halfway home yesterday. " + c.family + " types are like that."], r);
+  }
+  function favouriteLine(name) {
+    const pool = W().roster.filter(c => c.id <= 150);
+    const c = pool[hashStr("fav" + name) % pool.length];
+    const why = { Grove: "Something about the leaves. Very calming.", Ember: "Warm feet all winter.", Tide: "It splashes when it's happy. So, always.",
+      Stone: "Nothing ever knocks it over. I respect that.", Gale: "It's so fast I've only ever seen it as a blur.", Dusk: "It glows a little at night. Spooky. Lovely." }[c.family] || "It's just the best.";
+    return pick(["My favourite creature? " + c.name + ", easy. " + why, "I keep a little " + c.name + " at home. It's only Lv 4 but it thinks it's a Warden.",
+      "When I was small I had a " + c.name + " card pinned over my bed. Still my favourite. " + why], seeded(hashStr(name) + B.day()));
+  }
+  // Extra lines a plain resident or townsperson might add today (or null).
+  function chatterFor(name, ctx) {
+    const roll = hashStr("chat" + name + "|" + B.day()) % 20;
+    if (roll < 6) return [sightingLine(name, ctx.town)].filter(Boolean);
+    if (roll < 9) return [favouriteLine(name)];
+    if (roll < 13 && sportsData()) {
+      if (ctx.tv) return [tvReaction(ctx.tv, null)];
+      if (roll < 11) { const f = finalsStory("gossip" + name); if (f) return [pick(["Oh, before you go. Did you catch any news from the city?", "A trader came through with a city paper. All sports, front to back."]), finalsLine(f), f.story]; }
+    }
+    return null;
+  }
+  // Two townsfolk chatting on the street. A new topic every day.
+  const CHAT_PAIRS = [["Hob", "Wenna"], ["Ruth", "Corrie"], ["Ned", "Pip"], ["Saffi", "Dun"], ["Ivo", "Belle"], ["Marta", "Lou"], ["Old Tam", "Bea"]];
+  function streetChat(townIndex) {
+    const [A, Bn] = CHAT_PAIRS[townIndex % CHAT_PAIRS.length], seed = "street" + townIndex;
+    const r = seeded(hashStr(seed) + B.day() * 31);
+    const topics = ["creature", "favourite"];
+    const d = sportsData();
+    if (d) topics.push("tv", "finals", "shop");
+    const topic = pick(topics, r);
+    const say = (who, text) => who + ": " + text;
+    if (topic === "creature") {
+      const line = sightingLine(seed + "a", townIndex), area = nearbyRoute(townIndex);
+      return [say(A, line || "Quiet out on the routes today."), say(Bn, "Did you try to bind it?"), say(A, "I tried. It sneezed on me and left."), say(Bn, "That's a no, then.")];
+    }
+    if (topic === "favourite") {
+      const pool = W().roster.filter(c => c.id <= 150), c1 = pick(pool, r), c2 = pick(pool, r);
+      return [say(A, "If you could have any creature in the Wilds, which one?"), say(Bn, c1.name + ". No question."), say(A, c1.name + "? Boring. " + c2.name + "."), say(Bn, "A " + c2.name + " would eat your hat."), say(A, "Worth it.")];
+    }
+    if (topic === "tv") {
+      const g = tvGame(seed);
+      if (g && g.state !== "pre") return [say(A, "Are you watching the " + g.home.short + " game?"), say(Bn, g.state === "final" ? "Watched it. " + g.home.short + " " + g.score[0] + ", " + g.away.short + " " + g.score[1] + "." : "Watching? It's " + g.score[0] + " to " + g.score[1] + " in the " + g.period + "! Why are we out here?"),
+        say(A, g.last ? g.last.who + " has been something else today." : "I can't believe that score."), say(Bn, "Don't jinx it.")];
+      if (g) return [say(A, "Big game at 11. " + g.home.name + " against the " + g.away.short + "."), say(Bn, "The " + g.away.short + "? We'll crush them."), say(A, "You said that last time."), say(Bn, "And I was right! Eventually.")];
+    }
+    if (topic === "finals") {
+      const f1 = finalsStory(seed + "x"), f2 = f1 && finalsStory(seed + "y", f1.sport);
+      if (f1 && f2 && f1 !== f2) return [say(A, "Greatest final ever? " + f1.year + ". " + f1.winner + " over " + f1.loser + ", " + f1.score + "."), say(Bn, "Please. " + f2.year + ". " + f2.winner + ", " + f2.score + ". Nothing comes close."),
+        say(A, "You only say that because you watched it on the Wellspring TV."), say(Bn, "Everyone watched it on the Wellspring TV!")];
+    }
+    const star = d && d.stars.length ? pick(d.stars, r) : null;
+    if (star) return [say(A, "My nephew pulled a " + star.name + " card at that card shop up past the gate."), say(Bn, "The card shop? Is it any good?"), say(A, "Best one around. Packs, slabs, the lot. Even Wildbound cards."), say(Bn, "Huh. Might take the kite post up there one day.")];
+    return [say(A, "Lovely day."), say(Bn, "It is.")];
+  }
+  function bubbleSprite() {
+    const cv = document.createElement("canvas");
+    cv.width = 128; cv.height = 96;
+    const g = cv.getContext("2d");
+    g.fillStyle = "#fff8e8";
+    g.beginPath(); g.ellipse(64, 40, 58, 34, 0, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.moveTo(40, 66); g.lineTo(30, 92); g.lineTo(60, 70); g.fill();
+    g.fillStyle = "#4a3f5a";
+    for (const x of [38, 64, 90]) { g.beginPath(); g.arc(x, 40, 8, 0, Math.PI * 2); g.fill(); }
+    const tex = new T.CanvasTexture(cv);
+    tex.colorSpace = T.SRGB;
+    const sp = new T.Sprite(new T.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+    sp.scale.set(.7, .52, 1);
+    return sp;
   }
 
   const HOUSES = {
@@ -52695,8 +52868,12 @@ void main() {
       else if (r.deliver) await deliverTalk(r);
       else if (r.fortune) await talk(r.name, ["Sit, sit. Let me look at you...", FORTUNES[(B.day() * 7 + 3) % FORTUNES.length], "That will be nothing. The spirits insist."]);
       else if (r.quest) await giverTalk(r);
-      else if (r.sports) await fanTalk(r);
-      else { const g = sportsData() && gossipFor(r); await talk(r.name, g ? [...[].concat(r.lines), ...g] : r.lines); }
+      else if (r.sports) { r.tvHouse = npc.door?.house; await fanTalk(r); }
+      else {
+        const hd = npc.door?.house, town = npc.door ? Math.max(0, TOWNS.indexOf(npc.door.town)) : 0;
+        const extra = chatterFor(r.name, { town, tv: houseHasTv(hd) ? houseTvGame(hd) : null });
+        await talk(r.name, extra ? [...[].concat(r.lines), ...extra] : r.lines);
+      }
     } finally { npc.mesh.rotation.y = npc.yaw; }
   }
   async function serviceTalk(npc) {
@@ -52842,6 +53019,7 @@ void main() {
     const rug = () => { put(lit, G.cyl16, x0 - .6, .02, z0 + .6, 2.4, .02, 1.7, shade(fam, -.12)); put(lit, G.cyl16, x0 - .6, .03, z0 + .6, 1.8, .02, 1.2, shade(fam, .08)); };
     // Bookshelf on the right wall (you can read it).
     const sx = x0 + 5.1, sz = z0 + 1.2;
+    let tvSpot = null;
     cube(lit, sx, 1.2, sz, .7, 2.4, 2.2, "#5b4330");
     for (let row = 0; row < 3; row++) for (let k = 0; k < 7; k++)
       cube(lit, sx - .32, .55 + row * .7, sz - .9 + k * .28 + rand() * .04, .12, .4 + rand() * .15, .2, pick(colors, rand));
@@ -52856,8 +53034,21 @@ void main() {
       bed(x0 - 4, z0 - 3, hd.roof);
       table(x0 + 2.6, z0 - 2, vase);
       rug();
-      cube(lit, x0 - 5.47, 1.9, z0 + .4, .05, 1, 1.4, "#6b4a2e");
-      cube(lit, x0 - 5.44, 1.9, z0 + .4, .04, .8, 1.2, shade(fam, .1));
+      if (houseHasTv(hd)) {
+        // A TV on a low cabinet, showing today's game.
+        cube(lit, x0 - 5.05, .35, z0 + .6, .8, .7, 1.9, "#5b4330");
+        cube(lit, x0 - 5.25, 1.35, z0 + .6, .22, 1.05, 1.75, "#1d1b22");
+        solid(x0 - 5.05, z0 + .6, .45, 1);
+        const g = houseTvGame(hd);
+        const screen = textPlane(g ? tvBoard(g) : "NO SIGNAL", { pw: 1.55, ph: .88, w: 384, h: 216, size: 46, bg: "#0e2a3a", edge: "#06141c", color: "#9ff2e6" });
+        screen.position.set(x0 - 5.13, 1.35, z0 + .6);
+        screen.rotation.y = Math.PI / 2;
+        group.add(screen);
+        tvSpot = { x: x0 - 4.2, z: z0 + .6 };
+      } else {
+        cube(lit, x0 - 5.47, 1.9, z0 + .4, .05, 1, 1.4, "#6b4a2e");
+        cube(lit, x0 - 5.44, 1.9, z0 + .4, .04, .8, 1.2, shade(fam, .1));
+      }
     } else if (kind === "heal") {
       // The healing pool and benches.
       put(lit, G.cyl16, x0, .25, z0 - 2.4, 2.4, .5, 1.8, "#a7a39a");
@@ -52918,7 +53109,7 @@ void main() {
       npcs.push({ kind: "resident", name: r.name, res: r, door, mesh, yaw: 0, homeX: x, homeZ: z });
       solid(x, z, .45, .45);
     });
-    world.interior = { group, x: x0, z: z0, solids, npcs, door, shelf: { x: sx - .9, z: sz } };
+    world.interior = { group, x: x0, z: z0, solids, npcs, door, shelf: { x: sx - .9, z: sz }, tv: tvSpot };
   }
   function interiorCollide(x, z) {
     const r = world.interior;
@@ -52934,6 +53125,7 @@ void main() {
     }
     if (best) return { label: "Talk to " + best.name, type: "npc", npc: best };
     if (Math.hypot(p.x - r.shelf.x, p.z - r.shelf.z) < 1.6) return { label: "Read the bookshelf", type: "shelf" };
+    if (r.tv && Math.hypot(p.x - r.tv.x, p.z - r.tv.z) < 1.6) return { label: "Watch the TV", type: "tv" };
     if (Math.hypot(p.x - r.x, p.z - (r.z + 3.9)) < 1.5) return { label: "Leave the house", type: "exit" };
     return null;
   }
@@ -52984,6 +53176,10 @@ void main() {
       showAreasNear(z);
     });
     save();
+  }
+  async function watchTv() {
+    const g = houseTvGame(world.interior.door.house);
+    await talk("", g ? tvLines(g) : "Just static. Someone should fix the aerial.");
   }
   async function readShelf() {
     const house = world.interior.door.house;
@@ -53465,7 +53661,7 @@ void main() {
       const d = Math.hypot(p.x - npc.mesh.position.x, p.z - npc.mesh.position.z);
       if (d < bestD) { bestD = d; best = npc; }
     }
-    if (best) return { label: (best.kind === "warden" ? "Challenge " : best.kind === "rift" ? "Enter the Rift · " : "Talk to ") + best.name, type: "npc", npc: best };
+    if (best) return { label: best.kind === "chat" ? "Listen in" : (best.kind === "warden" ? "Challenge " : best.kind === "rift" ? "Enter the Rift · " : "Talk to ") + best.name, type: "npc", npc: best };
     for (const info of infos) for (const item of info.items)
       if (!q.flags["item:" + item.key] && Math.hypot(p.x - item.x, p.z - item.z) < 1.7) return { label: "Pick up satchel", type: "item", item };
     const dayState = today();
@@ -53506,6 +53702,7 @@ void main() {
     else if (hit.type === "enter") enterHouse(hit.door);
     else if (hit.type === "exit") exitHouse();
     else if (hit.type === "shelf") readShelf();
+    else if (hit.type === "tv") watchTv();
     else if (hit.type === "shrine") shrine();
     else if (hit.type === "sign") readSign(hit.sign, hit.info);
     return true;
@@ -54835,7 +55032,11 @@ void main() {
     else if (npc.trainer && !q.beaten[npc.key]) {
       await trainerFight(npc);
     } else if (npc.trainer) await trainerRematch(npc);
-    else await talk(npc.name, npc.lines);
+    else if (npc.kind === "chat") await talk("", streetChat(npc.townIndex));
+    else {
+      const extra = npc.kind === "talk" && npc.townIndex != null ? chatterFor(npc.name, { town: npc.townIndex }) : null;
+      await talk(npc.name, extra ? [...npc.lines, ...extra] : npc.lines);
+    }
     npc.mesh.rotation.y = npc.yaw;
   }
 
@@ -55329,6 +55530,7 @@ void main() {
       pockets: () => world.areas.flatMap(i => i.pocketList || []), rareRoll,
       star: (area, id) => { starForce = area ? { area, id } : null; return starToday(); }, sports: () => sportsData(),
       resident: name => { for (const hs of Object.values(HOUSES)) for (const hd of hs) for (const r of hd.residents) if (r.name === name) return residentTalk({ res: r, yaw: 0, mesh: { rotation: { y: 0 }, position: { x: 0, z: 0 } } }); },
+      tv: seed => tvGame(seed), chatter: (name, town) => chatterFor(name, { town }), street: i => streetChat(i),
       starNpc: () => { const v = starToday(); const n = v && world.npcs.find(n => n.kind === "star" && n.area.area.key === v.area); return n ? { x: n.mesh.position.x, z: n.mesh.position.z, name: n.name } : null; },
       fans: () => world.trainers.map(n => { const t = keeperFan(n); return t ? [n.name, t.name, fanLines(n, t)] : null; }).filter(Boolean),
       intro, keeperMenu, healAll, enter, leave, world: () => world,
