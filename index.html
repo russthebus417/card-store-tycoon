@@ -665,7 +665,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.07-r249</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.07-r251</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -51309,7 +51309,7 @@ void main() {
   };
 
   // --- The records: every track from the Wilds.
-  const FAM = { grove: "#4f8a3a", tide: "#2f6fa0", ember: "#c0532b", stone: "#8a7a62", gale: "#7fb7c9", dusk: "#6a4a8a", aurora: "#3f8f96", battle: "#b0303a" };
+  const FAM = { grove: "#4f8a3a", tide: "#2f6fa0", ember: "#c0532b", stone: "#8a7a62", gale: "#7fb7c9", dusk: "#6a4a8a", aurora: "#3f8f96", battle: "#b0303a", keys: "#e8e0cc", shred: "#d0782a", grunge: "#4a5a3a" };
   const CATALOG = [
     ["area:mossgate", "Mossgate", "Town theme", 60, "grove"], ["area:tidewater", "Tidewater", "Town theme", 60, "tide"],
     ["area:emberfall", "Emberfall", "Town theme", 60, "ember"], ["area:stonehollow", "Stonehollow", "Town theme", 60, "stone"],
@@ -51322,7 +51322,14 @@ void main() {
     ["area:route:ember", "Ember Roads", "Route theme", 50, "ember"], ["area:route:stone", "Stone Roads", "Route theme", 50, "stone"],
     ["area:route:gale", "Gale Roads", "Route theme", 50, "gale"], ["area:route:dusk", "Dusk Roads", "Route theme", 50, "dusk"],
     ["battle:wild", "Wild Encounter", "Battle theme", 90, "battle"], ["battle:trainer", "Keeper Showdown", "Battle theme", 100, "battle"],
-    ["battle:leader", "Warden's Stand", "Battle theme", 140, "battle"]
+    ["battle:leader", "Warden's Stand", "Battle theme", 140, "battle"],
+    // r251: three bands.
+    ["album:keys-train", "Late Train Home", "Dave's Keys", 110, "keys"], ["album:keys-boogie", "Main Street Boogie", "Dave's Keys", 110, "keys"],
+    ["album:keys-montuno", "Sunday Montuno", "Dave's Keys", 110, "keys"],
+    ["album:shred-rosa", "Desert Rosa", "Aaron's Shreds", 120, "shred"], ["album:shred-copper", "Copper Sun", "Aaron's Shreds", 120, "shred"],
+    ["album:shred-caravan", "Midnight Caravan", "Aaron's Shreds", 120, "shred"],
+    ["album:grunge-static", "Basement Static", "Russ Private Selection", 150, "grunge"], ["album:grunge-flannel", "Rainwater Flannel", "Russ Private Selection", 150, "grunge"],
+    ["album:grunge-gravel", "Gravel Choir", "Russ Private Selection", 150, "grunge"]
   ].map(([key, name, kind, price, fam]) => ({ key, name, kind, price, color: FAM[fam] }));
   const byKey = k => CATALOG.find(r => r.key === k);
   const music = () => window.WildsQuest && window.WildsQuest.music;
@@ -51379,10 +51386,21 @@ void main() {
     box(g, 0, 2.03, -.02, .5, .1, .48, "#4a2f1d");           // hair on top
     box(g, 0, 1.62, -.22, .52, .78, .12, "#4a2f1d");         // long hair down the back
     for (const s of [-1, 1]) box(g, s * .25, 1.7, -.04, .06, .62, .36, "#4a2f1d");
-    box(g, 0, 1.6, .2, .4, .3, .1, "#5c3b22");               // beard
-    box(g, 0, 1.47, .17, .3, .16, .1, "#5c3b22");
-    box(g, 0, 1.73, .225, .26, .06, .04, "#5c3b22");         // moustache
-    for (const s of [-1, 1]) box(g, s * .1, 1.84, .215, .06, .05, .02, "#1a1410");
+    // r250: a fuller beard that wraps the jaw and hangs over the chest, sideburns joining the hair,
+    // a drooping moustache above a mouth, a nose and eyebrows.
+    // r251: a goatee instead of the full beard: chin patch, a short point and a soul patch under the lip.
+    box(g, 0, 1.6, .2, .2, .12, .06, "#4f321e");                                      // chin
+    box(g, 0, 1.53, .22, .12, .07, .05, "#4f321e");                                   // short point
+    box(g, 0, 1.652, .222, .05, .03, .02, "#4f321e");                                 // soul patch
+    for (const s of [-1, 1]) box(g, s * .225, 1.78, .06, .04, .12, .14, "#4a2f1d");   // short sideburns
+    box(g, 0, 1.762, .232, .07, .09, .05, "#c99068");                                 // nose
+    box(g, 0, 1.675, .266, .1, .025, .01, "#3a2016");                                 // mouth
+    for (const s of [-1, 1]) {
+      box(g, s * .075, 1.722, .272, .16, .045, .035, "#3e2716").rotation.z = s * -.18;  // moustache
+      box(g, s * .155, 1.675, .272, .05, .09, .035, "#3e2716");                         // moustache ends
+      box(g, s * .1, 1.84, .215, .06, .05, .02, "#1a1410");                             // eyes
+      box(g, s * .1, 1.9, .218, .12, .035, .02, "#3e2716");                             // eyebrows
+    }
     return g;
   }
   // --- Chispa: small brown dog, curled tail, floppy ears, long snout. Faces +z.
@@ -51525,20 +51543,178 @@ void main() {
     box(g, X0 - 5.3, 1.13, Z0 - 3.25, .3, .08, .2, "#22222a");
     cyl(g, X0 - 5.6, .35, Z0 - 2.4, .22, .7, "#7a2f36");
     solid(-6.4, -4.9, -3.9, -2.9);
-    // Chispa: most visits she's asleep on her couch; otherwise she trots over to say hi.
-    st.dogAsleep = st.forceDog != null ? st.forceDog : Math.random() < .55;
-    st.dog = makeDog(st.dogAsleep);
-    if (st.dogAsleep) { st.dog.position.set(cx + .05, .64, cz + .55); st.dog.rotation.y = .3; textPlane(g, "z z", cx + .3, 1.35, cz + .4, .6, .3, { color: "#ffffff", size: .8 }).userData.zz = true; }
-    else { st.dog.position.set(X0 + .6, 0, Z0 + 3.4); st.dog.rotation.y = Math.PI; solid(.35, .85, 3.1, 3.7); }
-    g.add(st.dog);
+    // Chispa's water bowl, her bed by the counter and her ball.
+    cyl(g, X0 + 2.2, .05, Z0 + 4.6, .22, .1, "#c0392b", 16);
+    cyl(g, X0 + 2.2, .1, Z0 + 4.6, .17, .02, "#7fc6e8", 16);
+    textPlane(g, "CHISPA", X0 + 2.2, .14, Z0 + 4.86, .4, .1, { color: "#ffffff", size: .5 });
+    cyl(g, X0 + 1.9, .06, Z0 - 1.15, .45, .12, "#5a7a9a", 18);
+    cyl(g, X0 + 1.9, .1, Z0 - 1.15, .36, .06, "#c8d8e8", 18);
+    st.ball = new T.Mesh(new T.SphereGeometry(.09, 10, 8), mat("#e8483a"));
+    st.ball.position.set(X0 - 3.3, .09, Z0 + 3.6);
+    g.add(st.ball);
+    st.zz = textPlane(g, "z z", 0, 0, 0, .6, .3, { color: "#ffffff", size: .8 });
+    st.zz.visible = false;
+    // Chispa: sometimes asleep on her couch when you walk in; otherwise she trots over to say hi.
+    // Then she goes about her day (dogBrain): naps, wanders, drinks, plays ball, begs at the counter,
+    // sniffs the crates, lies in her bed or on the rug, follows you around.
+    const asleep = st.forceDog != null ? st.forceDog : Math.random() < .4;
+    st.dog = null;
+    st.dogPose = null;
+    st.dogState = null;
+    st.room = g;
+    if (asleep) { setDogPose(true); placeDog(COUCH.x, COUCH.z, .64, .3); dogDo("nap"); }
+    else { setDogPose(false); placeDog(X0 + .6, Z0 + 2.6, 0, Math.PI); dogDo("greet"); }
     st.room = g;
     st.solids = solids;
+  }
+  // --- Chispa's day. Spots are inside the room, kept clear of the counter, bins and couch.
+  const COUCH = { x: X0 - W2 + .8, z: Z0 + 1.75 };
+  const DOG_SPOTS = {
+    door: [X0 + .6, Z0 + 3.6], rug: [X0 - 3.6, Z0 + 3.1], couch: [X0 - 5.2, Z0 + 1.75], bowl: [X0 + 2.2, Z0 + 4.15],
+    counter: [X0 + 4.2, Z0 - 1.2], bed: [X0 + 1.9, Z0 - 1.15], crates: [X0 - 1.5, Z0 + .6], booth: [X0 - 4.6, Z0 - 2.1],
+    middle: [X0 + 2.6, Z0 + 1.4], corner: [X0 + 5.6, Z0 + 3.8]
+  };
+  const LANE_Z = Z0 + 3.4;   // the open strip in front of the bins
+  const clampX = x => Math.max(X0 - 5.4, Math.min(X0 + 6.2, x));
+  const clampZ = z => Math.max(Z0 - 1.1, Math.min(Z0 + 4.6, z));
+  function setDogPose(asleep) {
+    if (st.dogPose === asleep && st.dog) return;
+    const old = st.dog;
+    st.dog = makeDog(asleep);
+    st.dogPose = asleep;
+    st.dogAsleep = asleep;
+    if (old) { st.dog.position.copy(old.position); st.dog.rotation.y = old.rotation.y; st.room.remove(old); old.traverse(o => o.geometry && o.geometry.dispose()); }
+    st.room.add(st.dog);
+  }
+  function placeDog(x, z, y = 0, yaw) { st.dog.position.set(x, y, z); if (yaw != null) st.dog.rotation.y = yaw; }
+  // Walk there along the lane if the bins are in the way.
+  function dogRoute(tx, tz) {
+    const p = st.dog.position, pts = [];
+    const crossBins = (Math.min(p.x, tx) < X0 + .3 && Math.max(p.x, tx) > X0 - 3.3) || Math.abs(p.x - tx) > 1.5;
+    if (crossBins && (Math.abs(p.z - LANE_Z) > .5 || Math.abs(tz - LANE_Z) > .5)) pts.push([p.x, LANE_Z], [tx, LANE_Z]);
+    pts.push([tx, tz]);
+    return pts;
+  }
+  function dogDo(state, o = {}) {
+    const d = { name: state, t: 0, path: null, ...o };
+    st.dogState = state;
+    st.dogTask = d;
+    const go = spot => { const [x, z] = DOG_SPOTS[spot]; d.path = dogRoute(x, z); };
+    if (state === "nap") d.dur = 25 + Math.random() * 30;
+    else if (state === "toCouch") go("couch");
+    else if (state === "greet") { const p = B.le.player.position; d.path = dogRoute(clampX(p.x), clampZ(p.z - 1.1)); d.dur = 3; }
+    else if (state === "wander") { const keys = ["door", "rug", "middle", "corner", "booth"]; go(keys[Math.floor(Math.random() * keys.length)]); d.dur = 2 + Math.random() * 3; }
+    else if (state === "drink") { go("bowl"); d.dur = 4; }
+    else if (state === "beg") { go("counter"); d.dur = 6; }
+    else if (state === "bed") { go("bed"); d.dur = 14 + Math.random() * 10; }
+    else if (state === "sniff") { go("crates"); d.dur = 3.5; }
+    else if (state === "fetch") d.rounds = o.rounds || 3;
+    else if (state === "follow") d.dur = 8;
+    else if (state === "rug") { go("rug"); d.dur = 10 + Math.random() * 8; }
+  }
+  function dogNext() {
+    const u = st.dog.userData;
+    u.head.rotation.set(0, 0, 0); u.head.position.y = st.dogAsleep ? .16 : .44; u.body.position.y = 0; u.body.scale.y = 1;
+    const p = B.le.player.position, close = Math.hypot(p.x - st.dog.position.x, p.z - st.dog.position.z) < 3.2;
+    if (close && Math.random() < .25) return dogDo("follow");
+    const list = [["wander", 3], ["drink", 1.2], ["beg", 1.2], ["sniff", 1.2], ["fetch", 1.4], ["bed", 1], ["rug", 1], ["toCouch", 1.1]];
+    let sum = list.reduce((t, x) => t + x[1], 0) * Math.random();
+    for (const [k, wgt] of list) { sum -= wgt; if (sum <= 0) return dogDo(k); }
+    dogDo("wander");
+  }
+  // Move along the path. Returns true once there.
+  function dogWalk(d, dt, speed = 1.7) {
+    if (!d.path || !d.path.length) return true;
+    const p = st.dog.position, [tx, tz] = d.path[0];
+    const dx = tx - p.x, dz = tz - p.z, dist = Math.hypot(dx, dz);
+    if (dist < .08) { d.path.shift(); return !d.path.length; }
+    const s = Math.min(dist, speed * dt);
+    p.x += dx / dist * s; p.z += dz / dist * s;
+    let diff = Math.atan2(dx, dz) - st.dog.rotation.y;
+    diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+    st.dog.rotation.y += diff * Math.min(1, dt * 10);
+    const u = st.dog.userData, hop = Math.abs(Math.sin(st.t * 14));
+    u.body.position.y = hop * .03;
+    u.head.position.y = .44 + hop * .02;
+    u.tail.rotation.y = Math.sin(st.t * 10) * .4;
+    return false;
+  }
+  function face(x, z) { const p = st.dog.position; st.dog.rotation.y = Math.atan2(x - p.x, z - p.z); }
+  function zzAt(y) {
+    st.zz.visible = true;
+    st.zz.position.set(st.dog.position.x + .25, st.dog.position.y + y + Math.sin(st.t * 1.5) * .06, st.dog.position.z - .1);
+  }
+  function dogBrain(dt) {
+    const d = st.dogTask;
+    if (!d || !st.dog) return;
+    d.t += dt;
+    const u = st.dog.userData;
+    st.zz.visible = false;
+    if (d.name === "nap") {
+      u.body.scale.y = 1 + Math.sin(st.t * 1.6) * .06;
+      zzAt(.65);
+      if (d.t > d.dur) { setDogPose(false); placeDog(DOG_SPOTS.couch[0], DOG_SPOTS.couch[1], 0, Math.PI / 2); dogNext(); }
+      return;
+    }
+    if (d.name === "bed" || d.name === "rug") {
+      if (!d.lying) { if (dogWalk(d, dt)) { d.lying = true; d.t = 0; setDogPose(true); st.dog.position.y = d.name === "bed" ? .1 : .03; } return; }
+      u.body.scale.y = 1 + Math.sin(st.t * 1.6) * .06;
+      if (d.t > 4) zzAt(.6);
+      if (d.t > d.dur) { setDogPose(false); st.dog.position.y = 0; dogNext(); }
+      return;
+    }
+    if (d.name === "toCouch") {
+      if (dogWalk(d, dt)) { setDogPose(true); placeDog(COUCH.x, COUCH.z, .64, .3); dogDo("nap"); }
+      return;
+    }
+    if (d.name === "follow") {
+      const p = B.le.player.position, dx = p.x - st.dog.position.x, dz = p.z - st.dog.position.z, dist = Math.hypot(dx, dz);
+      if (dist > 1.1) { d.path = [[clampX(p.x - dx / dist * .9), clampZ(p.z - dz / dist * .9)]]; dogWalk(d, dt, 2.2); }
+      else { face(p.x, p.z); u.tail.rotation.y = Math.sin(st.t * 14) * .7; }
+      if (d.t > d.dur) dogNext();
+      return;
+    }
+    if (d.name === "fetch") {
+      if (!d.got) {
+        d.path = [[st.ball.position.x, st.ball.position.z]];
+        if (!st.ballRoll && dogWalk(d, dt, d.thrown ? 3 : 1.8)) { d.got = true; d.t = 0; }
+        else if (st.ballRoll) dogWalk(d, dt, 3);
+        return;
+      }
+      // Carry the ball a moment, then nose it somewhere new and chase it again.
+      st.ball.position.set(st.dog.position.x + Math.sin(st.dog.rotation.y) * .32, .2, st.dog.position.z + Math.cos(st.dog.rotation.y) * .32);
+      u.tail.rotation.y = Math.sin(st.t * 16) * .8;
+      if (d.t > 1.2) {
+        d.rounds--;
+        if (d.rounds <= 0) { st.ball.position.y = .09; dogNext(); return; }
+        st.ballRoll = { x0: st.ball.position.x, z0: st.ball.position.z, x1: clampX(X0 - 5 + Math.random() * 3.5), z1: Z0 + 2.7 + Math.random() * 1.8, t: 0 };
+        d.got = false; d.thrown = true;
+      }
+      return;
+    }
+    // "Walk somewhere, then do a thing" states.
+    if (!d.arrived) { if (dogWalk(d, dt)) { d.arrived = true; d.t = 0; } return; }
+    if (d.name === "drink") { face(X0 + 2.2, Z0 + 4.6); u.head.rotation.x = .5 + Math.sin(st.t * 12) * .12; u.head.position.y = .36; }
+    else if (d.name === "beg") { face(X0 + 4.4, Z0 - 3.4); u.head.rotation.x = -.35; u.tail.rotation.y = Math.sin(st.t * 14) * .7; }
+    else if (d.name === "sniff") { u.head.rotation.x = .35 + Math.sin(st.t * 18) * .05; u.head.rotation.y = Math.sin(st.t * 2) * .4; }
+    else if (d.name === "greet") { const p = B.le.player.position; face(p.x, p.z); u.tail.rotation.y = Math.sin(st.t * 14) * .7; u.head.rotation.x = Math.sin(st.t * .9) * .08; }
+    else { u.tail.rotation.y = Math.sin(st.t * 4) * .3; u.head.rotation.y = Math.sin(st.t * .7) * .5; }
+    if (d.t > d.dur) dogNext();
+  }
+  function ballFrame(dt) {
+    const r = st.ballRoll;
+    if (!r || !st.ball) return;
+    r.t = Math.min(1, r.t + dt * 1.6);
+    const e = 1 - (1 - r.t) * (1 - r.t);
+    st.ball.position.set(r.x0 + (r.x1 - r.x0) * e, .09 + Math.sin(r.t * Math.PI) * .5 * (1 - r.t), r.z0 + (r.z1 - r.z0) * e);
+    st.ball.rotation.x += dt * 9;
+    if (r.t >= 1) st.ballRoll = null;
   }
   function dropRoom() {
     if (!st.room) return;
     B.le.scene.remove(st.room);
     st.room.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.map) { o.material.map.dispose(); o.material.dispose(); } });
-    st.room = null; st.dog = null; st.russ = null; st.platter = null; st.solids = [];
+    st.room = null; st.dog = null; st.russ = null; st.platter = null; st.solids = []; st.ball = null; st.zz = null; st.dogTask = null; st.ballRoll = null;
   }
   function roomCollide(x, z) {
     if (x < X0 - W2 + .45 || x > X0 + W2 - .45 || z < Z0 - D2 + .45 || z > Z0 + D2 - .3) return true;
@@ -51556,7 +51732,7 @@ void main() {
     requestAnimationFrame(() => { f.style.opacity = "1"; });
     setTimeout(() => { try { fn(); } catch (e) { console.error(e); } f.style.opacity = "0"; setTimeout(() => f.remove(), 300); }, 260);
   }
-  const RUSS_PICKS = ["area:mossgate", "area:route:coast", "area:brinelight", "area:galecrest", "area:hollowroot", "battle:wild"];
+  const RUSS_PICKS = ["area:mossgate", "area:route:coast", "area:brinelight", "album:grunge-static", "album:grunge-flannel", "album:grunge-gravel", "album:keys-boogie", "album:shred-rosa"];
   function enter() {
     fadeTo(() => {
       buildRoom();
@@ -51572,6 +51748,7 @@ void main() {
       st.preview = null;
       st.storeTrack = RUSS_PICKS[Math.floor(Math.random() * RUSS_PICKS.length)];
       B.toast(st.dogAsleep ? "Russ Records. Chispa is asleep on her couch." : "Russ Records. Chispa trots over to say hi!");
+      if (!st.dogAsleep) dogDo("greet");
     });
   }
   function leave() {
@@ -51709,7 +51886,8 @@ void main() {
       if (p.x < 200) return null;
       if (near(X0, Z0 + D2 - .8, 1.4)) return "Leave Russ Records";
       if (near(X0 + 4.4, Z0 - 1.1, 1.7)) return "Talk to Russ";
-      if (st.dog && near(st.dog.position.x + (st.dogAsleep ? .9 : 0), st.dog.position.z, 1.5)) return st.dogAsleep ? "Pet Chispa (shh, she's asleep)" : "Pet Chispa";
+      if (st.dog && near(st.dog.position.x, st.dog.position.z, st.dogState === "nap" ? 1.6 : 1.3)) return st.dogAsleep ? "Pet Chispa (shh, she's asleep)" : "Pet Chispa";
+      if (st.ball && !st.dogAsleep && st.dogState !== "fetch" && near(st.ball.position.x, st.ball.position.z, 1.1)) return "Throw Chispa's ball";
       if (near(X0 - 5.6, Z0 - 2.3, 1.3)) return "Listening booth";
       if (p.x > X0 - 3.4 && p.x < X0 + .4 && ((p.z > Z0 - 1.6 && p.z < Z0 - .9) || (p.z > Z0 + .9 && p.z < Z0 + 2.9))) return "Browse the crates";
       return "";
@@ -51730,8 +51908,16 @@ void main() {
     if (text === "Listening booth") { openShop(true); return true; }
     if (text === "Record player") { openPlayer(); return true; }
     if (text.startsWith("Pet Chispa")) {
+      if (!st.dogAsleep && st.dogState !== "fetch" && st.dogState !== "follow" && Math.random() < .5) dogDo("follow");
       B.toast(st.dogAsleep ? ["Chispa sighs and thumps her curly tail once without opening her eyes.", "Chispa stretches her long snout across the cushion and keeps snoozing.", "A tiny snore. Russ whispers: “She's had a big day.”"][Math.floor(Math.random() * 3)]
         : ["Chispa wiggles from snout to curly tail. Best scratches of her day, apparently.", "Chispa flops her ears back and leans into your hand.", "Chispa sniffs your shoes, approves, and trots back to her post."][Math.floor(Math.random() * 3)]);
+      return true;
+    }
+    if (text === "Throw Chispa's ball") {
+      const p = B.le.player.position, a = B.le.player.rotation.y;
+      st.ballRoll = { x0: st.ball.position.x, z0: st.ball.position.z, x1: clampX(p.x + Math.sin(a) * 3.5), z1: clampZ(p.z + Math.cos(a) * 3.5), t: 0 };
+      dogDo("fetch", { rounds: 1, thrown: true });
+      B.toast(["Chispa skids after the ball, ears flying.", "Chispa's whole back half wags. She's off!", "Russ: “She'll do that all day if you let her.”"][Math.floor(Math.random() * 3)]);
       return true;
     }
     if (text === "Browse the crates") { B.toast(CRATES[Math.floor(Math.random() * CRATES.length)]); return true; }
@@ -51766,13 +51952,8 @@ void main() {
     window.__cstRecordOn = !!(want && playing);
     if (shop && playing && B.le.spinRecord) B.le.spinRecord(dt);
     if (st.platter && playing) st.platter.rotation.y -= dt * 3.5;
-    if (st.dog) {
-      const u = st.dog.userData;
-      if (u.asleep) u.body.scale.y = 1 + Math.sin(st.t * 1.6) * .06;
-      else { u.tail.rotation.y = Math.sin(st.t * 12) * .6; u.head.rotation.x = Math.sin(st.t * .9) * .08; }
-    }
+    if (st.dog && st.inside) { dogBrain(dt); ballFrame(dt); }
     if (st.russ) st.russ.rotation.y = Math.sin(st.t * .4) * .25;
-    if (st.room) st.room.children.forEach(c => { if (c.userData.zz) c.position.y = 1.35 + Math.sin(st.t * 1.5) * .06; });
   }
   function attach(bridge) {
     if (B || !bridge) return;
@@ -51786,7 +51967,7 @@ void main() {
     inside: () => st.inside,
     // Where to put the player in a save made inside the shop: just outside its door.
     outsideSpot: () => st.inside ? { x: EX + EW + 1.1, z: EZ } : null,
-    debug: { enter, leave, openShop, openPlayer, st, room: () => st.room, door: () => ({ x: EX + EW + .8, z: EZ }) }
+    debug: { enter, leave, openShop, openPlayer, st, dogDo, room: () => st.room, door: () => ({ x: EX + EW + .8, z: EZ }) }
   };
   if (window.__wildsBridge) attach(window.__wildsBridge);
 })();
@@ -52463,6 +52644,387 @@ void main() {
         wxs.g.gain.setTargetAtTime(wxs.sp.vol * (indoors ? .3 : 1), ctx.currentTime, .6);
       }
     }
+    // --- r251: Russ Records albums. Three bands, three original tracks each, written live from a seed:
+    // Dave's Keys (piano solos and riffs), Aaron's Shreds (Latin rock: a singing lead guitar with bends and
+    // vibrato over organ, bass and congas), Russ Private Selection (grunge: drop-D power chords, quiet verse,
+    // loud chorus). Played on the record channel ("album:<id>"). No clicks or noise beds: every sound is pitched
+    // or a soft drum.
+    const ALBUM_TRACKS = {
+      // Dave's Keys
+      "keys-train": { style: "ballad", bpm: 72, root: 61, prog: [[2, "m7"], [7, "7"], [0, "maj7"], [9, "m7"], [5, "maj7"], [4, "7"], [9, "m7"], [7, "7"]] },
+      "keys-boogie": { style: "boogie", bpm: 138, root: 53, prog: [[0, "7"], [0, "7"], [0, "7"], [0, "7"], [5, "7"], [5, "7"], [0, "7"], [0, "7"], [7, "7"], [5, "7"], [0, "7"], [7, "7"]] },
+      "keys-montuno": { style: "montuno", bpm: 100, root: 55, prog: [[0, "m7"], [5, "7"], [0, "m7"], [5, "7"], [8, "maj7"], [7, "7"], [0, "m7"], [7, "7"]] },
+      // Aaron's Shreds
+      "shred-rosa": { style: "latin", bpm: 82, root: 57, prog: [[0, "m7"], [0, "m7"], [5, "9"], [5, "9"]], lead: "slow" },
+      "shred-copper": { style: "latin", bpm: 104, root: 62, prog: [[0, "m"], [10, "maj"], [8, "maj"], [7, "7"]], lead: "mid" },
+      "shred-caravan": { style: "latin", bpm: 126, root: 60, prog: [[0, "m7"], [5, "7"], [0, "m7"], [5, "7"], [3, "maj7"], [8, "maj7"], [7, "7"], [7, "7"]], lead: "fast" },
+      // Russ Private Selection
+      "grunge-static": { style: "grunge", bpm: 96, root: 38, prog: [0, 3, 5, 8], chorus: [0, 10, 8, 5], feel: "mid" },
+      "grunge-flannel": { style: "grunge", bpm: 68, root: 38, prog: [0, 1, 10, 0], chorus: [0, 1, 3, 1], feel: "sludge" },
+      "grunge-gravel": { style: "grunge", bpm: 132, root: 38, prog: [0, 3, 10, 5], chorus: [5, 3, 0, 10], feel: "fast" }
+    };
+    const QUAL = { maj: [0, 4, 7], m: [0, 3, 7], "7": [0, 4, 7, 10], m7: [0, 3, 7, 10], maj7: [0, 4, 7, 11], "9": [0, 4, 7, 10, 14] };
+    const PENT_MIN = [0, 3, 5, 7, 10], BLUES = [0, 3, 5, 6, 7, 10], PENT_MAJ = [0, 2, 4, 7, 9], DORIAN = [0, 2, 3, 5, 7, 9, 10], AEOL = [0, 2, 3, 5, 7, 8, 10];
+    // All notes of a scale between lo and hi.
+    const scaleNotes = (root, sc, lo, hi) => { const out = []; for (let n = lo; n <= hi; n++) if (sc.includes(((n - root) % 12 + 12) % 12)) out.push(n); return out; };
+    const nearestIdx = (arr, n) => { let b = 0; arr.forEach((x, i) => { if (Math.abs(x - n) < Math.abs(arr[b] - n)) b = i; }); return b; };
+    // One bar of melody: rhythm picked from a list, pitches walk the scale and land on chord tones on strong beats.
+    function melodyBar(rng, notes, chordPcs, root, prev, rhythms, o = {}) {
+      const rh = rhythms[Math.floor(rng() * rhythms.length)], out = [];
+      let i = 0, idx = nearestIdx(notes, prev);
+      for (const d of rh) {
+        if (d < 0) { i += -d; continue; }
+        const leap = rng() < (o.leap || .15) ? (rng() < .5 ? -3 : 3) : (rng() < .5 ? -1 : 1) * (rng() < .7 ? 1 : 2);
+        idx = Math.max(0, Math.min(notes.length - 1, idx + leap));
+        if (i % 8 === 0 || d >= 6) {
+          // Land on a chord tone near here.
+          let best = idx;
+          for (let k = 0; k < 4; k++) for (const s of [idx - k, idx + k]) if (s >= 0 && s < notes.length && chordPcs.includes(((notes[s] - root) % 12 + 12) % 12)) { best = s; k = 9; break; }
+          idx = best;
+        }
+        out.push([i, d, notes[idx]]);
+        i += d;
+      }
+      return { notes: out, last: notes[idx] };
+    }
+    // A run of sixteenths up or down the scale (fills and solos).
+    function runBar(rng, notes, prev, len, start = 0) {
+      const out = [];
+      let idx = nearestIdx(notes, prev), dir = rng() < .5 ? -1 : 1;
+      for (let i = start; i < start + len; i++) {
+        out.push([i, 1, notes[idx]]);
+        if (rng() < .12) dir = -dir;
+        if (idx + dir < 0 || idx + dir >= notes.length) dir = -dir;
+        idx = Math.max(0, Math.min(notes.length - 1, idx + dir));
+        if (rng() < .1) idx = Math.max(0, Math.min(notes.length - 1, idx - dir * 2));   // little turn
+      }
+      return { notes: out, last: notes[idx] };
+    }
+    const chordPcsOf = (root, c) => QUAL[c[1]].map(x => ((root + c[0] + x) % 12 + 12) % 12);
+
+    // Compose a track once: a plan of bars, each with its section, chord and lead notes.
+    function composeAlbum(id) {
+      const sp = ALBUM_TRACKS[id];
+      if (sp.plan) return sp;
+      const rng = seeded(hashStr("album:" + id));
+      const plan = [];
+      const P = sp.prog.length;
+      if (sp.style === "ballad" || sp.style === "montuno") {
+        const notes = scaleNotes(sp.root, sp.style === "ballad" ? [0, 2, 4, 5, 7, 9, 11] : DORIAN, 67, 88);
+        const rhythms = sp.style === "ballad" ? [[4, 4, 8], [2, 2, 4, 8], [6, 2, 8], [4, 2, 2, 8], [8, 4, 4], [3, 3, 2, 8], [-4, 4, 8]]
+          : [[3, 3, 2, 4, 4], [2, 2, 2, 2, 8], [-2, 2, 2, 2, 4, 4], [4, 2, 2, 4, 4], [3, 3, 4, 6]];
+        let prev = 76;
+        const motif = [];
+        for (let b = 0; b < P; b++) { const m = melodyBar(rng, notes, chordPcsOf(sp.root, sp.prog[b]), sp.root, prev, rhythms); motif.push(m.notes); prev = m.last; }
+        const sections = ["A", "A2", "S", "A"];
+        sections.forEach(sec => {
+          for (let b = 0; b < P; b++) {
+            const c = sp.prog[b];
+            let lead;
+            if (sec === "A") lead = motif[b];
+            else if (sec === "A2") lead = b % 4 === 3 ? runBar(rng, notes, motif[b][0][2], 8, 8).notes.concat(motif[b].filter(x => x[0] < 8)) : motif[b].map(x => [x[0], x[1], x[2] + (b % 2 ? 0 : 0)]);
+            else { const r1 = rng() < .55 ? runBar(rng, notes, prev, rng() < .5 ? 16 : 8, 0) : melodyBar(rng, notes, chordPcsOf(sp.root, c), sp.root, prev, rhythms.concat([[2, 2, 2, 2, 2, 2, 4]]), { leap: .25 }); lead = r1.notes; prev = r1.last; }
+            plan.push({ sec, c, lead });
+          }
+        });
+      } else if (sp.style === "boogie") {
+        const notes = scaleNotes(sp.root, BLUES, 65, 89);
+        let prev = 77;
+        // A riff for the head: chord stabs and a blues lick, repeated over the form.
+        const head = [];
+        for (let b = 0; b < P; b++) head.push(b % 2 === 0 ? [[0, 2, "lick"], [6, 2, "stab"], [10, 2, "stab"], [14, 2, "stab"]] : [[2, 2, "stab"], [6, 2, "stab"], [8, 6, "trill"]]);
+        ["H", "S", "H", "S2"].forEach(sec => {
+          for (let b = 0; b < P; b++) {
+            let lead = null;
+            if (sec === "S" || sec === "S2") {
+              const r1 = rng() < (sec === "S2" ? .7 : .5) ? runBar(rng, notes, prev, rng() < .5 ? 16 : 8, rng() < .5 ? 0 : 8) : melodyBar(rng, notes, chordPcsOf(sp.root, sp.prog[b]), sp.root, prev, [[2, 2, 2, 2, 4, 4], [3, 3, 2, 8], [1, 1, 2, 4, 8]], { leap: .25 });
+              lead = r1.notes; prev = r1.last;
+            }
+            plan.push({ sec, c: sp.prog[b], riff: sec === "H" ? head[b] : null, lead });
+          }
+        });
+      } else if (sp.style === "latin") {
+        const notes = scaleNotes(sp.root, sp.lead === "mid" ? AEOL : DORIAN, 62, 91), pent = scaleNotes(sp.root, PENT_MIN, 62, 91);
+        const slow = sp.lead === "slow", fast = sp.lead === "fast";
+        const rhythms = slow ? [[8, 8], [12, 4], [-4, 4, 8], [6, 2, 8], [16]] : fast ? [[2, 2, 4, 8], [4, 4, 8], [3, 3, 2, 8], [2, 2, 2, 2, 8]] : [[4, 4, 8], [6, 2, 8], [-2, 2, 4, 8], [8, 4, 4]];
+        let prev = 74;
+        const theme = [];
+        const themeLen = Math.max(4, P);
+        for (let b = 0; b < themeLen; b++) { const m = melodyBar(rng, notes, chordPcsOf(sp.root, sp.prog[b % P]), sp.root, prev, rhythms); theme.push(m.notes); prev = m.last; }
+        const secs = slow ? ["I", "T", "T", "S", "S", "T"] : ["I", "T", "S", "S", "T", "S"];
+        secs.forEach((sec, si) => {
+          for (let b = 0; b < themeLen; b++) {
+            let lead = null;
+            if (sec === "T") lead = theme[b];
+            else if (sec === "S") {
+              const hot = si >= 4;
+              const r1 = rng() < (fast ? .6 : hot ? .45 : .3) ? runBar(rng, pent, prev, fast || hot ? 16 : 8, fast || hot ? 0 : 8) : melodyBar(rng, pent, chordPcsOf(sp.root, sp.prog[b % P]), sp.root, prev + (hot ? 5 : 0), rhythms, { leap: .3 });
+              lead = r1.notes; prev = r1.last;
+              if (b === themeLen - 1 && hot) lead = [[0, 4, prev], [4, 12, Math.min(91, prev + 7)]];   // climb to a held, bent high note
+            }
+            plan.push({ sec, c: sp.prog[b % P], lead });
+          }
+        });
+      } else {
+        // Grunge: verse (clean), chorus (heavy, with a lazy lead "vocal" line), bridge riff.
+        const notes = scaleNotes(sp.root + 24, [0, 3, 5, 6, 7, 10], 57, 74);
+        let prev = 64;
+        const vocal = [];
+        for (let b = 0; b < 4; b++) { const m = melodyBar(rng, notes, [0, 3, 7].map(x => (sp.root + sp.chorus[b] + x) % 12), sp.root, prev, [[8, 8], [6, 2, 8], [4, 4, 8], [-4, 12], [12, 4]], { leap: .1 }); vocal.push(m.notes); prev = m.last; }
+        const verseLine = [];
+        for (let b = 0; b < 4; b++) { const m = melodyBar(rng, notes, [0, 3, 7].map(x => (sp.root + sp.prog[b] + x) % 12), sp.root, prev - 3, [[-8, 8], [8, -8], [-4, 4, 8]], { leap: .05 }); verseLine.push(m.notes); prev = m.last; }
+        const order = sp.feel === "sludge" ? ["C", "C", "V", "C", "C", "B"] : ["V", "V", "C", "C", "B", "C"];
+        order.forEach(sec => {
+          for (let b = 0; b < 4; b++) plan.push({ sec, c: sec === "C" ? sp.chorus[b] : sp.prog[b], lead: sec === "C" ? vocal[b] : sec === "V" ? verseLine[b] : null });
+        });
+      }
+      sp.plan = plan;
+      return sp;
+    }
+
+    // --- Instruments.
+    function aPiano(bus, t, dur, n, vol) {
+      const f = hz(n), g = ctx.createGain(), lp = ctx.createBiquadFilter();
+      const ring = Math.min(3.5, dur + (n < 55 ? 1.1 : n < 70 ? .7 : .45));
+      lp.type = "lowpass";
+      lp.frequency.setValueAtTime(Math.min(9000, f * 7), t);
+      lp.frequency.exponentialRampToValueAtTime(Math.max(400, f * 2), t + Math.max(.25, ring * .6));
+      g.gain.setValueAtTime(.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + .005);
+      g.gain.exponentialRampToValueAtTime(vol * .4, t + .22);
+      g.gain.exponentialRampToValueAtTime(.0001, t + ring);
+      for (const [mul, w, a] of [[1, "triangle", 1], [1.0025, "sine", .45], [2, "sine", .32], [3, "sine", .1], [4.01, "sine", .04]]) {
+        const o = ctx.createOscillator(), og = ctx.createGain();
+        o.type = w; o.frequency.value = f * mul; og.gain.value = a;
+        o.connect(og); og.connect(lp); o.start(t); o.stop(t + ring + .05);
+      }
+      lp.connect(g); g.connect(bus);
+    }
+    function aOrgan(bus, t, dur, n, vol) {
+      const f = hz(n), g = ctx.createGain();
+      g.gain.setValueAtTime(.0001, t);
+      g.gain.linearRampToValueAtTime(vol, t + .03);
+      g.gain.setValueAtTime(vol, t + dur);
+      g.gain.linearRampToValueAtTime(.0001, t + dur + .1);
+      for (const [mul, a] of [[1, 1], [2, .55], [3, .3], [4, .12]]) {
+        const o = ctx.createOscillator(), og = ctx.createGain();
+        o.type = "sine"; o.frequency.value = f * mul; og.gain.value = a;
+        o.connect(og); og.connect(g); o.start(t); o.stop(t + dur + .15);
+      }
+      g.connect(bus);
+    }
+    function aBass(bus, t, dur, n, vol, wave = "triangle") {
+      const f = hz(n), g = ctx.createGain(), lp = ctx.createBiquadFilter(), o = ctx.createOscillator(), o2 = ctx.createOscillator();
+      lp.type = "lowpass"; lp.frequency.value = wave === "sawtooth" ? 700 : 900;
+      o.type = wave; o.frequency.value = f; o2.type = "sine"; o2.frequency.value = f;
+      g.gain.setValueAtTime(.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + .01);
+      g.gain.exponentialRampToValueAtTime(vol * .6, t + dur * .6);
+      g.gain.exponentialRampToValueAtTime(.0001, t + dur + .06);
+      o.connect(lp); o2.connect(lp); lp.connect(g); g.connect(bus);
+      o.start(t); o2.start(t); o.stop(t + dur + .1); o2.stop(t + dur + .1);
+    }
+    // A singing overdriven lead: two detuned oscillators into the shared drive; bends up into the note, vibrato on held notes.
+    function aGuitar(m, t, dur, n, vol, bend) {
+      const f = hz(n), g = ctx.createGain(), o1 = ctx.createOscillator(), o2 = ctx.createOscillator();
+      o1.type = "sawtooth"; o2.type = "square"; o2.detune.value = 6;
+      for (const o of [o1, o2]) {
+        if (bend) { o.frequency.setValueAtTime(f * Math.pow(2, -bend / 12), t); o.frequency.setValueAtTime(f * Math.pow(2, -bend / 12), t + .04); o.frequency.linearRampToValueAtTime(f, t + .16); }
+        else o.frequency.setValueAtTime(f, t);
+      }
+      if (dur > .35) {
+        const lfo = ctx.createOscillator(), depth = ctx.createGain();
+        lfo.frequency.value = 5.6;
+        depth.gain.setValueAtTime(0, t);
+        depth.gain.linearRampToValueAtTime(f * .014, t + Math.min(dur, .5));
+        lfo.connect(depth); depth.connect(o1.frequency); depth.connect(o2.frequency);
+        lfo.start(t); lfo.stop(t + dur + .2);
+      }
+      g.gain.setValueAtTime(.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + .012);
+      g.gain.exponentialRampToValueAtTime(vol * .75, t + .3);
+      g.gain.setValueAtTime(vol * .75, t + Math.max(.31, dur));
+      g.gain.exponentialRampToValueAtTime(.0001, t + dur + .14);
+      o1.connect(g); o2.connect(g); g.connect(m.leadIn);
+      o1.start(t); o2.start(t); o1.stop(t + dur + .2); o2.stop(t + dur + .2);
+    }
+    // Drop-D power chord (root, fifth, octave) into the heavy drive.
+    function aPower(m, t, dur, n, vol) {
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + .008);
+      g.gain.exponentialRampToValueAtTime(vol * .7, t + dur * .5);
+      g.gain.exponentialRampToValueAtTime(.0001, t + dur + .05);
+      for (const [x, det] of [[0, -7], [0, 7], [7, 0], [12, 4]]) {
+        const o = ctx.createOscillator();
+        o.type = "sawtooth"; o.frequency.value = hz(n + x); o.detune.value = det;
+        o.connect(g); o.start(t); o.stop(t + dur + .08);
+      }
+      g.connect(m.heavyIn);
+    }
+    // Clean guitar pluck (grunge verses), into a light chorus/echo.
+    function aClean(m, t, dur, n, vol) {
+      const f = hz(n), g = ctx.createGain();
+      g.gain.setValueAtTime(.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + .006);
+      g.gain.exponentialRampToValueAtTime(.0001, t + Math.max(.3, dur) + .4);
+      for (const [mul, w, a, det] of [[1, "triangle", 1, -5], [1, "triangle", .8, 5], [2, "sine", .25, 0]]) {
+        const o = ctx.createOscillator(), og = ctx.createGain();
+        o.type = w; o.frequency.value = f * mul; o.detune.value = det; og.gain.value = a;
+        o.connect(og); og.connect(g); o.start(t); o.stop(t + dur + .5);
+      }
+      g.connect(m.cleanIn);
+    }
+    function conga(bus, t, high, vol) {
+      const o = ctx.createOscillator(), g = ctx.createGain(), f = high ? 240 : 180;
+      o.frequency.setValueAtTime(f * 1.15, t); o.frequency.exponentialRampToValueAtTime(f, t + .04);
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + .22);
+      o.connect(g); g.connect(bus); o.start(t); o.stop(t + .25);
+    }
+    function cowbell(bus, t, vol) {
+      const g = ctx.createGain(), bp = ctx.createBiquadFilter();
+      bp.type = "bandpass"; bp.frequency.value = 800; bp.Q.value = 2;
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + .22);
+      for (const f of [562, 845]) { const o = ctx.createOscillator(); o.type = "square"; o.frequency.value = f; o.connect(bp); o.start(t); o.stop(t + .25); }
+      bp.connect(g); g.connect(bus);
+    }
+    function timbale(bus, t, vol, f = 420) {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * .92, t + .2);
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + .3);
+      o.connect(g); g.connect(bus); o.start(t); o.stop(t + .32);
+      mDrum(bus, t, "s", vol * .35);
+    }
+    function tom(bus, t, f, vol) {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * .6, t + .3);
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + .35);
+      o.connect(g); g.connect(bus); o.start(t); o.stop(t + .4);
+    }
+    const driveCurve = k => { const c = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 512 - 1; c[i] = (1 + k) * x / (1 + k * Math.abs(x)); } return c; };
+    function makeAlbumBus(c, dest, sp) {
+      const bus = c.createGain(), lp = c.createBiquadFilter();
+      lp.type = "lowpass"; lp.frequency.value = sp.style === "grunge" ? 5200 : 6500;
+      bus.gain.value = { ballad: 1.25, boogie: .72, montuno: .65, latin: .6, grunge: .55 }[sp.style];
+      bus.connect(lp); lp.connect(dest);
+      const nodes = { bus, lp };
+      // Lead guitar drive with a short echo.
+      const lin = c.createGain(), sh = c.createWaveShaper(), llp = c.createBiquadFilter(), lout = c.createGain();
+      sh.curve = driveCurve(sp.style === "grunge" ? 6 : 9); llp.type = "lowpass"; llp.frequency.value = 3000; lout.gain.value = .32;
+      lin.connect(sh); sh.connect(llp); llp.connect(lout); lout.connect(bus);
+      const dl = c.createDelay(1), fb = c.createGain(), wet = c.createGain();
+      dl.delayTime.value = 60 / sp.bpm * .75; fb.gain.value = .22; wet.gain.value = .22;
+      lout.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(bus);
+      nodes.leadIn = lin;
+      // Heavy rhythm drive for power chords.
+      const hin = c.createGain(), hsh = c.createWaveShaper(), hlp = c.createBiquadFilter(), hhp = c.createBiquadFilter(), hout = c.createGain();
+      hsh.curve = driveCurve(40); hlp.type = "lowpass"; hlp.frequency.value = 2200; hhp.type = "highpass"; hhp.frequency.value = 70; hout.gain.value = .2;
+      hin.connect(hsh); hsh.connect(hhp); hhp.connect(hlp); hlp.connect(hout); hout.connect(bus);
+      nodes.heavyIn = hin;
+      // Clean guitar with a gentle echo.
+      const cin = c.createGain(), cdl = c.createDelay(1), cfb = c.createGain(), cwet = c.createGain();
+      cdl.delayTime.value = 60 / sp.bpm * .5; cfb.gain.value = .25; cwet.gain.value = .3;
+      cin.connect(bus); cin.connect(cdl); cdl.connect(cfb); cfb.connect(cdl); cdl.connect(cwet); cwet.connect(bus);
+      nodes.cleanIn = cin;
+      return nodes;
+    }
+
+    // --- One sixteenth of a track.
+    function albumStep(m) {
+      const sp = m.song, sd = 60 / sp.bpm / 4, t = m.next, bus = m.bus, plan = sp.plan;
+      const s = m.step % (plan.length * 16), bar = plan[Math.floor(s / 16)], i = s % 16, barNo = Math.floor(s / 16);
+      const swing = sp.style === "boogie" && i % 2 === 1 ? sd * .33 : 0, tt = t + swing;
+      if (sp.style === "ballad") {
+        const r = sp.root - 12 + bar.c[0], q = QUAL[bar.c[1]];
+        let low = r; while (low > 47) low -= 12; while (low < 36) low += 12;
+        if (i === 0) aPiano(bus, t, sd * 14, low, .2);
+        if (i === 8) aPiano(bus, t, sd * 6, low + 7, .12);
+        if (i === 0 || i === 8) q.slice(1).forEach((x, k) => { let n = r + x; while (n < 55) n += 12; while (n > 66) n -= 12; aPiano(bus, t + .02 + k * .025, sd * 7, n, .07); });
+        for (const [st, d, n] of bar.lead || []) if (st === i) aPiano(bus, t, d * sd * .95, n, bar.sec === "S" && d === 1 ? .08 : .12);
+      } else if (sp.style === "boogie") {
+        const r = sp.root + bar.c[0];
+        let low = r; while (low > 46) low -= 12; while (low < 34) low += 12;
+        if (i % 2 === 0) { const walk = [0, 4, 7, 9, 10, 9, 7, 4][(i / 2) % 8]; aPiano(bus, tt, sd * 1.8, low + walk, .16); }
+        const stab = [4, 7, 10].map(x => { let n = r + x; while (n < 63) n += 12; while (n > 75) n -= 12; return n; });
+        for (const [st, d, kind] of bar.riff || []) if (st === i) {
+          if (kind === "stab") stab.forEach(n => aPiano(bus, tt, d * sd * .7, n, .07));
+          else if (kind === "lick") { let n3 = r + 3; while (n3 < 70) n3 += 12; aPiano(bus, tt, sd * .5, n3, .09); aPiano(bus, tt + sd * .5, sd * 1.4, n3 + 1, .1); aPiano(bus, tt + sd * 2, sd * 1.5, r + 24 > 84 ? r + 12 : r + 24, .09); }
+          else if (kind === "trill") for (let k = 0; k < 6; k++) aPiano(bus, tt + k * sd, sd * .9, stab[2] + (k % 2 ? 0 : -1 + 3), .06);
+        }
+        for (const [st, d, n] of bar.lead || []) if (st === i) aPiano(bus, tt, d * sd * .9, n, .1);
+        if (i === 0 || i === 8) mDrum(bus, t, "k", .16);
+        if (i === 4 || i === 12) mDrum(bus, t, "s", .05);
+        if (i % 2 === 0) mDrum(bus, tt, "h", .018);
+      } else if (sp.style === "montuno") {
+        const r = sp.root + bar.c[0], q = QUAL[bar.c[1]];
+        // Tumbao bass: the "and" of 2, and 4.
+        let low = r - 12; while (low > 45) low -= 12; while (low < 33) low += 12;
+        if (i === 6) aBass(bus, t, sd * 5, low, .22);
+        if (i === 12) aBass(bus, t, sd * 3.5, low + 7, .2);
+        // Montuno: syncopated octaves on chord tones.
+        if (bar.sec !== "S" || barNo % 2 === 0) {
+          const pat = { 0: 0, 3: 1, 6: 2, 8: 1, 11: 0, 14: 2 };
+          if (pat[i] != null) { let n = r + q[pat[i] + (q.length > 3 && pat[i] === 2 ? 1 : 0)]; while (n < 62) n += 12; while (n > 73) n -= 12; aPiano(bus, t, sd * 1.4, n, .07); aPiano(bus, t, sd * 1.4, n + 12, .05); }
+        }
+        for (const [st, d, n] of bar.lead || []) if (st === i) { aPiano(bus, t, d * sd * .9, n, .1); if (bar.sec === "S" && d > 1) aPiano(bus, t, d * sd * .9, n - 12, .06); }
+        if (i === 6 || i === 7) conga(bus, t, true, .1); if (i === 14 || i === 15) conga(bus, t, false, .12);
+        if (i % 4 === 0) mDrum(bus, t, "h", .02);
+      } else if (sp.style === "latin") {
+        const r = sp.root + bar.c[0], q = QUAL[bar.c[1]];
+        let low = r - 12; while (low > 47) low -= 12; while (low < 35) low += 12;
+        const fast = sp.lead === "fast";
+        // Bass: root, fifth, octave pattern.
+        if (fast ? i % 4 === 0 : (i === 0 || i === 6 || i === 10)) aBass(bus, t, sd * (fast ? 3.5 : 3), low + (i === 6 || i === 8 ? 7 : i === 10 || i === 12 ? 12 : 0), .2);
+        // Organ comping on the offbeats.
+        if (bar.sec !== "I" && (i === 2 || i === 6 || i === 10 || i === 14)) q.forEach(x => { let n = r + x; while (n < 57) n += 12; while (n > 70) n -= 12; aOrgan(bus, t, sd * 1.2, n, .018); });
+        if (bar.sec === "I" && i === 0) q.forEach(x => { let n = r + x; while (n < 57) n += 12; while (n > 70) n -= 12; aOrgan(bus, t, sd * 15, n, .016); });
+        // Percussion: congas, cowbell, light kit; timbale fill to end each section.
+        if (i === 6 || i === 7 || i === 14) conga(bus, t, i !== 14, .1);
+        if (i === 10 || i === 15) conga(bus, t, false, .09);
+        if (bar.sec !== "I" && i % 4 === 0) cowbell(bus, t, .025);
+        if (i === 0 || i === 10) mDrum(bus, t, "k", .25);
+        if (i === 4 || i === 12) mDrum(bus, t, "s", .07);
+        if (i % 2 === 0) mDrum(bus, t, "h", .02);
+        const lastOfSec = !plan[barNo + 1] || plan[barNo + 1].sec !== bar.sec;
+        if (lastOfSec && i >= 12) timbale(bus, t, .12, 380 + (i - 12) * 40);
+        // The lead.
+        for (const [st, d, n] of bar.lead || []) if (st === i) {
+          const held = d >= 4, bend = held && (d >= 8 || ((n * 7 + barNo) % 3 === 0)) ? (d >= 12 ? 2 : 1) : 0;
+          aGuitar(m, t, d * sd * .96, n, held ? .12 : .1, bend);
+        }
+      } else {
+        // Grunge.
+        const feel = sp.feel, r = sp.root + bar.c, sec = bar.sec;
+        const half = feel === "sludge";
+        if (sec === "V") {
+          if (i % 4 === 0) { const arp = [0, 7, 12, 15][(i / 4) % 4]; aClean(m, t, sd * 4, r + 24 + arp, .07); }
+          if (i === 0) aBass(bus, t, sd * 12, r, .2, "sawtooth");
+          if (i === 0 || i === 10) mDrum(bus, t, "k", .3);
+          if (i === 8) mDrum(bus, t, "s", .1);
+          if (i % 4 === 2) mDrum(bus, t, "h", .025);
+        } else if (sec === "C") {
+          const hits = feel === "fast" ? i % 2 === 0 : half ? (i === 0 || i === 6 || i === 8) : (i % 2 === 0 && i !== 6);
+          if (hits) aPower(m, t, sd * (feel === "fast" ? 1.8 : half ? 5.5 : 1.9), r + 12, .5);
+          if (i === 0 || (!half && i === 8)) aBass(bus, t, sd * (half ? 14 : 7), r, .24, "sawtooth");
+          if (half) { if (i === 0) mDrum(bus, t, "k", .45); if (i === 8) mDrum(bus, t, "s", .26); }
+          else { if (i === 0 || i === 8 || (feel === "fast" && i === 10)) mDrum(bus, t, "k", .45); if (i === 4 || i === 12) mDrum(bus, t, "s", .24); }
+          if (i % 2 === 0) mDrum(bus, t, "h", .03);
+          if (i === 0 && barNo % 4 === 0) mDrum(bus, t, "c", .07);
+        } else {
+          // Bridge: a palm-muted chug with stabs, then a tom fill.
+          const ch = [0, 0, 0, 3, 0, 0, 5, 0, 0, 0, 0, 3, 0, 6, 5, 3][i];
+          if (i % (feel === "sludge" ? 2 : 1) === 0) aPower(m, t, ch ? sd * 1.5 : sd * .55, r + 12 + ch, ch ? .5 : .35);
+          if (i === 0) aBass(bus, t, sd * 15, r, .22, "sawtooth");
+          if (i % 4 === 0) mDrum(bus, t, "k", .4);
+          if (i === 4 || i === 12) mDrum(bus, t, "s", .22);
+          const lastBar = !plan[barNo + 1] || plan[barNo + 1].sec !== bar.sec;
+          if (lastBar && i >= 12) tom(bus, t, 160 - (i - 12) * 25, .3);
+        }
+        for (const [st, d, n] of bar.lead || []) if (st === i) aGuitar(m, t, d * sd * .95, n, sec === "C" ? .09 : .06, d >= 6 ? 1 : 0);
+      }
+      m.step++;
+      m.next += sd;
+    }
     // r238: record player channel. Plays any Wilds track ("area:<key>" or "battle:<wild|trainer|leader>") on its own
     // loop, for the shop's record player and Russ Records. Follows the shop's music setting; a little vinyl crackle.
     let rec = null;
@@ -52495,7 +53057,16 @@ void main() {
       master.gain.setTargetAtTime(vol, ctx.currentTime + .15, .4);
       master.connect(out);
       const r = { key, vol, master, timer: 0 };
-      if (key.startsWith("area:") && AREA_SONGS[key.slice(5)]) {
+      if (key.startsWith("album:") && ALBUM_TRACKS[key.slice(6)]) {
+        const sp = composeAlbum(key.slice(6)), nodes = makeAlbumBus(ctx, master, sp);
+        r.m = { song: sp, ...nodes, step: 0, next: ctx.currentTime + .3 };
+        r.timer = setInterval(() => {
+          if (rec !== r) return;
+          const m = r.m;
+          if (m.next < ctx.currentTime) m.next = ctx.currentTime + .03;
+          while (m.next < ctx.currentTime + .2) albumStep(m);
+        }, 40);
+      } else if (key.startsWith("area:") && AREA_SONGS[key.slice(5)]) {
         const sp = composeArea(key.slice(5)), nodes = makeAreaBus(ctx, master, sp);
         nodes.master.gain.value = 1;
         r.m = { song: sp, ...nodes, step: 0, next: ctx.currentTime + .3 };
@@ -52503,7 +53074,7 @@ void main() {
           if (rec !== r) return;
           const m = r.m;
           if (m.next < ctx.currentTime) m.next = ctx.currentTime + .03;
-          while (m.next < ctx.currentTime + .2) { crackle(r, m.next); areaStep(m); }
+          while (m.next < ctx.currentTime + .2) areaStep(m);
         }, 40);
       } else {
         const song = SONGS[key.slice(7)] || SONGS.wild, bus = ctx.createGain(), lp = ctx.createBiquadFilter();
@@ -52516,7 +53087,7 @@ void main() {
           mus = r.m;
           try {
             if (mus.next < ctx.currentTime) mus.next = ctx.currentTime + .03;
-            while (mus.next < ctx.currentTime + .15) { crackle(r, mus.next); musicStep(); }
+            while (mus.next < ctx.currentTime + .15) musicStep();
           } finally { mus = saved; }
         }, 30);
       }
@@ -52535,6 +53106,12 @@ void main() {
         const d = noiseBuf.getChannelData(0);
         for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
         if (kind === "fanfare") fanfareAt(.05);
+        else if (kind.startsWith("album:")) {
+          const sp = composeAlbum(kind.slice(6)), mst = off.createGain();
+          mst.gain.value = .3; mst.connect(out);
+          const m = { song: sp, ...makeAlbumBus(off, mst, sp), step: 0, next: .05 };
+          while (m.next < seconds - .5) albumStep(m);
+        }
         else if (kind.startsWith("area:")) {
           const sp = composeArea(kind.slice(5)), nodes = makeAreaBus(off, out, sp), m = { song: sp, ...nodes, step: 0, next: .05 };
           while (m.next < seconds - .5) areaStep(m);
@@ -52554,7 +53131,7 @@ void main() {
       return Array.from(new Uint8Array(bytes.buffer));
     }
     return {
-      music: startMusic, stopMusic, fanfare, preview, setArea, setWeather, record, recordStop, recordNow: () => rec ? rec.key : null, weatherNow: () => wxs ? wxs.kind : null, battleDone() { battleHold = false; }, areaSongs: AREA_SONGS, areaNow: () => amb ? amb.key + (ambMuffled ? " (indoors)" : "") : null,
+      composeAlbum, music: startMusic, stopMusic, fanfare, preview, setArea, setWeather, record, recordStop, recordNow: () => rec ? rec.key : null, weatherNow: () => wxs ? wxs.kind : null, battleDone() { battleHold = false; }, areaSongs: AREA_SONGS, areaNow: () => amb ? amb.key + (ambMuffled ? " (indoors)" : "") : null,
       // The wind-up for a move, by type.
       cast(family) {
         play(t => {
