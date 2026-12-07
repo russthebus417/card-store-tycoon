@@ -455,11 +455,19 @@ def card(src, out, colors=56, focus=(.5, .5), size=(145, 96), bright=0.0):
     return small
 
 
-def sir(src, out, focus=(.5, .5), size=(384, 538), sat=1.05, sharpen=50):
-    """Special Illustration Rare full-art: crop the render to 5:7 around `focus`, LANCZOS-downscale to 384x538
-    (no quantization, so it matches the existing SIR art at roughly 100k colours), with a light unsharp mask and a
-    saturation nudge. The game shows it with object-fit:cover behind the card panels; see prompts/sir-style.md."""
+def sir_v1(src, out, focus=(.5, .5), size=(384, 538), sat=1.05, sharpen=50):
+    """First SIR pass (kept for reference): plain LANCZOS downscale. Too fine/busy next to the original SIRs."""
     from PIL import ImageFilter, ImageEnhance
+    im = _sir_crop(src, focus, size).resize(size, Image.LANCZOS)
+    if sharpen:
+        im = im.filter(ImageFilter.UnsharpMask(radius=.8, percent=sharpen, threshold=2))
+    if sat != 1:
+        im = ImageEnhance.Color(im).enhance(sat)
+    im.save(out)
+    return im
+
+
+def _sir_crop(src, focus, size=(384, 538)):
     im = Image.open(src).convert("RGB")
     w, h = im.size
     tw, th = size
@@ -469,13 +477,95 @@ def sir(src, out, focus=(.5, .5), size=(384, 538), sat=1.05, sharpen=50):
         cw, ch = w, round(w * th / tw)
     x = min(max(round(w * focus[0] - cw / 2), 0), w - cw)
     y = min(max(round(h * focus[1] - ch / 2), 0), h - ch)
-    im = im.crop((x, y, x + cw, y + ch)).resize(size, Image.LANCZOS)
+    return im.crop((x, y, x + cw, y + ch))
+
+
+# Measured on the original SIR art (WB-171, 327, 328, 329, 330), see prompts/sir-style.md "Pixel style".
+SIR_RANGES = {"colors": (111000, 141000), "flat": (.206, .322), "block": (30.9, 42.1), "clump": (1.86, 2.59), "crisp": (.753, .798)}
+
+
+def sir_metrics(im):
+    """colors: unique RGB; flat: share of horizontal neighbours with summed |dRGB| < 12; block: mean summed |dRGB| from
+    the 2x2 block mean; clump: luminance autocorrelation (after removing a 6px blur) drops below .5 at this lag = typical
+    pixel-clump width; crisp: for strong 2px luminance changes, share carried by the biggest 1px step (1 = hard stair-step)."""
+    from PIL import ImageFilter
+    a = np.asarray(im.convert("RGB")).astype(np.int32)
+    H, W, _ = a.shape
+    colors = len(np.unique(a.reshape(-1, 3) @ np.array([65536, 256, 1])))
+    flat = float((np.abs(a[:, 1:] - a[:, :-1]).sum(2) < 12).mean())
+    b = a[:H // 2 * 2, :W // 2 * 2].reshape(H // 2, 2, W // 2, 2, 3).astype(float)
+    block = float(np.abs(b - b.mean((1, 3), keepdims=True)).sum(-1).mean())
+    lum = np.array([.299, .587, .114])
+    L = a @ lum
+    hp = L - np.asarray(im.convert("RGB").filter(ImageFilter.GaussianBlur(6))).astype(float) @ lum
+    hp -= hp.mean()
+    acs = [(hp[:, d:] * hp[:, :W - d]).mean() / (hp * hp).mean() for d in range(1, 9)]
+    clump, prev = 8.0, 1.0
+    for d in range(1, 9):
+        if acs[d - 1] < .5:
+            clump = (d - 1) + (prev - .5) / (prev - acs[d - 1]); break
+        prev = acs[d - 1]
+    d1 = L[:, 1:] - L[:, :-1]; d2 = L[:, 2:] - L[:, :-2]; m = np.abs(d2) > 60
+    crisp = float(np.clip(np.maximum(np.abs(d1[:, 1:]), np.abs(d1[:, :-1]))[m] / np.abs(d2[m]), 0, 1).mean())
+    return {"colors": colors, "flat": round(flat, 3), "block": round(block, 1), "clump": round(float(clump), 2), "crisp": round(crisp, 3)}
+
+
+def _sir_score(m):
+    s = 0.0
+    for k, (lo, hi) in SIR_RANGES.items():
+        span = hi - lo; a, b = lo + .12 * span, hi - .12 * span   # aim inside the range, not on its edge
+        v = m[k]
+        s += (max(a - v, 0, v - b) / span) ** 2 * (100 if not lo <= v <= hi else 1)
+        s += .02 * ((v - (lo + hi) / 2) / span) ** 2
+    return s
+
+
+def sir_pixel(src, focus=(.5, .5), size=(384, 538), chunk=2.4, poster=0, sharpen=60, med=0, sat=1.05, grain=0, seed=0, gmed=0, gsharp=0, soft=False, blur=0):
+    """Pixel-art SIR: crop 5:7, LANCZOS down to a coarse grid (size/chunk; a non-integer chunk gives off-grid 2-3px
+    clumps like style 3), optional median-cut palette, nearest x4 up, LANCZOS back to 384x538 (soft clump edges, as the
+    originals were downscaled pixel art), unsharp for stair-step crispness, saturation nudge."""
+    from PIL import ImageFilter, ImageEnhance
+    im = _sir_crop(src, focus, size)
+    if med:
+        im = im.filter(ImageFilter.MedianFilter(med))
+    gw, gh = round(size[0] / chunk), round(size[1] / chunk)
+    g = im.resize((gw, gh), Image.LANCZOS)
+    if gmed:    # edge-preserving flatten on the coarse grid: clean flat areas like the originals
+        g = g.filter(ImageFilter.MedianFilter(gmed))
+    if gsharp:  # clump-level contrast: crisp, high-contrast stair-step edges between clumps
+        g = g.filter(ImageFilter.UnsharpMask(radius=1.2, percent=gsharp, threshold=1))
+    if grain:   # per-clump value jitter on the coarse grid: the hand-placed clump texture of painted pixel art
+        rng = np.random.default_rng(seed)
+        ga = np.asarray(g).astype(float) + rng.normal(0, grain, (gh, gw, 1))
+        g = Image.fromarray(np.clip(ga, 0, 255).astype(np.uint8))
+    if poster:
+        g = g.quantize(poster, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
+    out = g.resize((gw * 4, gh * 4), Image.NEAREST).resize(size, Image.BICUBIC if soft else Image.LANCZOS)
     if sharpen:
-        im = im.filter(ImageFilter.UnsharpMask(radius=.8, percent=sharpen, threshold=2))
+        out = out.filter(ImageFilter.UnsharpMask(radius=.8, percent=sharpen, threshold=2))
+    if blur:
+        out = out.filter(ImageFilter.GaussianBlur(blur))
     if sat != 1:
-        im = ImageEnhance.Color(im).enhance(sat)
+        out = ImageEnhance.Color(out).enhance(sat)
+    return out
+
+
+def sir(src, out, focus=(.5, .5), size=(384, 538), verbose=False):
+    """Special Illustration Rare full-art (pixel pass, Dec 2026). Searches chunk / palette / sharpen per image so the
+    result lands inside the measured ranges of the original SIRs (SIR_RANGES) on every metric; busy renders get bigger
+    clumps and a palette, calm ones smaller clumps. See prompts/sir-style.md."""
+    import itertools
+    best = None
+    for chunk, poster, sharpen, gsharp, soft, blur in itertools.product((2.15, 2.3, 2.45, 2.6, 2.8), (0, 256), (0, 40), (0, 50, 100, 160, 230), (False, True), (0, .25, .4, .55)):
+        im = sir_pixel(src, focus, size, chunk, poster, sharpen, 0, gsharp=gsharp, soft=soft, blur=blur)
+        m = sir_metrics(im); s = _sir_score(m)
+        if best is None or s < best[0]:
+            best = (s, im, m, dict(chunk=chunk, poster=poster, sharpen=sharpen, gsharp=gsharp, soft=soft, blur=blur))
+    s, im, m, params = best
     im.save(out)
-    return im
+    if verbose:
+        print(out, params, m, "score %.3f" % s)
+    return im, m, params
 
 
 if __name__ == "__main__":
@@ -484,7 +574,7 @@ if __name__ == "__main__":
     ap.add_argument("--colors", type=int); ap.add_argument("--grid", default="72x63"); ap.add_argument("--focus", default=".5,.5"); ap.add_argument("--no-clean", action="store_true"); ap.add_argument("--bright", type=float, default=0.0); ap.add_argument("--flatten", type=int, default=5); ap.add_argument("--style", type=int, default=2)
     a = ap.parse_args()
     if a.kind == "sir":
-        sir(a.src, a.out, tuple(float(v) for v in a.focus.split(",")))
+        sir(a.src, a.out, tuple(float(v) for v in a.focus.split(",")), verbose=True)
     elif a.kind == "sprite" and a.style == 3:
         sprite_v3(a.src, a.out)
     elif a.kind == "sprite":

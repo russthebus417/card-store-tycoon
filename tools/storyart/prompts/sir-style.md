@@ -73,3 +73,19 @@ Applied tweaks after the 3-creature test:
 - Every result checked in `mock.mjs` with foil on (review sheet `review/sir-all.png`).
 - `pixelize.py sir` accepts `--focus x,y` to slide the 5:7 crop sideways when the creature sits off-centre (Glazarch used `.6,.5`).
 - Design refs: the high-res style-3 sprite renders (one per creature), plus 3 existing SIRs as style refs (cool scenes: WB-330, WB-327, WB-173 for Grove; WB-328/329/330 for Tide; WB-329/330 + WB-171 for Ember).
+
+## Pixel style (re-pixelation pass, Dec 7 2026)
+
+Russ: "make sure these are all pixelated in the same style as the original SIRs". The first pass (plain LANCZOS, now `sir_v1`) was finer and busier than the originals. Measured (`pixelize.sir_metrics`) on WB-171, 327, 328, 329, 330:
+
+| metric | what | originals | first pass |
+|---|---|---|---|
+| colors | unique RGB | 111k-141k | 142k-174k |
+| flat | share of horizontal neighbours with summed abs dRGB < 12 | 0.206-0.322 | 0.16-0.25 |
+| block | mean summed abs dRGB from the 2x2 block mean | 30.9-42.1 | 30-50 |
+| clump | lag where luminance autocorrelation (6px blur removed) drops below 0.5 = clump width | 1.86-2.59 px | 1.1-1.5 px |
+| crisp | share of a strong 2px edge carried by the biggest 1px step | 0.753-0.798 | ~0.79-0.80 |
+
+The main difference was clump size: the originals are downscaled pixel art with roughly 2-2.6px soft clumps and clean flats, while the first pass kept 1px painterly noise.
+
+`pixelize.py sir` now: 5:7 crop, then LANCZOS down to a coarse grid (384/chunk, chunk 2.15-2.8, non-integer, so clumps land off-grid like style 3), then a 256-colour median-cut palette, then unsharp on the grid (clump-edge contrast), then nearest x4 and LANCZOS/BICUBIC back to 384x538, then optional unsharp, a 0.25-0.55 px blur and a saturation of 1.05. It grid-searches those parameters per image and keeps the result closest to the middle of the originals' ranges (`SIR_RANGES`, `_sir_score`). It takes about 1-2 min per image. All 30 land inside every range; table in `review/sir-pixel-check.png`. #167 Scythyst needed a hand-picked palette of 224 colours (chunk 2.45, sharpen 10, gsharp 50, bicubic, blur .33) and sits on the flat/block edges.
