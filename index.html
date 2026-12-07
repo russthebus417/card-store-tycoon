@@ -377,6 +377,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
 .slab-art { width: min(220px, 58vw); height: auto; border-radius: 10px; display: block; margin: 8px auto; box-shadow: 0 8px 24px rgba(0,0,0,0.45); }
 
 #dayClock { color: #f3e6c0; font-weight: 800; margin-top: 2px; }
+.news-row238 { background: rgba(120,160,255,.06); }
 .sale-row { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.08); }
 .sale-amt { text-align: right; font-weight: 800; white-space: nowrap; }
 .profit-up { color: #7dffa0; font-size: 0.75rem; font-weight: 700; }
@@ -9137,6 +9138,7 @@ window.CSTCoach = (() => {
   }
 
   function Bo(t) {
+    t && !t.at && (t.at = Date.now());
     he.news || (he.news = []), he.news.unshift(t);
     let e = Nt().newsKeep || 40;
     he.news.length > e && (he.news.length = e)
@@ -9193,6 +9195,7 @@ window.CSTCoach = (() => {
   }
 
   function To(t) {
+    return; // r238: no market-news pop-ups; news is listed in Sales & goals and the ticker
     let e = Nt().bannerSeconds || 5;
     he.banner = {
       id: t.id,
@@ -43331,8 +43334,18 @@ void main() {
         '<div class="sheet-head"><h2>Sales &amp; goals</h2><button class="close-btn" data-close="sales">Close</button></div>' +
         dailyHTML(),
         i = w.salesLog || [];
-      i.length || (e += '<p class="hint">No sales yet. Sold cards and quick sales show up here.</p>'), i.forEach((
-        n, idx) => {
+      // r238: market news sits in the same timeline as sales.
+      const news238 = (sa() || []).filter(n => n && n.at).slice(0, 12).map(n => ({ news: n, at: n.at }));
+      const rows238 = i.map((n, idx) => ({ sale: n, idx, at: n.at || 0 })).concat(news238).sort((a, b) => b.at - a.at);
+      i.length || (e += '<p class="hint">No sales yet. Sold cards and quick sales show up here.</p>'), rows238.forEach(row => {
+        if (row.news) {
+          const nw = row.news;
+          e += '<div class="sale-row news-row238"><div><strong>' + (nw.spike ? "\u{1F4C8} " : "\u{1F4C9} ") + (nw.title || "Market move") +
+            "</strong><div class='muted'>Market news \xB7 " + tg(nw.at) + "</div></div><div class='sale-amt " + (nw.spike ? "profit-up" : "profit-down") + "'>" +
+            (nw.spike ? "Spike" : "Dip") + "</div></div>";
+          return
+        }
+        const n = row.sale, idx = row.idx;
         let s = n.profit || 0,
           r = s > .004 ? "profit-up" : s < -.004 ? "profit-down" : "profit-flat",
           a = s > 0 ? "+" : "";
