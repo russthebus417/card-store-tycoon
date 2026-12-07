@@ -35457,10 +35457,10 @@ void main() {
 
     function Ui(U, H, driving = false) {
       // The upstairs loft is built off to the side (x > 200); its staircase stands inside the shop on the left wall.
+      // The Wilds sit far south of town and keep their own walls (their house interiors are at x 420, so check them first).
+      if (H < -300) return !!e.userData.wildsCollision?.(U, H, driving);
       if (U > 200) return e.userData.upstairsCollision ? !!e.userData.upstairsCollision(U, H) : !0;
       if (e.userData.upstairsCollision?.(U, H)) return !0;
-      // The Wilds sit far south of town and keep their own walls.
-      if (H < -300) return !!e.userData.wildsCollision?.(U, H, driving);
       let Z = Xt();
       for (let V = 0; V < Z.length; V++) {
         let ue = Z[V];
