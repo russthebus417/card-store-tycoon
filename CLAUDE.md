@@ -65,6 +65,8 @@ Lives in `<script id="wilds-quest">` (`window.WildsQuest`). The main script hand
 - **Wellspring Rare Pack** (`wildbound-wells-rare`): not sold; hit slot is always Super Rare or better. `Wildbound.storyPrints` (empty) is where story-exclusive creatures/cards will go; they can appear in this pack.
 - **Items** are bought with shop cash. Blackout returns you to the last Wellspring.
 - **Save:** `w.wildsQuest` (whitelisted in the save loader).
+- **🌀 Portal button (r240)** under Keeper (`portalMenu`): "Back to the shop now" (`leave()`) or "Take me to the portal" (stand by the return gate in Mossgate). Hidden while a menu or battle is open, like Keeper.
+- **No Wildbound TCG button on the main HUD (r240).** The card game opens from the shop's battle table (`Wildbound.openLobby()`).
 - **Performance:** each area's static scenery is merged into one or two vertex-coloured meshes; only areas near the player are drawn.
 - **Keep the card game and the Wilds separate.** The card game doesn't read DNA.
 
