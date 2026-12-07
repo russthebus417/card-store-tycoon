@@ -9,6 +9,7 @@ A mobile-first 3D card shop tycoon game (Three.js) served by GitHub Pages from `
   - **`<script id="coach">`:** the guided first-run tutorial (`window.CSTCoach`).
   - **`<script id="wildbound">`:** the Wildbound creature card game: roster, prints, rarity, support cards, battle engine, and **Wild DNA**. It exports `window.Wildbound`.
   - **`<script id="wildbound-ui">`:** Wildbound rendering, battle screen, DNA card back and slab rendering.
+  - **`<script id="upstairs">`:** the upstairs loft above the shop (`window.Upstairs`, r236).
 - **`assets/wildbound/battle/<id>.webp`:** battle sprites, loaded by path. Don't inline them again.
   - **Standard sprite look (r235, owner-approved "chunky + crisp"):** every sprite (1–181) went through `tools/storyart/chunkycrisp.py`: rebuilt on a half-size grid and shown at 2× (bigger pixels; standout pixels like eyes and gems win their block), crisp texture and form lines from `rostermatch.match`, a 2 px near-black outline and a 1 px dark-magenta fringe, and saved as lossless WebP. New sprites must go through it too (`import_art.py` does this). The pre-r235 files are in git history (`git show <commit-before-r235>:assets/wildbound/battle/<id>.webp`).
 - **Save:** `localStorage["cardStoreTycoon3d_v2"]`, autosaved every 15 s and when the tab is hidden. Cards keep extra fields they're given.
@@ -208,6 +209,18 @@ Code is the "Weather and time of day" block after `rollWild` in wilds-quest.
   - Fishing follows the same gating. An empty table falls back to the normal one.
 - **UI:** weather chip under the Keeper button, weather in the area banner, "Today's weather" forecast for visited regions in Keeper › Map, intro lines ("A wild X appeared in the pouring rain!", plus "It only comes out at night."), Warden Ilse's "Weather and night" topic, and residents sometimes mention the forecast (`weatherChatter`).
 
+#### Wilds round 13: long-term progress (r236)
+
+Code is the "Long-term progress" block before the hook-up in wilds-quest. The goal is hundreds of hours: the story is 10–20 hours, then ranks, research and the circuit, spread out by the daily limits.
+- **Keeper Rank 1–100** (`q.rank {lv, xp}`, `rankXp(n)`): XP needed is `150 + 30·lv + 0.6·lv²` (about 360k in all). XP comes from every battle win (wild 6 + Lv/4, keeper 14 + 0.3·Lv, Warden/leader 40 + Lv/2, per foe), cards earned (5), forage (4), fish (8), Rift floors (25), Ranger quests (50), hidden places (60), side quests (150), first sigils (300), Crownmorrow (800), circuit wins (600/1200/2400) and research tasks.
+  - Each rank pays $25 + $15·rank; every 5th a Booster, every 10th a Rare Pack.
+  - Perks (`RANK_PERKS`): +1 wild card a day at 10 and 30, +2 at 60 and 90 (`cardCap()`); day pass −15% at 20, −30% at 50 (`passDiscount()`); a 4th Training Hall session at 40; team XP +10% at 75; title at 100.
+  - Shown at the top of Research and Journey.
+- **Field research** (`q.research[id] = [seen, cards, beaten, flags, claimed]`): 8 tasks per creature (`RESEARCH`): seen, 1 card, 5 cards, beaten 25 times, card earned at night or in weather, shimmer, DNA 60+, Super Rare or better. Seen/beaten are counted in `battle()` for wild and crown fights; cards in `wildReward`. Each task gives rank XP (`RESEARCH_XP`); all 8 pay $50 + a Booster; every 100 tasks across the log gives a Rare Pack. Keeper › Research shows a grid (silhouettes until seen, type filter) and a task list per creature.
+- **Warden circuit** (`q.circuit {s, g, c}` = town indexes beaten): after Crownmorrow every Warden offers a Silver, then Gold, then Crown challenge (once a day per Warden, `q.rematch["c:" + town]`), alongside the daily rematch. Teams are the Warden's own plus their type's best Rares/Uncommons up to six, Lv 62/76/90 + town index + slot. Gold needs all 6 Silver; Crown needs all 6 Gold. Rewards $400/$800/$1500 and 1/2/3 Rare Packs.
+  - **Level cap** is now `MAX_LV = 100`: 14 + 8 per sigil up to 60, then 60 + 40 × circuit wins / 18. The Rift keeps Lv 16 + 2 per floor (now up to 100), with its extra stat scaling starting past floor 42.
+  - Missions shows the current circuit as the main mission; Journey shows the circuit grid.
+
 ### Story creatures (Wellspring storyline)
 
 - **30 creatures**, ids 152–181, defined in `storyCreatures` in `<script id="wildbound">`: 5 per region (Mossgate Grove … Duskmere Dusk); the 5th of each is the region's guardian (high HP, bigger base-stat lift). Append only, never reorder.
@@ -258,6 +271,15 @@ Code is the "Weather and time of day" block after `rollWild` in wilds-quest.
 - **Staff mood** (`w.biz219.mood`, 0–100): drops 6 a day (3 with the Break Room), +4 after a $150+ profit day, −12 if cash is negative. A bonus ($15 per staff, once a day) adds 25. Mood scales checkout speed and staff patience bonuses (`staffEfficiency()`, read by the world through `window.__cstStaffEff`).
 - **Log in anytime:** real-date visit streak with 7 rewards (`loginRewards219`), and staff sell up to 30% of displayed stock while you're away (2.5 items per hour per staff, 8 h cap, 92% of ask). Shown in a "Welcome back" popup after Continue. Two daily goals rotate in addition to the three fixed ones.
 - **Save:** `w.biz219` (mood, adsPaused, bonusDay, login, lastSeen), whitelisted in the loader.
+
+### Upstairs loft and customer happiness (r236)
+
+- **14 upgrades** in a new "Upstairs" tab (`upstairsUpgrades236`, pushed into `businessUpgrades`): Upstairs loft ($12k, needed for the rest), Lounge seating, Jukebox, Prize claw machine, Kids' corner, Card play tables, Snack bar, Arcade corner, Rooftop neon sign, then Collector lounge II, Café counter II, Grand arcade II, Event stage ($40k) and VIP collector suite ($75k). About $220k in all, for a long late-game ladder.
+- **Customer happiness** = comfort points owned / 34 (`comfort236()`). At 100%: prices +12% (`ng`), patience ×1.4 (`patienceUpgrades`), budgets ×1.15 (`exteriorBudget`), traffic +0.3 (`pf`), and the shop mood (`w.satisfaction`) drifts toward 80 instead of 58. Shown with a bar in the Upstairs tab and on the loft notice board.
+- **Takings:** snack bar, café, arcade and claw machine take a little per sale each night (`upstairsTakings236`, a negative "Upstairs takings" row in `dailyCosts`). Some have daily upkeep in `upkeep219`.
+- **The loft** is `<script id="upstairs">` (`window.Upstairs`, attached through `__wildsBridge`). An outdoor staircase stands outside the shop's right wall (sized from `le.shellWalls()`, so it follows expansions) with a loft box on the roof and, with the neon sign, a rooftop sign. "Go upstairs" at the foot of the stairs fades to the loft room built at x = 300 (like the Wilds interiors); "Go downstairs" by the stairwell comes back. Collision: `Ui` sends x > 200 and the stair footprint to `scene.userData.upstairsCollision`.
+- Inside, each owned upgrade appears, and customers (about one per 2.5 comfort points, only while the shop is open) sit or stand at it. You can play the arcade ($1, rare Booster jackpot), try the claw ($2, 18% for a wax pack), pick a jukebox song, grab a snack ($3) and read the happiness board. Arcade high score is in `w.upstairs236`.
+- A save made in the loft reopens it on Continue (`restoreWhere230`, x > 200).
 
 ### Upgrades screen
 
