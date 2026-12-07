@@ -47951,11 +47951,12 @@ void main() {
   const pools = Object.fromEntries(Object.keys(rarity).map(tier => [tier, availablePrints.filter(print => print.tier === tier)]));
   const printsById = Object.freeze(Object.fromEntries([...prints, ...supportPrints, ...storyPrints].map(print => [print.id, print])));
   const packPrice = window.__game?.wildboundBooster.cost ?? 6;
-  const rawPrices = Object.freeze({ C: .60, U: 1.56, R: 4.80, CR: 24, SR: 66, SIR: 110 });
-  const hitOdds = Object.freeze({ SIR: .5, supportSIR: .1, SR: 5, CR: 1, support: 25, holo: 2, reverse: 8 });
+  const rawPrices = Object.freeze({ C: .60, U: 1.56, R: 4.80, CR: 350, SR: 66, SIR: 110 });  // r238: Crownmorrow is the top chase
+  const hitOdds = Object.freeze({ SIR: .5, supportSIR: .1, SR: 5, CR: .2, support: 25, holo: 2, reverse: 8 });
 
   function rawPrice(print) {
     if (print.story) return print.tier === "SIR" ? 180 : print.tier === "SR" ? 110 : 3.50;
+    if (print.creatureId === 151 && print.tier === "SR") return 600;
     return print.tier === "R" && print.number % 5 === 0 ? 10.20 : rawPrices[print.tier];
   }
 
@@ -47966,7 +47967,7 @@ void main() {
     const srLimit = (hitOdds.CR + hitOdds.SR) * 10;
     const sirLimit = srLimit + hitOdds.SIR * 10;
     // Wellspring Rare Packs: the hit slot is always Super Rare or better.
-    const hit = rare ? (roll < 40 ? "CR" : roll < 150 ? "SIR" : "SR") :
+    const hit = rare ? (roll < 10 ? "CR" : roll < 120 ? "SIR" : "SR") :
       roll < hitOdds.CR * 10 ? "CR" : roll < srLimit ? "SR" : roll < sirLimit ? "SIR" :
       roll < sirLimit + hitOdds.supportSIR * 10 ? "supportSIR" : "R";
     const pack = [];
@@ -47981,6 +47982,8 @@ void main() {
           options[Math.floor((pick - chance) / (1 - chance) * options.length)];
       } else {
         print = options[Math.floor(pick * options.length)];
+        // r238: the Crownmorrow Super Rare is 5x rarer than other Super Rares in the hit slot.
+        if (print.creatureId === 151 && tier === "SR" && random() < .8) print = options.filter(o => o.creatureId !== 151)[Math.floor(random() * (options.length - 1))] || print;
       }
       const finishRoll = random() * 100 / (rare ? 3 : 1);
       let finish = "standard";
