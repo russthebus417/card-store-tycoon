@@ -11,7 +11,55 @@ Print ids: Common = 340 + n and SR = 370 + n, where n is the story index (creatu
 
 Review sheets: `tools/storyart/review/batch1-bright.png` (brightened #153 and #154), `tools/storyart/review/batch2-v1.png` (Tidewater), `tools/storyart/review/batch3-v1.png` (Emberfall), `tools/storyart/review/batch4-v1.png` (Stonehollow), `tools/storyart/review/fixes-v1.png` (#154 / #159 / #161) `tools/storyart/review/fixes-v2.png` (#163-166, new vs previous, with Beaconclaw for comparison), **`tools/storyart/review/lineup-v1.png` (all 20 sprites by region, same zoom), `tools/storyart/review/recolor-v1.png` (palette pass: new sprite | Common | SR, old sprite beside), `tools/storyart/review/pebblewell-restore.png` (restored #152 sprite) and `tools/storyart/review/batch6-v1.png` (Duskmere).
 
-## Latest drop: all story sprites are now style 3 (Dec 7 2026)
+## SIR drop: Special Illustration Rares for all 30 story creatures (Dec 7 2026)
+
+Art only; code is yours. Spec and style notes: `tools/storyart/prompts/sir-style.md`. Review (real card CSS, holo foil on): `tools/storyart/review/sir-all.png`.
+
+- **Files:** `ready/<id>_<Name>/sir.png`, 384x538 RGB PNG (5:7, same size as the existing SIR art). Not quantized (painterly pixel art, ~100k colours like WB-171/327-330). Convert to WebP data URIs the same way as the existing `illustratedPrints` entries.
+- **Framing:** every one is composed for `fullArtShift: .017` (face within art y 60-340, whole creature within y 55-380, clear of the identity/moves/footer panels).
+- **Proposed print numbers:** WB-401..430 = 400 + story index (#152 -> WB-401 ... #181 -> WB-430). 401-430 are unused in `illustratedPrints` today.
+- **Code side, suggested:**
+  - `sirFraming`: add `401: .017, 402: .017, ... 430: .017`.
+  - Print list: append like the WB-327..330 block, e.g. `[152..181].map((creatureId, i) => ({ id: "WB-" + (401 + i), number: 401 + i, creatureId, tier: "SIR", fullArtShift: sirFraming[401 + i] }))` (only prints with `fullArtShift` go into packs via `availablePrints`).
+  - `illustratedPrints`: `401: "data:image/webp;base64,..."` ... `430: ...` from the files below.
+- **Holo foil note:** the SIR holo layer uses `mix-blend-mode: color`, which re-hues the whole art (big gold/cream/orange areas drift to olive/lime: visible on Surgemare's gold body, Tallowyn's wax, Forgemaw's sword glow; it also hits the existing SIRs). Scenes were given cool skies/shadows to limit it. If Russ wants truer colours, it is a CSS option: lower that layer's opacity on `[data-rarity=SIR]`, or switch it to `mix-blend-mode: overlay`/`soft-light`.
+
+Spruce-up pass (Russ: more intense poses/backgrounds): #152, 155, 156, 157, 160, 162 redone with action poses and stormier scenes (old versions kept outside the repo as `/workspace/storyart-sir/out/<id>_v1.png`). #167-181 come from the second worker's `/workspace/storyart-sir/out2/` as of 03:21 EST.
+
+| Creature | Print | File |
+|---|---|---|
+| #152 Pebblewell | WB-401 | `ready/152_Pebblewell/sir.png` |
+| #153 Briarbore | WB-402 | `ready/153_Briarbore/sir.png` |
+| #154 Dolmaroth | WB-403 | `ready/154_Dolmaroth/sir.png` |
+| #155 Thistleroll | WB-404 | `ready/155_Thistleroll/sir.png` |
+| #156 Oakengale | WB-405 | `ready/156_Oakengale/sir.png` |
+| #157 Pearlward | WB-406 | `ready/157_Pearlward/sir.png` |
+| #158 Beaconclaw | WB-407 | `ready/158_Beaconclaw/sir.png` |
+| #159 Surgemare | WB-408 | `ready/159_Surgemare/sir.png` |
+| #160 Conchorus | WB-409 | `ready/160_Conchorus/sir.png` |
+| #161 Lumiathan | WB-410 | `ready/161_Lumiathan/sir.png` |
+| #162 Tallowyn | WB-411 | `ready/162_Tallowyn/sir.png` |
+| #163 Forgemaw | WB-412 | `ready/163_Forgemaw/sir.png` |
+| #164 Scorchswift | WB-413 | `ready/164_Scorchswift/sir.png` |
+| #165 Ashgeist | WB-414 | `ready/165_Ashgeist/sir.png` |
+| #166 Glazarch | WB-415 | `ready/166_Glazarch/sir.png` |
+| #167 Scythyst | WB-416 | `ready/167_Scythyst/sir.png` |
+| #168 Terravast | WB-417 | `ready/168_Terravast/sir.png` |
+| #169 Razorfan | WB-418 | `ready/169_Razorfan/sir.png` |
+| #170 Ambryx | WB-419 | `ready/170_Ambryx/sir.png` |
+| #171 Sphynox | WB-420 | `ready/171_Sphynox/sir.png` |
+| #172 Spindrel | WB-421 | `ready/172_Spindrel/sir.png` |
+| #173 Tempestrum | WB-422 | `ready/173_Tempestrum/sir.png` |
+| #174 Dandeleon | WB-423 | `ready/174_Dandeleon/sir.png` |
+| #175 Origash | WB-424 | `ready/175_Origash/sir.png` |
+| #176 Cirrobaleen | WB-425 | `ready/176_Cirrobaleen/sir.png` |
+| #177 Crescendrake | WB-426 | `ready/177_Crescendrake/sir.png` |
+| #178 Fenwraith | WB-427 | `ready/178_Fenwraith/sir.png` |
+| #179 Augurion | WB-428 | `ready/179_Augurion/sir.png` |
+| #180 Somnelle | WB-429 | `ready/180_Somnelle/sir.png` |
+| #181 Coronath | WB-430 | `ready/181_Coronath/sir.png` |
+
+## Earlier drop: all story sprites are now style 3 (Dec 7 2026)
 
 Russ approved the style-3 test. **Every story battle sprite (#152-181) is now redrawn in style 3**, so they match the roster (Mosskip etc.). Only the sprites changed. `common.png` and `sr.png` are untouched.
 
