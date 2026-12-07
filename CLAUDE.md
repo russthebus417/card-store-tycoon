@@ -159,6 +159,15 @@ The shop's sports world turns up now and then in the Wilds. All names, finals an
   - Unvisited ground stays dark. There are no counts of things to find.
 - **Mission log** (the Keeper tab is now "Missions"): the main mission with step checklist (travel, each keeper, the Warden; then Crownmorrow; then the Rift), sigils won, today's Ranger quests, active side quests, and a list of finished side quests.
 
+#### Wilds round 9: battle music and victory fanfare (r228, toned down r229)
+
+- **Original chiptune battle music**, synthesized live in `BSFX` (no audio files). `SONGS` holds three tracks: `wild` (132 bpm, E minor), `trainer` (keepers, 140 bpm, D minor) and `leader` (Wardens, Crownmorrow and the Rift, 150 bpm, A minor, a bit heavier). Each is a short intro run into a looping 8-bar progression with bass, arpeggio, lead melody and drums.
+- **Keep it sparse (r229):** the owner wants the battle sound effects to stay easy to hear. Arpeggio on eighth notes only, light drums (kick on 1 and 3, soft snare, sparse hats), music bus at 0.34 behind a 3.4 kHz lowpass. Don't make it busier or louder. Write new melodies yourself; never copy real game themes.
+- `BSFX.music(kind)` starts at the beginning of a battle; `stopMusic(fade)` runs when the last foe faints, the team wipes or the battle closes. It follows the shop's `cstMusic` setting.
+- The shop background music pauses during battles (`window.__cstMusicDuck`, checked in the shop's music `tick()`).
+- **Victory fanfare** (`fanfare()`, played by `win()`): a rising run, a held high note, a triumphant phrase and a final chord with a crash.
+- `BSFX.preview(kind, seconds)` renders a track offline to WAV bytes, for listening tests in a headless browser.
+
 ### Story creatures (Wellspring storyline)
 
 - **30 creatures**, ids 152–181, defined in `storyCreatures` in `<script id="wildbound">`: 5 per region (Mossgate Grove … Duskmere Dusk); the 5th of each is the region's guardian (high HP, bigger base-stat lift). Append only, never reorder.

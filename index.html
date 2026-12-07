@@ -653,7 +653,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.07-r227</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.07-r229</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -46487,7 +46487,7 @@ void main() {
     }
 
     function tick() {
-      if (!wanted || document.hidden || ctx?.state !== 'running') return;
+      if (!wanted || document.hidden || ctx?.state !== 'running' || window.__cstMusicDuck) return;
       if (next < ctx.currentTime) next = ctx.currentTime + .05;
       while (next < ctx.currentTime + .2) {
         const c = chords[Math.floor(step / 8) % 4];
@@ -50165,7 +50165,173 @@ void main() {
       if (ctx.state === "running") go(); else ctx.resume().then(go).catch(() => {});
     }
     const notes = (t, list, step, o) => list.forEach((f, i) => tone(t + i * step, o.dur || .18, Object.assign({}, o, { f0: f })));
+
+    // --- Battle music: original chiptune loops scheduled ahead on the audio clock (follows the shop's music setting) ---
+    const musicOn = () => { try { return localStorage.getItem("cstMusic") !== "off" && !document.hidden; } catch (e) { return !document.hidden; } };
+    const hz = n => 440 * Math.pow(2, (n - 69) / 12);
+    const CH = { Em: [64, 67, 71], C: [60, 64, 67], D: [62, 66, 69], B: [59, 63, 66], Am: [57, 60, 64], Dm: [62, 65, 69], Bb: [58, 62, 65], A: [57, 61, 64],
+      Gm: [55, 58, 62], F: [53, 57, 60], G: [55, 59, 62], E: [52, 56, 59] };
+    // Lead lines: "note:sixteenths" per bar (r = rest). Each bar adds up to 16.
+    const SONGS = {
+      wild: { bpm: 132, prog: ["Em", "C", "D", "B", "Em", "C", "Am", "B"], lead: [
+        "71:4 76:2 79:2 78:4 76:2 74:2", "76:6 72:2 74:2 76:2 79:4", "78:4 81:2 78:2 74:4 76:2 78:2", "75:8 71:4 78:4",
+        "79:4 78:2 76:2 83:6 81:2", "79:4 76:4 72:2 76:2 79:2 81:2", "83:4 81:2 79:2 76:4 72:4", "75:4 78:4 83:8"] },
+      trainer: { bpm: 140, prog: ["Dm", "Bb", "C", "A", "Dm", "Bb", "Gm", "A"], lead: [
+        "74:3 77:3 81:2 79:4 77:2 76:2", "74:6 70:2 74:2 77:2 82:4", "79:4 76:2 72:2 76:4 79:2 84:2", "81:8 r:2 76:2 73:2 76:2",
+        "86:4 84:2 81:2 77:4 74:2 77:2", "82:4 81:2 77:2 74:4 70:2 74:2", "79:3 82:3 86:2 84:4 82:2 79:2", "81:4 79:2 76:2 73:4 69:4"] },
+      leader: { bpm: 150, hard: true, prog: ["Am", "F", "G", "E", "Am", "F", "Dm", "E"], lead: [
+        "81:2 84:2 88:4 86:2 84:2 83:2 84:2", "81:6 77:2 81:2 84:2 89:4", "86:4 83:2 79:2 83:2 86:2 91:4", "88:8 80:4 83:4",
+        "93:4 91:2 88:2 84:4 81:2 84:2", "89:4 88:2 84:2 81:4 77:2 81:2", "86:3 89:3 93:2 91:4 89:2 86:2", "88:4 86:2 83:2 80:4 76:4"] }
+    };
+    for (const song of Object.values(SONGS)) {
+      song.notes = {};
+      song.lead.forEach((bar, i) => { let at = i * 16; bar.split(" ").forEach(tok => { const [n, len] = tok.split(":"); if (n !== "r") song.notes[at] = [+n, +len]; at += +len; }); });
+    }
+    let mus = null;
+    function mVoice(bus, t, dur, n, wave, vol) {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = wave;
+      o.frequency.setValueAtTime(hz(n), t);
+      g.gain.setValueAtTime(.0001, t);
+      g.gain.linearRampToValueAtTime(vol, t + .006);
+      g.gain.setValueAtTime(vol * .75, t + dur * .6);
+      g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+      o.connect(g); g.connect(bus);
+      o.start(t); o.stop(t + dur + .03);
+    }
+    function mDrum(bus, t, kind, vol) {
+      if (kind === "k") {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.frequency.setValueAtTime(160, t); o.frequency.exponentialRampToValueAtTime(42, t + .12);
+        g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + .16);
+        o.connect(g); g.connect(bus); o.start(t); o.stop(t + .18);
+        return;
+      }
+      const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      src.buffer = noiseBuf;
+      f.type = kind === "h" ? "highpass" : "bandpass";
+      f.frequency.value = kind === "h" ? 7000 : kind === "c" ? 5000 : 1900;
+      const d = kind === "h" ? .035 : kind === "c" ? .9 : .13;
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+      src.connect(f); f.connect(g); g.connect(bus);
+      src.start(t, Math.random() * .5); src.stop(t + d + .03);
+    }
+    function musicTick() {
+      if (!mus || !ctx) return;
+      if (!musicOn()) { mus.next = ctx.currentTime + .1; return; }
+      if (mus.next < ctx.currentTime) mus.next = ctx.currentTime + .03;
+      while (mus.next < ctx.currentTime + .15) musicStep();
+    }
+    function musicStep() {
+      const song = mus.song, sd = 60 / song.bpm / 4, bus = mus.bus;
+      {
+        const t = mus.next, st = mus.step;
+        if (st < 16) {
+          // Intro: a rushing chromatic run down, then a snare roll into the loop.
+          if (st % 2 === 0) {
+            mVoice(bus, t, sd * 1.8, (song.hard ? 93 : 88) - st * 2, "square", .04);
+            mVoice(bus, t, sd * 1.8, (song.hard ? 81 : 76) - st * 2, "triangle", .1);
+          }
+          if (st === 14) mDrum(bus, t, "s", .2);
+          if (st % 8 === 0) mDrum(bus, t, "k", .45);
+        } else {
+          const s = (st - 16) % 128, bar = Math.floor(s / 16), i = s % 16, chord = CH[song.prog[bar]];
+          const root = chord[0] < 58 ? chord[0] + 12 : chord[0];
+          if (i % 2 === 0) mVoice(bus, t, sd * 1.7, root - 24 + (i % 4 === 2 ? 12 : 0), "triangle", .26);
+          // Arpeggio only on eighth notes and quiet, so it fills without crowding the battle sounds.
+          if (i % 2 === 0) {
+            const arp = chord.map(n => (n < 58 ? n + 12 : n) + 12);
+            mVoice(bus, t, sd * 1.4, arp[[0, 1, 2, 1][(i / 2) % 4]], "square", .014);
+          }
+          const ln = song.notes[s];
+          if (ln) {
+            mVoice(bus, t, ln[1] * sd * .95, ln[0], "square", .04);
+            if (song.hard) mVoice(bus, t, ln[1] * sd * .95, ln[0] - 12, "triangle", .045);
+          }
+          if (i === 0 || i === 8 || (song.hard && i === 10)) mDrum(bus, t, "k", .45);
+          if (i === 4 || i === 12) mDrum(bus, t, "s", .18);
+          if (i % 4 === 2) mDrum(bus, t, "h", .05);
+          if (s === 0 && mus.loops > 0 && mus.loops % 2 === 0) mDrum(bus, t, "c", .06);
+          if (s === 127) mus.loops++;
+        }
+        mus.step++;
+        mus.next += sd;
+      }
+    }
+    function startMusic(kind) {
+      stopMusic(0);
+      if (!init() || !ctx) return;
+      const song = kind === "leader" || kind === "crown" || kind === "rift" ? SONGS.leader : kind === "trainer" ? SONGS.trainer : SONGS.wild;
+      const bus = ctx.createGain(), lp = ctx.createBiquadFilter();
+      lp.type = "lowpass"; lp.frequency.value = 3400;
+      bus.gain.value = .34;
+      bus.connect(lp); lp.connect(out);
+      mus = { song, bus, step: 0, loops: 0, next: ctx.currentTime + .08 };
+      if (ctx.state !== "running") ctx.resume().catch(() => {});
+      mus.timer = setInterval(musicTick, 30);
+      musicTick();
+    }
+    function stopMusic(fade = .35) {
+      if (!mus) return;
+      const m = mus;
+      mus = null;
+      clearInterval(m.timer);
+      try {
+        if (fade > 0 && ctx) { m.bus.gain.setTargetAtTime(.0001, ctx.currentTime, fade / 3); setTimeout(() => m.bus.disconnect(), fade * 1000 + 300); }
+        else m.bus.disconnect();
+      } catch (e) {}
+    }
+    // An excited victory fanfare: a rising run, a held high note, then a triumphant da-da-da-DAAA with a crash.
+    function fanfare() { play(fanfareAt); }
+    function fanfareAt(t) {
+      {
+        const sd = .075, bus = ctx.createGain();
+        bus.gain.value = .55; bus.connect(out);
+        const lead = (at, n, len, v = .07) => { mVoice(bus, t + at, len, n, "square", v); mVoice(bus, t + at, len, n - 12, "triangle", .09); };
+        [67, 72, 76, 79].forEach((n, i) => lead(i * sd, n, sd * .95));
+        lead(4 * sd, 84, .42);
+        mVoice(bus, t + 4 * sd, .42, 76, "square", .035); mVoice(bus, t + 4 * sd, .42, 79, "square", .035);
+        mDrum(bus, t + 4 * sd, "k", .6); mDrum(bus, t + 4 * sd, "c", .1);
+        const b0 = 4 * sd + .5;
+        [[0, 79], [.13, 79], [.26, 79], [.39, 81], [.52, 83]].forEach(([at, n]) => { lead(b0 + at, n, .11); mDrum(bus, t + b0 + at, "s", .22); });
+        const fin = b0 + .66;
+        lead(fin, 84, 1.1, .08);
+        [72, 76, 79].forEach(n => mVoice(bus, t + fin, 1.1, n, "square", .03));
+        mVoice(bus, t + fin, 1.1, 48, "triangle", .3);
+        mDrum(bus, t + fin, "k", .7); mDrum(bus, t + fin, "c", .16);
+        [84, 88, 91, 96, 100].forEach((n, i) => mVoice(bus, t + fin + .5 + i * .05, .25, n, "triangle", .06));
+        setTimeout(() => { try { bus.disconnect(); } catch (e) {} }, 4000);
+      }
+    }
+    // Renders a track (or the fanfare) offline to WAV bytes, for previewing without speakers.
+    async function preview(kind, seconds) {
+      const saved = [ctx, out, noiseBuf, mus];
+      const off = new OfflineAudioContext(1, Math.round(44100 * seconds), 44100);
+      try {
+        ctx = off;
+        out = off.createDynamicsCompressor();
+        out.connect(off.destination);
+        noiseBuf = off.createBuffer(1, 44100, 44100);
+        const d = noiseBuf.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        if (kind === "fanfare") fanfareAt(.05);
+        else {
+          const song = SONGS[kind], bus = off.createGain(), lp = off.createBiquadFilter();
+          lp.type = "lowpass"; lp.frequency.value = 3400; bus.gain.value = .34; bus.connect(lp); lp.connect(out);
+          mus = { song, bus, step: 0, loops: 0, next: .05 };
+          while (mus.next < seconds - .5) musicStep();
+        }
+      } finally { [ctx, out, noiseBuf, mus] = saved; }
+      const buf = await off.startRendering(), data = buf.getChannelData(0);
+      const bytes = new DataView(new ArrayBuffer(44 + data.length * 2));
+      const str = (o, t) => [...t].forEach((c, i) => bytes.setUint8(o + i, c.charCodeAt(0)));
+      str(0, "RIFF"); bytes.setUint32(4, 36 + data.length * 2, true); str(8, "WAVEfmt "); bytes.setUint32(16, 16, true); bytes.setUint16(20, 1, true); bytes.setUint16(22, 1, true);
+      bytes.setUint32(24, 44100, true); bytes.setUint32(28, 88200, true); bytes.setUint16(32, 2, true); bytes.setUint16(34, 16, true); str(36, "data"); bytes.setUint32(40, data.length * 2, true);
+      for (let i = 0; i < data.length; i++) bytes.setInt16(44 + i * 2, Math.max(-1, Math.min(1, data[i])) * 32767, true);
+      return Array.from(new Uint8Array(bytes.buffer));
+    }
     return {
+      music: startMusic, stopMusic, fanfare, preview,
       // The wind-up for a move, by type.
       cast(family) {
         play(t => {
@@ -50224,7 +50390,7 @@ void main() {
       faint() { play(t => { tone(t, .7, { wave: "sawtooth", f0: 420, f1: 55, vol: .07 }); tone(t + .55, .3, { f0: 110, f1: 40, vol: .45 }); }); },
       pop() { play(t => { tone(t, .1, { f0: 280, f1: 900, vol: .18 }); hiss(t, .12, { type: "bandpass", f0: 1500, vol: .2 }); }); },
       low() { play(t => { tone(t, .12, { wave: "square", f0: 880, vol: .05 }); tone(t + .18, .12, { wave: "square", f0: 880, vol: .05 }); }); },
-      win() { play(t => notes(t, [523, 659, 784, 1047, 784, 1047, 1319], .11, { wave: "triangle", vol: .16, dur: .26 })); },
+      win() { fanfare(); },
       lose() { play(t => notes(t, [523, 466, 415, 349, 262], .16, { wave: "triangle", vol: .13, dur: .3 })); }
     };
   })();
@@ -54168,6 +54334,8 @@ void main() {
     let foe = foes[0];
     let foeIndex = 0;
     const ui = battleScreen(opts, party, foes);
+    window.__cstMusicDuck = true;
+    BSFX.music(opts.kind);
     const who = b => b.side === "me" ? b.name : (opts.kind === "wild" || opts.kind === "crown" ? "Wild " : "Foe ") + b.name;
     let outcome = null;
     let leaderTonic = opts.kind === "leader" ? 1 : 0;
@@ -54430,7 +54598,9 @@ void main() {
     }
     // Returns "win", "lose" or null.
     async function checkFaints() {
+      if (foe.hp <= 0 && foeIndex + 1 >= foes.length) BSFX.stopMusic(.25);
       if (foe.hp <= 0 && await foeFainted()) { BSFX.win(); return "win"; }
+      if (me.hp <= 0 && !party.some(b => b.hp > 0)) BSFX.stopMusic(.6);
       if (me.hp <= 0 && await meFainted()) { BSFX.lose(); return "lose"; }
       return null;
     }
@@ -54562,6 +54732,8 @@ void main() {
       party.forEach(storeBattler);
       save();
       await ui.close(outcome);
+      BSFX.stopMusic(.4);
+      window.__cstMusicDuck = false;
       battleOn = false;
     }
     return { outcome, party };
@@ -56151,6 +56323,7 @@ void main() {
       pockets: () => world.areas.flatMap(i => i.pocketList || []), rareRoll,
       star: (area, id) => { starForce = area ? { area, id } : null; return starToday(); }, sports: () => sportsData(),
       resident: name => { for (const hs of Object.values(HOUSES)) for (const hd of hs) for (const r of hd.residents) if (r.name === name) return residentTalk({ res: r, yaw: 0, mesh: { rotation: { y: 0 }, position: { x: 0, z: 0 } } }); },
+      sound: BSFX,
       tv: seed => tvGame(seed), chatter: (name, town) => chatterFor(name, { town }), street: i => streetChat(i),
       starNpc: () => { const v = starToday(); const n = v && world.npcs.find(n => n.kind === "star" && n.area.area.key === v.area); return n ? { x: n.mesh.position.x, z: n.mesh.position.z, name: n.name } : null; },
       fans: () => world.trainers.map(n => { const t = keeperFan(n); return t ? [n.name, t.name, fanLines(n, t)] : null; }).filter(Boolean),
