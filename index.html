@@ -35033,7 +35033,7 @@ void main() {
       st = !1;
 
     function Ie(U) {
-      Ve = Math.max(0, U || 0), S = u + Math.min(Ve, 4) * f, p = d - 2 + Math.min(Ve, 4) * 3.5;
+      Ve = Math.max(0, U || 0), S = u + Math.min(Ve, 4) * f, p = d - 2 + Math.min(Ve, 4) * 3.5 + (ae && ae.Upstairs ? 6 : 0);
       let Y = (S - 2.6) / 2,
         Z = S / 2;
       C.children[0] && C.children[0].userData.bw && xn(C.children[0], S + .4, h, .4, 0, h / 2, 0), xn(O, Y, h, .4, -(
@@ -35422,7 +35422,7 @@ void main() {
     }
 
     function Ui(U, H, driving = false) {
-      // The upstairs loft is built off to the side (x > 200); its stairs stand outside the shop's right wall.
+      // The upstairs loft is built off to the side (x > 200); its staircase stands inside the shop on the left wall.
       if (U > 200) return e.userData.upstairsCollision ? !!e.userData.upstairsCollision(U, H) : !0;
       if (e.userData.upstairsCollision?.(U, H)) return !0;
       // The Wilds sit far south of town and keep their own walls.
@@ -37180,6 +37180,8 @@ void main() {
       if (t.wildsQuest && typeof t.wildsQuest === "object" && !Array.isArray(t.wildsQuest)) e.wildsQuest = t.wildsQuest;
       if (t.biz219 && typeof t.biz219 === "object" && !Array.isArray(t.biz219)) e.biz219 = t.biz219;
       if (t.where230 && typeof t.where230 === "object" && !Array.isArray(t.where230)) e.where230 = t.where230;
+      if (t.upstairs236 && typeof t.upstairs236 === "object" && !Array.isArray(t.upstairs236)) e.upstairs236 = t.upstairs236;
+      if (t.loft237 && typeof t.loft237 === "object" && !Array.isArray(t.loft237)) e.loft237 = t.loft237;
       if (t.venueEventDays73 && typeof t.venueEventDays73 === "object") {
         const ids = ["convention-double", "casino-free-bets"];
         e.venueEventDays73 = Object.fromEntries(ids.flatMap(id =>
@@ -40637,7 +40639,9 @@ void main() {
     // bring bigger budgets and visit more often, and lifts the shop's mood. The snack bar, arcade and claw
     // machine also take a little money per sale each day.
     const upstairsUpgrades236 = [
-      { id: "Upstairs", name: "Upstairs loft", cost: 12000, comfort: 1, desc: "Opens the second floor: an outdoor staircase on the right side of the shop and an empty loft to fill." },
+      { id: "Upstairs", name: "Upstairs loft", cost: 12000, comfort: 1, desc: "Opens the second floor: the shop grows deeper, with a staircase inside along the left wall up to a big loft to fill." },
+      { id: "LoftDisplays", name: "Loft display cases", cost: 6000, comfort: 1, requires: "Upstairs", desc: "Glass cases, pack shelves and a loft register. Customers upstairs buy your extra stock (cards not on display downstairs), about 8 a day." },
+      { id: "LoftDisplays2", name: "Loft showroom II", cost: 20000, comfort: 2, requires: "LoftDisplays", desc: "More cases and a staffed register. Loft sales double to about 16 a day." },
       { id: "LoungeSeating", name: "Lounge seating", cost: 2500, comfort: 2, requires: "Upstairs", desc: "Comfy couches and a rug. Customers wait longer in line." },
       { id: "Jukebox", name: "Jukebox", cost: 1800, comfort: 1, requires: "Upstairs", desc: "Classic tunes in the loft." },
       { id: "ClawMachine", name: "Prize claw machine", cost: 3200, comfort: 1, takings: .4, requires: "Upstairs", desc: "Takes about $0.40 per sale each day. Try it yourself for $2." },
@@ -40663,6 +40667,38 @@ void main() {
       const rate = upstairsUpgrades236.reduce((n, u) => n + (u.takings && w.unlocks && w.unlocks[u.id] ? u.takings : 0), 0);
       return Math.round(rate * ((w.dayStats && w.dayStats.sales) || 0) * (.85 + comfort236() * .3) * 100) / 100
     }
+    // Loft sales (r237): with display cases upstairs, loft customers buy stock that isn't on display downstairs,
+    // spread over the day and paid at the normal asking price. More happiness means a few more sales.
+    let loftCheck237 = 0;
+    function loftSales237() {
+      const now = performance.now();
+      if (now - loftCheck237 < 1500) return;
+      loftCheck237 = now;
+      if (!w.unlocks || !w.unlocks.LoftDisplays || w.dayClosed || !Array.isArray(w.shop)) return;
+      const day = If();
+      const L = w.loft237 && w.loft237.day === day ? w.loft237 : (w.loft237 = { day, sold: 0, total: 0 });
+      const perDay = (w.unlocks.LoftDisplays2 ? 16 : 8) * (.6 + .6 * comfort236());
+      if (L.sold >= Math.floor(ia() * perDay)) return;
+      const shown = new Set(es().stocked.map(c => c && c.id));
+      const pool = w.shop.filter(c => c && !c.heldBack && !shown.has(c.id) && !Pf(c));
+      if (!pool.length) return;
+      const card = pool[Math.floor(Math.random() * pool.length)];
+      const price = Math.round(zr(card) * 100) / 100, book = wt(card);
+      w.shop.splice(w.shop.indexOf(card), 1);
+      Is(price, true);
+      vf(card, "Loft", price, book);
+      L.sold++;
+      L.total = Math.round((L.total + price) * 100) / 100;
+      Et();
+      Rt();
+      if (window.Upstairs?.inside()) Ue("Loft sale: " + (Ci(card) || "a card") + " · " + Pe(price));
+    }
+    window.__cstLoft = () => {
+      const today = w.loft237 && w.loft237.day === If() ? w.loft237 : { sold: 0, total: 0 };
+      let waiting = 0;
+      try { const shown = new Set(es().stocked.map(c => c && c.id)); waiting = (w.shop || []).filter(c => c && !c.heldBack && !shown.has(c.id) && !Pf(c)).length; } catch (e) {}
+      return { sold: today.sold, total: today.total, waiting, on: !!(w.unlocks && w.unlocks.LoftDisplays), two: !!(w.unlocks && w.unlocks.LoftDisplays2), perDay: Math.round((w.unlocks && w.unlocks.LoftDisplays2 ? 16 : 8) * (.6 + .6 * comfort236())) };
+    };
     window.__cstHappiness = () => ({ comfort: comfort236(), points: comfortPoints236(), max: comfortMax236, satisfaction: satisfaction(), open: !w.dayClosed });
     businessUpgrades.push(...upstairsUpgrades236);
 
@@ -41748,6 +41784,7 @@ void main() {
       if (business) {
         if (nt(t) || (business.requires && !nt(business.requires)) || !xs(business.cost)) return;
         w.unlocks[t] = true;
+        if (t === "Upstairs") le.applyUnlocks(w.unlocks, w.expansions || 0);
         Et();
         Rt();
         Gr();
@@ -44140,6 +44177,7 @@ void main() {
     function wildsFrame97() {
       window.WildsQuest?.frame();
       window.Upstairs?.frame();
+      try { loftSales237(); } catch (e) { console.warn(e); }
     }
 
     // Returns a button label, "" for nothing nearby inside the Wilds, or null to let the town decide.
@@ -50324,15 +50362,16 @@ void main() {
 })();
 </script>
 <script id="upstairs">
-// Upstairs loft (r236): an outdoor staircase on the right side of the shop leads to a second-floor loft.
-// The loft is built away from the shop (x = 300) like the Wilds interiors, and fills with whatever
-// upstairs upgrades you own (lounge, snack bar, arcade, claw machine, jukebox, play tables, kids' corner,
-// event stage, VIP suite). Customer happiness itself is worked out in the main script (__cstHappiness).
+// Upstairs loft (r236, moved indoors r237): owning the loft makes the shop deeper and puts a staircase
+// inside, along the left wall. The loft is built away from the shop (x = 300) like the Wilds interiors, and
+// fills with whatever upstairs upgrades you own (display cases and a register, lounge, snack bar, arcade,
+// claw machine, jukebox, play tables, kids' corner, event stage, VIP suite). Customer happiness and loft
+// sales are worked out in the main script (__cstHappiness, __cstLoft).
 (() => {
   let B = null, T = null;
   const X0 = 300, Z0 = 20;       // loft centre
-  const W2 = 8, D2 = 6;          // half width (x) and half depth (z)
-  const st = { ext: null, room: null, inside: false, dims: null, dimT: 0, sig: "", people: [], t: 0, saved: null, lastTry: 0 };
+  const W2 = 11, D2 = 8;         // half width (x) and half depth (z)
+  const st = { ext: null, room: null, inside: false, dims: null, dimT: 0, sig: "", people: [], t: 0, saved: null, lastTry: 0, cases: [] };
   const has = id => !!(B && B.w.unlocks && B.w.unlocks[id]);
   const matCache = new Map();
   function mat(color, glow) {
@@ -50407,56 +50446,65 @@ void main() {
     st.dims = d;
     return d;
   }
-  // Staircase footprint and the spot at its foot.
+  // Staircase footprint (inside the shop, against the left wall, rising toward the back) and the spot at its foot.
   function stairInfo() {
     const d = dims();
-    const x = d.half + 1.15, z0 = 2.2, run = Math.min(7, d.depth - 4.5), z1 = z0 + run;
-    return { x, z0, z1, h: d.h, foot: { x, z: z0 - 1.1 }, w: 1.5 };
+    const w = 1.5, x = -d.half + .2 + w / 2 + .05;
+    const z0 = 10, z1 = Math.max(z0 + 4, Math.min(17, d.depth - 3));
+    return { x, z0, z1, h: d.h, w, foot: { x: x + .2, z: z0 - .95 } };
   }
 
-  // --- Outside: staircase, landing, door, the loft box on the roof and the rooftop sign.
+  // --- In the shop: the staircase, its railing and sign, the opening in the ceiling; on the roof, the loft box
+  // and (with the neon sign) the rooftop sign.
   function buildExterior() {
     if (st.ext) { B.le.scene.remove(st.ext); st.ext.traverse(o => o.geometry && o.geometry.dispose()); st.ext = null; }
     if (!has("Upstairs")) return;
     const d = dims(), s = stairInfo(), g = new T.Group();
-    const steps = 12, rise = s.h / steps, run = (s.z1 - s.z0) / steps;
+    const steps = 18, top = s.h - .15, rise = top / steps, run = (s.z1 - s.z0) / steps;
     for (let i = 0; i < steps; i++) {
-      box(g, s.x, rise * (i + .5), s.z0 + run * (i + .5), s.w, rise, run + .02, i % 2 ? "#6b4a32" : "#73503a");
+      const hgt = rise * (i + 1), zc = s.z0 + run * (i + .5);
+      box(g, s.x, hgt / 2 - .02, zc, s.w, hgt - .04, run + .01, "#5e4130");
+      box(g, s.x, hgt - .02, zc - run * .1, s.w + .04, .05, run * .85, i % 2 ? "#a97b52" : "#b3875c");
     }
-    // stringers and rails
-    const len = Math.hypot(s.z1 - s.z0, s.h), ang = Math.atan2(s.h, s.z1 - s.z0);
-    for (const k of [-1, 1]) {
-      const r = box(g, s.x + k * (s.w / 2 + .04), s.h / 2 + .55, (s.z0 + s.z1) / 2, .07, .07, len, "#2b2b33");
-      r.rotation.x = -ang;
-      for (let i = 0; i <= 4; i++) box(g, s.x + k * (s.w / 2 + .04), rise * steps * i / 4 + .3, s.z0 + (s.z1 - s.z0) * i / 4, .06, .6, .06, "#2b2b33");
+    // side panel under the steps (the side you see from the shop floor)
+    // railing on the open side, posts every few steps
+    const rx = s.x + s.w / 2 + .05, len = Math.hypot(s.z1 - s.z0, top), ang = Math.atan2(top, s.z1 - s.z0);
+    const rail = box(g, rx, top / 2 + .9, (s.z0 + s.z1) / 2, .07, .07, len, "#2b2b33");
+    rail.rotation.x = -ang;
+    for (let i = 0; i <= 6; i++) {
+      const zz = s.z0 + (s.z1 - s.z0) * i / 6, yy = top * i / 6;
+      box(g, rx, yy + .45, zz, .05, .9, .05, "#2b2b33");
     }
-    // landing at the top along the wall, to the loft door
-    const lz0 = s.z1, lz1 = s.z1 + 1.8;
-    box(g, s.x, s.h - .08, (lz0 + lz1) / 2, s.w + .2, .16, lz1 - lz0, "#5b3f2b");
-    box(g, s.x + s.w / 2 + .05, s.h + .5, (lz0 + lz1) / 2, .07, 1, lz1 - lz0, "#2b2b33");
-    for (const z of [lz0 + .1, lz1 - .1]) cyl(g, s.x + s.w / 2 - .05, s.h / 2, z, .07, s.h, "#3a3a44", 6);
-    // the loft box on the right half of the roof
-    const lx0 = .2, lx1 = d.half + .15, fz0 = 3.4, fz1 = d.depth - .6, lh = 2.9;
-    const cx = (lx0 + lx1) / 2, cz = (fz0 + fz1) / 2;
-    box(g, cx, d.h + .3 + lh / 2, cz, lx1 - lx0, lh, fz1 - fz0, "#d9cdb8");
-    box(g, cx, d.h + .3 + lh + .12, cz, lx1 - lx0 + .5, .25, fz1 - fz0 + .5, "#4a3b4f");
-    box(g, cx, d.h + .3 + .08, cz, lx1 - lx0 + .1, .16, fz1 - fz0 + .1, "#8b7a66");
-    // windows on the street side and the stair side
-    for (let i = 0; i < 3; i++) box(g, lx0 + (lx1 - lx0) * (i + .5) / 3, d.h + .3 + lh * .55, fz0 - .02, 1.1, .9, .05, "#ffd98a", true);
-    for (let i = 0; i < 2; i++) box(g, lx1 + .02, d.h + .3 + lh * .55, fz0 + 1.2 + i * 2.2, .05, .9, 1.1, "#ffd98a", true);
-    // the door off the landing
-    box(g, lx1 + .03, d.h + .3 + 1.05, (lz0 + lz1) / 2, .06, 2.1, 1.05, "#7a3f2a");
-    box(g, lx1 + .07, d.h + .3 + 1.0, (lz0 + lz1) / 2 + .35, .05, .1, .1, "#f6c453");
-    textPlane(g, "UPSTAIRS", lx1 + .05, d.h + .3 + 2.35, (lz0 + lz1) / 2, 1.5, .35, { ry: Math.PI / 2, size: .62, glow: true });
-    // sign at the foot of the stairs
-    const sign = textPlane(g, "↑ LOFT", s.x, 1.55, s.z0 - .45, 1.1, .38, { size: .6, glow: true, color: "#9ef0ff" });
+    cyl(g, rx, .5, s.z0 + .05, .07, 1, "#3a3a44", 8);
+    // opening in the ceiling above the top of the stairs, with a warm light spilling down
+    box(g, s.x, s.h - .14, s.z1 - 1.3, s.w + .3, .04, 2.8, "#140f0b");
+    box(g, s.x, s.h - .2, s.z1 - 1.3, s.w + .4, .08, .08, "#5b3f2b");
+    const spill = new T.PointLight(0xffd9a0, .6, 6);
+    spill.position.set(s.x + .5, s.h - .8, s.z1 - 1);
+    g.add(spill);
+    // sign at the foot
+    const sign = textPlane(g, "↑ LOFT", s.x + .55, 2.1, s.z0 - .35, 1.2, .4, { size: .6, glow: true, color: "#9ef0ff" });
     sign.rotation.y = Math.PI;
-    cyl(g, s.x, .7, s.z0 - .42, .04, 1.4, "#2b2b33", 6);
+    box(g, s.x + .55, 2.1, s.z0 - .32, 1.26, .46, .03, "#2b2b33");
+    // the loft box on the roof, nearly as wide as the shop
+    const lx0 = -d.half + .7, lx1 = d.half - .7, fz0 = 3, fz1 = d.depth - 1, lh = 3.1, y0 = d.h + .15;
+    const cx = (lx0 + lx1) / 2, cz = (fz0 + fz1) / 2, lw = lx1 - lx0;
+    box(g, cx, y0 + lh / 2, cz, lw, lh, fz1 - fz0, "#d9cdb8");
+    box(g, cx, y0 + lh + .12, cz, lw + .5, .25, fz1 - fz0 + .5, "#4a3b4f");
+    box(g, cx, y0 + .08, cz, lw + .1, .16, fz1 - fz0 + .1, "#8b7a66");
+    const nWin = Math.max(3, Math.round(lw / 3.2));
+    for (let i = 0; i < nWin; i++) {
+      const wx = lx0 + lw * (i + .5) / nWin;
+      box(g, wx, y0 + lh * .55, fz0 - .02, 1.3, 1.1, .05, "#ffd98a", true);
+      box(g, wx, y0 + lh * .55 + .62, fz0 - .05, 1.5, .1, .08, "#5b3f2b");
+    }
+    for (const sx of [-1, 1]) for (let i = 0; i < 3; i++) box(g, sx < 0 ? lx0 - .02 : lx1 + .02, y0 + lh * .55, fz0 + (fz1 - fz0) * (i + .5) / 3, .05, 1.1, 1.3, "#ffd98a", true);
+    textPlane(g, "THE LOFT", cx, y0 + lh * .55 + 1.05, fz0 - .04, 2.4, .42, { size: .6, glow: true, color: "#ffe39a" }).rotation.y = Math.PI;
     if (has("RooftopSign")) {
       const words = [has("ArcadeCorner") ? "ARCADE" : "", has("SnackBar") ? (has("SnackBar2") ? "CAFÉ" : "SNACKS") : "", "GAMES"].filter(Boolean).slice(0, 2).join(" · ");
-      const n = textPlane(g, words, cx, d.h + .3 + lh + 1.0, fz0 - .3, Math.min(6, lx1 - lx0), .9, { size: .55, glow: true, color: "#ff7ad9", bg: "#160d24" });
+      const n = textPlane(g, words, cx, y0 + lh + 1.0, fz0 + .3, Math.min(7, lw - 1), .9, { size: .55, glow: true, color: "#ff7ad9", bg: "#160d24" });
       n.rotation.y = Math.PI;
-      box(g, cx, d.h + .3 + lh + .55, fz0 - .25, .12, .6, .12, "#2b2b33");
+      for (const k of [-1, 1]) box(g, cx + k * 2, y0 + lh + .45, fz0 + .35, .12, .6, .12, "#2b2b33");
     }
     B.le.scene.add(g);
     st.ext = g;
@@ -50464,7 +50512,7 @@ void main() {
   function stairCollide(x, z) {
     if (!st.ext) return false;
     const s = stairInfo();
-    return x > s.x - s.w / 2 - .1 && x < s.x + s.w / 2 + .15 && z > s.z0 && z < s.z1 + 1.8;
+    return x < s.x + s.w / 2 + .45 && x > s.x - s.w / 2 - .6 && z > s.z0 - .3 && z < s.z1 + .3;
   }
 
   // --- The loft room, rebuilt whenever you walk in.
@@ -50473,37 +50521,90 @@ void main() {
   function buildRoom() {
     dropRoom();
     solids.length = 0;
-    const g = new T.Group(), x0 = X0, z0 = Z0;
-    // floor, walls (front open so the camera can look in), baseboards, ceiling beams
+    st.cases = [];
+    const g = new T.Group(), x0 = X0, z0 = Z0, H = 3.6;
+    // floor (plank lines), walls (front open so the camera can look in), baseboards, windows
     box(g, x0, -.05, z0, W2 * 2, .1, D2 * 2, "#8a6646");
     for (let k = -D2 + 1; k < D2; k++) box(g, x0, .004, z0 + k, W2 * 2, .01, .04, "#6e5034");
-    box(g, x0, 1.7, z0 - D2, W2 * 2, 3.4, .2, "#e6dccb");
-    for (const s of [-1, 1]) box(g, x0 + s * W2, 1.7, z0, .2, 3.4, D2 * 2, "#ded3c0");
+    box(g, x0, -.4, z0 + 10, 70, .1, 60, "#17110d");
+    box(g, x0, .15, z0 + D2 + .05, W2 * 2, .3, .12, "#5b3f2b");
+    box(g, x0, H / 2, z0 - D2, W2 * 2, H, .2, "#e6dccb");
+    for (const s of [-1, 1]) box(g, x0 + s * W2, H / 2, z0, .2, H, D2 * 2, "#ded3c0");
     box(g, x0, .2, z0 - D2 + .13, W2 * 2, .4, .06, "#5b3f2b");
     for (const s of [-1, 1]) box(g, x0 + s * (W2 - .13), .2, z0, .06, .4, D2 * 2, "#5b3f2b");
-    for (const s of [-1, 1]) box(g, x0 + s * (W2 - 2.2), .2, z0 + D2, 4.2, .4, .2, "#ded3c0");
-    // windows on the back wall
-    for (const wx of [-5.5, 5.5]) { box(g, x0 + wx, 2.1, z0 - D2 + .12, 1.8, 1.1, .05, "#bfe3ff", true); box(g, x0 + wx, 2.1, z0 - D2 + .14, 1.9, .08, .06, "#5b3f2b"); }
-    // stairwell going down at the front right
-    box(g, x0 + W2 - 1.1, -.04, z0 + D2 - 1.6, 1.6, .1, 3, "#3b2a1f");
-    for (let i = 0; i < 5; i++) box(g, x0 + W2 - 1.1, -.1 - i * .12, z0 + D2 - 3 + i * .55, 1.4, .1, .5, "#6b4a32");
-    box(g, x0 + W2 - 1.95, .55, z0 + D2 - 1.8, .07, 1.1, 2.8, "#2b2b33");
-    textPlane(g, "↓ SHOP", x0 + W2 - .12, 2.2, z0 + D2 - 1.6, 1.2, .38, { ry: -Math.PI / 2, size: .6, glow: true, color: "#9ef0ff" });
-    solid(x0 + W2 - 1.95, z0 + D2 - 1.8, .1, 1.4);
-    // notice board: customer happiness
-    box(g, x0 - W2 + .12, 1.8, z0 + 3.4, .06, 1.2, 1.6, "#a57a4f");
-    textPlane(g, "HAPPINESS", x0 - W2 + .17, 2.25, z0 + 3.4, 1.4, .3, { ry: Math.PI / 2, size: .62, bg: "#a57a4f", color: "#2b1d12" });
-    const spots = [];
+    box(g, x0, H - .15, z0 - D2 + .14, W2 * 2, .12, .06, "#5b3f2b");
+    for (const wx of [-8.6, 8.6]) { box(g, x0 + wx, 2.25, z0 - D2 + .12, 1.6, 1.1, .05, "#bfe3ff", true); box(g, x0 + wx, 2.25, z0 - D2 + .14, 1.7, .08, .06, "#5b3f2b"); }
+    // string lights along the back wall
+    for (let i = 0; i < 22; i++) { const b = new T.Mesh(new T.SphereGeometry(.06, 6, 4), mat(["#ffd98a", "#ff9ad5", "#9ef0ff"][i % 3], true)); b.position.set(x0 - W2 + .5 + i, H - .35 - Math.abs(Math.sin(i * 1.2)) * .12, z0 - D2 + .2); g.add(b); }
+    // stairwell down, front left: an opening with steps going down, a railing, and a sign
+    const hx0 = x0 - W2 + .2, hx1 = x0 - W2 + 2, hz0 = z0 + .4, hz1 = z0 + 6.2;
+    box(g, (hx0 + hx1) / 2, -.03, (hz0 + hz1) / 2, hx1 - hx0, .08, hz1 - hz0, "#1d140e");
+    for (let i = 0; i < 8; i++) box(g, (hx0 + hx1) / 2, -.12 - i * .2, hz1 - .35 - i * .6, hx1 - hx0 - .1, .1, .55, i % 2 ? "#a97b52" : "#b3875c");
+    box(g, hx1 + .05, .95, (hz0 + hz1) / 2, .07, .07, hz1 - hz0, "#2b2b33");
+    box(g, (hx0 + hx1) / 2, .95, hz0, hx1 - hx0, .07, .07, "#2b2b33");
+    for (let i = 0; i <= 4; i++) box(g, hx1 + .05, .47, hz0 + (hz1 - hz0) * i / 4, .05, .95, .05, "#2b2b33");
+    for (let i = 1; i < 4; i++) box(g, hx0 + (hx1 - hx0) * i / 4, .47, hz0, .05, .95, .05, "#2b2b33");
+    textPlane(g, "↓ SHOP", x0 - W2 + .12, 2.2, z0 + 3.3, 1.3, .4, { ry: Math.PI / 2, size: .6, glow: true, color: "#9ef0ff" });
+    solids.push([hx0 - 1, hx1 + .15, hz0 - .15, hz1]);
+    // happiness board on the right wall
+    box(g, x0 + W2 - .12, 1.8, z0 + 3, .06, 1.2, 1.6, "#a57a4f");
+    textPlane(g, "HAPPINESS", x0 + W2 - .17, 2.25, z0 + 3, 1.4, .3, { ry: -Math.PI / 2, size: .62, bg: "#a57a4f", color: "#2b1d12" });
+    const hp = window.__cstHappiness ? window.__cstHappiness() : { comfort: 0 };
+    box(g, x0 + W2 - .17, 1.75, z0 + 3, .02, .14, 1.3, "#3b2a1f");
+    box(g, x0 + W2 - .19, 1.75, z0 + 3 + .65 - .65 * Math.max(.02, hp.comfort), .02, .12, 1.3 * Math.max(.02, hp.comfort), "#7dff6a", true);
+    const spots = [], shoppers = [];
     const seat = (x, z, ry, seated = true) => spots.push({ x, z, ry, seated });
     const glow = c => mat(c, true);
-    if (!has("LoungeSeating") && !has("SnackBar") && !has("ArcadeCorner") && !has("PlayTables")) {
+    const glass = new T.MeshLambertMaterial({ color: "#cfefff", transparent: true, opacity: .35 });
+    const anyFun = ["LoungeSeating", "SnackBar", "ArcadeCorner", "PlayTables", "LoftDisplays", "KidsCorner"].some(has);
+    if (!anyFun) {
       // empty loft: a few crates and a paint can
       box(g, x0 - 2, .4, z0 - 2, .8, .8, .8, "#a07a4c"); box(g, x0 - 1.1, .3, z0 - 2.2, .6, .6, .6, "#a07a4c"); box(g, x0 - 1.6, 1.05, z0 - 2.05, .6, .5, .6, "#b08a5c");
       cyl(g, x0 + 1.5, .2, z0 - 3, .18, .4, "#3f7bd6");
+      solids.push([x0 - 2.5, x0 - .7, z0 - 2.6, z0 - 1.5]);
       textPlane(g, "Fill me with upgrades!", x0, 2.3, z0 - D2 + .14, 4, .5, { size: .5, bg: "#e6dccb", color: "#6b4a32" });
     }
+    // --- display cases, pack shelves and the loft register
+    const packCols = ["#e74c3c", "#3498db", "#f1c40f", "#2ecc71", "#9b59b6", "#e67e22", "#1abc9c", "#ff4fa3"];
+    function displayCase(cx, cz, gold) {
+      box(g, cx, .45, cz, 2.2, .9, .9, gold ? "#3a2a12" : "#3b2a22");
+      box(g, cx, .91, cz, 2.24, .03, .94, gold ? "#f6c453" : "#c9b48f");
+      const top = new T.Mesh(new T.BoxGeometry(2.1, .5, .8), glass); top.position.set(cx, 1.17, cz); g.add(top);
+      for (let i = 0; i < 6; i++) box(g, cx - .8 + (i % 3) * .8 + (i > 2 ? .2 : 0), .945, cz - .18 + (i > 2 ? .36 : 0), .32, .02, .44, gold ? "#ffe39a" : packCols[(i * 3 + Math.round(cx)) & 7], true);
+      box(g, cx, 1.43, cz, 2.12, .02, .82, "#e8f6ff");
+      solids.push([cx - 1.15, cx + 1.15, cz - .5, cz + .5]);
+      st.cases.push([cx, cz]);
+      shoppers.push({ x: cx + (Math.round(cx * 7) % 2 ? .4 : -.4), z: cz + 1.0, ry: Math.PI, seated: false });
+    }
+    function packShelf(sx, sz) {
+      const c = new T.Group(); c.position.set(sx, 0, sz); c.rotation.y = Math.PI / 2; g.add(c);
+      box(c, 0, 1.05, -.05, 2.4, 2.1, .1, "#5b3f2b");
+      for (let r = 0; r < 4; r++) {
+        box(c, 0, .3 + r * .5, .12, 2.4, .05, .45, "#7a5a3c");
+        for (let k = 0; k < 7; k++) box(c, -1.0 + k * .33, .5 + r * .5, .12, .24, .34, .08, packCols[(k + r * 3) & 7]);
+      }
+      for (const e of [-1.18, 1.18]) box(c, e, 1.05, .12, .05, 2.1, .5, "#5b3f2b");
+      solids.push([sx - .45, sx + .45, sz - 1.25, sz + 1.25]);
+      shoppers.push({ x: sx + 1.1, z: sz + .3, ry: -Math.PI / 2, seated: false });
+    }
+    if (has("LoftDisplays")) {
+      packShelf(x0 - W2 + .45, z0 - 5.2);
+      packShelf(x0 - W2 + .45, z0 - 2.3);
+      displayCase(x0 - 2.4, z0 + 4);
+      displayCase(x0 + 1.0, z0 + 4);
+      if (has("LoftDisplays2")) { displayCase(x0 - 5.6, z0 + 5.6); displayCase(x0 + 3.4, z0 + 5.4, true); }
+      // loft register in the back-right corner
+      const rx = x0 + 8.6, rz = z0 - 6.6;
+      box(g, rx, .52, rz, 2.6, 1.05, .8, "#3b2a22"); box(g, rx, 1.06, rz, 2.7, .05, .9, "#e8dcc8");
+      box(g, rx - .6, 1.25, rz - .1, .5, .32, .4, "#2b2b33"); box(g, rx - .6, 1.5, rz - .2, .45, .25, .05, "#7dff6a", true);
+      for (let i = 0; i < 4; i++) box(g, rx + .2 + i * .25, 1.1, rz, .18, .03, .26, packCols[i + 2]);
+      box(g, rx, 2.7, z0 - D2 + .13, 2.4, .6, .05, "#1b1430");
+      textPlane(g, "LOFT REGISTER", rx, 2.7, z0 - D2 + .17, 2.3, .5, { size: .42, glow: true, color: "#7dff6a" });
+      solids.push([rx - 1.4, rx + 1.4, rz - 1.5, rz + .45]);
+      if (has("LoftDisplays2")) person(g, rx + .3, rz - .8, 0, "#2f6e45", false);
+    }
     if (has("LoungeSeating")) {
-      const lx = x0 - 4.6, lz = z0 + 2.4;
+      const lx = x0 + 7.2, lz = z0 + 5.6;
       box(g, lx, .01, lz, 4.2, .02, 2.8, "#7a3f5a");
       for (const [dx, dz, ry] of [[0, -1.1, 0], [-1.7, .2, Math.PI / 2]]) {
         const c = new T.Group(); c.position.set(lx + dx, 0, lz + dz); c.rotation.y = ry; g.add(c);
@@ -50511,16 +50612,19 @@ void main() {
         for (const s of [-1, 1]) box(c, s * 1.05, .5, 0, .18, .5, .8, "#36537a");
       }
       box(g, lx + .3, .22, lz + .3, 1.1, .1, .6, "#5b3f2b"); for (const [a, b] of [[-.45, -.2], [.45, -.2], [-.45, .2], [.45, .2]]) box(g, lx + .3 + a, .1, lz + .3 + b, .06, .2, .06, "#5b3f2b");
-      solid(lx, lz - 1.1, 1.15, .45); solid(lx - 1.7, lz + .2, .45, 1.15); solid(lx + .3, lz + .3, .6, .35);
+      solids.push([lx - 1.15, lx + 1.15, lz - 1.55, lz - .65], [lx - 2.15, lx - 1.25, lz - .95, lz + 1.35], [lx - .3, lx + .9, lz, lz + .65]);
       seat(lx - .5, lz - 1.1, 0); seat(lx + .5, lz - 1.1, 0); seat(lx - 1.7, lz + .5, Math.PI / 2);
       if (has("LoungeSeating2")) {
-        for (const dx of [1.4, 2.2]) { box(g, lx + dx, .3, lz + 1.1, .7, .45, .7, "#8a3f3f"); box(g, lx + dx, .65, lz + 1.4, .7, .5, .15, "#7a3535"); solid(lx + dx, lz + 1.1, .38, .38); seat(lx + dx, lz + 1.05, Math.PI); }
-        cyl(g, lx - 1.8, .35, lz - 1.1, .22, .7, "#6b4a32"); const pl = new T.Mesh(new T.SphereGeometry(.45, 8, 6), mat("#3f8a4f")); pl.position.set(lx - 1.8, 1.0, lz - 1.1); g.add(pl);
-        cyl(g, lx + 2.6, .8, lz - 1.2, .03, 1.6, "#2b2b33", 6); box(g, lx + 2.6, 1.6, lz - 1.2, .4, .3, .4, "#ffe9a8", true);
+        for (const dx of [1.0, 1.8]) { box(g, lx + dx, .3, lz + 1.6, .7, .45, .7, "#8a3f3f"); box(g, lx + dx, .65, lz + 1.9, .7, .5, .15, "#7a3535"); seat(lx + dx, lz + 1.55, Math.PI); }
+        solids.push([lx + .6, lx + 2.2, lz + 1.2, lz + 2.4]);
+        cyl(g, x0 + W2 - .6, .35, z0 + D2 - .6, .22, .7, "#6b4a32"); const pl = new T.Mesh(new T.SphereGeometry(.45, 8, 6), mat("#3f8a4f")); pl.position.set(x0 + W2 - .6, 1.0, z0 + D2 - .6); g.add(pl);
+        cyl(g, lx - 2.3, .8, lz - 1.3, .03, 1.6, "#2b2b33", 6); box(g, lx - 2.3, 1.6, lz - 1.3, .4, .3, .4, "#ffe9a8", true);
+        // plants by the back windows
+        for (const px of [-7.2, 7.2]) { cyl(g, x0 + px, .3, z0 - D2 + .5, .25, .6, "#6b4a32"); const p2 = new T.Mesh(new T.SphereGeometry(.5, 8, 6), mat("#3f8a4f")); p2.position.set(x0 + px, 1.0, z0 - D2 + .5); g.add(p2); }
       }
     }
     if (has("SnackBar")) {
-      const sx = x0 - 5.3, sz = z0 - D2 + .9;
+      const sx = x0 - 5.8, sz = z0 - D2 + .9;
       box(g, sx, .55, sz, 4.2, 1.1, .8, has("SnackBar2") ? "#3b2a22" : "#c0392b"); box(g, sx, 1.12, sz, 4.4, .06, .95, "#e8dcc8");
       box(g, sx, 2.6, z0 - D2 + .13, 3.4, .9, .05, "#1b1430"); textPlane(g, has("SnackBar2") ? "CAFÉ · SNACKS" : "SNACK BAR", sx, 2.6, z0 - D2 + .17, 3.2, .7, { size: .45, glow: true, color: "#ffd166" });
       box(g, sx - 1.6, 1.25, sz - .1, .4, .25, .3, "#f6c453"); cyl(g, sx - .8, 1.3, sz, .12, .3, "#e74c3c"); cyl(g, sx - .5, 1.3, sz, .12, .3, "#2ecc71");
@@ -50529,9 +50633,9 @@ void main() {
       solid(sx, sz, 2.2, .45); solid(sx + 2.6, sz - .1, .5, .4);
       if (has("SnackBar2")) {
         box(g, sx + 1.3, 1.35, sz, .5, .45, .4, "#b0b8c0"); box(g, sx - .1, 1.3, sz, .9, .3, .5, "#ffe9c4", true);
-        for (const [tx, tz] of [[x0 - 5.6, z0 - 1.6], [x0 - 3.6, z0 - 1.9]]) {
+        for (const [tx, tz] of [[x0 - 6.4, z0 - 3.4], [x0 - 3.6, z0 - 3.8]]) {
           cyl(g, tx, .72, tz, .45, .05, "#e8dcc8", 14); cyl(g, tx, .36, tz, .05, .72, "#2b2b33", 6); solid(tx, tz, .45, .45);
-          for (const a of [0, Math.PI]) { box(g, tx + Math.sin(a) * .75, .25, tz + Math.cos(a) * .75, .4, .5, .4, "#5b3f2b"); seat(tx + Math.sin(a) * .75, tz + Math.cos(a) * .75, a + Math.PI); }
+          for (const a of [Math.PI / 2, -Math.PI / 2]) { box(g, tx + Math.sin(a) * .75, .25, tz + Math.cos(a) * .75, .4, .5, .4, "#5b3f2b"); seat(tx + Math.sin(a) * .75, tz + Math.cos(a) * .75, a + Math.PI); }
         }
       }
     }
@@ -50539,7 +50643,7 @@ void main() {
       const cols = ["#ff4fa3", "#4fd2ff", "#ffd84f", "#7dff6a", "#b07cff", "#ff8a3d"];
       const n = has("ArcadeCorner2") ? 6 : 3;
       for (let i = 0; i < n; i++) {
-        const ax = x0 + W2 - .75, az = z0 - 4.2 + i * 1.25;
+        const ax = x0 + W2 - .75, az = z0 - 4.8 + i * 1.25;
         const c = new T.Group(); c.position.set(ax, 0, az); c.rotation.y = -Math.PI / 2; g.add(c);
         box(c, 0, .95, 0, .95, 1.9, .9, "#1d1830"); box(c, 0, 1.35, .46, .7, .55, .02, cols[i % cols.length], true);
         box(c, 0, 1.0, .5, .8, .12, .3, "#2b2440"); box(c, 0, 1.85, .44, .9, .18, .04, cols[(i + 2) % cols.length], true);
@@ -50547,25 +50651,25 @@ void main() {
         seat(ax - 1.0, az, -Math.PI / 2, false);
       }
       if (has("ArcadeCorner2")) {
-        textPlane(g, "★ ARCADE ★", x0 + W2 - .14, 2.75, z0 - 1.1, 3, .55, { ry: -Math.PI / 2, size: .55, glow: true, color: "#ff7ad9", bg: "#160d24" });
-        for (let i = 0; i < 6; i++) box(g, x0 + W2 - 2.2, .006, z0 - 4.3 + i * 1.25, 1, .01, 1, cols[i], true);
+        textPlane(g, "★ ARCADE ★", x0 + W2 - .14, 2.75, z0 - 1.7, 3, .55, { ry: -Math.PI / 2, size: .55, glow: true, color: "#ff7ad9", bg: "#160d24" });
+        for (let i = 0; i < 6; i++) box(g, x0 + W2 - 2.2, .006, z0 - 4.8 + i * 1.25, 1, .01, 1, cols[i], true);
       }
     }
     if (has("ClawMachine")) {
-      const cx = x0 + 4.4, cz = z0 - D2 + .8;
+      const cx = x0 + 5.8, cz = z0 - D2 + .8;
       box(g, cx, .4, cz, 1, .8, 1, "#e74c3c"); box(g, cx, 1.35, cz, .95, 1.1, .95, "#cfefff", true);
       box(g, cx, 1.95, cz, 1, .12, 1, "#e74c3c"); for (let i = 0; i < 6; i++) { const b = new T.Mesh(new T.SphereGeometry(.12, 6, 5), mat(["#ffd84f", "#4fd2ff", "#ff4fa3", "#7dff6a"][i % 4])); b.position.set(cx - .3 + (i % 3) * .3, .92, cz - .2 + Math.floor(i / 3) * .35); g.add(b); }
       solid(cx, cz, .55, .55); seat(cx, cz + 1.0, Math.PI, false);
     }
     if (has("Jukebox")) {
-      const jx = x0 - 2.3, jz = z0 - D2 + .5;
+      const jx = x0 - 1.4, jz = z0 - D2 + .5;
       box(g, jx, .75, jz, .9, 1.5, .55, "#7a2f5a"); box(g, jx, 1.2, jz + .28, .6, .5, .02, "#ffd98a", true);
       const top = new T.Mesh(new T.CylinderGeometry(.45, .45, .55, 16, 1, false, 0, Math.PI), glow("#ff9ad5")); top.rotation.z = Math.PI / 2; top.rotation.y = Math.PI / 2; top.position.set(jx, 1.5, jz); g.add(top);
       solid(jx, jz, .5, .35);
     }
     if (has("PlayTables")) {
-      for (const tx of [x0 - .6, x0 + 2.2]) {
-        const tz = z0 - .4;
+      for (const tx of [x0 + 1.5, x0 + 4.9]) {
+        const tz = z0 - 2.6;
         box(g, tx, .74, tz, 1.6, .06, 1.0, "#2f6e45"); box(g, tx, .37, tz, .12, .74, .12, "#2b2b33");
         for (let k = 0; k < 4; k++) box(g, tx - .5 + k * .33, .78, tz, .2, .01, .28, "#f6f1e6");
         for (const s of [-1, 1]) { box(g, tx, .25, tz + s * .85, .45, .5, .4, "#5b3f2b"); seat(tx, tz + s * .85, s > 0 ? Math.PI : 0); }
@@ -50573,47 +50677,49 @@ void main() {
       }
     }
     if (has("KidsCorner")) {
-      const kx = x0 - W2 + 1.6, kz = z0 - 1.2;
+      const kx = x0 - 6, kz = z0 + 2.2;
       for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) box(g, kx - .8 + a * .8, .02, kz - .8 + b * .8, .78, .04, .78, ["#ff7a7a", "#7ad1ff", "#ffe07a", "#9cff7a"][(a + b) % 4]);
       for (let i = 0; i < 5; i++) box(g, kx - .5 + (i % 3) * .4, .15 + Math.floor(i / 3) * .3, kz + .2, .28, .28, .28, ["#e74c3c", "#3498db", "#f1c40f", "#2ecc71", "#9b59b6"][i]);
       const ball = new T.Mesh(new T.SphereGeometry(.22, 10, 8), mat("#ff4fa3")); ball.position.set(kx + .6, .22, kz - .5); g.add(ball);
       seat(kx, kz - .3, Math.PI / 4, false);
     }
     if (has("EventStage")) {
-      const ex = x0 + 1.2, ez = z0 - D2 + 1.3;
+      const ex = x0 + 2, ez = z0 - D2 + 1.3;
       box(g, ex, .2, ez, 4.4, .4, 2, "#3b2a3f"); box(g, ex, .41, ez, 4.2, .02, 1.8, "#5a3f62");
-      box(g, ex, 2.7, z0 - D2 + .13, 4.6, 1, .05, "#1b1430"); textPlane(g, "TOURNAMENT NIGHT", ex, 2.7, z0 - D2 + .17, 4.4, .7, { size: .4, glow: true, color: "#9ef0ff" });
+      box(g, ex, 2.75, z0 - D2 + .13, 4.6, 1, .05, "#1b1430"); textPlane(g, "TOURNAMENT NIGHT", ex, 2.75, z0 - D2 + .17, 4.4, .7, { size: .4, glow: true, color: "#9ef0ff" });
       for (const s of [-1, 1]) { cyl(g, ex + s * 2.3, 1.4, ez + .9, .05, 2.8, "#2b2b33", 6); box(g, ex + s * 2.3, 2.85, ez + .9, .3, .25, .3, "#fff3c4", true); }
       solid(ex, ez, 2.2, 1.0);
       seat(ex - .6, ez, Math.PI, false); seat(ex + .6, ez, Math.PI, false);
     }
     if (has("VIPLounge")) {
-      const vx = x0 + 2.4, vz = z0 + 3.2;
+      const vx = x0 + 6.0, vz = z0 + 1.2;
       box(g, vx, .01, vz, 3.6, .02, 2.2, "#2b1d3a");
       for (const s of [-1, 1]) { cyl(g, vx + s * 1.8, .45, vz - 1.15, .05, .9, "#f6c453", 8); }
-      const rope = box(g, vx, .8, vz - 1.15, 3.5, .06, .06, "#8a1f3a");
-      for (const dx of [-.9, .9]) { box(g, vx + dx, .3, vz + .2, .9, .5, .8, "#3a1f12"); box(g, vx + dx, .75, vz + .55, .9, .6, .15, "#2e180e"); solid(vx + dx, vz + .2, .48, .45); seat(vx + dx, vz + .15, Math.PI); }
+      box(g, vx, .8, vz - 1.15, 3.5, .06, .06, "#8a1f3a");
+      for (const dx of [-.9, .9]) { box(g, vx + dx, .3, vz + .2, .9, .5, .8, "#3a1f12"); box(g, vx + dx, .75, vz + .55, .9, .6, .15, "#2e180e"); seat(vx + dx, vz + .15, Math.PI); }
       box(g, vx, .5, vz + .95, 1.2, 1, .4, "#1d1830"); box(g, vx, 1.05, vz + .95, 1.15, .1, .38, "#f6c453", true);
+      solids.push([vx - 1.85, vx + 1.85, vz - 1.2, vz + 1.15]);
       textPlane(g, "VIP", vx, 1.45, vz - 1.16, .8, .35, { size: .7, glow: true, color: "#f6c453" }).rotation.y = Math.PI;
     }
-    // customers upstairs (only while the shop is open)
+    // customers upstairs (only while the shop is open): one browsing at each case/shelf, the rest by happiness
     const h = window.__cstHappiness ? window.__cstHappiness() : { points: 0, open: false };
     st.people = [];
-    if (h.open && spots.length) {
-      const n = Math.min(spots.length, Math.max(1, Math.round(h.points / 2.5)));
+    if (h.open) {
       const shirts = ["#e74c3c", "#3498db", "#f1c40f", "#2ecc71", "#9b59b6", "#e67e22", "#1abc9c", "#ecf0f1"];
-      const order = spots.map((s, i) => [Math.sin(i * 12.9898 + B.day()) , s]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
-      for (let i = 0; i < n; i++) {
-        const s = order[i];
+      const order = spots.map((s, i) => [Math.sin(i * 12.9898 + B.day()), s]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+      const n = Math.min(spots.length, Math.max(spots.length ? 1 : 0, Math.round(h.points / 2.5)));
+      const list = shoppers.filter((s, i) => i % 3 !== (B.day() % 3) || shoppers.length < 3).concat(order.slice(0, n));
+      list.forEach((s, i) => {
         const p = person(g, s.x, s.z, s.ry, shirts[i % shirts.length], s.seated);
         p.userData.phase = i * 1.7;
-        p.userData.y0 = 0;
         st.people.push(p);
-      }
+      });
     }
-    const lamp = new T.PointLight(0xfff0d6, 1.2, 26);
-    lamp.position.set(x0, 3, z0);
-    g.add(lamp);
+    const lamp = new T.PointLight(0xfff0d6, 1.1, 30);
+    lamp.position.set(x0 - 4, 3.2, z0);
+    const lamp2 = new T.PointLight(0xfff0d6, 1.1, 30);
+    lamp2.position.set(x0 + 4, 3.2, z0);
+    g.add(lamp, lamp2);
     B.le.scene.add(g);
     st.room = g;
   }
@@ -50625,7 +50731,7 @@ void main() {
     st.people = [];
   }
   function roomCollide(x, z) {
-    if (x < X0 - W2 + .45 || x > X0 + W2 - .45 || z < Z0 - D2 + .45 || z > Z0 + D2 - .2) return true;
+    if (x < X0 - W2 + .45 || x > X0 + W2 - .45 || z < Z0 - D2 + .45 || z > Z0 + D2 - .3) return true;
     for (const [a, b, c, d] of solids) if (x + .3 > a && x - .3 < b && z + .3 > c && z - .3 < d) return true;
     return false;
   }
@@ -50643,12 +50749,12 @@ void main() {
     fadeTo(() => {
       buildRoom();
       const le = B.le;
-      st.saved = { dist: le.camSph.dist, pitch: le.camSph.pitch };
-      le.placePlayer(X0 + W2 - 2.6, Z0 + D2 - 2.2);
+      if (!st.inside) st.saved = { dist: le.camSph.dist, pitch: le.camSph.pitch };
+      le.placePlayer(X0 - W2 + 3, Z0 + D2 - 1.1);
       le.player.rotation.y = Math.PI;
       le.camSph.yaw = Math.PI;
-      le.camSph.pitch = .7;
-      le.camSph.dist = 7.4;
+      le.camSph.pitch = .72;
+      le.camSph.dist = 8.6;
       le.snapCamera();
       st.inside = true;
       const h = window.__cstHappiness?.();
@@ -50662,8 +50768,8 @@ void main() {
       const le = B.le, s = stairInfo();
       if (st.saved) { le.camSph.dist = st.saved.dist; le.camSph.pitch = st.saved.pitch; }
       le.placePlayer(s.foot.x, s.foot.z);
-      le.player.rotation.y = Math.PI;
-      le.camSph.yaw = Math.PI;
+      le.player.rotation.y = 0;
+      le.camSph.yaw = 0;
       le.snapCamera();
     });
   }
@@ -50674,16 +50780,23 @@ void main() {
     if (!B) return null;
     if (p.x > 200) {
       if (!st.inside) return null;
-      if (near(X0 + W2 - 1.1, Z0 + D2 - 2.8, 1.5)) return "Go downstairs";
-      if (near(X0 - W2 + .5, Z0 + 3.4, 1.8)) return "Customer happiness";
-      if (has("ArcadeCorner") && p.x > X0 + W2 - 2.4 && p.z < Z0 + (has("ArcadeCorner2") ? 3 : -.5) && p.z > Z0 - 5) return "Play arcade · $1";
-      if (has("ClawMachine") && near(X0 + 4.4, Z0 - D2 + 1.6, 1.3)) return "Try the claw · $2";
-      if (has("Jukebox") && near(X0 - 2.3, Z0 - D2 + 1.2, 1.3)) return "Pick a song";
-      if (has("SnackBar") && near(X0 - 5.3, Z0 - D2 + 1.9, 2.2)) return "Grab a snack · $3";
+      if (near(X0 - W2 + 1.9, Z0 + D2 - 1.1, 1.5)) return "Go downstairs";
+      if (near(X0 + W2 - .5, Z0 + 3, 1.6)) return "Customer happiness";
+      if (has("LoftDisplays") && (near(X0 + 8.6, Z0 - 5.6, 1.6) || st.cases.some(c => near(c[0], c[1] + 1, 1.3)))) return "Loft sales";
+      if (has("ArcadeCorner") && p.x > X0 + W2 - 2.4 && p.z < Z0 - 4.8 + (has("ArcadeCorner2") ? 6.6 : 3.1) && p.z > Z0 - 5.6) return "Play arcade · $1";
+      if (has("ClawMachine") && near(X0 + 5.8, Z0 - D2 + 1.8, 1.3)) return "Try the claw · $2";
+      if (has("Jukebox") && near(X0 - 1.4, Z0 - D2 + 1.4, 1.3)) return "Pick a song";
+      if (has("SnackBar") && near(X0 - 5.8, Z0 - D2 + 2.0, 2.2)) return "Grab a snack · $3";
       return "";
     }
-    if (has("Upstairs") && !B.driving() && near(stairInfo().foot.x, stairInfo().foot.z, 1.6)) return "Go upstairs";
+    if (has("Upstairs") && !B.driving() && near(stairInfo().foot.x, stairInfo().foot.z, 1.4)) return "Go upstairs";
     return null;
+  }
+  function loftText() {
+    const L = window.__cstLoft?.();
+    if (!L) return "";
+    return "Loft sales today: " + L.sold + (L.sold === 1 ? " card" : " cards") + " · $" + (L.total || 0).toFixed(2) + ". Customers up here buy stock that isn't on display downstairs, about " + L.perDay + " a day. " +
+      (L.waiting ? L.waiting + " extra " + (L.waiting === 1 ? "item is" : "items are") + " in stock for them." : "Nothing extra in stock right now: buy more than your downstairs displays hold.");
   }
   const SONGS = ["Rainy Day Pull Rate", "Mint Condition Blues", "Holo Heart", "Booster Box Boogie", "Sleeve It Up", "One of One", "Graded Ten (Acoustic)"];
   const SNACKS = ["a pretzel", "nachos", "a slushie", "a hot dog", "popcorn", "a cookie", "an iced coffee"];
@@ -50698,6 +50811,7 @@ void main() {
     if (text === "Go upstairs") { goUp(); return true; }
     if (text === "Go downstairs") { goDown(); return true; }
     if (text === "Customer happiness") { B.toast(happinessText()); return true; }
+    if (text === "Loft sales") { B.toast(loftText()); return true; }
     if (text.startsWith("Play arcade")) {
       if (!B.spend(1)) { B.toast("You need $1."); return true; }
       const q = B.w.upstairs236 = B.w.upstairs236 || {};
@@ -50754,7 +50868,7 @@ void main() {
     attach, frame, label, action,
     inside: () => st.inside,
     resume: () => { if (!B || !has("Upstairs")) return false; goUp(); return true; },
-    debug: { goUp, goDown, stairInfo, dims, happinessText, room: () => st.room, ext: () => st.ext }
+    debug: { goUp, goDown, stairInfo, dims, happinessText, loftText, room: () => st.room, ext: () => st.ext, solids: () => solids.slice() }
   };
   if (window.__wildsBridge) attach(window.__wildsBridge);
 })();
