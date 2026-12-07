@@ -44,7 +44,8 @@ Stats:
     - Saved copies carry a `parallel` label, which `refreshWildboundLabels233()` brings up to date on load and on Continue.
     - Card-table rivals (`rivals`) go Commons, then Uncommons, then Rares + Crownmorrow.
     - Each Warden's ace is a Rare of their own type; town keepers carry no Rares; route trainers carry at most one.
-- **Hit finishes (r237):** Super Rare, Special Illustration Rare and Crown prints come only as standard or holo, 40% holo / 60% standard, in packs, the Wellspring Rare Pack (story SRs too) and Wilds rewards. A holo hit is worth ×2.5 (other cards: holo ×6, reverse ×2.8). Their binder pockets list standard + holo.
+- **SIR finishes (r238, was all hits in r237):** only Special Illustration Rare prints come as standard or holo, 40% holo / 60% standard, in packs, the Wellspring Rare Pack and Wilds rewards. A holo SIR is worth ×2.5 (other cards, Super Rares and Crown included: holo ×6, reverse ×2.8). SIR binder pockets list standard + holo.
+- **Crownmorrow (r238):** 1 in 500 Boosters (`hitOdds.CR` .2), 1% of Wellspring Rare Packs; the Crown print is worth $350 and its Super Rare $600. In the Booster hit slot the Crownmorrow SR is 5× rarer than other SRs. The first Crownmorrow win in the Wilds still gives the Crown print.
 - **Variation boost** (highest applies, no stacking): Reverse Holo 1.1, Holo 1.2, Super Rare 1.25, Special Illustration Rare 1.35, Crown 1.5.
 - Condition and grade don't affect DNA.
 
@@ -224,7 +225,7 @@ Code is the "Long-term progress" block before the hook-up in wilds-quest. The go
 
 #### Wilds round 14: grades, capture, move learning, terrain (r237)
 
-- **Card grades** (`quality(info)` in wilds-quest): each stat is compared with an average copy of that creature (base + 10 DNA), giving a 0–100 score and a grade S/A/B/C/D (90/70/45/20). Stats are coloured blue ≥90, green ≥66, yellow ≥33, red below (`statColor`). Grade badges and stat chips show in Team, the pick-from-collection list (sorted by grade by default), creature detail (also the coloured "base N" in the DNA bars) and the earned-card screen.
+- **Card grades** (`quality(info)` in wilds-quest, reworked r238): two real percentiles. **Species**: the share of 1,500 sampled copies of the same creature (DNA 0–20 per stat, finishes at pack odds) this copy beats, on a stat sum normalised per stat. **All**: the same against copies of every creature (60 each). Shown as "better than X% of Leafwing copies and Y% of all creatures" (`qualityLine`). The grade S/A/B/C/D (88/70/45/20) and the stat colours (blue ≥90, green ≥66, yellow ≥33, red below, `statColor`) come from the species percentile; 100% only when it beats every sample. Grade badges and stat chips show in Team, the pick-from-collection list (sorted by grade by default), creature detail (also the coloured "base N" in the DNA bars) and the earned-card screen.
 - **Capture animation** (`captureAnim`): after a wild win, the creature shakes, spirals into a glowing card back, a flash, then the card flips to its face, before the earned-card screen.
 - **Leveling is slower:** XP to next level `lv² × 1.5 + 30`; a fainted foe gives `lv × 4` (wild) or `lv × 6` (keepers); benched team members share 25%.
 - **Bigger trainer teams** for players who start with six creatures from packs (`padTeams()` at attach): Wardens 4/5/5/6/6/6 (ace stays last), town keepers and route trainers 3/3/4/4/5/5, padded with Common/Uncommon creatures of their families at their lowest level.
@@ -235,10 +236,10 @@ Code is the "Long-term progress" block before the hook-up in wilds-quest. The go
 ### Story creatures (Wellspring storyline)
 
 - **30 creatures**, ids 152–181, defined in `storyCreatures` in `<script id="wildbound">`: 5 per region (Mossgate Grove … Duskmere Dusk); the 5th of each is the region's guardian (high HP, bigger base-stat lift). Append only, never reorder.
-- **Prints:** a common (`WB-341`–`370`) and a Super Rare (`WB-371`–`400`) each, in `storyPrints` (kept out of `prints`, so existing print numbers never shift). Set label "ST nn/30". Book value $3.50 / $110 (above the regular Super Rare's $66; finish multipliers apply on top).
+- **Prints:** a common (`WB-341`–`370`), a Super Rare (`WB-371`–`400`) and (r238) a Special Illustration Rare (`WB-401`–`430`, art in `illustratedPrints`, sources in `tools/storyart/sir/`, imported with `import_art.py --sir`) each, in `storyPrints` (kept out of `prints`, so existing print numbers never shift). Set label "ST nn/30". Book value $3.50 / $110 / $180 SIR (finish multipliers apply on top).
 - **All 30 are in the game (r235)** with final names: Pebblewell, Briarbore, Dolmaroth, Thistleroll, Oakengale (Mossgate); Pearlward, Beaconclaw, Surgemare, Conchorus, Lumiathan (Tidewater); Tallowyn, Forgemaw, Scorchswift, Ashgeist, Glazarch (Emberfall); Scythyst, Terravast, Razorfan, Ambryx, Sphynox (Stonehollow); Spindrel, Tempestrum, Dandeleon, Origash, Cirrobaleen (Galecrest); Crescendrake, Fenwraith, Augurion, Somnelle, Coronath (Duskmere). #1's name is the `STORY1_NAME` constant (the import tool reads it). Their card-game move names come from `storyMoveNames` (cost, damage and effect still come from `moveSets`).
 - **Gated on art:** `storyArtReady` (a name list) gates everything: binder ("Wellspring story" section), field guide, Rare Pack, Wilds spawns, the "Wellspring story" binder set ($400 + 2 Rare Packs). `Wildbound.storyAvailable()`, `readyStoryPrints()`, `printsFor(id)`.
-- **Wellspring Rare Pack:** slot 4 is always a ready story card; 1 in 6 is the Super Rare. Story cards roll the same finish as every card in the pack (no forced holo). Pull label "STORY CREATURE".
+- **Wellspring Rare Pack:** slot 4 is always a ready story card; 1 in 25 is its SIR, otherwise 1 in 6 the Super Rare. Story cards roll the same finish as every card in the pack (no forced holo). Pull label "STORY CREATURE".
 - **Wilds:** 4% of wild rolls on the route out of the creature's home town (route `families[0]`) are a story creature (guardians ¼ weight), Lv route max +1 (+2 guardians). Excluded from normal encounter tables and the Rift.
 - **Art** is made on the art side (another session, branch `claude/storyart-batch1-mossgate`) from `tools/storyart/prompts/*.md`, run through `tools/storyart/pixelize.py` (sprite style 3 matches the roster: 2× art pixels, dark outline plus the roster's thin magenta fringe), and handed off in `tools/storyart/ready/<id>_<Name>/` (`sprite.png`, `common.png`, `sr.png`) with `tools/storyart/HANDOFF.md`. Import with `python3 tools/storyart/import_art.py <Name> --raw --sprite … --common … --sr …`: copies them losslessly (sprite → `assets/wildbound/battle/<id>.webp`, cards inlined into `illustratedPrints` as prints 340+n / 370+n) and adds the name to `storyArtReady`. On the way in, sprites get the standard look (`chunkycrisp.py`, skip with `--no-touchup`). Renaming a creature means updating `storyCreatures`, `fieldNotes`, `storyMoveNames` and the `STORY` list in `import_art.py` (same order, ids never move).
 
@@ -302,7 +303,8 @@ Code is the "Long-term progress" block before the hook-up in wilds-quest. The go
 ### Shop layout
 
 - The Wildbound battle table is in the front-left game corner (rug and stools), not by the counter.
-- Entry runner and framed card art on the inside of the front wall (the in-store camera looks toward the front).
+- Entry runner on the floor. **Store record plaques (r238)** hang on the inside of the front wall (the in-store camera looks toward the front): total profit, customers served, packs opened, best sale, days in business. They are canvas textures redrawn from `plaques238()` through `le.setPlaques` (called from the HUD refresh, at most every 2 s). Lifetime numbers are in `w.records238` (`records238()`; sales and profit in `vf`, customers once per buyer in `mu`, packs in the opener), whitelisted; `window.__cstRecords()` reports them.
+- **Record player (r238, upgrade `RecordPlayer`, Equipment, $450):** a console by the counter on the left (`recordPlayer` in the world, `le.nearRecordPlayer`, `le.spinRecord`, `le.shopBounds`). See Russ Records below.
 - Convention grading ends with Keep in collection / Stock in shop buttons.
 - Closing: customers with no route walk straight to their target, and anyone still inside 25 s after closing is cleared (`le.forceClearCustomers()`).
 
@@ -316,9 +318,29 @@ The cash box shows cash, day/time and rent. The extra line appears only while an
 - **Continue shop** calls `restoreWhere230()` before its first save. It applies only if the save is from the same in-game day and the day isn't closed; otherwise the old flow runs (morning at home or the shop). It handles the shop, the road/home/casino/convention, the car (you're back in the driver's seat), the Wilds (`WildsQuest.resume`, which sets up the realm's fog like `enter()` and re-enters the house if you were inside), and the Wilds without today's day pass (you're placed at the gate on the shop side).
 - Open menus, battles and pack openings aren't restored, only your position.
 
+### r238 round-up
+
+- **Market news (r238):** no more pop-up banner (`To()` returns early). News items get a time (`at`) and are listed in Sales & goals, mixed in time order with sales ("📈/📉 … Market news"). The scrolling ticker stays.
+- **Wilds houses:** the loft's collision used to claim everything at x > 200, which froze you inside Wilds houses (x 420). `Ui` now checks the Wilds (z < −300) first.
+- **Keeper screens:** type pills next to names (`typePills`, `nameWithTypes`) in Team, the switch list and creature detail, plus a strengths/weaknesses line (`matchupLine`). The chronicles have a "Type matchups" part: intro, a colour-coded chart (`typeChartTable238`) and a page per type.
+- **Convention Wildbound tables:** prizes are capped per table (Rookie $15, Contender $60, Champion $200) and so is the prize value won per table per in-game day ($45 / $180 / $600). `w.convPay238`, whitelisted. Too-rich antes are refused with the cap shown.
+- **Sports almanac:** Steamrollers back-to-back (2023–24), Hellhounds back in the final the next year; chase players now usually have 2+ titles. A player's page shows "Championships: N (years)" (`playerTitles238`: their side won and the story names them or they were MVP). MMA is listed by weight class (`byClass`, `almanacOrder238`, class from the story's first word) with extra title fights so each class has a lineage.
+- **Player names:** after the old last-name pass, a second pass caps first names (distinctive names 3 uses, everyday names 5) and common last names (5). Stars, chase players and legends keep their names; ids never change, so saved cards just show the new name.
+
+### Russ Records (r238)
+
+`<script id="records">` (`window.RussRecords`), attached through `__wildsBridge` (it also attaches itself if the bridge already exists).
+- **Outside:** a brick shopfront across the road from the card shop (centre x −14, z −22, 9 × 9, door facing the road): neon sign, awning, record-filled windows, "CHISPA ON DUTY", a sandwich board. "Enter Russ Records" by the door. Collision through `scene.userData.recordsCollision` (also used by `Ui` for the room).
+- **Inside** (built on entry at x 260, z −200, 14 × 11, thrown away on leaving): record shelves and a pink neon sign on the back wall, album posters, speakers, the counter with Russ's spinning turntable and register, two record bins, Chispa's couch with a rug and floor lamp, and a listening booth.
+  - **Russ** (`makeRuss`): heavy build, long hair, full beard and moustache, band tee. "Talk to Russ" opens the shop.
+  - **Chispa** (`makeDog`): small brown dog, long snout, floppy ears, curled tail. 55% of visits she's asleep on her couch (breathing, "z z"); otherwise she waits by the door wagging. "Pet Chispa".
+  - "Browse the crates" and the "Listening booth" (try any record) are flavour.
+- **Records:** every Wilds track (19 area tunes and 3 battle themes, `CATALOG`), $50–$140, preview with ▶. Owned records, the current one and shuffle are in `w.music238 {owned, current, shuffle}` (whitelisted). Russ plays one of his picks while you're inside.
+- **Playback:** `BSFX.record(key, vol)` / `recordStop()` / `recordNow()` in wilds-quest (exported as `WildsQuest.music`) loops a track on its own channel with a little vinyl crackle, following the music setting. With the Record player owned, the current record plays while you're in the shop (softer in the loft); shuffle changes track every 2.5 minutes. `window.__cstRecordOn` pauses the shop's background music and gives customers 5% more patience. Tap the Record player to pick, shuffle or stop.
+- Saves made inside Russ Records resume just outside its door (`outsideSpot`, read by `captureWhere230`).
+
 ## Known follow-ups / ideas
 
-- **Market news banner:** it sits mid-screen until dismissed and shows faintly behind overlays. It could auto-dismiss or move up.
 - **Escape / Android back** don't close overlays.
 - **Save version:** there's no save version number or migration step. Long-time saves could approach localStorage limits.
 - **Readable source:** the main script is minified. Splitting it into readable files would make changes safer.
