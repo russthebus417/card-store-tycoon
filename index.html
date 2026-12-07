@@ -50742,6 +50742,42 @@ void main() {
         amb.master.gain.setTargetAtTime(ambMuffled ? .2 : .3, ctx.currentTime, .3);
       } else ambMuffled = !!indoors;
     }
+    // Weather ambience: a quiet looped noise bed (rain, wind, dust...), following the sound-effects setting.
+    const WX_SOUND = { rain: { type: "lowpass", f: 1700, q: .4, vol: .06, lfo: 0 }, wind: { type: "bandpass", f: 520, q: 1.1, vol: .06, lfo: .13 },
+      ash: { type: "lowpass", f: 360, q: .7, vol: .05, lfo: .07 }, dust: { type: "bandpass", f: 900, q: .8, vol: .05, lfo: .18 }, snow: { type: "bandpass", f: 420, q: 1, vol: .03, lfo: .09 } };
+    let wxs = null, wxTry = 0;
+    function wxStop() {
+      if (!wxs) return;
+      const a = wxs;
+      wxs = null;
+      try { a.g.gain.setTargetAtTime(.0001, ctx.currentTime, .4); setTimeout(() => { try { a.src.stop(); a.lfo?.stop(); a.g.disconnect(); } catch (e) {} }, 1800); } catch (e) {}
+    }
+    function setWeather(kind, indoors) {
+      const want = kind && WX_SOUND[kind] && on() ? kind : null;
+      if ((wxs ? wxs.kind : null) !== want) {
+        if (want && !wxs && performance.now() - wxTry < 1000) return;
+        wxTry = performance.now();
+        wxStop();
+        if (!want || !init() || !ctx || ctx.state !== "running" || !noiseBuf) return;
+        const sp = WX_SOUND[want], src = ctx.createBufferSource(), filt = ctx.createBiquadFilter(), g = ctx.createGain();
+        src.buffer = noiseBuf; src.loop = true;
+        filt.type = sp.type; filt.frequency.value = sp.f; filt.Q.value = sp.q;
+        g.gain.value = .0001;
+        src.connect(filt); filt.connect(g); g.connect(out);
+        let lfo = null;
+        if (sp.lfo) {
+          lfo = ctx.createOscillator(); const depth = ctx.createGain();
+          lfo.frequency.value = sp.lfo; depth.gain.value = sp.f * .45;
+          lfo.connect(depth); depth.connect(filt.frequency); lfo.start();
+        }
+        src.start();
+        wxs = { kind: want, src, g, lfo, sp, indoors: null };
+      }
+      if (wxs && wxs.indoors !== !!indoors) {
+        wxs.indoors = !!indoors;
+        wxs.g.gain.setTargetAtTime(wxs.sp.vol * (indoors ? .3 : 1), ctx.currentTime, .6);
+      }
+    }
     // Renders a track (or the fanfare) offline to WAV bytes, for previewing without speakers.
     async function preview(kind, seconds) {
       const saved = [ctx, out, noiseBuf, mus];
@@ -50773,7 +50809,7 @@ void main() {
       return Array.from(new Uint8Array(bytes.buffer));
     }
     return {
-      music: startMusic, stopMusic, fanfare, preview, setArea, battleDone() { battleHold = false; }, areaSongs: AREA_SONGS, areaNow: () => amb ? amb.key + (ambMuffled ? " (indoors)" : "") : null,
+      music: startMusic, stopMusic, fanfare, preview, setArea, setWeather, weatherNow: () => wxs ? wxs.kind : null, battleDone() { battleHold = false; }, areaSongs: AREA_SONGS, areaNow: () => amb ? amb.key + (ambMuffled ? " (indoors)" : "") : null,
       // The wind-up for a move, by type.
       cast(family) {
         play(t => {
@@ -50969,20 +51005,25 @@ void main() {
   }
 
   // --- Encounter tables ------------------------------------------------------------
+  // With cond ({ night, weather }) the table follows the time and weather: some creatures only come
+  // out at night, in the rain or in the mist, and the weather draws out matching types. Without it,
+  // everything that lives in the area is listed at its normal weight (Alphas, sightings, hollows).
   const tableCache = new Map();
-  function encounterTable(route) {
-    if (tableCache.has(route)) return tableCache.get(route);
+  function encounterTable(route, cond) {
+    const ck = route.key + "|" + (cond ? (cond.night ? "n" : "d") + cond.weather : "all");
+    if (tableCache.has(ck)) return tableCache.get(ck);
     const roster = W().roster;
     const list = [];
     roster.forEach(c => {
       if (c.id === 151 || c.story || !route.families.includes(c.family)) return;
       const tier = basePrint(c.id)?.tier;
       if (!route.tiers.includes(tier)) return;
-      const weight = (tier === "C" ? 10 : tier === "U" ? 4 : 1) * (c.family === route.families[0] ? 1.4 : 1);
-      list.push({ id: c.id, weight });
+      const weight = (tier === "C" ? 10 : tier === "U" ? 4 : 1) * (c.family === route.families[0] ? 1.4 : 1) * condWeight(c, cond);
+      if (weight > 0) list.push({ id: c.id, weight });
     });
-    tableCache.set(route, list);
-    return list;
+    const out = list.length ? list : cond ? encounterTable(route) : list;
+    tableCache.set(ck, out);
+    return out;
   }
   // Story creatures: a rare spawn on the route leading out of their home town (guardians rarer still).
   const STORY_WILD_CHANCE = .04;
@@ -50997,12 +51038,190 @@ void main() {
   function rollWild(route) {
     const story = rollStory(route);
     if (story) return story;
-    const table = encounterTable(route);
+    const table = encounterTable(route, conditionsFor(route));
     const total = table.reduce((s, e) => s + e.weight, 0);
     let r = Math.random() * total;
     const entry = table.find(e => (r -= e.weight) < 0) || table[0];
     const lv = route.lv[0] + Math.floor(Math.random() * (route.lv[1] - route.lv[0] + 1));
     return { id: entry.id, lv };
+  }
+
+  // --- Weather and time of day (r234) -------------------------------------------------
+  // Time follows the shop clock: day, then a golden evening, then night from about 4 PM (or once the shop
+  // has closed). Weather is rolled per region (the town and the three areas south of it) twice a day:
+  // once for the morning and once for the afternoon and night, so every keeper sees the same forecast.
+  const WEATHER = {
+    clear: { name: "Clear", icon: "☀️", night: "🌙" },
+    rain: { name: "Rain", icon: "🌧️", tint: "#66717e", tintK: .45, fog: .72 },
+    mist: { name: "Mist", icon: "🌫️", tint: "#c3c8cc", tintK: .45, fog: .42 },
+    wind: { name: "Windy", icon: "🍃" },
+    ash: { name: "Ashfall", icon: "🌋", tint: "#6e5243", tintK: .4, fog: .7 },
+    dust: { name: "Dust storm", icon: "💨", tint: "#c9a878", tintK: .38, fog: .6 },
+    snow: { name: "Snow", icon: "❄️", tint: "#e4ecf0", tintK: .32, fog: .74 }
+  };
+  const WEATHER_ODDS = {
+    Grove: [["clear", 5], ["rain", 3], ["mist", 2]], Tide: [["clear", 5], ["rain", 3], ["mist", 1], ["wind", 1]],
+    Ember: [["clear", 6], ["ash", 4]], Stone: [["clear", 6], ["dust", 3], ["rain", 1]], Gale: [["clear", 5], ["wind", 3], ["rain", 2]],
+    Dusk: [["clear", 4], ["mist", 4], ["rain", 2]], Aurora: [["clear", 6], ["snow", 4]]
+  };
+  // Creatures that only come out at night, in the rain, or in the mist. Everyone else is out any time.
+  const NIGHT_ONLY = new Set([69, 127, 128, 133, 136, 140, 141]);
+  const RAIN_ONLY = new Set([16, 57, 59]);
+  const MIST_ONLY = new Set([74, 139]);
+  const WEATHER_BOOST = { rain: { Tide: 2.5, Gale: 1.3 }, mist: { Dusk: 2, Tide: 1.3 }, ash: { Ember: 2 }, dust: { Stone: 2 }, wind: { Gale: 2 }, snow: { Gale: 1.5, Tide: 1.3 } };
+  function timeNow() {
+    const t = B.sports?.dayProgress ? B.sports.dayProgress() : .3;
+    return { t, phase: t >= .68 ? "night" : t >= .5 ? "evening" : "day" };
+  }
+  const isNight = () => timeNow().phase === "night";
+  function weatherFor(family, half, day = B.day()) {
+    const odds = WEATHER_ODDS[family] || WEATHER_ODDS.Grove;
+    const r = seeded(hashStr("wx|" + family + "|" + day + "|" + half));
+    r();
+    return weighted(odds.map(([key, weight]) => ({ key, weight })), r).key;
+  }
+  const weatherHalf = () => timeNow().t < .5 ? 0 : 1;
+  const weatherHere = family => weatherFor(family || "Grove", weatherHalf());
+  function conditionsFor(route) {
+    return { night: isNight(), weather: weatherHere(route.families[0]) };
+  }
+  function condWeight(c, cond) {
+    if (!cond) return 1;
+    if (NIGHT_ONLY.has(c.id) && !cond.night) return 0;
+    if (RAIN_ONLY.has(c.id) && cond.weather !== "rain") return 0;
+    if (MIST_ONLY.has(c.id) && cond.weather !== "mist") return 0;
+    let m = (WEATHER_BOOST[cond.weather] || {})[c.family] || 1;
+    if (cond.night) m *= c.family === "Dusk" ? 3 : c.family === "Ember" ? 1.3 : 1;
+    if (NIGHT_ONLY.has(c.id) || RAIN_ONLY.has(c.id) || MIST_ONLY.has(c.id)) m *= 1.5;
+    return m;
+  }
+  function specialNote(id) {
+    return NIGHT_ONLY.has(id) ? "It only comes out at night." : RAIN_ONLY.has(id) ? "It only comes out in the rain." : MIST_ONLY.has(id) ? "It only comes out in the mist." : "";
+  }
+  function weatherLabel(family) {
+    const tn = timeNow(), wx = WEATHER[weatherHere(family)];
+    const icon = wx === WEATHER.clear ? (tn.phase === "night" ? "🌙" : tn.phase === "evening" ? "🌇" : "☀️") : wx.icon;
+    const time = tn.phase === "night" ? "Night" : tn.phase === "evening" ? "Evening" : "Day";
+    return icon + " " + (wx === WEATHER.clear ? (tn.phase === "day" ? "Clear" : "Clear " + time.toLowerCase()) : wx.name + " · " + time);
+  }
+  function weatherChatter(name, townFamily) {
+    if (hashStr("wx" + name + "|" + B.day()) % 4) return null;
+    const am = weatherFor(townFamily, 0), pm = weatherFor(townFamily, 1), w2 = WEATHER[pm];
+    const later = am === pm ? (pm === "clear" ? "Clear skies all day, the old knee says." : "Looks like the " + w2.name.toLowerCase() + " is set in for the day.")
+      : pm === "clear" ? "It should clear up this afternoon." : "My knee says " + w2.name.toLowerCase() + " this afternoon.";
+    const tip = pm === "rain" || am === "rain" ? "Rain brings the water creatures out. Some only show their faces when it's pouring."
+      : pm === "mist" || am === "mist" ? "In the mist you see things on the routes you'd swear weren't there in daylight."
+      : "Stay out past four and the night creatures wake up. Glowing ones, mostly. Bring a lantern.";
+    return [later, tip];
+  }
+
+  // Falling rain, snow, ash or dust: one mesh of camera-facing quads that follows the player.
+  const WX_FX = {
+    rain: { n: 900, w: .012, h: .55, fall: 22, drift: 2.5, col: [.78, .85, .92], op: .38, streak: true },
+    snow: { n: 520, w: .12, h: .12, fall: 2.2, drift: 1.4, col: [1, 1, 1], op: .9, sway: .8 },
+    ash: { n: 440, w: .09, h: .09, fall: 1.5, drift: .9, col: [.25, .2, .18], op: .8, sway: .5, embers: .18 },
+    dust: { n: 420, w: .08, h: .08, fall: .5, drift: 8, col: [.86, .74, .55], op: .55, sway: .3 },
+    wind: { n: 110, w: .7, h: .022, fall: .3, drift: 17, col: [1, 1, 1], op: .3, sway: .4, flat: true },
+    mist: { n: 70, w: 3.4, h: 1.6, fall: 0, drift: .8, col: [.9, .92, .94], op: .2, sway: .2 }
+  };
+  const WX_R = 17, WX_H = 13;
+  let wx = null, wxSoft = null;
+  function wxBuild(kind) {
+    const cfg = WX_FX[kind];
+    if (wx) { wx.mesh.parent?.remove(wx.mesh); wx.mesh.geometry.dispose(); wx.mesh.material.dispose(); wx = null; }
+    if (!cfg) return;
+    const n = cfg.n, g = new T.BufferGeometry();
+    const pos = new Float32Array(n * 12), col = new Float32Array(n * 12), idx = new Uint16Array(n * 6), uv = new Float32Array(n * 8);
+    const pts = new Float32Array(n * 4);
+    for (let i = 0; i < n; i++) {
+      pts[i * 4] = (Math.random() * 2 - 1) * WX_R;
+      pts[i * 4 + 1] = Math.random() * WX_H;
+      pts[i * 4 + 2] = (Math.random() * 2 - 1) * WX_R;
+      pts[i * 4 + 3] = Math.random() * 6.28;
+      const ember = cfg.embers && Math.random() < cfg.embers, c = ember ? [1, .55, .2] : cfg.col, shade = .85 + Math.random() * .15;
+      for (let v = 0; v < 4; v++) { col[i * 12 + v * 3] = c[0] * shade; col[i * 12 + v * 3 + 1] = c[1] * shade; col[i * 12 + v * 3 + 2] = c[2] * shade; }
+      idx.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3], i * 6);
+      uv.set([0, 0, 1, 0, 1, 1, 0, 1], i * 8);
+    }
+    g.setAttribute("uv", new T.BufferAttribute(uv, 2));
+    g.setAttribute("position", new T.BufferAttribute(pos, 3));
+    g.setAttribute("color", new T.BufferAttribute(col, 3));
+    g.setIndex(new T.BufferAttribute(idx, 1));
+    const mat = new T.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: cfg.op, depthWrite: false, side: 2, fog: kind !== "mist" });
+    // Soft round flakes and mist puffs; rain and wind streaks stay plain.
+    if (!cfg.streak && !cfg.flat) {
+      if (!wxSoft) {
+        const cv = document.createElement("canvas"); cv.width = cv.height = 64;
+        const c2 = cv.getContext("2d"), gr = c2.createRadialGradient(32, 32, 0, 32, 32, 32);
+        gr.addColorStop(0, "#fff"); gr.addColorStop(.45, "rgba(255,255,255,.75)"); gr.addColorStop(1, "rgba(255,255,255,0)");
+        c2.fillStyle = gr; c2.fillRect(0, 0, 64, 64);
+        wxSoft = new T.CanvasTexture(cv);
+      }
+      mat.map = wxSoft;
+    }
+    const mesh = new T.Mesh(g, mat);
+    mesh.frustumCulled = false;
+    mesh.renderOrder = 5;
+    B.le.scene.add(mesh);
+    wx = { kind, cfg, mesh, pts, cx: 0, cz: 0 };
+  }
+  const wxRight = { x: 1, y: 0, z: 0 }, wxUp = { x: 0, y: 1, z: 0 };
+  function wxFrame(kind, dt, now) {
+    if (!kind || !WX_FX[kind]) { if (wx) wx.mesh.visible = false; return; }
+    if (!wx || wx.kind !== kind) wxBuild(kind);
+    const { cfg, pts, mesh } = wx, p = B.le.player.position, cam = B.le.camera;
+    mesh.visible = true;
+    const e = cam.matrixWorld.elements;
+    wxRight.x = e[0]; wxRight.y = e[1]; wxRight.z = e[2];
+    wxUp.x = e[4]; wxUp.y = e[5]; wxUp.z = e[6];
+    // Centre the box a little ahead of the camera, around the player.
+    const cx = p.x, cz = p.z, pos = mesh.geometry.attributes.position.array;
+    const dx = cx - wx.cx, dz = cz - wx.cz;
+    wx.cx = cx; wx.cz = cz;
+    const fall = cfg.fall * dt, drift = cfg.drift * dt, D = WX_R * 2;
+    for (let i = 0, n = cfg.n; i < n; i++) {
+      const k = i * 4;
+      let x = pts[k] - dx + drift * .8, y = pts[k + 1] - fall, z = pts[k + 2] - dz + drift * .35;
+      if (cfg.sway) x += Math.sin(now * 1.3 + pts[k + 3]) * cfg.sway * dt;
+      if (y < 0) { y += WX_H; x = (Math.random() * 2 - 1) * WX_R; z = (Math.random() * 2 - 1) * WX_R; }
+      if (x > WX_R) x -= D; else if (x < -WX_R) x += D;
+      if (z > WX_R) z -= D; else if (z < -WX_R) z += D;
+      pts[k] = x; pts[k + 1] = y; pts[k + 2] = z;
+      const wx0 = cx + x, wy = y, wz = cz + z, j = i * 12;
+      // Nothing right in front of the lens: a drop there would fill the screen.
+      const ex = wx0 - cam.position.x, ey = wy - cam.position.y, ez = wz - cam.position.z;
+      if (ex * ex + ey * ey + ez * ez < 20) { pos.fill(0, j, j + 12); continue; }
+      let rx = wxRight.x * cfg.w, ry = wxRight.y * cfg.w, rz = wxRight.z * cfg.w;
+      let ux, uy, uz;
+      if (cfg.streak) { ux = drift / dt * .02; uy = cfg.h; uz = 0; ry = 0; }
+      else if (cfg.flat) { ux = wxUp.x * cfg.h; uy = wxUp.y * cfg.h; uz = wxUp.z * cfg.h; rx = cfg.w; ry = 0; rz = 0; }
+      else { ux = wxUp.x * cfg.h; uy = wxUp.y * cfg.h; uz = wxUp.z * cfg.h; }
+      pos[j] = wx0 - rx; pos[j + 1] = wy - ry; pos[j + 2] = wz - rz;
+      pos[j + 3] = wx0 + rx; pos[j + 4] = wy + ry; pos[j + 5] = wz + rz;
+      pos[j + 6] = wx0 + rx + ux; pos[j + 7] = wy + ry + uy; pos[j + 8] = wz + rz + uz;
+      pos[j + 9] = wx0 - rx + ux; pos[j + 10] = wy - ry + uy; pos[j + 11] = wz - rz + uz;
+    }
+    mesh.geometry.attributes.position.needsUpdate = true;
+  }
+  // Sky and fog: the area's own colours, shaded by the weather and the time of day.
+  const skyTmp = { sky: null, fog: null, eve: null, night: null, nightFog: null, wx: null };
+  function applySky(sc, baseSky, baseFog, kind) {
+    if (!skyTmp.sky) {
+      skyTmp.sky = new T.Color(); skyTmp.fog = new T.Color(); skyTmp.wx = new T.Color();
+      skyTmp.eve = new T.Color("#f09a5c"); skyTmp.night = new T.Color("#141a36"); skyTmp.nightFog = new T.Color("#1a2038");
+    }
+    const t = timeNow().t, w2 = WEATHER[kind] || WEATHER.clear;
+    const eveK = clamp((t - .42) / .2, 0, 1) * (1 - clamp((t - .64) / .1, 0, 1)) * .4;
+    const nightK = clamp((t - .6) / .14, 0, 1) * .86;
+    skyTmp.sky.copy(baseSky); skyTmp.fog.copy(baseFog);
+    if (w2.tint) { skyTmp.wx.set(w2.tint); skyTmp.sky.lerp(skyTmp.wx, w2.tintK); skyTmp.fog.lerp(skyTmp.wx, w2.tintK); }
+    if (eveK > 0) { skyTmp.sky.lerp(skyTmp.eve, eveK); skyTmp.fog.lerp(skyTmp.eve, eveK * .7); }
+    if (nightK > 0) { skyTmp.sky.lerp(skyTmp.night, nightK); skyTmp.fog.lerp(skyTmp.nightFog, nightK * .92); }
+    if (sc.background?.copy) sc.background.copy(skyTmp.sky);
+    sc.fog.color.copy(skyTmp.fog);
+    const f = (w2.fog || 1) * (1 - nightK * .12);
+    sc.fog.near = 26 * f;
+    sc.fog.far = 84 * f;
   }
 
   // --- Styles -------------------------------------------------------------------------
@@ -51080,6 +51299,11 @@ void main() {
 .wq-keeper { position: fixed; right: 12px; top: calc(118px + env(safe-area-inset-top)); z-index: 40; display: none; min-height: 44px; padding: 8px 16px;
   border-radius: 99px; border: 3px solid #2b2340; background: linear-gradient(#f9d470, #e2a93a); color: #2b2340; font: 900 15px/1 system-ui, sans-serif;
   box-shadow: 0 4px 14px #0007; cursor: pointer; }
+.wq-wx { position: fixed; right: 12px; top: calc(168px + env(safe-area-inset-top)); z-index: 40; display: none; pointer-events: none;
+  background: #292338d9; color: #fff; border-radius: 99px; padding: 5px 11px; font: 800 12px/1.2 system-ui, sans-serif; box-shadow: 0 2px 8px #0006; }
+.wq-forecast { display: grid; gap: 3px; margin: 0 0 10px; padding: 9px 12px; border-radius: 12px; background: #ffffff14; color: #fff; font-size: 12.5px; }
+.wq-forecast b { font-size: 13.5px; }
+.wq-forecast small { color: #cbbfd8; }
 .wq-banner { position: fixed; left: 50%; top: calc(170px + env(safe-area-inset-top)); transform: translate(-50%, -20px); z-index: 45; opacity: 0; pointer-events: none;
   background: #292338ee; color: #fff; border-radius: 14px; padding: 10px 18px; text-align: center; box-shadow: 0 0 0 2px #f6c45388, 0 8px 20px #0007;
   transition: opacity .4s, transform .4s; display: grid; gap: 2px; min-width: 200px; }
@@ -52568,15 +52792,17 @@ void main() {
   // Water creatures for the docks: Tide-type (or Tide-secondary) creatures of the area's rarity tiers.
   const fishCache = new Map();
   function fishTable(route) {
-    if (fishCache.has(route)) return fishCache.get(route);
+    const cond = conditionsFor(route), ck = route.key + "|" + (cond.night ? "n" : "d") + cond.weather;
+    if (fishCache.has(ck)) return fishCache.get(ck);
     const list = [];
     W().roster.forEach(c => {
       if (c.id === 151 || c.story || (c.family !== "Tide" && c.secondaryFamily !== "Tide")) return;
       const tier = basePrint(c.id)?.tier;
       if (!route.tiers.includes(tier)) return;
-      list.push({ id: c.id, weight: (tier === "C" ? 10 : tier === "U" ? 4 : 1.2) * (c.family === "Tide" ? 1 : .7) });
+      const weight = (tier === "C" ? 10 : tier === "U" ? 4 : 1.2) * (c.family === "Tide" ? 1 : .7) * (condWeight(c, cond) ? (NIGHT_ONLY.has(c.id) || RAIN_ONLY.has(c.id) || MIST_ONLY.has(c.id) ? 1.5 : 1) : 0);
+      if (weight > 0) list.push({ id: c.id, weight });
     });
-    fishCache.set(route, list);
+    fishCache.set(ck, list);
     return list;
   }
   function weighted(list, r = Math.random) {
@@ -52996,6 +53222,18 @@ void main() {
     if (star) h.body.append(el("p", "wq-rumor", "★ Rumor: a famous " + B.sports.sportName(star.star.sport) + " player was spotted on " + AREAS.find(a => a.key === star.area).name + " today."));
     const next = TOWNS.findIndex((t, i) => !t.final && !q.sigils.includes(i));
     h.body.append(el("p", "wq-muted", "Only places you've walked near show up. Explore off the path to fill in the map." + (next >= 0 ? " Next: the " + TOWNS[next].family + " Well in " + TOWNS[next].name + "." : "")));
+    // Today's forecast for every region you've reached: morning, then afternoon and night.
+    {
+      const box = el("div", "wq-forecast");
+      box.append(el("b", "", "Today's weather · " + weatherLabel(world.current?.family || "Grove")));
+      TOWNS.forEach((t, i) => {
+        if (!q.visited.includes(t.key)) return;
+        const am = WEATHER[weatherFor(t.family, 0)], pm = WEATHER[weatherFor(t.family, 1)];
+        box.append(el("span", "", t.name + (t.final ? "" : " & routes") + ": " + am.icon + " " + am.name + " → " + (pm === WEATHER.clear ? "🌙" : pm.icon) + " " + pm.name + " later"));
+      });
+      box.append(el("small", "", "Night falls around 4 PM. Some creatures only come out at night, in the rain or in the mist."));
+      h.body.append(box);
+    }
     const legend = el("div", "wq-map-legend");
     [["#ef4f45", "You"], ["#ffffffb0", "Your trail"], ["#ffd76a", "Places you found"], ["#2e8a8a", "Wellspring ✚"]].forEach(([c, t]) => { const s2 = el("span"); const dot = el("i"); dot.style.background = c; s2.append(dot, t); legend.append(s2); });
     h.body.append(legend);
@@ -53441,6 +53679,7 @@ void main() {
   // Extra lines a plain resident or townsperson might add today (or null).
   function chatterFor(name, ctx) {
     const roll = hashStr("chat" + name + "|" + B.day()) % 20;
+    if (roll >= 13 && ctx.town != null) { const wl = weatherChatter(name, TOWNS[ctx.town]?.family); if (wl) return wl; }
     if (roll < 6) return [sightingLine(name, ctx.town)].filter(Boolean);
     if (roll < 9) return [favouriteLine(name)];
     if (roll < 13 && sportsData()) {
@@ -54126,6 +54365,10 @@ void main() {
     const banner = el("div", "wq-banner");
     document.body.append(banner);
     world.bannerEl = banner;
+    const chip = el("div", "wq-wx");
+    chip.title = "Weather and time in this area";
+    document.body.append(chip);
+    world.wxChip = chip;
     return uiRoot;
   }
   function openLayer(cls) {
@@ -54345,14 +54588,20 @@ void main() {
     if (area.kind === "town") {
       if (!q.visited.includes(area.key)) { q.visited.push(area.key); save(); }
       const town = area.town;
-      banner(town.name, town.final ? "The Aurora shrine" : town.family + " Well · " + town.warden.name);
+      banner(town.name, (town.final ? "The Aurora shrine" : town.family + " Well · " + town.warden.name) + " · " + weatherLabel(area.family));
     } else {
       const parts = area.route.name.split(" · "), lv = "Lv " + area.route.lv[0] + "–" + area.route.lv[1];
-      banner(parts[1] || parts[0], parts[1] ? parts[0] + " · " + lv : "Landmark · " + lv);
+      banner(parts[1] || parts[0], (parts[1] ? parts[0] + " · " + lv : "Landmark · " + lv) + " · " + weatherLabel(area.family));
     }
     const sc = B.le.scene;
-    envFrom.fog = sc.fog.color.clone();
-    envFrom.sky = sc.background?.clone?.() || null;
+    // Blend from wherever the base colours were heading, so a quick back-and-forth never jumps.
+    if (envTo.fog) {
+      envFrom.fog = envFrom.fog ? envFrom.fog.lerp(envTo.fog, envT) : envTo.fog.clone();
+      envFrom.sky = envFrom.sky ? envFrom.sky.lerp(envTo.sky, envT) : envTo.sky.clone();
+    } else {
+      envFrom.fog = new T.Color(area.fog);
+      envFrom.sky = new T.Color(area.sky);
+    }
     envTo.fog = new T.Color(area.fog);
     envTo.sky = new T.Color(area.sky);
     envT = 0;
@@ -54385,15 +54634,43 @@ void main() {
       if (!battleOn) window.__cstMusicDuck = inside;
     }
     if (world.keeperBtn) world.keeperBtn.style.display = inside && !busy() && !world.lock ? "block" : "none";
-    if (!inside) return;
-    const sc = le.scene;
-    if (envT < 1 && envTo.fog) {
-      envT = Math.min(1, envT + dt / 1.2);
-      sc.fog.color.copy(envFrom.fog).lerp(envTo.fog, envT);
-      if (envFrom.sky && sc.background?.copy) sc.background.copy(envFrom.sky).lerp(envTo.sky, envT);
+    if (!inside) {
+      wxFrame(null);
+      BSFX.setWeather(null);
+      if (world.wxChip) world.wxChip.style.display = "none";
+      return;
     }
+    const sc = le.scene;
     const area = areaAt(p.z);
     if (area && area !== world.current) enterArea(area);
+    // Sky, fog, falling weather and its sound. The shop's own sky would otherwise show through.
+    {
+      const here = world.current;
+      const kind = here ? weatherHere(here.family) : "clear";
+      if (world.interior) {
+        sc.fog.color.set("#1c1612");
+        if (sc.background?.set) sc.background.set("#1c1612");
+        sc.fog.near = 26; sc.fog.far = 84;
+        wxFrame(null);
+      } else if (envTo.fog) {
+        envT = Math.min(1, envT + dt / 1.2);
+        if (!world.baseSky) { world.baseSky = new T.Color(); world.baseFog = new T.Color(); }
+        world.baseSky.copy(envFrom.sky).lerp(envTo.sky, envT);
+        world.baseFog.copy(envFrom.fog).lerp(envTo.fog, envT);
+        applySky(sc, world.baseSky, world.baseFog, kind);
+        wxFrame(kind, dt, now);
+      }
+      BSFX.setWeather(kind, !!world.interior);
+      if (world.wxChip) {
+        const show = world.keeperBtn?.style.display === "block";
+        world.wxChip.style.display = show ? "block" : "none";
+        if (show && (!world.wxChipT || now - world.wxChipT > 1)) {
+          world.wxChipT = now;
+          const label = here ? weatherLabel(here.family) : "";
+          if (world.wxChip.textContent !== label) world.wxChip.textContent = label;
+        }
+      }
+    }
 
     // Life: wardens' crests, bobbing NPCs, barriers and the shrine.
     for (const item of world.bob) {
@@ -55106,7 +55383,11 @@ void main() {
     try {
       await ui.intro(me, foe);
       if (opts.kind === "wild" && foe.alpha) await say("A towering Alpha " + foe.name + " blocks the way!");
-      else if (opts.kind === "wild") await say(foe.variation ? "A shimmering wild " + foe.name + " appeared! (" + foe.variation.replace(" variation!", "") + ")" : "A wild " + foe.name + " appeared!");
+      else if (opts.kind === "wild") {
+        await say(foe.variation ? "A shimmering wild " + foe.name + " appeared! (" + foe.variation.replace(" variation!", "") + ")" : "A wild " + foe.name + " appeared" + (foe.wxNote ? foe.wxNote : "!"));
+        const note = specialNote(foe.id);
+        if (note) await say(foe.name + " is a rare sight. " + note);
+      }
       else if (opts.kind === "crown") await say("Crownmorrow descends in a ribbon of light!");
       else {
         await say(opts.trainer + " wants to battle!");
@@ -55998,7 +56279,10 @@ void main() {
     // The variation is rolled up front so a shimmering wild creature shows its finish in battle.
     const { print, finish, label } = rollVariation(pickWild.id);
     const card = B.mint(print, finish);
-    const foe = makeBattler(card, pickWild.lv, "foe", { wild: true, variation: label });
+    const cond = conditionsFor(route);
+    const wxNote = { rain: " in the pouring rain!", mist: " out of the mist!", snow: " in the falling snow!", ash: " through the falling ash!", dust: " out of the dust!", wind: " on the wind!" }[cond.weather]
+      || (cond.night ? " in the moonlight!" : null);
+    const foe = makeBattler(card, pickWild.lv, "foe", { wild: true, variation: label, wxNote });
     // The wild creature fights with exactly the stats its card will have once you earn it.
     battleOn = false;
     const res = await battle({ kind: "wild", foes: [foe], area: world.current });
@@ -56266,7 +56550,7 @@ void main() {
       const topic = await choose(npc.name, "What would you like to know, keeper?", [
         { label: "Where should I go next?", value: "next" }, { label: "Type matchups", value: "types" },
         { label: "Moves and status effects", value: "moves" }, { label: "Rules of the Wilds", value: "rules" }, { label: "Things to do on the routes", value: "routes" },
-        { label: "Nothing, thanks", value: "" }]);
+        { label: "Weather and night", value: "weather" }, { label: "Nothing, thanks", value: "" }]);
       if (topic === "next") await talk(npc.name, next < 0 ? ["All six sigils! Go to the Aurora Summit, keeper. Crownmorrow and the Rift Gate are waiting."] :
         ["Your next challenge is the " + TOWNS[next].family + " Well in " + TOWNS[next].name + ".",
           "Every town has a Ranger Lodge with three daily quests, and a Training Hall where a coach will train your creatures for a fee."]);
@@ -56290,6 +56574,10 @@ void main() {
         "Keepers you've beaten will rematch you once a day. Spots refill every morning. Check Keeper › Map to see what each area has.",
         "And knock on doors in town! Residents give tips, trade, and sometimes need help finding someone or something.",
         "Keep an eye on the tree lines, too. Gaps lead to hidden places: hollows with rare creatures, old ruins, secret pools, dens and overlooks."]);
+      else if (topic === "weather") await talk(npc.name, ["The Wilds keep the same clock as your shop. Evening glows gold, and from about 4 PM it's night until the shop closes.",
+        "Each region has its own weather, and it can change at midday: rain in the grove and on the coast, ash over the caldera, dust in the hills, wind on the meadows, mist in the fen, snow on the summit.",
+        "Weather brings out matching creatures. Rain draws Tide types, ash draws Ember, dust draws Stone, wind draws Gale and mist draws Dusk. At night, Dusk creatures are everywhere.",
+        "A few creatures only show themselves at night, in the rain or in the mist. Check Keeper › Map for today's forecast."]);
       else if (topic === "rules") await talk(npc.name, ["A day pass opens the gate until your shop closes. It costs more as you earn sigils.",
         "Sigils raise how far your creatures can grow: Lv 14 to start, 8 more per sigil. Stronger creatures fight at the cap.",
         "You can earn " + WILD_CARD_CAP + " wild cards a day. After your first sigil, a full team wipe costs one team card. Your partner is always safe, and a Binding Charm protects the rest.",
@@ -56860,7 +57148,7 @@ void main() {
     debug: {
       teleport(z, x = 0) { placeAt(x, z, Math.PI); },
       wild(id, lv) { return wildEncounter(ROUTES[0], { id, lv }); },
-      roll: (i = 0) => rollWild(ROUTES[i]),
+      roll: (i = 0) => rollWild(ROUTES[i]), weatherFor, weatherHere, conditionsFor, encounterTable,
       spots: () => world.areas.flatMap(i => i.spots || []), useSpot, fishTable, alphaFor, mapTab,
       doors: () => world.areas.flatMap(i => i.doors), enterHouse, exitHouse, side: SIDE, givers: GIVERS,
       pockets: () => world.areas.flatMap(i => i.pocketList || []), rareRoll,
