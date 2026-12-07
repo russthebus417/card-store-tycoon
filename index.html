@@ -665,7 +665,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.07-r251</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.07-r252</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -52134,6 +52134,105 @@ void main() {
       feat: { berries: 2, trees: 2, glints: 3, ponds: 1, crystals: 1, cache: 5 } }]
   ];
 
+
+  // --- Side roads (r252) ---------------------------------------------------------------------------
+  // Not every road runs south. Six towns have a road running east or west to a small town of its own,
+  // with a route on the way. Each road is barred at the town's edge until you've earned the way through:
+  // a guard who won't let you by, or a plasma wall that won't drop. Three Wells' trials stand in these
+  // towns (so you leave the main road to clear them), and three new trainer towers wait for strong keepers.
+  // In the world each side road is its own strip south of Aurora Summit, reached through a gate with a
+  // short fade; the map draws it running east or west from its town.
+  // lock: sigils (count), keepers (town index whose two keepers must be beaten), level (a team creature's level).
+  // Route trainers give fams/size/lv; their teams are filled in at attach (fillSideTeams).
+  const SIDE_TOWN_LEN = 52, SIDE_GAP = 130;
+  const SIDE_ROADS = [
+    { key: "thornwick", from: 0, dir: -1, gateDz: 4.25,
+      lock: { kind: "wall", sigils: 2, label: "Plasma wall",
+        say: ["A plasma wall crackles across the west road. A plaque beside it reads:", "'Thornwick road closed while the bramble country runs wild. The wall opens for keepers holding two sigils.'"] },
+      route: { key: "route13", name: "Route 13 · Bramblegate Lane", families: ["Grove", "Gale", "Dusk"], lv: [16, 20], tiers: ["C", "U"],
+        ground: "#5f9a48", path: "#b19a6a", theme: "grove",
+        trainers: [{ name: "Beekeeper Marigold", fams: ["Grove", "Gale"], size: 3, lv: [17, 18] }, { name: "Bramble Scout Tavi", fams: ["Grove", "Dusk"], size: 3, lv: [18, 19] },
+          { name: "Hedgewitch Rue", fams: ["Dusk", "Grove"], size: 3, lv: [19, 20] }],
+        feat: { berries: 4, trees: 3, glints: 2, ponds: 1 } },
+      town: { key: "thornwick", name: "Thornwick", family: "Grove", theme: "grove", ground: "#5a9447", path: "#b8a06e", roof: "#6b3f2a", wall: "#efe0c0",
+        sky: "#a2d6b6", fog: "#acd6ba", tower: "thornwick",
+        blurb: "A thatched village inside a ring of brambles. Its Elderbark Tower is older than Mossgate itself.",
+        folk: [["Thatcher Odo", "The brambles grew right over the old road during the Long Still. That's why the wall went up."],
+          ["Bee-girl Posy", "The Elderbark Tower's keepers say they only battle keepers with two sigils or more. Good thing you've got them!"]] } },
+    { key: "gullhaven", from: 1, dir: 1, gateDz: 2.5,
+      lock: { kind: "guard", level: 24, guard: "Harbour Guard Brisk",
+        say: ["Whoa there. The Gullcliff Path is crawling with strong wild ones this season.", "Come back when one of your creatures has reached Lv 24. I'm not fishing you out of the sea."],
+        open: ["Lv 24? Look at that. Go on through, and mind the gulls. They bite."] },
+      route: { key: "route14", name: "Route 14 · Gullcliff Path", families: ["Tide", "Gale", "Stone"], lv: [22, 26], tiers: ["C", "U", "R"],
+        ground: "#b9b486", path: "#e4d8aa", theme: "coast",
+        trainers: [{ name: "Gull-watcher Pim", fams: ["Gale", "Tide"], size: 3, lv: [23, 24] }, { name: "Cliff Diver Sena", fams: ["Tide", "Stone"], size: 3, lv: [24, 25] },
+          { name: "Old Salt Barnaby", fams: ["Tide"], size: 4, lv: [25, 26] }],
+        feat: { berries: 2, trees: 1, glints: 3, ponds: 2, crystals: 1 } },
+      town: { key: "gullhaven", name: "Gullhaven", family: "Tide", theme: "coast", ground: "#cdbd8c", path: "#e8dcb0", roof: "#2a6a8e", wall: "#f5f1e6",
+        sky: "#a4d8ee", fog: "#bde2ee", tower: "gullhaven",
+        blurb: "A fishing village on the cliffs. The Tidewatch Lighthouse has kept ships off the rocks for two hundred years.",
+        folk: [["Net-hauler Bram", "The lighthouse keepers battle anyone who climbs their stairs. Bring your strongest team."],
+          ["Gull-feeder Ottie", "Don't feed the gulls. I'm allowed. You're not. That's the rule."]] } },
+    { key: "slagford", from: 2, dir: -1, gateDz: 4.25,
+      lock: { kind: "guard", keepers: 2, guard: "Lookout Garrick",
+        say: ["The Slagrock Road's closed to strangers. The Cinderdeep Mine's out that way, and the miners don't want trouble.",
+          "Beat Keeper Doran and Keeper Pell at the Ember Well. If they vouch for you, I'll let you by."],
+        open: ["Doran and Pell vouched for you. Fair enough. The mine's in Slagford, at the end of the road."] },
+      route: { key: "route15", name: "Route 15 · Slagrock Road", families: ["Ember", "Stone", "Dusk"], lv: [19, 23], tiers: ["C", "U"],
+        ground: "#86684f", path: "#c39669", theme: "ember",
+        trainers: [{ name: "Ore-hauler Dag", fams: ["Stone", "Ember"], size: 3, lv: [20, 21] }, { name: "Kiln-tender Esme", fams: ["Ember"], size: 3, lv: [21, 22] },
+          { name: "Ash Pilgrim Tull", fams: ["Ember", "Dusk"], size: 3, lv: [22, 23] }],
+        feat: { berries: 1, trees: 1, glints: 3, crystals: 3 } },
+      town: { key: "slagford", name: "Slagford", family: "Ember", theme: "ember", ground: "#7d6450", path: "#c19a70", roof: "#7a2e22", wall: "#e6d2b8",
+        sky: "#edbe9c", fog: "#e2bc9f", trial: "emberfall",
+        blurb: "A miners' town at the mouth of the Cinderdeep Mine. Everyone here has soot on their boots.",
+        folk: [["Miner Hetta", "The mine's master is Foreman Brask. Beat his crew and he'll tell the Ember Well you're ready."],
+          ["Slag-sweeper Ivo", "We get grey-cloaked visitors now and then. Never buy anything. Never say hello. Odd lot."]] } },
+    { key: "belltop", from: 3, dir: 1, gateDz: 2.5,
+      lock: { kind: "wall", keepers: 3, label: "Plasma wall",
+        say: ["A plasma wall hums across the east road. Carved into the post:", "'The Spire road answers to the Stone Well. Beat Keeper Orla and Keeper Tamsin, and the wall will let you pass.'"] },
+      route: { key: "route16", name: "Route 16 · Bellstone Rise", families: ["Stone", "Grove", "Gale"], lv: [25, 29], tiers: ["C", "U", "R"],
+        ground: "#9a9a7a", path: "#cfc09d", theme: "stone",
+        trainers: [{ name: "Bell-ringer Agna", fams: ["Stone", "Gale"], size: 4, lv: [26, 27] }, { name: "Cairn Builder Hob", fams: ["Stone"], size: 4, lv: [27, 28] },
+          { name: "Rock Gardener Sil", fams: ["Grove", "Stone"], size: 4, lv: [28, 29] }],
+        feat: { berries: 2, trees: 2, glints: 2, crystals: 3 } },
+      town: { key: "belltop", name: "Belltop", family: "Stone", theme: "stone", ground: "#a5957f", path: "#d0bf9f", roof: "#5e4552", wall: "#ebe0cc",
+        sky: "#d8cdbd", fog: "#d6cbbb", trial: "stonehollow",
+        blurb: "A hilltop town in the shadow of the Keeper's Spire. You can hear the bell from three valleys away. Or you could, before.",
+        folk: [["Stonemason Ulla", "Since the clapper went missing, the Spire bell hasn't rung once. The whole town's too quiet."],
+          ["Pilgrim Dov", "Climb the Spire, floor by floor. Spiremaster Quill waits at the top."]] } },
+    { key: "cloudharbor", from: 4, dir: 1, gateDz: 2.5,
+      lock: { kind: "wall", sigils: 6, label: "Plasma wall",
+        say: ["A plasma wall shimmers across the east road, bright with old Aurora light. A plaque reads:", "'Only a keeper holding all six sigils may cross the Highwind Span.'"] },
+      route: { key: "route17", name: "Route 17 · Highwind Span", families: ["Gale", "Dusk", "Tide"], lv: [44, 50], tiers: ["C", "U", "R"],
+        ground: "#93b880", path: "#e0d6ac", theme: "gale",
+        trainers: [{ name: "Ace Keeper Sorrel", fams: ["Gale", "Tide"], size: 5, lv: [46, 47] }, { name: "Ace Keeper Vane", fams: ["Gale", "Dusk"], size: 5, lv: [47, 48] },
+          { name: "Ace Keeper Corra", fams: ["Dusk", "Gale"], size: 6, lv: [48, 49] }],
+        feat: { berries: 3, trees: 2, glints: 3, ponds: 1 } },
+      town: { key: "cloudharbor", name: "Cloudharbor", family: "Gale", theme: "gale", ground: "#98bb84", path: "#e2d9b0", roof: "#3a5a9a", wall: "#f6f3fc",
+        sky: "#c8d8ff", fog: "#d4e0fa", tower: "cloudharbor",
+        blurb: "A harbour for kites and gliders at the edge of the plateau. The Skyward Aerie only opens to the strongest keepers.",
+        folk: [["Glider Pilot Wes", "Up in the Aerie the keepers are the best I've ever seen. Every one of them has all six sigils, like you."],
+          ["Kite-maker Lune", "Every kite in Galecrest was made here. Every kite in Galecrest was also lost here, at least once."]] } },
+    { key: "gloamwick", from: 5, dir: -1, gateDz: 4.25,
+      lock: { kind: "guard", keepers: 5, guard: "Gravekeeper Mott",
+        say: ["Hold, traveller. The Hollowmere Lane leads to Gloamwick, and to Gloamhaven Manor.", "The Dusk Well's keepers watch that road. Beat Keeper Moth and Keeper Liesl, then come back to me."],
+        open: ["Moth and Liesl say you'll do. Go carefully. The manor doesn't like guests."] },
+      route: { key: "route18", name: "Route 18 · Hollowmere Lane", families: ["Dusk", "Tide", "Grove"], lv: [36, 41], tiers: ["C", "U", "R"],
+        ground: "#525e4c", path: "#7c7262", theme: "dusk",
+        trainers: [{ name: "Candle-bearer Wisp", fams: ["Dusk"], size: 4, lv: [37, 38] }, { name: "Fen Hermit Gall", fams: ["Tide", "Dusk"], size: 4, lv: [38, 39] },
+          { name: "Mourner Hester", fams: ["Dusk", "Grove"], size: 5, lv: [39, 40] }],
+        feat: { berries: 2, trees: 2, glints: 3, ponds: 1 } },
+      town: { key: "gloamwick", name: "Gloamwick", family: "Dusk", theme: "dusk", ground: "#4c5747", path: "#7a7163", roof: "#4e3260", wall: "#d6cce0",
+        sky: "#776a8e", fog: "#726c86", trial: "duskmere",
+        blurb: "A lantern village at the gates of Gloamhaven Manor. Nobody lives on the manor side of the street.",
+        folk: [["Lamplighter Bess", "Every night I light the lanterns up to the manor gate. Never past it."],
+          ["Little Fenn", "My gran says Lady Ombrine still dances in the ballroom. My gran says a lot of things."]] } }
+  ];
+  const SIDE_THEME = { Grove: "grove", Tide: "coast", Ember: "ember", Stone: "stone", Gale: "gale", Dusk: "dusk" };
+  const sideRoadOf = key => SIDE_ROADS.find(r => r.key === key || r.town.key === key || r.route.key === key) || null;
+  const dirWord = road => road.dir < 0 ? "west" : "east";
+
   const ITEMS = {
     tonic: { name: "Tonic", price: 4, desc: "Restores 40 HP.", heal: 40, sigils: 0 },
     clear: { name: "Clear Leaf", price: 3, desc: "Cures Burn, Confusion, Hex and Root.", cure: true, sigils: 0 },
@@ -52177,6 +52276,33 @@ void main() {
       });
     });
   })();
+  // Side roads (r252): each is a strip of its own (route, then the side town), well south of Aurora.
+  const MAIN_AREAS = AREAS.length;
+  const MAIN_SOUTH = AREAS[MAIN_AREAS - 1].z1 + 1;
+  (() => {
+    let z = AREAS[MAIN_AREAS - 1].z1 - SIDE_GAP;
+    SIDE_ROADS.forEach(road => {
+      const parent = TOWNS[road.from], r = road.route, t = road.town;
+      r.side = road;
+      t.side = road;
+      t.theme = t.theme || SIDE_THEME[t.family];
+      const ra = { kind: "route", index: road.from, leg: 0, route: r, key: r.key, name: r.name, family: r.families[0], z0: z, z1: z - ROUTE_LEN,
+        half: ROUTE_HALF, ground: r.ground, path: r.path, sky: r.sky || t.sky, fog: r.fog || t.fog, side: road };
+      z -= ROUTE_LEN;
+      const ta = { kind: "town", index: road.from, town: t, key: t.key, name: t.name, family: t.family, z0: z, z1: z - SIDE_TOWN_LEN,
+        half: TOWN_HALF, ground: t.ground, path: t.path, sky: t.sky, fog: t.fog, side: road, song: parent.key };
+      z -= SIDE_TOWN_LEN + SIDE_GAP;
+      road.routeArea = ra;
+      road.townArea = ta;
+      AREAS.push(ra, ta);
+    });
+  })();
+  // Neighbours along the same road (a side road's ends have none).
+  AREAS.forEach((a, i) => {
+    const p = AREAS[i - 1], n = AREAS[i + 1];
+    a.prev = p && Math.abs(p.z1 - a.z0) < .01 ? p : null;
+    a.next = n && Math.abs(n.z0 - a.z1) < .01 ? n : null;
+  });
   const SOUTH_LIMIT = AREAS[AREAS.length - 1].z1 + 1;
   const areaAt = z => AREAS.find(a => z <= a.z0 && z > a.z1) || null;
   const townArea = i => AREAS.find(a => a.kind === "town" && a.index === i);
@@ -54145,7 +54271,7 @@ void main() {
   }
   function buildGround(area, areaIndex, info, pathPts, theme) {
     const z0 = area.z0, z1 = area.z1, len = z0 - z1, half = area.half;
-    const prev = AREAS[areaIndex - 1], next = AREAS[areaIndex + 1];
+    const prev = area.prev, next = area.next;
     const base = new T.Color(area.ground), prevC = prev && new T.Color(prev.ground), nextC = next && new T.Color(next.ground);
     const pathC = new T.Color(area.path), meadow = new T.Color(shade(theme.grass, -.1)), hillC = new T.Color(theme.leaf[0]);
     const xs = [];
@@ -54357,7 +54483,7 @@ void main() {
     group.visible = false;
     const lit = batch(), glow = batch();
     const rand = seeded(9000 + areaIndex * 131);
-    const theme = THEMES[area.kind === "town" ? TOWN_THEME[area.index] : area.route.theme];
+    const theme = THEMES[area.kind === "town" ? (area.side ? area.town.theme : TOWN_THEME[area.index]) : area.route.theme];
     const zc = (area.z0 + area.z1) / 2, len = area.z0 - area.z1, half = area.half;
     const solids = [];
     const solid = (x, z, hx, hz) => solids.push([x - hx, x + hx, z - hz, z + hz]);
@@ -54400,7 +54526,7 @@ void main() {
     }
 
     // --- Town buildings ---
-    if (area.kind === "town") buildTown(area, info, lit, glow, solid, keepClear, zc);
+    if (area.kind === "town") (area.side ? buildSideTown : buildTown)(area, info, lit, glow, solid, keepClear, zc);
     else buildRoute(area, info, lit, glow, solid, keepClear, zc, rand, theme, pathPts);
 
     // --- Tree walls along both edges ---
@@ -54415,7 +54541,7 @@ void main() {
       }
     }
     // Where a wide town meets a narrow route, close the gap with trees.
-    const prev = AREAS[areaIndex - 1], next = AREAS[areaIndex + 1];
+    const prev = area.prev, next = area.next;
     for (const [edgeZ, other] of [[area.z0, prev], [area.z1, next]]) {
       if (!other || other.half >= half) continue;
       for (const side of [-1, 1]) {
@@ -54656,10 +54782,12 @@ void main() {
       const door = placeBuilding(info, lit, glow, solid, keepClear, side * 9.5, zc + dz, -side, hd, town, i, side * 2.1);
       if (hd.service === "heal") { info.heal = { x: door.x, z: door.z }; world.heals.push({ ...info.heal, area: info }); }
     });
+    SIDE_ROADS.filter(r => r.from === area.index).forEach(road => buildSideGate(area, info, lit, glow, solid, keepClear, zc, road));
     // Street lamps.
     const townLen = area.z0 - area.z1;
     for (const dz of [21, 12.5, 4, -4, -12.5, -21]) for (const side of [-1, 1]) {
       if (Math.abs(dz) > townLen / 2 - 3 || (area.index === 0 && dz > 18) || (town.final && Math.abs(dz + 6) < 9)) continue;
+      if (SIDE_ROADS.some(r => r.from === area.index && r.dir === side && Math.abs(dz - r.gateDz) < 2)) continue;
       const x = side * 3, z = zc + dz;
       put(lit, G.cyl6, x, 1.3, z, .07, 2.6, .07, "#3a3530");
       put(lit, G.box, x, 2.65, z, .32, .12, .32, "#3a3530");
@@ -54708,7 +54836,7 @@ void main() {
         x: ax - 3.4, z: az + (i ? -4.2 : 4.2), yaw: -Math.PI / 2, sight: 4.5, town,
         lines: ["The " + town.family + " Well tests every keeper who passes.", "You'll have to get past me first!"],
         loseLine: "The Warden will be harder than me.", look: { coat: shade(fam, -.2), hat: "hood", hatColor: shade(fam, -.3) } }));
-      buildTrialEntrance(area, info, lit, glow, solid, keepClear, zc);
+      if (!SIDE_ROADS.some(r => r.town.trial === town.key)) buildTrialEntrance(area, info, lit, glow, solid, keepClear, zc);
     } else {
       // Aurora shrine.
       const sx = 0, sz = zc - 6;
@@ -54812,6 +54940,192 @@ void main() {
     }
   }
 
+  // --- Side roads (r252): locks, the gates at each end, and the small towns ---------------------------
+  function topTeamLevel() {
+    const q = S();
+    return Math.max(0, ...(q.party || []).map(id => q.mons[id]?.lv || 0));
+  }
+  // What a road still needs. { open, need } (need is a short phrase for the lists).
+  function sideLock(road) {
+    const q = S(), L = road.lock;
+    if (L.sigils && q.sigils.length < L.sigils) return { open: false, need: L.sigils + " sigils" + (L.sigils === 6 ? " (all six)" : "") };
+    if (L.keepers != null && !q.sigils.includes(L.keepers)) {
+      const t = TOWNS[L.keepers];
+      if (!t.keepers.every((k, i) => q.beaten[t.key + "-k" + i])) return { open: false, need: "beat " + t.keepers.map(k => k.name).join(" and ") + " in " + t.name };
+    }
+    if (L.level && topTeamLevel() < L.level) return { open: false, need: "a team creature at Lv " + L.level };
+    return { open: true, need: "" };
+  }
+  const sideOpen = road => sideLock(road).open;
+
+  // In the town: a trail out through a gap in the tree wall to a gate, barred by a guard or a plasma wall.
+  function buildSideGate(area, info, lit, glow, solid, keepClear, zc, road) {
+    const s = road.dir, half = area.half, gz = zc + road.gateDz;
+    const x0 = s * 2.1, x1 = s * (half + 6.6), gx = s * (half + 4.6);
+    const path = shade(area.path, -.05);
+    cube(lit, (x0 + x1) / 2, .028, gz, Math.abs(x1 - x0), .05, 2.3, path);
+    for (let k = 0; k < Math.abs(x1 - x0); k += 1.3) cube(lit, x0 + s * k, .056, gz + (k % 2.6 < 1.3 ? .4 : -.4), .5, .02, .4, shade(path, -.08));
+    keepClear.push([(x0 + x1) / 2, gz, Math.abs(x1 - x0) / 2, 1.9]);
+    (info.branches || (info.branches = [])).push({ side: s, z: gz });
+    (info.pockets || (info.pockets = [])).push([Math.min(s * (half - 1), x1), Math.max(s * (half - 1), x1), gz - 1.6, gz + 1.6]);
+    // Trees close the trail's end and sides beyond the town's tree wall.
+    for (const dz of [-3.4, 3.4]) for (let x = half + 4; x < half + 9; x += 2) { tree(lit, s * x, gz + dz, seeded(77 + x * 3 + dz), 1.05, THEMES[TOWN_THEME[area.index]]); solid(s * x, gz + dz, .9, .9); }
+    for (let dz = -4; dz <= 4; dz += 2) tree(lit, s * (half + 9.4), gz + dz, seeded(91 + dz * 5), 1.15, THEMES[TOWN_THEME[area.index]]);
+    solid(s * (half + 8.4), gz, .6, 2.4);
+    // The gate: an arch across the trail, turned to face the town.
+    const arch = new T.Group();
+    arch.position.set(gx, 0, gz);
+    arch.rotation.y = Math.PI / 2;
+    info.group.add(arch);
+    gateArch(arch, familyColor(road.town.family));
+    solid(gx, gz - 2.6, .65, .65);
+    solid(gx, gz + 2.6, .65, .65);
+    const plate = textPlane((road.dir < 0 ? "← " : "") + road.town.name.toUpperCase() + (road.dir > 0 ? " →" : ""), { pw: 2.6, ph: .5, size: 46, bg: "#2d3a4a", color: "#f2ecd8", edge: "#141a22" });
+    plate.position.set(gx - s * .1, 6.35, gz);
+    plate.rotation.y = -s * Math.PI / 2;
+    info.group.add(plate);
+    const gate = { road, x: gx - s * 1.4, z: gz, town: TOWNS[road.from], area: info };
+    // The lock itself.
+    const L = road.lock;
+    if (L.kind === "wall") {
+      const cv = document.createElement("canvas");
+      cv.width = 64; cv.height = 256;
+      const g = cv.getContext("2d");
+      for (let y = 0; y < 256; y += 2) { g.fillStyle = "rgba(255,255,255," + (.15 + .5 * Math.abs(Math.sin(y * .21) * Math.sin(y * .053))) + ")"; g.fillRect(0, y, 64, 2); }
+      const tex = new T.CanvasTexture(cv);
+      tex.wrapS = tex.wrapT = T.RepeatWrapping;
+      tex.repeat.set(1, 1.5);
+      const veil = new T.Mesh(new T.PlaneGeometry(4.3, 5), new T.MeshBasicMaterial({ color: "#ff5ad8", map: tex, transparent: true, opacity: .7, side: 2, depthWrite: false, blending: T.AdditiveBlending }));
+      veil.position.set(gx - s * .35, 2.5, gz);
+      veil.rotation.y = Math.PI / 2;
+      info.group.add(veil);
+      const glowLight = new T.PointLight("#ff6ae0", 1.4, 8, 1.6);
+      glowLight.position.set(gx - s * 1.2, 2.2, gz);
+      info.group.add(glowLight);
+      gate.veil = veil;
+      gate.light = glowLight;
+      gate.block = [Math.min(gx - s * 1.2, gx + s * .2), Math.max(gx - s * 1.2, gx + s * .2), gz - 2.2, gz + 2.2];
+    } else {
+      const npc = addNpc(info, { kind: "sideGuard", name: L.guard, road, x: s * (half + 1.6), z: gz, yaw: -s * Math.PI / 2,
+        look: { coat: "#4a5568", cape: "#2d3748", hat: "cap", hatColor: "#2d3748", staff: "#9aa4b4", hair: "#3a2a1a" } });
+      info.solids.pop(); // the guard only blocks while the road is closed (see sideBlocked)
+      npc.guardOpen = { x: s * (half + 1.6), z: gz + 2.05 };
+      npc.guardShut = { x: s * (half + 1.6), z: gz };
+      gate.guard = npc;
+      gate.block = [s * (half + 1.6) - 1, s * (half + 1.6) + 1, gz - 1.7, gz + 1.7];
+    }
+    keepClear.push([gx, gz, 3, 3]);
+    (world.sideGates || (world.sideGates = [])).push(gate);
+    road.gate = gate;
+  }
+  // At the start of each side road: an arch back to the town it leaves from.
+  function buildSideReturn(area, info, lit, keepClear, solid) {
+    const road = area.side, z = area.z0 - 1.2;
+    const back = new T.Group();
+    back.position.set(0, 0, z);
+    info.group.add(back);
+    gateArch(back, familyColor(TOWNS[road.from].family));
+    solid(-2.6, z, .65, .65);
+    solid(2.6, z, .65, .65);
+    const plate = textPlane("TO " + TOWNS[road.from].name.toUpperCase(), { pw: 2.6, ph: .5, size: 44, bg: "#2d3a4a", color: "#f2ecd8", edge: "#141a22" });
+    plate.position.set(0, 6.35, z - .56);
+    plate.rotation.y = Math.PI;
+    back.parent.add(plate);
+    for (let x = -area.half; x <= area.half; x += 2.2) tree(lit, x, area.z0 + .5, seeded(13 + x * 11), 1.1, THEMES[area.route.theme]);
+    keepClear.push([0, z, 4, 4]);
+    road.back = { x: 0, z, road, area: info };
+  }
+  function sideBlocked(x, z) {
+    for (const g of world.sideGates || []) {
+      const b = g.block;
+      if (x + .38 > b[0] && x - .38 < b[1] && z + .38 > b[2] && z - .38 < b[3] && !sideOpen(g.road)) return true;
+    }
+    return false;
+  }
+  function sideFrame(now) {
+    for (const g of world.sideGates || []) {
+      if (!g.area.group.visible) continue;
+      const open = sideOpen(g.road);
+      if (g.veil) {
+        g.veil.visible = !open;
+        g.light.visible = !open;
+        if (!open) {
+          g.veil.material.map.offset.y = (now * .9) % 1;
+          g.veil.material.opacity = .55 + Math.sin(now * 9) * .08 + Math.sin(now * 23) * .06;
+          g.light.intensity = 1.2 + Math.sin(now * 7) * .3;
+        }
+      }
+      if (g.guard && !g.guard.returning && !world.walker) {
+        const spot = open ? g.guard.guardOpen : g.guard.guardShut, m = g.guard.mesh;
+        m.position.x += (spot.x - m.position.x) * .08;
+        m.position.z += (spot.z - m.position.z) * .08;
+        g.guard.homeX = spot.x;
+        g.guard.homeZ = spot.z;
+      }
+    }
+  }
+  async function sideGuardTalk(npc) {
+    const road = npc.road, L = road.lock, st = sideLock(road);
+    if (!st.open) return talk(npc.name, L.say);
+    const q = S();
+    if (!q.flags["sideOpen:" + road.key]) { q.flags["sideOpen:" + road.key] = true; save(); }
+    return talk(npc.name, [...L.open, "The " + dirWord(road) + " road leads to " + road.town.name + "."]);
+  }
+  async function sideGateUse(gate) {
+    const road = gate.road, st = sideLock(road), q = S();
+    if (!st.open) { await talk(road.lock.label || road.lock.guard || "", road.lock.say); return; }
+    if (!q.flags["sideOpen:" + road.key]) {
+      q.flags["sideOpen:" + road.key] = true;
+      save();
+      if (road.lock.kind === "wall") { sfx("rare", .7); await talk("", "The plasma wall flickers, crackles... and winks out. The " + dirWord(road) + " road is open!"); }
+    }
+    await fade(() => { dropInterior(); placeAt(0, road.routeArea.z0 - 9, Math.PI); });
+  }
+  async function sideReturnUse(back) {
+    const road = back.road, g = road.gate, s = road.dir;
+    await fade(() => placeAt(g.x - s * 1.6, g.z, -s * Math.PI / 2));
+  }
+
+  // A side town: Wellspring, Keeper Mart, a couple of homes, townsfolk, and its trial or tower.
+  function buildSideTown(area, info, lit, glow, solid, keepClear, zc) {
+    const town = area.town, road = area.side, half = area.half;
+    const svc = serviceHouses(road.from);
+    const homes = HOUSES[town.key] || [];
+    const plan = [[svc.heal, -1, 15], [homes[0], -1, 3], [svc.mart, 1, 15], [homes[1], 1, 3]];
+    plan.forEach(([hd, side, dz], i) => {
+      if (!hd) return;
+      const door = placeBuilding(info, lit, glow, solid, keepClear, side * 9.5, zc + dz, -side, hd, town, i, side * 2.1);
+      if (hd.service === "heal") { info.heal = { x: door.x, z: door.z }; world.heals.push({ ...info.heal, area: info }); }
+    });
+    for (const dz of [21, 9, -4, -16]) for (const side of [-1, 1]) {
+      const x = side * 3, z = zc + dz;
+      put(lit, G.cyl6, x, 1.3, z, .07, 2.6, .07, "#3a3530");
+      put(lit, G.box, x, 2.65, z, .32, .12, .32, "#3a3530");
+      put(glow, G.ball, x, 2.45, z, .16, .2, .16, "#ffe7a8");
+      solid(x, z, .15, .15);
+    }
+    // The trial (a Well's own, moved out here) or the tower.
+    const trialTown = town.trial ? TOWNS.find(t => t.key === town.trial) : town;
+    buildTrialEntrance(area, info, lit, glow, solid, keepClear, zc, trialTown);
+    sign(info, town.name, 4, area.z0 - 3, Math.PI);
+    (town.folk || []).forEach(([name, line], i) => {
+      const spot = [[-4.4, zc + 8.5], [4.6, zc - 9]][i];
+      addNpc(info, { kind: "talk", name, x: spot[0], z: spot[1], yaw: i ? -Math.PI / 2 : Math.PI / 2, lines: [line], townIndex: road.from, look: LOOKS[(road.from * 3 + i + 5) % LOOKS.length] });
+    });
+    // A little square with a bench and planters on the west side.
+    {
+      const bx = -12, bz = zc - 14;
+      put(lit, G.cyl16, bx, .03, bz, 5, .06, 5, shade(area.path, .04));
+      put(lit, G.cyl16, bx, .4, bz, 1.4, .8, 1.4, "#8b8577");
+      put(glow, G.cyl16, bx, .82, bz, 1.1, .04, 1.1, familyColor(town.family));
+      cube(lit, bx + 3, .45, bz, .6, .1, 2, "#6b4a2e");
+      solid(bx, bz, 1.5, 1.5);
+      solid(bx + 3, bz, .4, 1.1);
+      keepClear.push([bx, bz, 5.5, 5.5]);
+    }
+    for (let x = -half; x <= half; x += 2.4) tree(lit, x, area.z1 + 1.5, seeded(57 + x * 7), 1.2, THEMES[town.theme]);
+  }
+
   function buildRoute(area, info, lit, glow, solid, keepClear, zc, rand, theme, pts) {
     const route = area.route, half = area.half, len = area.z0 - area.z1;
     const pathX = z => {
@@ -54885,6 +55199,7 @@ void main() {
     }
 
     sign(info, route.name.replace(" · ", "\n"), pathX(area.z0 - 3) + 3, area.z0 - 3, Math.PI);
+    if (area.side && !area.prev) buildSideReturn(area, info, lit, keepClear, solid);
 
     // Landmarks get their own scenery; every route gets activity spots.
     buildSpots(area, info, lit, glow, solid, keepClear, zc, rand, theme, pathX);
@@ -55810,97 +56125,165 @@ void main() {
   }
   // Draws the explored world: ground you've seen, the road, buildings, places you discovered,
   // and dots along the exact way you walked. Nothing you haven't been near is shown.
+  // Side roads (r252) are drawn turned, running east or west from their town's gate.
+  const MAIN_ROWS = Math.ceil((START_Z - MAIN_SOUTH) / MAP_CELL) + 2;
+  const SIDE_REACH = 6.6; // the side road's map start, beyond the town's edge
+  // A point on a side road, in main-map coordinates.
+  function sideToMain(road, x, z) {
+    const gz = townCenter(road.from) + road.gateDz, d = road.routeArea.z0 - z;
+    return { x: road.dir * (TOWN_HALF + SIDE_REACH + d), z: gz + road.dir * x };
+  }
   function drawMap(wrap, width) {
     mapStore();
     const m = mapData(), q = S(), p = B.le.player.position;
+    const rowOf = z => Math.floor((START_Z - z) / MAP_CELL);
+    const anySeen = (z0, z1) => {
+      for (let r = Math.max(0, rowOf(z0)); r <= Math.min(MAP_ROWS - 1, rowOf(z1)); r++) for (let c = 0; c < MAP_COLS; c++) if (bitHas(m.seen, r * MAP_COLS + c)) return true;
+      return false;
+    };
     let last = 0;
-    for (let r = MAP_ROWS - 1; r >= 0 && !last; r--) for (let c = 0; c < MAP_COLS; c++) if (bitHas(m.seen, r * MAP_COLS + c)) { last = r; break; }
-    const hereRow = world.interior ? 0 : Math.floor((START_Z - p.z) / MAP_CELL);
-    const rows = Math.min(MAP_ROWS, Math.max(last, hereRow) + 10);
-    const sc = width / (MAP_COLS * MAP_CELL), W2 = width, H2 = Math.ceil(rows * MAP_CELL * sc);
+    for (let r = MAIN_ROWS - 1; r >= 0 && !last; r--) for (let c = 0; c < MAP_COLS; c++) if (bitHas(m.seen, r * MAP_COLS + c)) { last = r; break; }
+    const hereArea = world.interior ? world.interior.door.area.area : areaAt(p.z);
+    const hereRoad = hereArea && hereArea.side ? hereArea.side : null;
+    const hereRow = world.interior || hereRoad ? (hereRoad ? rowOf(townCenter(hereRoad.from)) : 0) : rowOf(p.z);
+    const rows = Math.min(MAIN_ROWS, Math.max(last, hereRow) + 10);
+    // Side roads you've set foot on widen the map on their side.
+    const roads = SIDE_ROADS.filter(r => anySeen(r.routeArea.z0, r.townArea.z1 + 1));
+    const reach = road => TOWN_HALF + SIDE_REACH + (road.routeArea.z0 - road.townArea.z1) + 4 - (-MAP_X0);
+    const extW = Math.max(0, ...roads.filter(r => r.dir < 0).map(reach)), extE = Math.max(0, ...roads.filter(r => r.dir > 0).map(reach));
+    const sc = width / (MAP_COLS * MAP_CELL), W2 = Math.ceil(width + (extW + extE) * sc), H2 = Math.ceil(rows * MAP_CELL * sc);
     const dpr = W2 * H2 < 2.5e6 ? Math.min(2, window.devicePixelRatio || 1) : 1;
     const cv = el("canvas");
     cv.width = Math.round(W2 * dpr);
     cv.height = Math.round(H2 * dpr);
     cv.style.height = H2 + "px";
+    cv.style.width = W2 + "px";
     const g = cv.getContext("2d");
     g.scale(dpr, dpr);
     g.fillStyle = "#15111f";
     g.fillRect(0, 0, W2, H2);
+    const ox = extW * sc;
+    g.translate(ox, 0);
     const X = x => (x - MAP_X0) * sc, Z = z => (START_Z - z) * sc, cellPx = MAP_CELL * sc;
-    const seenAt = (x, z) => { const r = Math.floor((START_Z - z) / MAP_CELL), c = Math.floor((x - MAP_X0) / MAP_CELL); return r >= 0 && r < MAP_ROWS && c >= 0 && c < MAP_COLS && bitHas(m.seen, r * MAP_COLS + c); };
-    // Ground.
-    for (let r = 0; r < rows; r++) {
-      const area = areaAt(START_Z - (r + .5) * MAP_CELL);
-      if (!area) continue;
-      for (let c = 0; c < MAP_COLS; c++) {
-        if (!bitHas(m.seen, r * MAP_COLS + c)) continue;
-        g.fillStyle = area.ground;
-        g.fillRect(c * cellPx - .5, r * cellPx - .5, cellPx + 1, cellPx + 1);
+    const seenAt = (x, z) => { const r = rowOf(z), c = Math.floor((x - MAP_X0) / MAP_CELL); return r >= 0 && r < MAP_ROWS && c >= 0 && c < MAP_COLS && bitHas(m.seen, r * MAP_COLS + c); };
+    // One stretch of the world (the main road, or a side road under a turned canvas).
+    function region(zTop, zBot, list) {
+      const r0 = Math.max(0, rowOf(zTop)), r1 = Math.min(MAP_ROWS - 1, rowOf(zBot + .01));
+      for (let r = r0; r <= r1; r++) {
+        const area = areaAt(START_Z - (r + .5) * MAP_CELL);
+        if (!area || !list.includes(area)) continue;
+        for (let c = 0; c < MAP_COLS; c++) {
+          if (!bitHas(m.seen, r * MAP_COLS + c)) continue;
+          g.fillStyle = area.ground;
+          g.fillRect(c * cellPx - .5, r * cellPx - .5, cellPx + 1, cellPx + 1);
+        }
+      }
+      for (let z = zTop; z > zBot; z -= 1) {
+        const area = areaAt(z);
+        if (!area || !list.includes(area)) continue;
+        const info = world.areas.find(i => i.area === area);
+        const x = area.kind === "town" ? 0 : info?.pathX ? info.pathX(z) : 0;
+        if (!seenAt(x, z)) continue;
+        g.fillStyle = area.path || "#d8c89a";
+        g.fillRect(X(x - 1.8), Z(z), 3.6 * sc, sc + .5);
+      }
+      for (const info of world.areas) {
+        if (!list.includes(info.area)) continue;
+        for (const door of info.doors || []) {
+          const cx = door.x - (door.face || 0) * 3.6;
+          if (!seenAt(cx, door.z) && !seenAt(door.x, door.z)) continue;
+          g.fillStyle = door.house.roof || "#7a5a3a";
+          g.fillRect(X(cx - 2.8), Z(door.z + 2.6), 5.6 * sc, 5.2 * sc);
+          if (door.house.service === "heal") {
+            g.fillStyle = "#fff"; g.font = "900 " + Math.max(10, 4 * sc) + "px system-ui"; g.textAlign = "center"; g.textBaseline = "middle";
+            g.fillText("✚", X(cx), Z(door.z));
+          }
+        }
+        for (const pk of info.pocketList || []) {
+          if (!q.flags["found:" + pk.key]) continue;
+          g.strokeStyle = "#ffd76a"; g.lineWidth = 2;
+          g.beginPath(); g.arc(X(pk.cx), Z(pk.cz), 6 * sc, 0, Math.PI * 2); g.stroke();
+        }
+      }
+      g.fillStyle = "#ffffffb0";
+      for (let r = r0; r <= r1; r++) for (let c = 0; c < MAP_COLS; c++) {
+        if (!bitHas(m.walk, r * MAP_COLS + c)) continue;
+        g.beginPath(); g.arc((c + .5) * cellPx, (r + .5) * cellPx, Math.max(1.4, cellPx * .16), 0, Math.PI * 2); g.fill();
       }
     }
-    // Road.
-    for (let z = START_Z; z > START_Z - rows * MAP_CELL; z -= 1) {
-      const area = areaAt(z);
-      if (!area) continue;
-      const info = world.areas.find(i => i.area === area);
-      const x = area.kind === "town" ? 0 : info?.pathX ? info.pathX(z) : 0;
-      if (!seenAt(x, z)) continue;
-      g.fillStyle = area.path || "#d8c89a";
-      g.fillRect(X(x - 1.8), Z(z), 3.6 * sc, sc + .5);
-    }
-    // Buildings and Wellsprings.
-    for (const info of world.areas) for (const door of info.doors || []) {
-      const cx = door.x - (door.face || 0) * 3.6;
-      if (!seenAt(cx, door.z) && !seenAt(door.x, door.z)) continue;
-      g.fillStyle = door.house.roof || "#7a5a3a";
-      g.fillRect(X(cx - 2.8), Z(door.z + 2.6), 5.6 * sc, 5.2 * sc);
-      if (door.house.service === "heal") {
-        g.fillStyle = "#fff"; g.font = "900 " + Math.max(10, 4 * sc) + "px system-ui"; g.textAlign = "center"; g.textBaseline = "middle";
-        g.fillText("✚", X(cx), Z(door.z));
+    const mainAreas = AREAS.slice(0, MAIN_AREAS);
+    region(START_Z, START_Z - rows * MAP_CELL, mainAreas);
+    // Side roads, turned to run east or west from their gate.
+    for (const road of roads) {
+      const start = sideToMain(road, 0, road.routeArea.z0);
+      g.save();
+      g.translate(X(start.x), Z(start.z));
+      g.rotate(-road.dir * Math.PI / 2);
+      g.translate(-X(0), -Z(road.routeArea.z0));
+      region(road.routeArea.z0, road.townArea.z1, [road.routeArea, road.townArea]);
+      g.restore();
+      // The trail from the town's gate to the start of the road.
+      const gz = townCenter(road.from) + road.gateDz;
+      if (seenAt(road.dir * (TOWN_HALF + 2), gz)) {
+        g.fillStyle = road.routeArea.path;
+        const a = X(road.dir * TOWN_HALF), b = X(start.x);
+        g.fillRect(Math.min(a, b), Z(gz) - 1.8 * sc, Math.abs(b - a), 3.6 * sc);
       }
     }
-    // Places you've discovered.
+    // Names of discovered hidden places.
     g.textAlign = "left";
     for (const info of world.areas) for (const pk of info.pocketList || []) {
       if (!q.flags["found:" + pk.key]) continue;
-      g.strokeStyle = "#ffd76a"; g.lineWidth = 2;
-      g.beginPath(); g.arc(X(pk.cx), Z(pk.cz), 6 * sc, 0, Math.PI * 2); g.stroke();
+      let px = pk.cx, pz = pk.cz;
+      if (info.area.side) { if (!roads.includes(info.area.side)) continue; const t = sideToMain(info.area.side, pk.cx, pk.cz); px = t.x; pz = t.z; }
       g.fillStyle = "#ffd76a"; g.font = "700 10px system-ui";
-      g.textAlign = pk.cx > 0 ? "right" : "left";
-      g.fillText(pk.name, X(pk.cx) + (pk.cx > 0 ? -8 * sc : 8 * sc), Z(pk.cz) + 3);
+      g.textAlign = px > 0 ? "right" : "left";
+      g.fillText(pk.name, X(px) + (px > 0 ? -8 * sc : 8 * sc), Z(pz) + 3);
     }
-    // The trail you walked.
-    g.fillStyle = "#ffffffb0";
-    for (let r = 0; r < rows; r++) for (let c = 0; c < MAP_COLS; c++) {
-      if (!bitHas(m.walk, r * MAP_COLS + c)) continue;
-      g.beginPath(); g.arc((c + .5) * cellPx, (r + .5) * cellPx, Math.max(1.4, cellPx * .16), 0, Math.PI * 2); g.fill();
-    }
-    // Area names, on the side, once you've been there.
-    g.textAlign = "left";
-    for (const area of AREAS) {
+    // Area names, once you've been there.
+    const nameTag = (label, x, y, town, align) => {
+      g.font = (town ? "900 13px" : "700 10px") + " system-ui";
+      label.split("\n").forEach((line, i) => {
+        const w = g.measureText(line).width, yy = y + i * 12, xx = align === "center" ? x - w / 2 - 4 : x;
+        g.fillStyle = "#15111fcc"; g.fillRect(xx - 4, yy - 10, w + 8, 14);
+        g.fillStyle = town ? "#ffd76a" : "#e6dcf0"; g.textAlign = "left"; g.fillText(line, xx, yy + 1);
+      });
+    };
+    for (const area of mainAreas) {
       const zc = (area.z0 + area.z1) / 2;
       if (Z(area.z0) > H2) break;
-      let seen = false;
-      for (let z = area.z0; z > area.z1 && !seen; z -= MAP_CELL) for (let c = 0; c < MAP_COLS && !seen; c++) if (bitHas(m.seen, Math.floor((START_Z - z) / MAP_CELL) * MAP_COLS + c)) seen = true;
-      if (!seen) continue;
+      if (!anySeen(area.z0, area.z1 + 1)) continue;
       const star = Object.entries(SIDE).some(([id, d]) => d.area === area.key && q.side[id]?.s === 1 && !q.side[id].got);
-      const label = (area.kind === "town" ? area.name : area.name.replace(" · ", "\n")) + (star ? " ★" : "");
-      g.font = (area.kind === "town" ? "900 13px" : "700 10px") + " system-ui";
-      label.split("\n").forEach((line, i) => {
-        const y = Z(zc) + i * 12;
-        const w = g.measureText(line).width;
-        g.fillStyle = "#15111fcc"; g.fillRect(3, y - 10, w + 8, 14);
-        g.fillStyle = area.kind === "town" ? "#ffd76a" : "#e6dcf0"; g.fillText(line, 7, y + 1);
-      });
+      nameTag((area.kind === "town" ? area.name : area.name.replace(" · ", "\n")) + (star ? " ★" : ""), 7, Z(zc), area.kind === "town");
+    }
+    for (const road of roads) for (const area of [road.routeArea, road.townArea]) {
+      if (!anySeen(area.z0, area.z1 + 1)) continue;
+      const c = sideToMain(road, 0, (area.z0 + area.z1) / 2);
+      nameTag(area.kind === "town" ? area.name : area.name.replace(" · ", "\n"), X(c.x), Z(c.z) - (area.kind === "town" ? 34 : 24) * (sc / 3.75), area.kind === "town", "center");
+    }
+    // Closed roads you've found: a small padlock by the gate.
+    for (const road of SIDE_ROADS) {
+      const gz = townCenter(road.from) + road.gateDz, gx = road.dir * (TOWN_HALF + 3);
+      if (!seenAt(gx, gz) || sideOpen(road)) continue;
+      g.font = "900 " + Math.max(11, 4 * sc) + "px system-ui"; g.textAlign = "center"; g.textBaseline = "middle";
+      g.fillText("🔒", X(gx), Z(gz));
     }
     // You.
-    if (!world.interior && p.z < START_Z + 2) {
+    let me = null;
+    if (!world.interior && p.z < START_Z + 2) me = hereRoad ? sideToMain(hereRoad, p.x, p.z) : { x: p.x, z: p.z };
+    if (me) {
       g.fillStyle = "#ef4f45"; g.strokeStyle = "#fff"; g.lineWidth = 2.5;
-      g.beginPath(); g.arc(X(p.x), Z(p.z), 6, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.beginPath(); g.arc(X(me.x), Z(me.z), 6, 0, Math.PI * 2); g.fill(); g.stroke();
     }
     wrap.append(cv);
-    return Z(world.interior ? (world.interior.door.area.area.z0 + world.interior.door.area.area.z1) / 2 : p.z);
+    if (extW + extE > 0) wrap.style.overflowX = "auto";
+    let focus = me;
+    if (!focus && world.interior) {
+      const a = world.interior.door.area.area;
+      focus = a.side ? sideToMain(a.side, 0, (a.z0 + a.z1) / 2) : { x: 0, z: (a.z0 + a.z1) / 2 };
+    }
+    focus = focus || { x: 0, z: p.z };
+    return { y: Z(focus.z), x: X(focus.x) + ox };
   }
   function mapTab(h) {
     const q = S();
@@ -55920,13 +56303,28 @@ void main() {
       box.append(el("small", "", "Night falls around 4 PM. Some creatures only come out at night, in the rain or in the mist."));
       h.body.append(box);
     }
+    // Side roads you know about: open, or what they still need.
+    {
+      const known = SIDE_ROADS.filter(r => q.visited.includes(TOWNS[r.from].key));
+      if (known.length) {
+        const box = el("div", "wq-forecast");
+        box.append(el("b", "", "Side roads"));
+        known.forEach(r => {
+          const st = sideLock(r), what = TRIALS[r.town.trial || r.town.key];
+          const name = r.town.name + " (" + dirWord(r) + " of " + TOWNS[r.from].name + ")";
+          box.append(el("span", "", (st.open ? (q.visited.includes(r.town.key) ? "✓ " : "➜ ") : "🔒 ") + name + (what ? " · " + what.name + (r.town.trial ? "" : ", a trainer tower") : "") +
+            (st.open ? (q.visited.includes(r.town.key) ? "" : " · open") : " · needs " + st.need)));
+        });
+        h.body.append(box);
+      }
+    }
     const legend = el("div", "wq-map-legend");
     [["#ef4f45", "You"], ["#ffffffb0", "Your trail"], ["#ffd76a", "Places you found"], ["#2e8a8a", "Wellspring ✚"]].forEach(([c, t]) => { const s2 = el("span"); const dot = el("i"); dot.style.background = c; s2.append(dot, t); legend.append(s2); });
     h.body.append(legend);
     const wrap = el("div", "wq-mapc-wrap");
     h.body.append(wrap);
-    const y = drawMap(wrap, Math.max(240, (h.body.clientWidth || 360) - 4));
-    requestAnimationFrame(() => { h.body.scrollTop = Math.max(0, wrap.offsetTop + y - h.body.clientHeight / 2); });
+    const pos = drawMap(wrap, Math.max(240, (h.body.clientWidth || 360) - 4));
+    requestAnimationFrame(() => { h.body.scrollTop = Math.max(0, wrap.offsetTop + pos.y - h.body.clientHeight / 2); wrap.scrollLeft = Math.max(0, pos.x - wrap.clientWidth / 2); });
   }
 
   // Town services are buildings too, and every one can be entered.
@@ -56160,7 +56558,7 @@ void main() {
     const q = S(), day = B.day(), sig = q.sigils.length;
     if (starCache && starCache.day === day && starCache.sig === sig && starCache.force === starForce) return starCache.v;
     const r = seeded(day * 7919 + 17);
-    const areas = AREAS.filter(a => a.kind === "route" && q.sigils.includes(a.index));
+    const areas = AREAS.filter(a => a.kind === "route" && !a.side && q.sigils.includes(a.index));
     let v = null;
     if (starForce) v = { area: starForce.area, star: d.stars.find(s => s.id === starForce.id) || d.stars[0] };
     else if (areas.length && r() < STAR_CHANCE) v = { area: pick(areas, r).key, star: pick(d.stars, r) };
@@ -56343,7 +56741,7 @@ void main() {
   }
   // Creatures people around town have seen or love.
   function nearbyRoute(townIndex) {
-    const routes = AREAS.filter(a => a.kind === "route" && a.index === Math.min(townIndex, 5));
+    const routes = AREAS.filter(a => a.kind === "route" && !a.side && a.index === Math.min(townIndex, 5));
     return routes.length ? routes[hashStr("r" + B.day() + townIndex) % routes.length] : null;
   }
   function creatureName(id) { return W().roster[id - 1].name; }
@@ -56430,6 +56828,45 @@ void main() {
   }
 
   const HOUSES = {
+    // Side-road towns (r252).
+    thornwick: [
+      { name: "Honeycomb Cottage", wall: "#efe0b8", roof: "#7a4a22", read: ["A beekeeping almanac. Half the pages are stuck together with honey."],
+        residents: [{ name: "Beekeeper Hollyann", lines: ["The bees here only visit Grove creatures' flowers. Very picky bees.", "Bramblegate Lane has berry bushes all along it. Take what you need, the brambles grow it back by morning."], look: { coat: "#d9a83a", hat: "wide", hatColor: "#f2e6c0", hair: "#7a4a2a" } },
+          { name: "Grandpa Teasel", service: "rest", lines: ["Sit down, sit down. You look like you fought your way through the brambles.", "Back in my day, the road from Mossgate was open all year. Then the Long Still came and the thorns took it."], look: { coat: "#6b5a3a", hair: "#e8e2da" } }] },
+      { name: "Thorn Lodge", wall: "#e2d4b4", roof: "#4a6b3a", read: ["A logbook from the Elderbark Tower: 'Floor 2 keeper lost again. Said it was the view.'"],
+        residents: [{ name: "Tower Runner Ash", lines: ["I run messages up and down the Elderbark Tower. Three floors, every day.", "Towerkeeper Rowanne at the top has never lost twice to the same keeper. Something to aim for."], look: { coat: "#5a7a3f", hat: "cap", hatColor: "#3b5229" } }] }
+    ],
+    gullhaven: [
+      { name: "Cliffside Cottage", wall: "#f2ede0", roof: "#2a6a8e", read: ["A tide table, and next to it a list of every ship the lighthouse has saved. It's a long list."],
+        residents: [{ name: "Widow Marten", service: "rest", lines: ["The sea air's good for tired creatures. Rest here as long as you like.", "My husband kept the lighthouse for forty years. Now his granddaughter does."], look: { coat: "#3f5f7a", hat: "hood", hatColor: "#2b3a4a", hair: "#e0dcd2" } }] },
+      { name: "Gull's Rest Inn", wall: "#e8dcc4", roof: "#8a3b2b", read: ["The menu. Everything is fish. Even the pudding, somehow."],
+        residents: [{ name: "Innkeeper Cobb", lines: ["Welcome to the Gull's Rest! We've got rooms, fish, and a view of the lighthouse.", "Fishing's best at the docks on the Gullcliff Path. Tide creatures love the rock pools."], look: { coat: "#8a5a3c", hair: "#3a2a20" } },
+          { name: "Sailor Fen", lines: ["The Tidewatch Lighthouse keepers are tough. Four floors of them, and the lamp-keeper at the top is the toughest of all."], look: { coat: "#2f5e8a", hat: "cap", hatColor: "#f4f1ea" } }] }
+    ],
+    slagford: [
+      { name: "Miner's Bunkhouse", wall: "#dcc8ac", roof: "#5a3a2a", read: ["A shift roster. Someone has written 'NOT IT' next to every night shift."],
+        residents: [{ name: "Bunk-boss Greta", service: "rest", lines: ["Down the mine and back again? Have a bunk. Your team looks like it's been in a furnace.", "Foreman Brask runs the mine. Beat his crew and he'll talk to you."], look: { coat: "#8a4a2a", hat: "cap", hatColor: "#f6c453", hair: "#3a2a20" } }] },
+      { name: "Assayer's Office", wall: "#e8d6bf", roof: "#7a2e22", read: ["Rock samples in labelled jars. One jar is labelled 'DO NOT LICK' and has clearly been licked."],
+        residents: [{ name: "Assayer Prue", lines: ["I test every rock that comes out of the Cinderdeep. Lately we've found black stones that drain the heat right out of the air.", "Stillstones, some call them. I don't like them one bit."], look: { coat: "#5a4a6a", hat: "wide", hatColor: "#2d2b36", hair: "#c9a36a" } }] }
+    ],
+    belltop: [
+      { name: "Bellfounder's House", wall: "#e6dccb", roof: "#5e4552", read: ["Plans for the Spire bell. The clapper alone weighs as much as a Stone creature. A big one."],
+        residents: [{ name: "Bellfounder Ruth", lines: ["My family cast the Spire bell. Without its clapper it's just a very big bucket.", "If you climb the Spire, give Spiremaster Quill my regards. And my sympathies."], look: { coat: "#684c5a", hat: "hood", hatColor: "#4a3442", hair: "#9a948a" } }] },
+      { name: "Pilgrim Hostel", wall: "#efe6d4", roof: "#4a5a4a", read: ["A guestbook. Most entries say 'Made it to the top!' A few just say 'Floor 3. Never again.'"],
+        residents: [{ name: "Hostel Warden Ebb", service: "rest", lines: ["Climbers rest here between attempts. You're welcome to a bed.", "Four floors of keepers in that tower. Pace yourself."], look: { coat: "#5a6a4a", hair: "#2a2020" } }] }
+    ],
+    cloudharbor: [
+      { name: "Glider Workshop", wall: "#f2eefa", roof: "#3a5a9a", read: ["A half-built glider. A note pinned to it: 'Wings on BEFORE jumping. Again: BEFORE.'"],
+        residents: [{ name: "Shipwright Avel", lines: ["Gliders, kites, sky-boats: if it flies, we build it here.", "The Skyward Aerie's keepers ride the updrafts between floors. Strongest keepers I know."], look: { coat: "#7a8fb5", hat: "cap", hatColor: "#e8dcc8", hair: "#3a2a1a" } }] },
+      { name: "Windward House", wall: "#e8eef8", roof: "#6a4a8a", read: ["A weather diary. Every entry is 'windy'. One entry is 'VERY windy' underlined twice."],
+        residents: [{ name: "Retired Ace Imre", service: "rest", lines: ["I battled in the Aerie for thirty years. Now I make tea for the ones who do.", "Rest a while. The Highwind Span is no place for a tired team."], look: { coat: "#365394", cape: "#24386a", hat: "wide", hatColor: "#24386a", hair: "#e8e2da" } }] }
+    ],
+    gloamwick: [
+      { name: "Lantern House", wall: "#d6cce0", roof: "#4e3260", read: ["A ledger of lantern oil. The manor lanterns are crossed out. Every single night."],
+        residents: [{ name: "Old Lamplighter Crane", service: "rest", lines: ["Come in, come in, out of the mist. Your team can rest by the fire.", "Lady Ombrine was kind, in her day. Whatever's in that ballroom now, be careful."], look: { coat: "#3a2a4a", hat: "wide", hatColor: "#1b1424", hair: "#c8c4cc" } }] },
+      { name: "Mistside Cottage", wall: "#cfc6da", roof: "#3a3448", read: ["A child's drawing of the manor with a smiling ghost in every window."],
+        residents: [{ name: "Medium Dorcas", lines: ["The spirits tell me a keeper with a strong team will bring the manor back to life.", "They also tell me to buy more candles. The spirits love candles."], look: { coat: "#563768", cape: "#3a2448", hat: "hood", hatColor: "#3a2448" } }] }
+    ],
     mossgate: [
       { name: "Fern's Cottage", wall: "#efe2c4", roof: "#8a4b3a", read: ["A well-loved recipe book. Every recipe starts with 'a handful of Sunberries'.", "A pressed clover falls out from between the pages."],
         residents: [{ name: "Granny Fern", quest: "fern", look: { coat: "#9a6a8a", hat: "hood", hatColor: "#7a4a6a", hair: "#e8e2da" } },
@@ -57037,6 +57474,7 @@ void main() {
       if (z > a.z0 + 3 || z < a.z1 - 3) continue;
       for (const r of info.solids) if (x + .38 > r[0] && x - .38 < r[1] && z + .38 > r[2] && z - .38 < r[3]) return true;
     }
+    if (sideBlocked(x, z)) return true;
     for (const b of world.barriers) if (Math.abs(z - b.z) < .75 && Math.abs(x) < 2.7 && barrierLocked(b)) return true;
     return false;
   }
@@ -57224,8 +57662,8 @@ void main() {
     for (const info of world.areas) info.group.visible = !home && inside && z < info.area.z0 + 90 && z > info.area.z1 - 84;
   }
   function healSpot(key) {
-    const i = TOWNS.findIndex(t => t.key === key);
-    const info = world.areas.find(a => a.area.kind === "town" && a.area.index === i);
+    const i = TOWNS.findIndex(t => t.key === key), road = i < 0 ? SIDE_ROADS.find(r => r.town.key === key) : null;
+    const info = road ? world.areas.find(a => a.area === road.townArea) : world.areas.find(a => a.area.kind === "town" && !a.area.side && a.area.index === i);
     if (!info || !info.heal) return { x: 0, z: RETURN_GATE_Z - 11, yaw: Math.PI };
     return { x: info.heal.x + .4, z: info.heal.z - 1.4, yaw: Math.PI };
   }
@@ -57297,7 +57735,7 @@ void main() {
     if (area.kind === "town") {
       if (!q.visited.includes(area.key)) { q.visited.push(area.key); save(); }
       const town = area.town;
-      banner(town.name, (town.final ? "The Aurora shrine" : town.family + " Well · " + town.warden.name) + " · " + weatherLabel(area.family));
+      banner(town.name, (town.side ? (town.side.dir < 0 ? "West" : "East") + " of " + TOWNS[town.side.from].name + " · " + TRIALS[town.trial || town.key].name : town.final ? "The Aurora shrine" : town.family + " Well · " + town.warden.name) + " · " + weatherLabel(area.family));
     } else {
       const parts = area.route.name.split(" · "), lv = "Lv " + area.route.lv[0] + "–" + area.route.lv[1];
       banner(parts[1] || parts[0], (parts[1] ? parts[0] + " · " + lv : "Landmark · " + lv) + " · " + weatherLabel(area.family));
@@ -57338,7 +57776,7 @@ void main() {
     // Area music: each town, landmark and route theme has its own tune; the shop music rests meanwhile.
     {
       const ar = inside ? (world.interior ? world.current : areaAt(p.z)) : null;
-      const key = !ar ? null : ar.kind === "town" ? ar.key : ar.route.landmark ? ar.key : "route:" + ar.route.theme;
+      const key = !ar ? null : ar.song ? ar.song : ar.kind === "town" ? ar.key : ar.route.landmark ? ar.key : "route:" + ar.route.theme;
       BSFX.setArea(key, !!world.interior);
       if (!battleOn) window.__cstMusicDuck = inside;
     }
@@ -57396,6 +57834,7 @@ void main() {
       b.veil.visible = locked;
       if (locked) b.veil.material.opacity = .35 + Math.sin(now * 2.4) * .12;
     }
+    sideFrame(now);
     const q = S();
     for (const item of world.items) item.mesh.visible = !q.flags["item:" + item.key];
     const dayState = today();
@@ -57548,6 +57987,9 @@ void main() {
     if (world.interior) return interiorNearest(p);
     const infos = nearInfo(p);
     if (Math.hypot(p.x, p.z - (RETURN_GATE_Z - 1.6)) < 3) return { label: "Return to town", type: "return" };
+    for (const g of world.sideGates || []) if (g.area.group.visible && Math.hypot(p.x - g.x, p.z - g.z) < 2.6)
+      return { label: sideOpen(g.road) ? "Take the " + dirWord(g.road) + " road · " + g.road.town.name : (g.road.lock.label || "Closed road") + " · " + g.road.town.name, type: "sideGate", gate: g };
+    for (const road of SIDE_ROADS) if (road.back && Math.hypot(p.x - road.back.x, p.z - (road.back.z - 1.4)) < 2.8) return { label: "Back to " + TOWNS[road.from].name, type: "sideBack", back: road.back };
     for (const door of world.trialDoors || [])
       if (Math.hypot(p.x - door.x, p.z - door.z) < 1.8) return { label: TRIAL_THEME[door.trial.theme].label + " · " + door.trial.name, type: "trialEnter", door };
     for (const info of infos) for (const door of info.doors)
@@ -57602,6 +58044,8 @@ void main() {
     else if (hit.type === "enter") enterHouse(hit.door);
     else if (hit.type === "exit") exitHouse();
     else if (hit.type === "trialEnter") trialEntrance(hit.door);
+    else if (hit.type === "sideGate") sideGateUse(hit.gate);
+    else if (hit.type === "sideBack") sideReturnUse(hit.back);
     else if (hit.type === "trialNext") gotoTrialRoom(world.interior.door, world.interior.room + 1, "front");
     else if (hit.type === "trialBack") gotoTrialRoom(world.interior.door, world.interior.room - 1, "back");
     else if (hit.type === "trialLeave") leaveTrial();
@@ -57630,7 +58074,8 @@ void main() {
   }
   async function readSign(s, info) {
     const a = info.area;
-    if (a.kind === "town") await talk(a.town.name, [a.town.blurb, a.town.final ? "Six sigils open the way to the shrine." : "The " + a.town.family + " Well · " + a.town.warden.name]);
+    if (a.kind === "town" && a.side) await talk(a.town.name, [a.town.blurb, "The road back " + (a.side.dir < 0 ? "east" : "west") + " leads to " + TOWNS[a.side.from].name + "."]);
+    else if (a.kind === "town") await talk(a.town.name, [a.town.blurb, a.town.final ? "Six sigils open the way to the shrine." : "The " + a.town.family + " Well · " + a.town.warden.name]);
     else await talk(a.route.name, ["Wild creatures around Lv " + a.route.lv[0] + "–" + a.route.lv[1] + " live in the tall grass here.",
       "Most common: " + a.route.families.slice(0, 3).join(", ") + " creatures.",
       ...(featureText(a.route) ? ["Things to find here: " + featureText(a.route) + "."] : [])]);
@@ -57661,7 +58106,8 @@ void main() {
       sfx("rare", .7);
       await talk("Wellspring keeper", ["Your team is fully rested.", "If your team ever faints, you'll wake up back here."]);
     } else if (v === "travel") {
-      const opts = TOWNS.filter(t => q.visited.includes(t.key) && t.key !== town.key).map(t => ({ label: t.name, value: t.key, sub: t.final ? "Aurora shrine" : t.family + " Well" }));
+      const opts = TOWNS.filter(t => q.visited.includes(t.key) && t.key !== town.key).map(t => ({ label: t.name, value: t.key, sub: t.final ? "Aurora shrine" : t.family + " Well" }))
+        .concat(SIDE_ROADS.filter(r => q.visited.includes(r.town.key) && r.town.key !== town.key).map(r => ({ label: r.town.name, value: r.town.key, sub: (r.dir < 0 ? "West" : "East") + " of " + TOWNS[r.from].name })));
       opts.push({ label: "Stay here", value: "" });
       const to = await choose("Kite post", "Where should the kites carry you?", opts);
       if (to) {
@@ -57675,7 +58121,7 @@ void main() {
   const MART_BOOSTER = 140, MART_RARE = 900;
   function martCreatureToday() {
     const area = world.current, idx = area && area.kind === "town" ? area.index : 0;
-    const town = TOWNS[idx] || TOWNS[0];
+    const town = area && area.side && area.kind === "town" ? area.town : TOWNS[idx] || TOWNS[0];
     const fam = town.final ? null : town.family;
     const pool = W().roster.filter(c => c.id <= 151 && (!fam || c.family === fam) && ["C", "U"].includes(basePrint(c.id).tier));
     if (!pool.length) return null;
@@ -59334,7 +59780,7 @@ void main() {
     }
     if (first && TRIALS[town.key] && !trialDone(town.key)) {
       const t = TRIALS[town.key];
-      await talk(w.name, [w.hello[0], "Before I accept your challenge, clear the " + t.name + " on the east side of town. Its master will tell me you're ready.",
+      await talk(w.name, [w.hello[0], "Before I accept your challenge, clear the " + t.name + " " + trialWhere(town.key) + ". Its master will tell me you're ready.",
         ...(t.pass && !q.flags["pass:ship"] ? ["You'll need a boarding pass. Ferryman Osk at the Ferry House on Route 2 has spares."] : [])]);
       npc.mesh.rotation.y = npc.yaw;
       return;
@@ -59445,6 +59891,7 @@ void main() {
     const q = S();
     const p = B.le.player.position;
     if (npc.kind === "resident") return residentTalk(npc);
+    if (npc.kind === "sideGuard") return sideGuardTalk(npc);
     if (npc.kind === "trial") return trialTalk(npc);
     if (npc.kind === "lost") return lostTalk(npc);
     if (npc.kind === "star") return starTalk(npc);
@@ -59461,7 +59908,7 @@ void main() {
         { label: "Weather and night", value: "weather" }, { label: "The story so far", value: "story" }, { label: "Nothing, thanks", value: "" }]);
       if (topic === "next") await talk(npc.name, next < 0 ? ["All six sigils! Go to the Aurora Summit, keeper. Crownmorrow and the Rift Gate are waiting."] :
         ["Your next challenge is the " + TOWNS[next].family + " Well in " + TOWNS[next].name + ".",
-          ...(TRIALS[TOWNS[next].key] && !trialDone(TOWNS[next].key) ? ["Warden " + TOWNS[next].warden.name.replace(/^Warden /, "") + " only battles keepers who've cleared the " + TRIALS[TOWNS[next].key].name + " in town first." + (TRIALS[TOWNS[next].key].pass ? " It's a ship, so you'll need a boarding pass from Ferryman Osk on Route 2." : "")] : []),
+          ...(TRIALS[TOWNS[next].key] && !trialDone(TOWNS[next].key) ? ["Warden " + TOWNS[next].warden.name.replace(/^Warden /, "") + " only battles keepers who've cleared the " + TRIALS[TOWNS[next].key].name + " " + trialWhere(TOWNS[next].key) + " first." + (TRIALS[TOWNS[next].key].pass ? " It's a ship, so you'll need a boarding pass from Ferryman Osk on Route 2." : "")] : []),
           "Every town has a Ranger Lodge with three daily quests, and a Training Hall where a coach will train your creatures for a fee."]);
       else if (topic === "types") {
         const chart = ["Grove", "Ember", "Tide", "Stone", "Gale", "Dusk"].map(a => {
@@ -60113,7 +60560,7 @@ void main() {
       const t = TOWNS[next];
       box.append(el("b", "", "Win the " + SIGILS[next] + " at the " + t.family + " Well in " + t.name));
       const steps = t.keepers.map((k, i) => [k.name + " in " + t.name, !!q.beaten[t.key + "-k" + i]]);
-      if (TRIALS[t.key]) steps.push(["Clear the " + TRIALS[t.key].name + (TRIALS[t.key].pass && !q.flags["pass:ship"] ? " (get a boarding pass from Ferryman Osk on Route 2)" : ""), trialDone(t.key)]);
+      if (TRIALS[t.key]) steps.push(["Clear the " + TRIALS[t.key].name + (SIDE_ROADS.some(r => r.town.trial === t.key) ? " (" + trialWhere(t.key) + ")" : "") + (TRIALS[t.key].pass && !q.flags["pass:ship"] ? " (get a boarding pass from Ferryman Osk on Route 2)" : ""), trialDone(t.key)]);
       steps.push(["Challenge Warden " + t.warden.name.replace(/^Warden /, ""), false]);
       const away = next > 0 && !q.visited?.includes?.(t.key);
       if (away) box.append(el("div", "wq-step now", "▶ Travel south to " + t.name));
@@ -60552,14 +60999,47 @@ void main() {
       master: { name: "Lady Ombrine", coat: "#3a2a4a", hat: "#1b1424", hello: ["Another guest who walks in uninvited.", "The last one made my ballroom so terribly quiet. Dance with me, and we shall see what you are."], lose: "Oh, you are no friend of his. His name is Silas Mourne. He wanted my house for its silence. He has gone to the Aurora Summit with a sliver of root, a pearl and a bell's clapper, to still Crownmorrow and quiet every Well at once. Win your sigil, keeper, and stop him." },
       keepers: ["Butler Graves", "Medium Iolanthe", "Maid Tilly", "Lost Guest Corwin", "Painter Esk"] }
   };
+  // r252: three trainer towers out on the side roads. Optional; teams at fixed levels.
+  Object.assign(TRIALS, {
+    thornwick: { name: "Elderbark Tower", theme: "elderbark", optional: true, fams: ["Grove", "Gale"], rooms: ["Root Floor", "Bough Floor", "Crown Hall"], counts: [2, 2, 1],
+      lv: [19, 22], masterLv: 24, size: 3, masterSize: 4,
+      intro: ["The Elderbark Tower grows up out of a single ancient tree.", "Its keepers wait on every floor. Beat them all and the towerkeeper will battle you at the top."],
+      master: { name: "Towerkeeper Rowanne", coat: "#3d6b3a", hat: "#c9a36a", hello: ["You climbed the whole tree? Then you've earned a real battle.", "Let's see how deep your roots go!"],
+        lose: "Strong roots, and a stronger team. Come back any day, the tower will be here." },
+      keepers: ["Twig-climber Fiz", "Leafwarden Ib", "Barkreader Ysolde", "Canopy Scout Jem"] },
+    gullhaven: { name: "Tidewatch Lighthouse", theme: "lighthouse", optional: true, fams: ["Tide", "Gale"], rooms: ["Keeper's Quarters", "Spiral Stair", "Lens Gallery", "The Lamp Room"], counts: [1, 2, 2, 1],
+      lv: [25, 28], masterLv: 31, size: 4, masterSize: 5,
+      intro: ["The Tidewatch Lighthouse, on the cliffs above Gullhaven.", "Its keepers battle every climber on the way up to the lamp."],
+      master: { name: "Lampkeeper Isolde", coat: "#2b3a4a", hat: "#f4f1ea", hello: ["Two hundred years my family's kept this light burning.", "Show me you can keep your head in a storm!"],
+        lose: "Steady as the light itself. Come back any day for a rematch." },
+      keepers: ["Stairsweeper Hal", "Lens-polisher Mina", "Stormwatch Ike", "Signalman Orrin", "Foghorn Bettina"] },
+    cloudharbor: { name: "Skyward Aerie", theme: "aerie", optional: true, fams: ["Gale", "Dusk"], rooms: ["Wind Gate", "Feather Loft", "Gust Bridge", "The Aerie"], counts: [2, 2, 2, 1],
+      lv: [47, 51], masterLv: 55, size: 5, masterSize: 6,
+      intro: ["The Skyward Aerie: a tower of open halls where the wind never stops.", "Only keepers with all six sigils climb it. Its aces wait on every floor."],
+      master: { name: "Aeriemaster Calloway", coat: "#365394", hat: "#e8dcc8", hello: ["Six sigils, and you climbed every floor. I've waited a long time for a keeper like you.", "Let's fly!"],
+        lose: "Magnificent. You're welcome in the Aerie any day." },
+      keepers: ["Sky Ace Rhoswen", "Glider Ace Taddeo", "Updraft Ace Bryn", "Wingrider Ace Halvard", "Stormcaller Ace Mireille", "Cloud Ace Dashiell"] }
+  });
+  TRIALS.emberfall.intro = ["The old Cinderdeep Mine runs under the hills west of Emberfall. Slagford grew up around its mouth.", "The miners still work it, and they don't like visitors who can't hold their own."];
+  TRIALS.stonehollow.intro = ["The Keeper's Spire, a tower of training halls above Belltop, east of Stonehollow.", "Climb to the top floor, beating a keeper on every floor on the way up."];
+  TRIALS.duskmere.intro = ["Gloamhaven Manor, at the end of Gloamwick's lantern street, has stood empty for a hundred years. Mostly empty.", "Something in the ballroom is waiting for a keeper brave enough."];
+  // Where a Well's trial is: in its town, or out along a side road.
+  function trialWhere(key) {
+    const road = SIDE_ROADS.find(r => r.town.trial === key);
+    return road ? "in " + road.town.name + ", down the " + dirWord(road) + " road from " + TOWNS[road.from].name : "on the east side of town";
+  }
   const TRIAL_THEME = {
     cave: { floor: "#4a4038", wall: "#5c534a", trim: "#3e3630", accent: "#7fe7c0", fog: "#141210", next: "Go deeper", label: "Enter the cave" },
     ship: { floor: "#a07a4e", wall: "#e8dcc8", trim: "#6b4a2e", accent: "#ffe7a8", fog: "#10202c", next: "Go below", label: "Board the ship" },
     mine: { floor: "#5a4a3c", wall: "#4a3c30", trim: "#6b4a2e", accent: "#ff8a3a", fog: "#160f0a", next: "Go down the shaft", label: "Enter the mine" },
     tower: { floor: "#8d8577", wall: "#a39d8d", trim: "#6b6458", accent: "#ffe7a8", fog: "#16141a", next: "Climb the stairs", label: "Enter the Spire" },
     mill: { floor: "#b08a5a", wall: "#e8dcc8", trim: "#7a5a3a", accent: "#bfe4ff", fog: "#1a1e26", next: "Climb up", label: "Enter the windmill" },
-    manor: { floor: "#3a2f45", wall: "#4a3d58", trim: "#2a2033", accent: "#ffcf7a", fog: "#0e0a12", next: "Go through", label: "Enter the manor" }
+    manor: { floor: "#3a2f45", wall: "#4a3d58", trim: "#2a2033", accent: "#ffcf7a", fog: "#0e0a12", next: "Go through", label: "Enter the manor" },
+    elderbark: { kind: "tower", floor: "#6b5236", wall: "#7a5a3a", trim: "#4a3624", accent: "#bff27a", fog: "#10140c", next: "Climb higher", label: "Enter the tower" },
+    lighthouse: { kind: "tower", floor: "#8d8577", wall: "#f4f1ea", trim: "#b5523b", accent: "#ffe7a8", fog: "#0e1822", next: "Climb the stairs", label: "Enter the lighthouse" },
+    aerie: { kind: "tower", floor: "#c9cfe0", wall: "#e8eef8", trim: "#5a6a9a", accent: "#bfe4ff", fog: "#121626", next: "Ride the updraft", label: "Enter the Aerie" }
   };
+  const tkind = t => TRIAL_THEME[t.theme].kind || t.theme;
   const TRIAL_TEAM_SIZE = [2, 2, 3, 3, 4, 4], MASTER_TEAM_SIZE = [3, 3, 4, 4, 5, 5];
   const trialDone = key => !!S().flags["trial:" + key];
   // Teams are fixed per trial (seeded), at keeper levels; the master sits just under the Warden.
@@ -60569,11 +61049,11 @@ void main() {
     const i = TOWNS.indexOf(town), r = seeded(hashStr("trial:" + town.key));
     const pool = (fams, tiers) => W().roster.filter(c => c.id <= 150 && fams.includes(c.family) && tiers.includes(basePrint(c.id)?.tier));
     const main = pool([t.fams[0]], ["C", "U"]), side = pool([t.fams[1]], ["C", "U"]);
-    const kLv = town.keepers.flatMap(k => k.levels), lo = Math.min(...kLv), hi = Math.max(...kLv), wLo = Math.min(...town.warden.levels);
+    const kLv = t.lv || town.keepers.flatMap(k => k.levels), lo = Math.min(...kLv), hi = Math.max(...kLv), wLo = t.masterLv || Math.min(...town.warden.levels);
     let n = 0;
     t.trainers = t.counts.map((count, room) => Array.from({ length: count }, () => {
       const team = [], levels = [];
-      while (team.length < TRIAL_TEAM_SIZE[i]) {
+      while (team.length < (t.size || TRIAL_TEAM_SIZE[i])) {
         const from = r() < .3 && side.length ? side : main;
         const c = from[Math.floor(r() * from.length)];
         if (!team.includes(c.id)) { team.push(c.id); levels.push(lo + Math.floor(r() * (hi - lo + 1)) + (room > 0 ? 1 : 0)); }
@@ -60581,9 +61061,9 @@ void main() {
       return { name: t.keepers[n++ % t.keepers.length], team, levels };
     }));
     const mTeam = [];
-    while (mTeam.length < MASTER_TEAM_SIZE[i] - 1) { const c = main[Math.floor(r() * main.length)]; if (!mTeam.includes(c.id)) mTeam.push(c.id); }
+    while (mTeam.length < (t.masterSize || MASTER_TEAM_SIZE[i]) - 1) { const c = main[Math.floor(r() * main.length)]; if (!mTeam.includes(c.id)) mTeam.push(c.id); }
     // The master's ace: a Rare of the town's type from Tidewater on, an Uncommon in Mossgate.
-    const aces = pool([t.fams[0]], [i ? "R" : "U"]).filter(c => !town.warden.team.includes(c.id) && !mTeam.includes(c.id));
+    const aces = pool([t.fams[0]], [i ? "R" : "U"]).filter(c => !(town.warden ? town.warden.team : []).includes(c.id) && !mTeam.includes(c.id));
     mTeam.push((aces[Math.floor(r() * aces.length)] || main[0]).id);
     t.masterTeam = { team: mTeam, levels: mTeam.map((_, k) => k === mTeam.length - 1 ? wLo : wLo - 1) };
     t.built = true;
@@ -60591,17 +61071,17 @@ void main() {
   }
 
   // Outside: each trial's entrance sits on the east side of town, south of the Well arena, facing the street.
-  function buildTrialEntrance(area, info, lit, glow, solid, keepClear, zc) {
-    const town = area.town, t = TRIALS[town.key];
+  function buildTrialEntrance(area, info, lit, glow, solid, keepClear, zc, town = area.town) {
+    const t = TRIALS[town.key];
     if (!t) return;
     const th = TRIAL_THEME[t.theme], ex = 17.5, ez = zc - 22.3, fam = familyColor(town.family);
     const doorX = ex - 4.2;
-    if (t.theme === "cave") {
+    if (tkind(t) === "cave") {
       for (const [dx, dz, s, h] of [[0, 0, 4.2, 3.6], [1.5, -2.4, 3, 2.8], [1, 2.6, 3.2, 3], [3, 0, 3.4, 4.2]]) put(lit, G.rock, ex + dx, h * .45, ez + dz, s, h, s * .9, shade(th.wall, (dx - 1) * .02));
       cube(lit, doorX + .25, 1.15, ez, .3, 2.3, 1.9, "#120e0c");
       for (const s of [-1, 1]) { put(glow, G.ball, doorX + .6, .25, ez + s * 1.6, .18, .12, .18, th.accent); put(lit, G.cyl6, doorX + .6, .12, ez + s * 1.6, .05, .25, .05, "#d8d0bc"); }
       solid(ex + 1, ez, 4, 4.2);
-    } else if (t.theme === "ship") {
+    } else if (tkind(t) === "ship") {
       put(lit, G.box, ex + 1.5, .03, ez, 10, .06, 9, "#2f6f96");
       put(glow, G.box, ex + 1.5, .07, ez, 9.4, .02, 8.4, "#3f8fbf");
       cube(lit, ex + 1.8, 1.2, ez, 3.8, 2.2, 7.2, "#7a4a2e");
@@ -60623,7 +61103,7 @@ void main() {
         lines: ["Welcome to the Saltwind Star! Boarding passes, please.", "No pass? Ferryman Osk at the Ferry House on Route 2 hands out the spare ones."],
         look: { coat: "#f4f1ea", hat: "cap", hatColor: "#1d3a5a" } });
       purser.trialPurser = true;
-    } else if (t.theme === "mine") {
+    } else if (tkind(t) === "mine") {
       for (const [dx, dz, s, h] of [[1.5, 0, 4.4, 3.4], [2.5, -2.6, 3.4, 2.6], [2.2, 2.6, 3.4, 2.8]]) put(lit, G.rock, ex + dx, h * .42, ez + dz, s, h, s * .9, "#6e5a48");
       cube(lit, doorX + .4, 1.2, ez, .4, 2.4, 2.2, "#140e0a");
       for (const s of [-1, 1]) cube(lit, doorX + .2, 1.35, ez + s * 1.25, .3, 2.7, .3, "#6b4a2e");
@@ -60635,7 +61115,7 @@ void main() {
       put(glow, G.ball, doorX + .1, 2.2, ez + 1.25, .14, .18, .14, "#ffcf7a");
       solid(ex + 1.8, ez, 3.4, 4.2);
       solid(doorX - 2.4, ez, .55, .5);
-    } else if (t.theme === "tower") {
+    } else if (tkind(t) === "tower") {
       put(lit, G.cyl10, ex + 1, 6, ez, 3, 12, 3, th.wall);
       put(lit, G.cyl10, ex + 1, 12.2, ez, 3.3, .5, 3.3, th.trim);
       for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; cube(lit, ex + 1 + Math.cos(a) * 3.1, 12.8, ez + Math.sin(a) * 3.1, .6, .8, .6, th.wall); }
@@ -60643,7 +61123,7 @@ void main() {
       cube(lit, doorX + 1.2, 1.2, ez, .2, 2.4, 1.5, "#3a2a20");
       cube(lit, ex - 2.05, 9, ez, .05, 4, 1.2, fam);
       solid(ex + 1, ez, 3, 3);
-    } else if (t.theme === "mill") {
+    } else if (tkind(t) === "mill") {
       put(lit, G.cyl10, ex + 1, 3.6, ez, 2.6, 7.2, 2.6, "#f4f1fb");
       put(lit, G.cone8, ex + 1, 8.1, ez, 3, 1.9, 3, "#b5523b");
       cube(lit, doorX + 1.6, 1.1, ez, .2, 2.2, 1.3, "#6b4a2e");
@@ -60657,7 +61137,7 @@ void main() {
       info.group.add(blades);
       (world.trialSpin || (world.trialSpin = [])).push(blades);
       solid(ex + 1, ez, 2.6, 2.6);
-    } else if (t.theme === "manor") {
+    } else if (tkind(t) === "manor") {
       cube(lit, ex + 1.5, 2.6, ez, 6, 5.2, 7.6, "#4a3d58");
       put(lit, G.cone4, ex + 1.5, 6.3, ez, 4.6, 2.2, 5.6, "#2a2033", Math.PI / 4);
       for (const s of [-1, 1]) { put(lit, G.cyl6, ex + 1.5, 6, ez + s * 3.2, .9, 7, .9, "#3a2f45"); put(lit, G.cone6, ex + 1.5, 10.2, ez + s * 3.2, 1.1, 1.6, 1.1, "#2a2033"); }
@@ -60689,14 +61169,14 @@ void main() {
     const fam = familyColor(town.family);
     // Floor, back and side walls, a low front lip (the camera looks in from the front).
     cube(lit, x0, -.05, z0, 14.4, .1, 18.4, th.floor);
-    if (t.theme === "tower" || t.theme === "manor") {
-      for (let a = -7; a < 7; a++) for (let b = -9; b < 9; b++) if ((a + b) % 2 === 0) cube(lit, x0 + a + .5, .004, z0 + b + .5, .98, .01, .98, shade(th.floor, t.theme === "manor" ? .06 : -.05));
-    } else if (t.theme === "ship" || t.theme === "mill") {
+    if (tkind(t) === "tower" || tkind(t) === "manor") {
+      for (let a = -7; a < 7; a++) for (let b = -9; b < 9; b++) if ((a + b) % 2 === 0) cube(lit, x0 + a + .5, .004, z0 + b + .5, .98, .01, .98, shade(th.floor, tkind(t) === "manor" ? .06 : -.05));
+    } else if (tkind(t) === "ship" || tkind(t) === "mill") {
       for (let k = -7; k <= 7; k++) cube(lit, x0 + k, .004, z0, .04, .01, 18.2, shade(th.floor, -.12));
     } else {
       for (let k = 0; k < 26; k++) put(lit, G.rock, x0 + (rand() - .5) * 13, .005, z0 + (rand() - .5) * 17, .15 + rand() * .25, .01, .15 + rand() * .25, shade(th.floor, (rand() - .5) * .05));
     }
-    const wallH = t.theme === "ship" && room === 0 ? .9 : 3.4;
+    const wallH = tkind(t) === "ship" && room === 0 ? .9 : 3.4;
     cube(lit, x0, wallH / 2, z0 - 9.1, 14.4, wallH, .3, th.wall);
     for (const s of [-1, 1]) cube(lit, x0 + s * 7.1, wallH / 2, z0, .3, wallH, 18.4, shade(th.wall, -.04));
     for (const s of [-1, 1]) cube(lit, x0 + s * 4.6, .2, z0 + 9.1, 5, .4, .3, th.trim);
@@ -60707,25 +61187,25 @@ void main() {
     const sideSpots = [];
     for (let z = z0 - 7.5; z <= z0 + 7; z += 2.5) for (const s of [-1, 1]) sideSpots.push([x0 + s * (5.6 + rand() * .6), z]);
     const dress = (x, z) => {
-      if (t.theme === "cave") {
+      if (tkind(t) === "cave") {
         const h = 1 + rand() * 1.6;
         put(lit, G.cone6, x, h / 2, z, .45 + rand() * .3, h, .45 + rand() * .3, shade(th.wall, rand() * .06));
         if (rand() < .5) { put(glow, G.ball, x + .6, .2, z + .4, .2, .14, .2, rand() < .5 ? th.accent : "#c58cff"); put(lit, G.cyl6, x + .6, .1, z + .4, .05, .2, .05, "#d8d0bc"); }
         solid(x, z, .5, .5);
-      } else if (t.theme === "ship") {
+      } else if (tkind(t) === "ship") {
         if (room === 1) { cube(lit, x + Math.sign(x0 - x) * -.9, 1.1, z, .1, 2.2, 1, "#6b4a2e"); put(glow, G.ball, x + Math.sign(x0 - x) * -.85, 2.4, z + .8, .1, .12, .1, th.accent); }
         else if (rand() < .6) { cube(lit, x, .45, z, .9, .9, .9, "#8a6646"); solid(x, z, .5, .5); }
         else { put(lit, G.cyl10, x, .5, z, .4, 1, .4, "#6b4a2e"); solid(x, z, .45, .45); }
-      } else if (t.theme === "mine") {
+      } else if (tkind(t) === "mine") {
         if (rand() < .5) { cube(lit, x, .5, z, .9, 1, .9, "#6b4a2e"); solid(x, z, .5, .5); }
         else { put(lit, G.rock, x, .4, z, .7, .6, .6, "#5a4a3c"); put(glow, G.rock, x + .1, .7, z, .25, .2, .2, room === 2 ? "#ff7a2a" : "#ffb03a"); solid(x, z, .6, .5); }
-      } else if (t.theme === "tower") {
+      } else if (tkind(t) === "tower") {
         put(lit, G.cyl10, x, 1.7, z, .38, 3.4, .38, th.trim);
         solid(x, z, .45, .45);
-      } else if (t.theme === "mill") {
+      } else if (tkind(t) === "mill") {
         if (rand() < .55) { put(lit, G.ball, x, .4, z, .45, .45, .35, "#e8dcc8"); put(lit, G.ball, x + .3, .35, z + .5, .4, .38, .32, "#d8ccb4"); solid(x, z + .2, .6, .7); }
         else { cube(lit, x, .5, z, 1, 1, 1, "#9a7550"); solid(x, z, .55, .55); }
-      } else if (t.theme === "manor") {
+      } else if (tkind(t) === "manor") {
         if (rand() < .5) { cube(lit, x, .5, z, 1.2, 1, .8, "#e8e4f0"); solid(x, z, .65, .45); }
         else { put(lit, G.cyl6, x, .75, z, .06, 1.5, .06, "#2a2033"); for (const d of [-.25, 0, .25]) put(glow, G.ball, x + d, 1.6, z, .07, .1, .07, th.accent); solid(x, z, .2, .2); }
       }
@@ -60735,7 +61215,7 @@ void main() {
       : last ? [[x0 - 2.8, z0 + 3.4, Math.PI / 2]] : [[x0 + 2.8, z0 + .8, -Math.PI / 2]];
     sideSpots.forEach(([x, z]) => { if (!keeperSpots.some(k => Math.abs(k[1] - z) < 1.3 && Math.sign(k[0] - x0) === Math.sign(x - x0))) dress(x, z); });
     // Wall decorations.
-    if (t.theme === "ship") {
+    if (tkind(t) === "ship") {
       if (room === 0) {
         for (const s of [-1, 1]) for (let z = z0 - 8; z <= z0 + 8; z += 1.6) put(lit, G.cyl6, x0 + s * 7.1, 1.1, z, .06, .5, .06, "#6b4a2e");
         put(lit, G.cyl6, x0, 4, z0 - 6, .16, 8, .16, "#5b4330");
@@ -60745,36 +61225,36 @@ void main() {
         put(lit, G.cyl16, x0, 1.1, z0 - 7.6, .9, .08, .9, "#6b4a2e", 0, Math.PI / 2);
         for (const s of [-1, 1]) put(glow, G.box, x0 + s * 3.6, 2.2, z0 - 8.93, 2.4, 1.2, .04, "#9fd8f0");
       }
-    } else if (t.theme === "mine") {
+    } else if (tkind(t) === "mine") {
       for (let z = z0 - 7; z <= z0 + 7; z += 3.5) { for (const s of [-1, 1]) cube(lit, x0 + s * 6.8, 1.7, z, .3, 3.4, .3, "#6b4a2e"); cube(lit, x0, 3.3, z, 13.6, .3, .3, "#6b4a2e"); }
       for (const s of [-1, 1]) cube(lit, x0 + s * .5, .03, z0, .08, .05, 17, "#8a8a92");
       for (let z = z0 - 8; z <= z0 + 8; z += .9) cube(lit, x0, .02, z, 1.4, .04, .16, "#5b4330");
       if (room === 2) for (let k = 0; k < 6; k++) put(glow, G.box, x0 + (rand() < .5 ? -1 : 1) * (3.8 + rand() * 1.6), .015, z0 - 7 + k * 2.6, .25, .01, 1.6 + rand(), "#ff6a1a", rand());
-    } else if (t.theme === "tower") {
+    } else if (tkind(t) === "tower") {
       for (const s of [-1, 1]) for (const z of [z0 - 4, z0 + 3]) { cube(lit, x0 + s * 6.93, 2.2, z, .04, 2, .9, fam); cube(lit, x0 + s * 6.9, 3.2, z, .08, .12, 1.1, "#c9a36a"); }
       const fl = textPlane(room === t.rooms.length - 1 ? "SUMMIT" : "FLOOR " + (room + 1), { pw: 2.4, ph: .55, size: 50, bg: "#3a3530", edge: "#1b1820" });
       fl.position.set(x0, 2.8, z0 - 8.94);
       group.add(fl);
-    } else if (t.theme === "mill") {
+    } else if (tkind(t) === "mill") {
       for (const s of [-1, 1]) {
         put(lit, G.cyl16, x0 + s * 6.9, 2, z0 - 3, 1.4, .2, 1.4, "#7a5a3a", 0, 0, Math.PI / 2);
         for (let k = 0; k < 8; k++) put(lit, G.box, x0 + s * 6.85, 2 + Math.cos(k * Math.PI / 4) * 1.45, z0 - 3 + Math.sin(k * Math.PI / 4) * 1.45, .22, .3, .3, "#5b4330");
       }
       if (room === 2) put(lit, G.box, x0, -.3, z0, 40, .1, 40, "#8fb2d8");
-    } else if (t.theme === "manor") {
+    } else if (tkind(t) === "manor") {
       cube(lit, x0, .012, z0, 2.4, .02, 17, "#7a2a3a");
       for (const s of [-1, 1]) for (const z of [z0 - 6, z0 - 1, z0 + 4]) {
         cube(lit, x0 + s * 6.92, 2, z, .06, 1.5, 1.1, "#7a5a2a");
         cube(lit, x0 + s * 6.88, 2, z, .04, 1.2, .85, pick(["#3a4a6a", "#5a3a4a", "#3a5a4a", "#6a5a3a"], rand));
       }
       for (let k = 0; k < 4; k++) put(glow, G.ball, x0 + (rand() - .5) * 9, 2 + rand() * 1.2, z0 - 7 + k * 4, .22, .3, .22, "#c9b8ff");
-    } else if (t.theme === "cave") {
+    } else if (tkind(t) === "cave") {
       for (let k = 0; k < 10; k++) put(lit, G.rock, x0 + (rand() < .5 ? -1 : 1) * (6.6 + rand() * .6), 1 + rand() * 2.4, z0 - 8 + k * 1.8, .9, 1, .9, shade(th.wall, -.05));
     }
     // The way on (back) and the way out (front).
     const backX = x0, backZ = z0 - 8.4;
     if (!last) {
-      if (t.theme === "tower" || t.theme === "mill" || (t.theme === "ship")) {
+      if (tkind(t) === "tower" || tkind(t) === "mill" || (tkind(t) === "ship")) {
         for (let k = 0; k < 6; k++) cube(lit, backX, .15 + k * .3, backZ - .4 + k * .12, 2.2, .3, .5, shade(th.trim, .05));
       } else cube(lit, backX, 1.3, z0 - 8.93, 2.4, 2.6, .04, "#0a0806");
     }
@@ -60795,7 +61275,7 @@ void main() {
     const npcs = [], trainers = [];
     trainersHere.forEach((tr, k) => {
       const [x, z, yaw] = keeperSpots[k];
-      const mesh = person(LOOKS[(TOWNS.indexOf(town) * 3 + room * 2 + k) % LOOKS.length]);
+      const mesh = person(LOOKS[((TOWNS.indexOf(town) + 8) * 3 + room * 2 + k) % LOOKS.length]);
       mesh.position.set(x, 0, z);
       mesh.rotation.y = yaw;
       group.add(mesh);
@@ -60835,7 +61315,7 @@ void main() {
     if (best) return { label: (best.master ? "Challenge " : "Talk to ") + best.name, type: "npc", npc: best };
     if (r.basin && Math.hypot(p.x - r.basin.x, p.z - r.basin.z) < 1.8) return { label: "Drink from the basin", type: "trialBasin" };
     if (!last && Math.hypot(p.x - r.back.x, p.z - r.back.z) < 1.8) return roomClear(r) ? { label: th.next, type: "trialNext" } : { label: "The way on is blocked", type: "trialBlocked" };
-    if (last && trialDone(r.door.town.key) && Math.hypot(p.x - r.x, p.z - (r.z - 8)) < 2) return { label: "Return to " + r.door.town.name, type: "trialLeave" };
+    if (last && trialDone(r.door.town.key) && Math.hypot(p.x - r.x, p.z - (r.z - 8)) < 2) return { label: "Return to " + r.door.area.area.name, type: "trialLeave" };
     if (Math.hypot(p.x - r.x, p.z - (r.z + 8.2)) < 1.8) return r.room ? { label: "Back to " + t.rooms[r.room - 1], type: "trialBack" } : { label: "Leave the " + t.name.replace(/^S\.S\. /, ""), type: "trialLeave" };
     return null;
   }
@@ -60918,7 +61398,27 @@ void main() {
       if (trialDone(town.key)) return;
       await talk(npc.name, npc.lines);
       const res = await battle({ kind: "leader", foes: trainerFoes(npc), trainer: npc.name, area: npc.area.area });
-      if (res.outcome === "win") {
+      if (res.outcome === "win" && t.optional) {
+        q.flags["trial:" + town.key] = true;
+        q.beaten[npc.key] = true;
+        q.stats.trainers++;
+        q.stats.trials = (q.stats.trials || 0) + 1;
+        questTick("trainer");
+        rankXp(300, "trial");
+        const cash = t.masterLv * 5, item = t.masterLv >= 40 ? "flask" : "grand";
+        addCash(cash);
+        const sc = shopCash(cash);
+        grantPacks(BOOSTER, 1);
+        grantPacks(RARE_PACK, 1);
+        addItem("wellshard", 3);
+        addItem(item, 2);
+        save();
+        sfx("win");
+        await talk(npc.name, [npc.loseLine, "You conquered the " + t.name + "!",
+          "You got " + money(cash) + " Wellcoins" + (sc ? " (and " + sc + " sent home to the shop)" : "") + ", a Wildbound Booster, a Wellspring Rare Pack, 3 Wellshards and " + itemName(item, 2) + ".",
+          "Every keeper here will rematch you once a day."]);
+        await offerOpen([[BOOSTER, 1], [RARE_PACK, 1]]);
+      } else if (res.outcome === "win") {
         q.flags["trial:" + town.key] = true;
         q.beaten[npc.key] = true;
         q.stats.trainers++;
@@ -61021,7 +61521,7 @@ void main() {
     const q = S();
     if (!q.flags.started) return false;
     const a = areaAt(p.z);
-    if (!a || a.kind !== "town") return false;
+    if (!a || a.kind !== "town" || a.side) return false;
     const i = a.index, ch = CHAPTERS[i];
     if (!ch || q.flags["story:arrive:" + i]) return false;
     const ready = i === 0 ? !q.sigils.includes(0) : TOWNS[i].final ? q.sigils.length >= 6 && !q.flags.crown : q.sigils.includes(i - 1) && !q.sigils.includes(i);
@@ -61120,10 +61620,29 @@ void main() {
         pad(t, [3, 3, 4, 4, 5, 5][i], route.families.slice(0, 2), "trainer:" + (route.key || route.name) + j)));
     });
   }
+  // r252: side road keepers get teams from their route's families (at most one Rare each).
+  function fillSideTeams() {
+    SIDE_ROADS.forEach(road => road.route.trainers.forEach((t, j) => {
+      if (t.team) return;
+      const r = seeded(hashStr("side:" + road.key + j));
+      const pool = W().roster.filter(c => c.id <= 150 && t.fams.includes(c.family) && road.route.tiers.includes(basePrint(c.id)?.tier));
+      const team = [], levels = [];
+      for (let guard = 0; team.length < t.size && guard < 400; guard++) {
+        const c = pool[Math.floor(r() * pool.length)];
+        if (!c || team.includes(c.id)) continue;
+        if (basePrint(c.id).tier === "R" && team.some(id => basePrint(id).tier === "R")) continue;
+        team.push(c.id);
+        levels.push(t.lv[0] + Math.floor(r() * (t.lv[1] - t.lv[0] + 1)));
+      }
+      t.team = team;
+      t.levels = levels;
+    }));
+  }
   function attach(bridge) {
     if (B || !bridge || !window.Wildbound) return;
     B = bridge;
     T = bridge.THREE;
+    fillSideTeams();
     padTeams();
     buildWorld();
     ensureUi();
@@ -61170,7 +61689,7 @@ void main() {
       wild(id, lv) { return wildEncounter(ROUTES[0], { id, lv }); },
       roll: (i = 0) => rollWild(ROUTES[i]), weatherFor, weatherHere, conditionsFor, encounterTable,
       spots: () => world.areas.flatMap(i => i.spots || []), useSpot, fishTable, alphaFor, mapTab,
-      doors: () => world.areas.flatMap(i => i.doors), enterHouse, exitHouse, side: SIDE, givers: GIVERS,
+      doors: () => world.areas.flatMap(i => i.doors), enterHouse, exitHouse, sideRoads: SIDE_ROADS, sideLock, sideGateUse, sideReturnUse, markExplored, lockState: () => ({ lock: world.lock, walker: !!world.walker, engaged }), side: SIDE, givers: GIVERS,
       trials: TRIALS, trialDoors: () => world.trialDoors || [], trialEntrance, gotoTrialRoom, leaveTrial, trialTeams, interior: () => world.interior, grantPacks, starSportsPack, offerOpen, mart, martCreatureToday, addCoins: addCash, offerPeek: () => world.packSwap || 0,
       pockets: () => world.areas.flatMap(i => i.pocketList || []), rareRoll,
       star: (area, id) => { starForce = area ? { area, id } : null; return starToday(); }, sports: () => sportsData(),

@@ -90,7 +90,7 @@ Lives in `<script id="wilds-quest">` (`window.WildsQuest`). The main script hand
 - **Towns:** a Ranger Lodge (3 daily quests from `rollQuests(day)`, all three earn a bonus Booster; also in Keeper › Quests) and a Training Hall (coach: half a level of XP for 6 × Lv cash, 3 sessions a day) on the west side. Warden Ilse answers questions (next goal, type chart, moves, rules).
 - **Rift Gate** (Aurora Summit, after 6 sigils): endless floors of 2–4 echoes, Lv 16 + 2 per floor and scaling past 60. Wounds carry over; every 5th floor heals. Cash each floor, a Booster every 5, a Rare Pack every 10, paid once per floor per day. Best floor and checkpoints in `q.rift`.
 - **Save additions** (all inside `w.wildsQuest`): `daily` (day, pass, cards, quests, progress, claimed, trained, riftPaid), `rift`, `lost`, `partner`.
-- **Not done yet:** new regions beyond Aurora (the Rift, daily spots, Alphas and rematches are the endless content for now).
+- **Not done yet:** new regions beyond Aurora (the Rift, daily spots, Alphas and rematches are the endless content for now). Side roads (r252) branch east and west off the main road.
 
 #### Wilds round 3: more routes and things to do (r221)
 
@@ -245,7 +245,7 @@ Code is the "Long-term progress" block before the hook-up in wilds-quest. The go
 
 Code is the "Trials" block before `padTeams` in wilds-quest.
 - **Every Well town has a trial** that must be cleared before its Warden accepts a first challenge (`wardenTalk` checks `q.flags["trial:" + town]`; players who already have that sigil aren't blocked). `TRIALS`: Rootdeep Hollow (Mossgate cave, 2 rooms), S.S. Saltwind Star (Tidewater cruise ship, 3), Cinderdeep Mine (Emberfall, 3), Keeper's Spire (Stonehollow trainer tower, 4 floors), Galewright Windmill (Galecrest, 3), Gloamhaven Manor (Duskmere haunted manor, 3).
-- **Entrance** on the east side of town, south of the Well arena (`buildTrialEntrance`, `world.trialDoors`), with a themed building and a name plate.
+- **Entrance** on the east side of town, south of the Well arena (since r252 the Mine, Spire and Manor are in side towns instead; see round 17) (`buildTrialEntrance`, `world.trialDoors`), with a themed building and a name plate.
 - **The ship needs a boarding pass** (`q.flags["pass:ship"]`), given by Ferryman Osk at the Ferry House on Route 2 (`ferryPassTalk`); the purser's assistant turns you away without one.
 - **Rooms** are built one at a time at x = 560 beside the town (`buildTrialRoom`, `world.interior.trial`), 14 × 18, themed dressing along the walls and a clear middle lane. Keepers spot you like route keepers (`trialSight`); the way on ("Go deeper", "Climb the stairs"…) opens once a room's keepers are beaten (`q.beaten`). The last room has a wellwater basin (free heal) and the trial master.
 - **Teams** (`trialTeams`, seeded): keepers 2/2/3/3/4/4 creatures at the town keepers' levels (+1 after the first room), Common/Uncommon of the town's type (30% a second type); the master 3/3/4/4/5/5 at the Warden's lowest level −1, with a Rare ace of the town's type from Tidewater on (Uncommon in Mossgate).
@@ -260,6 +260,21 @@ Code is the "Story: the Stillhands" block before `padTeams` in wilds-quest. Ties
 - **Trial masters** first mistake you for a Stillhand, then explain what happened and point to the next town. Each master win also gives a **Handless-clock pin** (`ITEMS.pin`, key item, evidence). Wardens add a story line after the sigil (`WARDEN_STORY`).
 - **Silas Mourne** stands before the Aurora shrine (`world.silas`) until beaten. The shrine ("Confront Silas Mourne") runs `silasFight()` first: six Rares, one per type, Lv 46–50, leader music. A win sets `q.flags["story:silas"]`, pays $500, a Rare Pack and 500 rank XP, and he hands back what he took. Saves that already beat Crownmorrow skip him.
 - **Missions › Story so far** (`storyLog`) lists the chapters reached (setup, then ✓ resolution). Warden Ilse has a "The story so far" topic (`storySoFar`).
+
+#### Wilds round 17: side roads east and west (r252)
+
+Code: `SIDE_ROADS` (after `LEGS`), the strip setup after the main `AREAS`, and the "Side roads (r252)" block before `buildRoute` in wilds-quest.
+- **Six side roads**, one from each Well town, alternating west/east. Each is a route (Routes 13–18) and then a small side town: Thornwick (west of Mossgate), Gullhaven (east of Tidewater), Slagford (west of Emberfall), Belltop (east of Stonehollow), Cloudharbor (east of Galecrest), Gloamwick (west of Duskmere).
+- **Locks** at the town's edge (`road.lock`, `sideLock(road)`): a **plasma wall** (a crackling veil in a gate arch) or a **guard** NPC (`kind: "sideGuard"`) who stands in the trail and steps aside once the road is open. Requirements: `sigils` (count), `keepers` (that town's two keepers beaten, or its sigil held), `level` (a team creature at that level).
+  - Thornwick: wall, 2 sigils. Gullhaven: guard, team creature Lv 24. Slagford: guard, Emberfall's keepers. Belltop: wall, Stonehollow's keepers. Cloudharbor: wall, all 6 sigils. Gloamwick: guard, Duskmere's keepers.
+  - Collision while closed: `sideBlocked` (in `collide`). First opening sets `q.flags["sideOpen:" + key]` (only used for the "winks out" message).
+- **Where they are in the world:** each side road is its own strip south of Aurora Summit (from z ≈ −2360, 130 apart), so all z-based code (areas, encounters, weather, music, spots, interiors) works unchanged. The town's gate (a trail out through a gap in the tree wall, `buildSideGate`, `world.sideGates`) fades you to the strip's start; an arch there (`buildSideReturn`, `road.back`) fades you back. Areas carry `side` (the road) and `prev`/`next` (neighbours on the same road; replaces `AREAS[i ± 1]` in ground blending and tree gaps). `MAIN_AREAS` / `MAIN_SOUTH` mark where the main road ends.
+- **Side towns** (`buildSideTown`): Wellspring (heal; kite posts list visited side towns; `healSpot` handles their keys), Keeper Mart (its trading counter offers a creature of the side town's own type), two homes with residents (`HOUSES[key]`), two townsfolk, lamps, a fountain square, and the town's trial or tower on the east side. Music: the parent town's tune (`area.song`); routes use their theme's tune.
+- **Trials moved out:** the Cinderdeep Mine (Slagford), Keeper's Spire (Belltop) and Gloamhaven Manor (Gloamwick) now stand in side towns (`town.trial`), so those Wardens send you down the side road first. `trialWhere(key)` gives the directions (Warden, Warden Ilse, Missions).
+- **New trainer towers** (optional trials keyed by side town, `optional: true`, own `lv`/`masterLv`/`size`/`masterSize`): Elderbark Tower (Thornwick, Grove/Gale, master Lv 24), Tidewatch Lighthouse (Gullhaven, Tide/Gale, Lv 31), Skyward Aerie (Cloudharbor, Gale/Dusk, Lv 55). New looks share the tower layout through `TRIAL_THEME[...].kind` (`tkind(t)`). First clear: 5 × master Lv Wellcoins (quarter home as shop cash), a Booster, a Wellspring Rare Pack, 3 Wellshards, 2 Grand Tonics (Wellwater Flasks for the Aerie), 300 rank XP. Every keeper rematches once a day.
+- **Side route keepers** have teams generated from `fams`/`size`/`lv` at attach (`fillSideTeams`, at most one Rare each). Each side route also has one hidden place.
+- **Map:** side roads you've walked on are drawn turned, running east or west from their town's gate (`sideToMain`); the canvas widens and scrolls sideways. Closed gates you've seen show a 🔒. Keeper › Map lists known side roads: open, visited, or what they still need.
+- Story arrival scenes, visiting athletes and route gossip stay on the main road.
 
 ### Story creatures (Wellspring storyline)
 
