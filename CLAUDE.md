@@ -310,6 +310,10 @@ Code is the "Long-term progress" block before the hook-up in wilds-quest. The go
 - Convention grading ends with Keep in collection / Stock in shop buttons.
 - Closing: customers with no route walk straight to their target, and anyone still inside 25 s after closing is cleared (`le.forceClearCustomers()`).
 
+### Title screen (r241)
+
+The three cards on the title screen are random rare cards each time: each slot is a 50/50 pick between a rare sports card (a star or chase player in Gold, Orange, Prism, Red, Black or Superfractor, 40% autographed) and a Wildbound Rare, Super Rare, SIR or Crown print (story prints included). Wildbound slots are filled in once the Wildbound script has loaded (`data-wildbound-title-pick`).
+
 ### HUD
 
 The cash box shows cash, day/time and rent. The extra line appears only while an event is running.
