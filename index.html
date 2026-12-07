@@ -665,7 +665,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.07-r241</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.07-r243</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -53938,6 +53938,7 @@ void main() {
         x: ax - 3.4, z: az + (i ? -4.2 : 4.2), yaw: -Math.PI / 2, sight: 4.5, town,
         lines: ["The " + town.family + " Well tests every keeper who passes.", "You'll have to get past me first!"],
         loseLine: "The Warden will be harder than me.", look: { coat: shade(fam, -.2), hat: "hood", hatColor: shade(fam, -.3) } }));
+      buildTrialEntrance(area, info, lit, glow, solid, keepClear, zc);
     } else {
       // Aurora shrine.
       const sx = 0, sz = zc - 6;
@@ -55911,6 +55912,7 @@ void main() {
     const r = npc.res, p = B.le.player.position;
     npc.mesh.rotation.y = Math.atan2(p.x - npc.mesh.position.x, p.z - npc.mesh.position.z);
     try {
+      if (await ferryPassTalk(r)) return;
       if (r.service) await serviceTalk(npc);
       else if (r.deliver) await deliverTalk(r);
       else if (r.fortune) await talk(r.name, ["Sit, sit. Let me look at you...", FORTUNES[(B.day() * 7 + 3) % FORTUNES.length], "That will be nothing. The spirits insist."]);
@@ -56160,11 +56162,13 @@ void main() {
   }
   function interiorCollide(x, z) {
     const r = world.interior;
+    if (r.trial) return trialCollide(x, z);
     if (x < r.x - 5.1 || x > r.x + 5.1 || z < r.z - 4.1 || z > r.z + 4.35) return true;
     return r.solids.some(s => x + .38 > s[0] && x - .38 < s[1] && z + .38 > s[2] && z - .38 < s[3]);
   }
   function interiorNearest(p) {
     const r = world.interior;
+    if (r.trial) return trialNearest(p);
     let best = null, bestD = 2.2;
     for (const npc of r.npcs) {
       const d = Math.hypot(p.x - npc.mesh.position.x, p.z - npc.mesh.position.z);
@@ -56595,6 +56599,7 @@ void main() {
     }
 
     // Life: wardens' crests, bobbing NPCs, barriers and the shrine.
+    for (const m of world.trialSpin || []) m.rotation.x = now * m.userData.speed;
     for (const item of world.bob) {
       item.mesh.rotation.y = now * item.spin;
       if (item.float) item.mesh.position.y = item.float + Math.sin(now * 1.4) * .15;
@@ -56686,6 +56691,7 @@ void main() {
     const moved = Math.hypot(p.x - last.x, p.z - last.z);
     last.x = p.x;
     last.z = p.z;
+    if (world.interior?.trial) { if (q.flags.started && q.party.length) trialSight(p); return; }
     const info = areaInfoAt(p.z);
     if (!info || !q.flags.started || !q.party.length) return;
     if (!world.interior) { checkDiscovery(info, p); markExplored(p); }
@@ -56739,7 +56745,7 @@ void main() {
     world.bang.visible = false;
     const dx = p.x - npc.mesh.position.x, dz = p.z - npc.mesh.position.z, d = Math.hypot(dx, dz) || 1;
     await new Promise(resolve => { world.walker = { npc, fx: dx / d, fz: dz / d, left: Math.max(0, d - 1.4), done: resolve }; });
-    await trainerFight(npc);
+    await (npc.fight ? npc.fight(npc) : trainerFight(npc));
     npc.returning = true;
     world.lock = null;
   }
@@ -56753,6 +56759,8 @@ void main() {
     if (world.interior) return interiorNearest(p);
     const infos = nearInfo(p);
     if (Math.hypot(p.x, p.z - (RETURN_GATE_Z - 1.6)) < 3) return { label: "Return to town", type: "return" };
+    for (const door of world.trialDoors || [])
+      if (Math.hypot(p.x - door.x, p.z - door.z) < 1.8) return { label: TRIAL_THEME[door.trial.theme].label + " · " + door.trial.name, type: "trialEnter", door };
     for (const info of infos) for (const door of info.doors)
       if (Math.hypot(p.x - door.x, p.z - door.z) < 1.6) return { label: "Enter " + door.house.name, type: "enter", door };
     for (const info of infos) {
@@ -56803,6 +56811,12 @@ void main() {
     else if (hit.type === "spot") useSpot(hit.spot);
     else if (hit.type === "enter") enterHouse(hit.door);
     else if (hit.type === "exit") exitHouse();
+    else if (hit.type === "trialEnter") trialEntrance(hit.door);
+    else if (hit.type === "trialNext") gotoTrialRoom(world.interior.door, world.interior.room + 1, "front");
+    else if (hit.type === "trialBack") gotoTrialRoom(world.interior.door, world.interior.room - 1, "back");
+    else if (hit.type === "trialLeave") leaveTrial();
+    else if (hit.type === "trialBlocked") talk("", "A keeper still stands guard in this room. Beat every keeper here to go on.");
+    else if (hit.type === "trialBasin") { healAll(); sfx("rare", .6); talk("", "You scoop up the cool wellwater. Your team is fully rested."); }
     else if (hit.type === "shelf") readShelf();
     else if (hit.type === "tv") watchTv();
     else if (hit.type === "shrine") shrine();
@@ -58160,7 +58174,7 @@ void main() {
     await teamLoss(opts);
     healAll();
     const q = S();
-    await fade(() => { const s = healSpot(q.lastHeal); placeAt(s.x, s.z, s.yaw); });
+    await fade(() => { dropInterior(); const s = healSpot(q.lastHeal); placeAt(s.x, s.z, s.yaw); });
   }
   // After the first sigil, a full team wipe costs one random team card (never the partner).
   // A Binding Charm breaks instead. The Rift never takes cards.
@@ -58433,6 +58447,13 @@ void main() {
       npc.mesh.rotation.y = npc.yaw;
       return;
     }
+    if (first && TRIALS[town.key] && !trialDone(town.key)) {
+      const t = TRIALS[town.key];
+      await talk(w.name, [w.hello[0], "Before I accept your challenge, clear the " + t.name + " on the east side of town. Its master will tell me you're ready.",
+        ...(t.pass && !q.flags["pass:ship"] ? ["You'll need a boarding pass. Ferryman Osk at the Ferry House on Route 2 has spares."] : [])]);
+      npc.mesh.rotation.y = npc.yaw;
+      return;
+    }
     const today = B.day();
     let skipAsk = false;
     if (!first && q.flags.crown) {
@@ -58535,6 +58556,7 @@ void main() {
     const q = S();
     const p = B.le.player.position;
     if (npc.kind === "resident") return residentTalk(npc);
+    if (npc.kind === "trial") return trialTalk(npc);
     if (npc.kind === "lost") return lostTalk(npc);
     if (npc.kind === "star") return starTalk(npc);
     if (npc.kind === "warden") return wardenTalk(npc);
@@ -58550,6 +58572,7 @@ void main() {
         { label: "Weather and night", value: "weather" }, { label: "Nothing, thanks", value: "" }]);
       if (topic === "next") await talk(npc.name, next < 0 ? ["All six sigils! Go to the Aurora Summit, keeper. Crownmorrow and the Rift Gate are waiting."] :
         ["Your next challenge is the " + TOWNS[next].family + " Well in " + TOWNS[next].name + ".",
+          ...(TRIALS[TOWNS[next].key] && !trialDone(TOWNS[next].key) ? ["Warden " + TOWNS[next].warden.name.replace(/^Warden /, "") + " only battles keepers who've cleared the " + TRIALS[TOWNS[next].key].name + " in town first." + (TRIALS[TOWNS[next].key].pass ? " It's a ship, so you'll need a boarding pass from Ferryman Osk on Route 2." : "")] : []),
           "Every town has a Ranger Lodge with three daily quests, and a Training Hall where a coach will train your creatures for a fee."]);
       else if (topic === "types") {
         const chart = ["Grove", "Ember", "Tide", "Stone", "Gale", "Dusk"].map(a => {
@@ -58904,6 +58927,9 @@ void main() {
     return Q_KEYS.reduce((t, k) => t + stats[k] / statMean[k], 0);
   }
   function boostsFor(creatureId) {
+    // r242: Crownmorrow has no plain card. Its base card is the Crown print, so copies are mostly Crown
+    // (×1.5), then its Special Illustration Rare (×1.35) and Super Rare (×1.25), at about the real pull mix.
+    if (creatureId === 151) return [[1.5, .7], [1.35, .26], [1.25, .04]];
     const prints = W().printsFor ? W().printsFor(creatureId) : W().prints.filter(p => p.creatureId === creatureId);
     const out = SAMPLE_FINISHES.slice();
     if (prints.some(p => p.tier === "SR")) out.push([1.25, .01]);
@@ -59197,6 +59223,7 @@ void main() {
       const t = TOWNS[next];
       box.append(el("b", "", "Win the " + SIGILS[next] + " at the " + t.family + " Well in " + t.name));
       const steps = t.keepers.map((k, i) => [k.name + " in " + t.name, !!q.beaten[t.key + "-k" + i]]);
+      if (TRIALS[t.key]) steps.push(["Clear the " + TRIALS[t.key].name + (TRIALS[t.key].pass && !q.flags["pass:ship"] ? " (get a boarding pass from Ferryman Osk on Route 2)" : ""), trialDone(t.key)]);
       steps.push(["Challenge Warden " + t.warden.name.replace(/^Warden /, ""), false]);
       const away = next > 0 && !q.visited?.includes?.(t.key);
       if (away) box.append(el("div", "wq-step now", "▶ Travel south to " + t.name));
@@ -59204,7 +59231,7 @@ void main() {
       steps.forEach(([text, done]) => {
         const now = !done && !marked;
         if (now) marked = true;
-        box.append(el("div", "wq-step" + (done ? " done" : now ? " now" : ""), (done ? "✓ " : now ? "▶ " : "○ ") + "Beat " + text.replace(/^Challenge /, "")));
+        box.append(el("div", "wq-step" + (done ? " done" : now ? " now" : ""), (done ? "✓ " : now ? "▶ " : "○ ") + (text.startsWith("Clear") ? text : "Beat " + text.replace(/^Challenge /, ""))));
       });
     } else if (!q.flags.crown) {
       box.append(el("b", "", "Climb to the Aurora Summit and wake Crownmorrow at the shrine."));
@@ -59600,6 +59627,442 @@ void main() {
   // r237: most players start with six creatures from Wildbound packs, so keepers and Wardens field
   // fuller teams. Padding uses Commons and Uncommons of the trainer's types (deterministic), at the
   // trainer's lowest level, so ace and Rare rules stay as they are.
+  // --- Trials (r243) ---------------------------------------------------------------------------
+  // Before a Warden accepts your first challenge, you clear their town's trial: a cave, a cruise ship
+  // (it needs a boarding pass from Ferryman Osk on Route 2), a mine, a trainer tower, a windmill and a
+  // haunted manor. Each is a few rooms of keepers built like a house interior (at TRIAL_X, beside the
+  // town, so the town stays the current area), with a trial master at the end. The way on opens once a
+  // room's keepers are beaten. Cleared trials stay open; their keepers and master rematch once a day.
+  const TRIAL_X = 560;
+  const TRIALS = {
+    mossgate: { name: "Rootdeep Hollow", theme: "cave", fams: ["Grove", "Dusk"], rooms: ["Root Tunnels", "The Heartroot"], counts: [2, 1],
+      intro: ["A cave winds down under the roots of Mossgate's oldest tree.", "Keepers come here to prove themselves before facing the Grove Well."],
+      master: { name: "Rootkeeper Alder", coat: "#3d6b3a", hello: ["So you want the Root Sigil.", "The Heartroot only lets steady keepers through. Show me yours."], lose: "Steady as bedrock. Go on, the Warden is expecting you." },
+      keepers: ["Spelunker Bram", "Mossling Tove", "Rootdigger Hale"] },
+    tidewater: { name: "S.S. Saltwind Star", theme: "ship", pass: true, fams: ["Tide", "Gale"], rooms: ["Main Deck", "Guest Cabins", "Captain's Bridge"], counts: [2, 2, 1],
+      intro: ["The Saltwind Star, a cruise ship moored in Tidewater's harbour.", "Its crew and passengers battle every keeper who comes aboard."],
+      master: { name: "Captain Maris", coat: "#f4f1ea", hat: "#1d3a5a", hello: ["Welcome to my bridge, keeper.", "No one sees Warden Marlo without getting past the Saltwind's captain."], lose: "Smooth sailing. You've earned your way to the Tide Well." },
+      keepers: ["Deckhand Corin", "Tourist Pip", "Sailor Jun", "Guest Opal", "Purser Lenn"] },
+    emberfall: { name: "Cinderdeep Mine", theme: "mine", fams: ["Ember", "Stone"], rooms: ["Mine Entrance", "Lower Shaft", "Magma Gallery"], counts: [2, 2, 1],
+      intro: ["The old Cinderdeep Mine runs right under Emberfall.", "The miners still work it, and they don't like visitors who can't hold their own."],
+      master: { name: "Foreman Brask", coat: "#8a4a2a", hat: "#f6c453", hello: ["Down here, the heat tests everyone.", "Let's see if your team can take it."], lose: "Tough as forged iron. Warden Cindra will want to meet you." },
+      keepers: ["Miner Gus", "Prospector Edda", "Cartman Rolf", "Smelter Ines", "Driller Vok"] },
+    stonehollow: { name: "Keeper's Spire", theme: "tower", fams: ["Stone", "Grove"], rooms: ["Floor 1", "Floor 2", "Floor 3", "Summit Hall"], counts: [1, 1, 2, 1],
+      intro: ["The Keeper's Spire, a tower of training halls.", "Climb to the top floor, beating a keeper on every floor on the way up."],
+      master: { name: "Spiremaster Quill", coat: "#5a5a6e", hat: "#c9a36a", hello: ["Few keepers reach the summit.", "One more battle, and the Stone Well is yours to try."], lose: "A worthy climb. The summit is yours, and so is your chance at the Stone Well." },
+      keepers: ["Climber Nyx", "Ace Tobin", "Scholar Wynn", "Veteran Halla", "Adept Rook"] },
+    galecrest: { name: "Galewright Windmill", theme: "mill", fams: ["Gale", "Tide"], rooms: ["Grain Floor", "Gear Loft", "Sail Platform"], counts: [2, 2, 1],
+      intro: ["The great Galewright Windmill turns over Galecrest day and night.", "Climb through the mill to the sail platform at the top."],
+      master: { name: "Millwright Hanne", coat: "#7a8fb5", hat: "#e8dcc8", hello: ["Up here, the wind decides everything.", "Let's see if your team can keep its footing."], lose: "You rode that out like a gale kite. Warden Aeris is waiting." },
+      keepers: ["Miller Ada", "Kite Flyer Rue", "Sackhand Pim", "Glider Ossian", "Breeze Rider Lux"] },
+    duskmere: { name: "Gloamhaven Manor", theme: "manor", fams: ["Dusk", "Ember"], rooms: ["Grand Foyer", "Portrait Gallery", "The Hushed Ballroom"], counts: [2, 2, 1],
+      intro: ["Gloamhaven Manor has stood empty for a hundred years. Mostly empty.", "Something in the ballroom is waiting for a keeper brave enough."],
+      master: { name: "Lady Ombrine", coat: "#3a2a4a", hat: "#1b1424", hello: ["A guest! How long it has been.", "Stay for one dance, keeper. Then you may go to the Dusk Well."], lose: "What a lovely evening. The Dusk Well will open its doors to you." },
+      keepers: ["Butler Graves", "Medium Iolanthe", "Maid Tilly", "Lost Guest Corwin", "Painter Esk"] }
+  };
+  const TRIAL_THEME = {
+    cave: { floor: "#4a4038", wall: "#5c534a", trim: "#3e3630", accent: "#7fe7c0", fog: "#141210", next: "Go deeper", label: "Enter the cave" },
+    ship: { floor: "#a07a4e", wall: "#e8dcc8", trim: "#6b4a2e", accent: "#ffe7a8", fog: "#10202c", next: "Go below", label: "Board the ship" },
+    mine: { floor: "#5a4a3c", wall: "#4a3c30", trim: "#6b4a2e", accent: "#ff8a3a", fog: "#160f0a", next: "Go down the shaft", label: "Enter the mine" },
+    tower: { floor: "#8d8577", wall: "#a39d8d", trim: "#6b6458", accent: "#ffe7a8", fog: "#16141a", next: "Climb the stairs", label: "Enter the Spire" },
+    mill: { floor: "#b08a5a", wall: "#e8dcc8", trim: "#7a5a3a", accent: "#bfe4ff", fog: "#1a1e26", next: "Climb up", label: "Enter the windmill" },
+    manor: { floor: "#3a2f45", wall: "#4a3d58", trim: "#2a2033", accent: "#ffcf7a", fog: "#0e0a12", next: "Go through", label: "Enter the manor" }
+  };
+  const TRIAL_TEAM_SIZE = [2, 2, 3, 3, 4, 4], MASTER_TEAM_SIZE = [3, 3, 4, 4, 5, 5];
+  const trialDone = key => !!S().flags["trial:" + key];
+  // Teams are fixed per trial (seeded), at keeper levels; the master sits just under the Warden.
+  function trialTeams(town) {
+    const t = TRIALS[town.key];
+    if (!t || t.built) return t;
+    const i = TOWNS.indexOf(town), r = seeded(hashStr("trial:" + town.key));
+    const pool = (fams, tiers) => W().roster.filter(c => c.id <= 150 && fams.includes(c.family) && tiers.includes(basePrint(c.id)?.tier));
+    const main = pool([t.fams[0]], ["C", "U"]), side = pool([t.fams[1]], ["C", "U"]);
+    const kLv = town.keepers.flatMap(k => k.levels), lo = Math.min(...kLv), hi = Math.max(...kLv), wLo = Math.min(...town.warden.levels);
+    let n = 0;
+    t.trainers = t.counts.map((count, room) => Array.from({ length: count }, () => {
+      const team = [], levels = [];
+      while (team.length < TRIAL_TEAM_SIZE[i]) {
+        const from = r() < .3 && side.length ? side : main;
+        const c = from[Math.floor(r() * from.length)];
+        if (!team.includes(c.id)) { team.push(c.id); levels.push(lo + Math.floor(r() * (hi - lo + 1)) + (room > 0 ? 1 : 0)); }
+      }
+      return { name: t.keepers[n++ % t.keepers.length], team, levels };
+    }));
+    const mTeam = [];
+    while (mTeam.length < MASTER_TEAM_SIZE[i] - 1) { const c = main[Math.floor(r() * main.length)]; if (!mTeam.includes(c.id)) mTeam.push(c.id); }
+    // The master's ace: a Rare of the town's type from Tidewater on, an Uncommon in Mossgate.
+    const aces = pool([t.fams[0]], [i ? "R" : "U"]).filter(c => !town.warden.team.includes(c.id) && !mTeam.includes(c.id));
+    mTeam.push((aces[Math.floor(r() * aces.length)] || main[0]).id);
+    t.masterTeam = { team: mTeam, levels: mTeam.map((_, k) => k === mTeam.length - 1 ? wLo : wLo - 1) };
+    t.built = true;
+    return t;
+  }
+
+  // Outside: each trial's entrance sits on the east side of town, south of the Well arena, facing the street.
+  function buildTrialEntrance(area, info, lit, glow, solid, keepClear, zc) {
+    const town = area.town, t = TRIALS[town.key];
+    if (!t) return;
+    const th = TRIAL_THEME[t.theme], ex = 17.5, ez = zc - 22.3, fam = familyColor(town.family);
+    const doorX = ex - 4.2;
+    if (t.theme === "cave") {
+      for (const [dx, dz, s, h] of [[0, 0, 4.2, 3.6], [1.5, -2.4, 3, 2.8], [1, 2.6, 3.2, 3], [3, 0, 3.4, 4.2]]) put(lit, G.rock, ex + dx, h * .45, ez + dz, s, h, s * .9, shade(th.wall, (dx - 1) * .02));
+      cube(lit, doorX + .25, 1.15, ez, .3, 2.3, 1.9, "#120e0c");
+      for (const s of [-1, 1]) { put(glow, G.ball, doorX + .6, .25, ez + s * 1.6, .18, .12, .18, th.accent); put(lit, G.cyl6, doorX + .6, .12, ez + s * 1.6, .05, .25, .05, "#d8d0bc"); }
+      solid(ex + 1, ez, 4, 4.2);
+    } else if (t.theme === "ship") {
+      put(lit, G.box, ex + 1.5, .03, ez, 10, .06, 9, "#2f6f96");
+      put(glow, G.box, ex + 1.5, .07, ez, 9.4, .02, 8.4, "#3f8fbf");
+      cube(lit, ex + 1.8, 1.2, ez, 3.8, 2.2, 7.2, "#7a4a2e");
+      cube(lit, ex + 1.8, 2.35, ez, 4, .15, 7.4, "#a07a4e");
+      put(lit, G.cone4, ex + 1.8, 1.2, ez - 4.4, 1.9, 1.8, 2.2, "#7a4a2e", Math.PI / 4, -Math.PI / 2);
+      cube(lit, ex + 1.8, .55, ez, 3.86, .3, 7.26, "#f4f1ea");
+      for (const [mz, mh] of [[-1.6, 5.4], [1.6, 4.6]]) {
+        put(lit, G.cyl6, ex + 1.8, 2.4 + mh / 2, ez + mz, .1, mh, .1, "#5b4330");
+        cube(lit, ex + 1.8, 3.2 + mh * .45, ez + mz, .06, mh * .6, 2.4, "#f4f1ea");
+      }
+      cube(lit, ex + 2.4, 3.1, ez + .2, 1.4, 1.2, 2, "#e8dcc8");
+      for (let k = 0; k < 4; k++) put(glow, G.box, ex + 1.68, 3.1, ez - .5 + k * .45, .02, .3, .3, "#ffe7a8");
+      for (const s of [-1, 1]) cube(lit, ex + 1.8, 2.75, ez + s * 3.55, 4, .5, .08, "#6b4a2e");
+      put(lit, G.box, ex - 1.2, 1.2, ez, 2.6, .12, 1.1, "#a07a4e", 0, 0, .78);
+      for (const s of [-1, 1]) put(lit, G.box, ex - 1.2, 1.5, ez + s * .55, 2.6, .06, .06, "#6b4a2e", 0, 0, .78);
+      solid(ex + 1.8, ez, 2.1, 3.9);
+      solid(ex + 1.8, ez - 4.6, 1.4, 1.2);
+      const purser = addNpc(info, { kind: "talk", name: "Purser Lenn's assistant", x: doorX - .4, z: ez - 1.6, yaw: -Math.PI / 2,
+        lines: ["Welcome to the Saltwind Star! Boarding passes, please.", "No pass? Ferryman Osk at the Ferry House on Route 2 hands out the spare ones."],
+        look: { coat: "#f4f1ea", hat: "cap", hatColor: "#1d3a5a" } });
+      purser.trialPurser = true;
+    } else if (t.theme === "mine") {
+      for (const [dx, dz, s, h] of [[1.5, 0, 4.4, 3.4], [2.5, -2.6, 3.4, 2.6], [2.2, 2.6, 3.4, 2.8]]) put(lit, G.rock, ex + dx, h * .42, ez + dz, s, h, s * .9, "#6e5a48");
+      cube(lit, doorX + .4, 1.2, ez, .4, 2.4, 2.2, "#140e0a");
+      for (const s of [-1, 1]) cube(lit, doorX + .2, 1.35, ez + s * 1.25, .3, 2.7, .3, "#6b4a2e");
+      cube(lit, doorX + .2, 2.75, ez, .4, .3, 2.9, "#6b4a2e");
+      for (const s of [-1, 1]) cube(lit, doorX - 1.5, .05, ez + s * .45, 3.6, .06, .08, "#8a8a92");
+      for (let k = 0; k < 5; k++) cube(lit, doorX - .1 - k * .7, .03, ez, .18, .05, 1.2, "#5b4330");
+      cube(lit, doorX - 2.4, .55, ez, 1, .7, .9, "#5a5a62");
+      put(glow, G.rock, doorX - 2.4, .95, ez, .45, .25, .38, "#ffb03a");
+      put(glow, G.ball, doorX + .1, 2.2, ez + 1.25, .14, .18, .14, "#ffcf7a");
+      solid(ex + 1.8, ez, 3.4, 4.2);
+      solid(doorX - 2.4, ez, .55, .5);
+    } else if (t.theme === "tower") {
+      put(lit, G.cyl10, ex + 1, 6, ez, 3, 12, 3, th.wall);
+      put(lit, G.cyl10, ex + 1, 12.2, ez, 3.3, .5, 3.3, th.trim);
+      for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; cube(lit, ex + 1 + Math.cos(a) * 3.1, 12.8, ez + Math.sin(a) * 3.1, .6, .8, .6, th.wall); }
+      for (const y of [3.5, 6.5, 9.5]) for (const s of [-1, 1]) put(glow, G.box, ex - 1.96, y, ez + s * 1.3, .05, .9, .45, "#ffe7a8");
+      cube(lit, doorX + 1.2, 1.2, ez, .2, 2.4, 1.5, "#3a2a20");
+      cube(lit, ex - 2.05, 9, ez, .05, 4, 1.2, fam);
+      solid(ex + 1, ez, 3, 3);
+    } else if (t.theme === "mill") {
+      put(lit, G.cyl10, ex + 1, 3.6, ez, 2.6, 7.2, 2.6, "#f4f1fb");
+      put(lit, G.cone8, ex + 1, 8.1, ez, 3, 1.9, 3, "#b5523b");
+      cube(lit, doorX + 1.6, 1.1, ez, .2, 2.2, 1.3, "#6b4a2e");
+      for (const y of [3.5, 5.5]) put(glow, G.box, ex - 1.58, y, ez, .05, .7, .5, "#ffe7a8");
+      const b = batch();
+      for (let a = 0; a < 4; a++) put(b, G.box, 0, Math.cos(a * Math.PI / 2) * 2.6, Math.sin(a * Math.PI / 2) * 2.6, .08, 5.2, .7, a % 2 ? "#f4f1fb" : "#e8dcc8", 0, a * Math.PI / 2);
+      put(b, G.cyl10, 0, 0, 0, .4, .4, .4, "#6b4a2e", 0, 0, Math.PI / 2);
+      const blades = bake(b, G.lit);
+      blades.position.set(ex - 1.8, 6.4, ez);
+      blades.userData.speed = .6;
+      info.group.add(blades);
+      (world.trialSpin || (world.trialSpin = [])).push(blades);
+      solid(ex + 1, ez, 2.6, 2.6);
+    } else if (t.theme === "manor") {
+      cube(lit, ex + 1.5, 2.6, ez, 6, 5.2, 7.6, "#4a3d58");
+      put(lit, G.cone4, ex + 1.5, 6.3, ez, 4.6, 2.2, 5.6, "#2a2033", Math.PI / 4);
+      for (const s of [-1, 1]) { put(lit, G.cyl6, ex + 1.5, 6, ez + s * 3.2, .9, 7, .9, "#3a2f45"); put(lit, G.cone6, ex + 1.5, 10.2, ez + s * 3.2, 1.1, 1.6, 1.1, "#2a2033"); }
+      cube(lit, doorX + 1.4, 1.2, ez, .2, 2.4, 1.5, "#1b1424");
+      for (const y of [1.7, 3.9]) for (const s of [-1, 1]) put(glow, G.box, ex - 1.52, y, ez + s * 2.4, .05, .9, .6, y > 3 && s > 0 ? "#3a3048" : "#ffcf7a");
+      for (const s of [-1, 1]) { put(lit, G.cyl6, doorX - .2, .5, ez + s * 1.3, .08, 1, .08, "#2a2033"); put(glow, G.ball, doorX - .2, 1.1, ez + s * 1.3, .12, .16, .12, "#ffcf7a"); }
+      solid(ex + 1.5, ez, 3.1, 3.9);
+    }
+    const plate = textPlane(t.name.toUpperCase(), { pw: 3.6, ph: .62, size: t.name.length > 13 ? 38 : 48, bg: shade(fam, -.32), edge: "#1b1820" });
+    plate.position.set(doorX - 1.6, 2.6, ez + 2.4);
+    plate.rotation.y = -Math.PI / 2;
+    info.group.add(plate);
+    put(lit, G.box, doorX - 1.6, 1.15, ez + 2.4, .12, 2.3, .12, "#3a3530");
+    solid(doorX - 1.6, ez + 2.4, .2, .2);
+    keepClear.push([ex, ez, 6, 5]);
+    const door = { x: doorX - .5, z: ez, face: -1, area: info, town, trial: t, house: { name: t.name } };
+    (world.trialDoors || (world.trialDoors = [])).push(door);
+  }
+
+  // Inside: one room at a time. Rooms are 14 × 18, the way in at the front, the way on at the back.
+  function buildTrialRoom(door, room) {
+    const t = trialTeams(door.town), th = TRIAL_THEME[t.theme], town = door.town;
+    const x0 = TRIAL_X, z0 = (door.area.area.z0 + door.area.area.z1) / 2, last = room === t.rooms.length - 1;
+    const rand = seeded(hashStr("trialroom:" + town.key + room));
+    const group = new T.Group();
+    world.root.add(group);
+    const lit = batch(), glow = batch(), solids = [];
+    const solid = (x, z, hx, hz) => solids.push([x - hx, x + hx, z - hz, z + hz]);
+    const fam = familyColor(town.family);
+    // Floor, back and side walls, a low front lip (the camera looks in from the front).
+    cube(lit, x0, -.05, z0, 14.4, .1, 18.4, th.floor);
+    if (t.theme === "tower" || t.theme === "manor") {
+      for (let a = -7; a < 7; a++) for (let b = -9; b < 9; b++) if ((a + b) % 2 === 0) cube(lit, x0 + a + .5, .004, z0 + b + .5, .98, .01, .98, shade(th.floor, t.theme === "manor" ? .06 : -.05));
+    } else if (t.theme === "ship" || t.theme === "mill") {
+      for (let k = -7; k <= 7; k++) cube(lit, x0 + k, .004, z0, .04, .01, 18.2, shade(th.floor, -.12));
+    } else {
+      for (let k = 0; k < 26; k++) put(lit, G.rock, x0 + (rand() - .5) * 13, .005, z0 + (rand() - .5) * 17, .15 + rand() * .25, .01, .15 + rand() * .25, shade(th.floor, (rand() - .5) * .05));
+    }
+    const wallH = t.theme === "ship" && room === 0 ? .9 : 3.4;
+    cube(lit, x0, wallH / 2, z0 - 9.1, 14.4, wallH, .3, th.wall);
+    for (const s of [-1, 1]) cube(lit, x0 + s * 7.1, wallH / 2, z0, .3, wallH, 18.4, shade(th.wall, -.04));
+    for (const s of [-1, 1]) cube(lit, x0 + s * 4.6, .2, z0 + 9.1, 5, .4, .3, th.trim);
+    cube(lit, x0, .2, z0 - 8.95, 14, .4, .06, th.trim);
+    // Dark surroundings, so nothing outside the room shows.
+    cube(lit, x0, -.08, z0, 60, .05, 60, th.fog);
+    // Theme dressing along the walls; the middle lane (|x| < 2) and the keepers' spots stay clear.
+    const sideSpots = [];
+    for (let z = z0 - 7.5; z <= z0 + 7; z += 2.5) for (const s of [-1, 1]) sideSpots.push([x0 + s * (5.6 + rand() * .6), z]);
+    const dress = (x, z) => {
+      if (t.theme === "cave") {
+        const h = 1 + rand() * 1.6;
+        put(lit, G.cone6, x, h / 2, z, .45 + rand() * .3, h, .45 + rand() * .3, shade(th.wall, rand() * .06));
+        if (rand() < .5) { put(glow, G.ball, x + .6, .2, z + .4, .2, .14, .2, rand() < .5 ? th.accent : "#c58cff"); put(lit, G.cyl6, x + .6, .1, z + .4, .05, .2, .05, "#d8d0bc"); }
+        solid(x, z, .5, .5);
+      } else if (t.theme === "ship") {
+        if (room === 1) { cube(lit, x + Math.sign(x0 - x) * -.9, 1.1, z, .1, 2.2, 1, "#6b4a2e"); put(glow, G.ball, x + Math.sign(x0 - x) * -.85, 2.4, z + .8, .1, .12, .1, th.accent); }
+        else if (rand() < .6) { cube(lit, x, .45, z, .9, .9, .9, "#8a6646"); solid(x, z, .5, .5); }
+        else { put(lit, G.cyl10, x, .5, z, .4, 1, .4, "#6b4a2e"); solid(x, z, .45, .45); }
+      } else if (t.theme === "mine") {
+        if (rand() < .5) { cube(lit, x, .5, z, .9, 1, .9, "#6b4a2e"); solid(x, z, .5, .5); }
+        else { put(lit, G.rock, x, .4, z, .7, .6, .6, "#5a4a3c"); put(glow, G.rock, x + .1, .7, z, .25, .2, .2, room === 2 ? "#ff7a2a" : "#ffb03a"); solid(x, z, .6, .5); }
+      } else if (t.theme === "tower") {
+        put(lit, G.cyl10, x, 1.7, z, .38, 3.4, .38, th.trim);
+        solid(x, z, .45, .45);
+      } else if (t.theme === "mill") {
+        if (rand() < .55) { put(lit, G.ball, x, .4, z, .45, .45, .35, "#e8dcc8"); put(lit, G.ball, x + .3, .35, z + .5, .4, .38, .32, "#d8ccb4"); solid(x, z + .2, .6, .7); }
+        else { cube(lit, x, .5, z, 1, 1, 1, "#9a7550"); solid(x, z, .55, .55); }
+      } else if (t.theme === "manor") {
+        if (rand() < .5) { cube(lit, x, .5, z, 1.2, 1, .8, "#e8e4f0"); solid(x, z, .65, .45); }
+        else { put(lit, G.cyl6, x, .75, z, .06, 1.5, .06, "#2a2033"); for (const d of [-.25, 0, .25]) put(glow, G.ball, x + d, 1.6, z, .07, .1, .07, th.accent); solid(x, z, .2, .2); }
+      }
+    };
+    const trainersHere = t.trainers[room] || [];
+    const keeperSpots = trainersHere.length === 2 ? [[x0 - 2.8, z0 + 3.2, Math.PI / 2], [x0 + 2.8, z0 - 2.2, -Math.PI / 2]]
+      : last ? [[x0 - 2.8, z0 + 3.4, Math.PI / 2]] : [[x0 + 2.8, z0 + .8, -Math.PI / 2]];
+    sideSpots.forEach(([x, z]) => { if (!keeperSpots.some(k => Math.abs(k[1] - z) < 1.3 && Math.sign(k[0] - x0) === Math.sign(x - x0))) dress(x, z); });
+    // Wall decorations.
+    if (t.theme === "ship") {
+      if (room === 0) {
+        for (const s of [-1, 1]) for (let z = z0 - 8; z <= z0 + 8; z += 1.6) put(lit, G.cyl6, x0 + s * 7.1, 1.1, z, .06, .5, .06, "#6b4a2e");
+        put(lit, G.cyl6, x0, 4, z0 - 6, .16, 8, .16, "#5b4330");
+        cube(lit, x0, 5.2, z0 - 6, 4.6, 4, .06, "#f4f1ea");
+        put(lit, G.box, x0, -.3, z0, 40, .1, 40, "#2f6f96");
+      } else if (room === 2) {
+        put(lit, G.cyl16, x0, 1.1, z0 - 7.6, .9, .08, .9, "#6b4a2e", 0, Math.PI / 2);
+        for (const s of [-1, 1]) put(glow, G.box, x0 + s * 3.6, 2.2, z0 - 8.93, 2.4, 1.2, .04, "#9fd8f0");
+      }
+    } else if (t.theme === "mine") {
+      for (let z = z0 - 7; z <= z0 + 7; z += 3.5) { for (const s of [-1, 1]) cube(lit, x0 + s * 6.8, 1.7, z, .3, 3.4, .3, "#6b4a2e"); cube(lit, x0, 3.3, z, 13.6, .3, .3, "#6b4a2e"); }
+      for (const s of [-1, 1]) cube(lit, x0 + s * .5, .03, z0, .08, .05, 17, "#8a8a92");
+      for (let z = z0 - 8; z <= z0 + 8; z += .9) cube(lit, x0, .02, z, 1.4, .04, .16, "#5b4330");
+      if (room === 2) for (let k = 0; k < 6; k++) put(glow, G.box, x0 + (rand() < .5 ? -1 : 1) * (3.8 + rand() * 1.6), .015, z0 - 7 + k * 2.6, .25, .01, 1.6 + rand(), "#ff6a1a", rand());
+    } else if (t.theme === "tower") {
+      for (const s of [-1, 1]) for (const z of [z0 - 4, z0 + 3]) { cube(lit, x0 + s * 6.93, 2.2, z, .04, 2, .9, fam); cube(lit, x0 + s * 6.9, 3.2, z, .08, .12, 1.1, "#c9a36a"); }
+      const fl = textPlane(room === t.rooms.length - 1 ? "SUMMIT" : "FLOOR " + (room + 1), { pw: 2.4, ph: .55, size: 50, bg: "#3a3530", edge: "#1b1820" });
+      fl.position.set(x0, 2.8, z0 - 8.94);
+      group.add(fl);
+    } else if (t.theme === "mill") {
+      for (const s of [-1, 1]) {
+        put(lit, G.cyl16, x0 + s * 6.9, 2, z0 - 3, 1.4, .2, 1.4, "#7a5a3a", 0, 0, Math.PI / 2);
+        for (let k = 0; k < 8; k++) put(lit, G.box, x0 + s * 6.85, 2 + Math.cos(k * Math.PI / 4) * 1.45, z0 - 3 + Math.sin(k * Math.PI / 4) * 1.45, .22, .3, .3, "#5b4330");
+      }
+      if (room === 2) put(lit, G.box, x0, -.3, z0, 40, .1, 40, "#8fb2d8");
+    } else if (t.theme === "manor") {
+      cube(lit, x0, .012, z0, 2.4, .02, 17, "#7a2a3a");
+      for (const s of [-1, 1]) for (const z of [z0 - 6, z0 - 1, z0 + 4]) {
+        cube(lit, x0 + s * 6.92, 2, z, .06, 1.5, 1.1, "#7a5a2a");
+        cube(lit, x0 + s * 6.88, 2, z, .04, 1.2, .85, pick(["#3a4a6a", "#5a3a4a", "#3a5a4a", "#6a5a3a"], rand));
+      }
+      for (let k = 0; k < 4; k++) put(glow, G.ball, x0 + (rand() - .5) * 9, 2 + rand() * 1.2, z0 - 7 + k * 4, .22, .3, .22, "#c9b8ff");
+    } else if (t.theme === "cave") {
+      for (let k = 0; k < 10; k++) put(lit, G.rock, x0 + (rand() < .5 ? -1 : 1) * (6.6 + rand() * .6), 1 + rand() * 2.4, z0 - 8 + k * 1.8, .9, 1, .9, shade(th.wall, -.05));
+    }
+    // The way on (back) and the way out (front).
+    const backX = x0, backZ = z0 - 8.4;
+    if (!last) {
+      if (t.theme === "tower" || t.theme === "mill" || (t.theme === "ship")) {
+        for (let k = 0; k < 6; k++) cube(lit, backX, .15 + k * .3, backZ - .4 + k * .12, 2.2, .3, .5, shade(th.trim, .05));
+      } else cube(lit, backX, 1.3, z0 - 8.93, 2.4, 2.6, .04, "#0a0806");
+    }
+    const glowSign = textPlane(last ? "TRIAL MASTER" : t.rooms[room + 1].toUpperCase(), { pw: 2.4, ph: .45, size: 40, bg: shade(fam, -.35), edge: "#1b1820" });
+    glowSign.position.set(backX, 3, z0 - 8.93);
+    group.add(glowSign);
+    // A wellwater basin at the start of the last room heals your team before the master.
+    let basin = null;
+    if (last) {
+      put(lit, G.cyl16, x0 + 4.4, .3, z0 + 6.6, .8, .6, .8, "#a7a39a");
+      put(glow, G.cyl16, x0 + 4.4, .61, z0 + 6.6, .65, .03, .65, "#7fe7e0");
+      solid(x0 + 4.4, z0 + 6.6, .8, .8);
+      basin = { x: x0 + 4.4, z: z0 + 6.6 };
+    }
+    group.add(bake(lit, G.lit));
+    group.add(bake(glow, G.glow));
+    // Keepers, and the master in the last room.
+    const npcs = [], trainers = [];
+    trainersHere.forEach((tr, k) => {
+      const [x, z, yaw] = keeperSpots[k];
+      const mesh = person(LOOKS[(TOWNS.indexOf(town) * 3 + room * 2 + k) % LOOKS.length]);
+      mesh.position.set(x, 0, z);
+      mesh.rotation.y = yaw;
+      group.add(mesh);
+      const npc = { kind: "trial", trainer: true, key: "trial-" + town.key + "-" + room + "-" + k, name: tr.name, team: tr.team, levels: tr.levels,
+        mesh, yaw, homeX: x, homeZ: z, sight: 5.5, area: door.area,
+        lines: [pick(["This is as far as you go!", "Nobody gets through the " + t.name + " without a battle!", "Let's see what you've got!", "I've been waiting all day for a challenger."], rand)],
+        loseLine: pick(["Go on, then. The way is open.", "You're the real deal.", "Okay, okay, you can pass!"], rand) };
+      npcs.push(npc); trainers.push(npc);
+      solid(x, z, .45, .45);
+    });
+    if (last) {
+      const m = t.master, x = x0, z = z0 - 5.6;
+      const mesh = person({ coat: m.coat, cape: shade(m.coat, -.15), hat: "crown", hatColor: m.hat || fam, staff: fam, hair: "#2a2020" });
+      mesh.position.set(x, 0, z);
+      group.add(mesh);
+      const npc = { kind: "trial", master: true, trainer: true, key: "trial-" + town.key + "-m", name: m.name, team: t.masterTeam.team, levels: t.masterTeam.levels,
+        mesh, yaw: 0, homeX: x, homeZ: z, sight: 6, area: door.area, lines: m.hello, loseLine: m.lose, fight: trialMasterFight };
+      npcs.push(npc); trainers.push(npc);
+      solid(x, z, .45, .45);
+    }
+    world.interior = { group, x: x0, z: z0, solids, npcs, door, trial: t, room, trainers, basin, back: { x: backX, z: backZ }, shelf: { x: 1e9, z: 1e9 }, tv: null };
+    return world.interior;
+  }
+  function trialCollide(x, z) {
+    const r = world.interior;
+    if (x < r.x - 6.5 || x > r.x + 6.5 || z < r.z - 8.4 || z > r.z + 8.6) return true;
+    return r.solids.some(s => x + .38 > s[0] && x - .38 < s[1] && z + .38 > s[2] && z - .38 < s[3]);
+  }
+  const roomClear = r => r.trainers.filter(n => !n.master).every(n => S().beaten[n.key]);
+  function trialNearest(p) {
+    const r = world.interior, t = r.trial, th = TRIAL_THEME[t.theme], last = r.room === t.rooms.length - 1;
+    let best = null, bestD = 2.2;
+    for (const npc of r.npcs) {
+      const d = Math.hypot(p.x - npc.mesh.position.x, p.z - npc.mesh.position.z);
+      if (d < bestD) { bestD = d; best = npc; }
+    }
+    if (best) return { label: (best.master ? "Challenge " : "Talk to ") + best.name, type: "npc", npc: best };
+    if (r.basin && Math.hypot(p.x - r.basin.x, p.z - r.basin.z) < 1.8) return { label: "Drink from the basin", type: "trialBasin" };
+    if (!last && Math.hypot(p.x - r.back.x, p.z - r.back.z) < 1.8) return roomClear(r) ? { label: th.next, type: "trialNext" } : { label: "The way on is blocked", type: "trialBlocked" };
+    if (last && trialDone(r.door.town.key) && Math.hypot(p.x - r.x, p.z - (r.z - 8)) < 2) return { label: "Return to " + r.door.town.name, type: "trialLeave" };
+    if (Math.hypot(p.x - r.x, p.z - (r.z + 8.2)) < 1.8) return r.room ? { label: "Back to " + t.rooms[r.room - 1], type: "trialBack" } : { label: "Leave the " + t.name.replace(/^S\.S\. /, ""), type: "trialLeave" };
+    return null;
+  }
+  async function trialEntrance(door) {
+    const q = S(), t = door.trial, idx = TOWNS.indexOf(door.town);
+    if (t.pass && !q.flags["pass:ship"] && !q.sigils.includes(idx)) {
+      await talk("Purser's assistant", ["Welcome to the Saltwind Star! Boarding pass, please.", "No pass? I'm sorry, I can't let you aboard.",
+        "Ferryman Osk at the Ferry House on Route 2 hands out the spare passes. He's a soft touch."]);
+      return;
+    }
+    if (!q.flags["trialSeen:" + door.town.key]) {
+      q.flags["trialSeen:" + door.town.key] = true;
+      await talk("", [...t.intro, ...(t.pass ? ["You show your boarding pass and step aboard."] : [])]);
+    }
+    await gotoTrialRoom(door, 0, "front");
+  }
+  async function gotoTrialRoom(door, room, from) {
+    await fade(() => {
+      const prev = world.interior, saved = prev ? prev.saved : null;
+      if (prev) { prev.group.traverse(o => { if (o.geometry) o.geometry.dispose(); }); world.root.remove(prev.group); world.interior = null; }
+      const r = buildTrialRoom(door, room), le = B.le, sc = le.scene, th = TRIAL_THEME[r.trial.theme];
+      r.saved = saved || { dist: le.camSph.dist, pitch: le.camSph.pitch };
+      sc.fog.color.set(th.fog);
+      if (sc.background?.set) sc.background.set(th.fog);
+      envT = 1;
+      const z = from === "back" ? r.z - 6.6 : r.z + 7.2;
+      le.placePlayer(r.x, z);
+      le.player.rotation.y = Math.PI;
+      le.camSph.yaw = Math.PI;
+      le.camSph.pitch = .58;
+      le.camSph.dist = 10;
+      le.snapCamera();
+      world.step = { x: r.x, z };
+      showAreasNear(z);
+    });
+    B.toast(door.trial.name + " · " + door.trial.rooms[room]);
+  }
+  async function leaveTrial() {
+    const r = world.interior;
+    if (!r || !r.trial) return;
+    const door = r.door;
+    await fade(() => {
+      dropInterior();
+      const le = B.le, x = door.x - 1.2, z = door.z;
+      le.placePlayer(x, z);
+      le.player.rotation.y = -Math.PI / 2;
+      le.camSph.yaw = -Math.PI / 2;
+      le.snapCamera();
+      world.step = { x, z };
+      showAreasNear(z);
+    });
+    save();
+  }
+  // Keepers in a trial spot you like route keepers do.
+  function trialSight(p) {
+    const r = world.interior, q = S();
+    for (const npc of r.trainers) {
+      if (q.beaten[npc.key] || npc.returning) continue;
+      if (npc.master && trialDone(r.door.town.key)) continue;
+      const fx = Math.sin(npc.yaw), fz = Math.cos(npc.yaw);
+      const dx = p.x - npc.homeX, dz = p.z - npc.homeZ;
+      const along = dx * fx + dz * fz, across = Math.abs(dx * fz - dz * fx);
+      if (along > .3 && along < npc.sight && across < 1.3 && alive()) { spotted(npc); return; }
+    }
+  }
+  async function trialTalk(npc) {
+    const q = S();
+    if (npc.master) {
+      if (!trialDone(world.interior.door.town.key)) return trialMasterFight(npc);
+      return trainerRematch(npc);
+    }
+    if (q.beaten[npc.key]) return trainerRematch(npc);
+    return trainerFight(npc);
+  }
+  async function trialMasterFight(npc) {
+    if (engaged) return;
+    engaged = true;
+    try {
+      const q = S(), r = world.interior, town = r.door.town, t = r.trial, idx = TOWNS.indexOf(town);
+      if (trialDone(town.key)) return;
+      await talk(npc.name, npc.lines);
+      const res = await battle({ kind: "leader", foes: trainerFoes(npc), trainer: npc.name, area: npc.area.area });
+      if (res.outcome === "win") {
+        q.flags["trial:" + town.key] = true;
+        q.beaten[npc.key] = true;
+        q.stats.trainers++;
+        q.stats.trials = (q.stats.trials || 0) + 1;
+        questTick("trainer");
+        rankXp(200, "trial");
+        const cash = Math.max(...town.warden.levels) * 3;
+        addCash(cash);
+        grantPacks(BOOSTER, 1);
+        addItem("wellshard", 2);
+        addItem(idx ? "revive" : "tonic", 2);
+        save();
+        sfx("win");
+        await talk(npc.name, [npc.loseLine, "You cleared the " + t.name + "!",
+          "You got " + money(cash) + ", a Wildbound Booster, 2 Wellshards and " + itemName(idx ? "revive" : "tonic", 2) + ".",
+          q.sigils.includes(idx) ? "Come back any day for a rematch." : town.warden.name + " will accept your challenge at the " + town.family + " Well now."]);
+        await offerOpen([[BOOSTER, 1]]);
+      } else if (res.outcome === "lose") {
+        await talk(npc.name, "Rest up and try again. The trial will wait.");
+        await blackout();
+      }
+    } finally { engaged = false; }
+  }
+  // Ferryman Osk on Route 2 gives you a boarding pass for the Saltwind Star.
+  async function ferryPassTalk(r) {
+    const q = S();
+    if (r.name !== "Ferryman Osk" || q.flags["pass:ship"]) return false;
+    await talk(r.name, ["Off to Tidewater? Then you'll want to see the Saltwind Star. Finest ship on the lagoon.",
+      "They won't let you aboard without a boarding pass, mind. Here, take my spare. I never use it. Get seasick in a bathtub.",
+      "You got a Saltwind boarding pass!"]);
+    q.flags["pass:ship"] = true;
+    save();
+    sfx("rare", .7);
+    return true;
+  }
+
   function padTeams() {
     const pool = (fams, tiers) => W().roster.filter(c => c.id <= 150 && fams.includes(c.family) && tiers.includes(basePrint(c.id)?.tier));
     const pad = (t, size, fams, seed, aceLast) => {
@@ -59674,6 +60137,7 @@ void main() {
       roll: (i = 0) => rollWild(ROUTES[i]), weatherFor, weatherHere, conditionsFor, encounterTable,
       spots: () => world.areas.flatMap(i => i.spots || []), useSpot, fishTable, alphaFor, mapTab,
       doors: () => world.areas.flatMap(i => i.doors), enterHouse, exitHouse, side: SIDE, givers: GIVERS,
+      trials: TRIALS, trialDoors: () => world.trialDoors || [], trialEntrance, gotoTrialRoom, leaveTrial, trialTeams, interior: () => world.interior,
       pockets: () => world.areas.flatMap(i => i.pocketList || []), rareRoll,
       star: (area, id) => { starForce = area ? { area, id } : null; return starToday(); }, sports: () => sportsData(),
       resident: name => { for (const hs of Object.values(HOUSES)) for (const hd of hs) for (const r of hd.residents) if (r.name === name) return residentTalk({ res: r, yaw: 0, mesh: { rotation: { y: 0 }, position: { x: 0, z: 0 } } }); },
