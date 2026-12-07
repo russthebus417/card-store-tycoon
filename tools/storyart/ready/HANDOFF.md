@@ -9,17 +9,23 @@ Every folder holds finished `tools/storyart/pixelize.py` output, ready for `impo
 
 Print ids: Common = 340 + n and SR = 370 + n, where n is the story index (creature id − 151).
 
-Review sheets: `tools/storyart/review/batch1-bright.png` (brightened #153 and #154), `tools/storyart/review/batch2-v1.png` (Tidewater), `tools/storyart/review/batch3-v1.png` (Emberfall), `tools/storyart/review/batch4-v1.png` (Stonehollow), `tools/storyart/review/fixes-v1.png` (#154 / #159 / #161) `tools/storyart/review/fixes-v2.png` (#163-166, new vs previous, with Beaconclaw for comparison), **`tools/storyart/review/lineup-v1.png` (all 20 sprites by region, same zoom) and `tools/storyart/review/recolor-v1.png` (palette pass: new sprite | Common | SR, old sprite beside)**.
+Review sheets: `tools/storyart/review/batch1-bright.png` (brightened #153 and #154), `tools/storyart/review/batch2-v1.png` (Tidewater), `tools/storyart/review/batch3-v1.png` (Emberfall), `tools/storyart/review/batch4-v1.png` (Stonehollow), `tools/storyart/review/fixes-v1.png` (#154 / #159 / #161) `tools/storyart/review/fixes-v2.png` (#163-166, new vs previous, with Beaconclaw for comparison), **`tools/storyart/review/lineup-v1.png` (all 20 sprites by region, same zoom), `tools/storyart/review/recolor-v1.png` (palette pass: new sprite | Common | SR, old sprite beside), `tools/storyart/review/pebblewell-restore.png` (restored #152 sprite) and `tools/storyart/review/batch6-v1.png` (Duskmere).
 
-## Latest drop (palette pass v1 + sprite style v2, Dec 7 2026)
+## Latest drop (Pebblewell restore + Duskmere batch 6, Dec 7 2026)
+
+Russ approved the palette-pass lineup except #152: "Change Pebblewell colors, the rest looks good." (He typed pebblepot; he means #152.) The terracotta recolour read like a jack-o'-lantern, so **#152 Pebblewell is restored** to the approved v3 mossy pale-grey river-stone palette (`tools/storyart/review/creature1-v3/` copied into `ready/152_Pebblewell/`: grey stone body, green moss, aqua water, warmer pale grey so it stays distinct from Dolmaroth's cool blue-grey). Sprite check: `tools/storyart/review/pebblewell-restore.png`. Palette table updated in `prompts/palette-v1.md`. Re-import Pebblewell if the terracotta files were already imported; otherwise this is the approved v3 art again.
+
+**Duskmere (batch 6, #177-181) was also approved.** Art drop below.
+
+## Previous drop (palette pass v1 + sprite style v2, Dec 7 2026)
 
 Russ: "make them a little different color-wise". Rule now: every story creature has its **own dominant body colour**; the type shows through an **accent** (glow, eyes, veins, flames, runes), not the whole body. No two creatures in a region share a dominant hue. Full palette table: `tools/storyart/prompts/palette-v1.md`. Sprite look spec: `tools/storyart/prompts/sprite-style-v2.md`.
 
-**Recoloured (sprite + Common + SR replaced, designs kept):** #152 Pebblewell (terracotta), #156 Oakengale (silver birch), #158 Beaconclaw (coral), #159 Surgemare (gold), #160 Conchorus (sea-green), #165 Ashgeist (violet smoke), #166 Glazarch (turquoise + copper).
+**Recoloured (sprite + Common + SR replaced, designs kept):** #152 Pebblewell was terracotta in this pass (later restored to v3 grey — see Latest drop), #156 Oakengale (silver birch), #158 Beaconclaw (coral), #159 Surgemare (gold), #160 Conchorus (sea-green), #165 Ashgeist (violet smoke), #166 Glazarch (turquoise + copper).
 **Pending fixes done:** #167 Scythyst is now rose quartz and **faces right (side / three-quarter)**; #168 Terravast is **redesigned** as a walking red-rock mesa titan (layered sandstone, turf plateau back with hoodoos and a waterfall, rock-mask head). It's no longer a long-neck dinosaur. #169 Razorfan is now obsidian with teal veins. The #165 and #166 cards now match their sprites.
 **Sprite-only cleanup (style v2):** #153 Briarbore, #163 Forgemaw (cards unchanged).
 
-**Re-import needed for the batch-1 creatures already in the game:** Pebblewell, Briarbore and Oakengale (commands below). The note further down that says 152/156 need no re-import is out of date. Everything else (157-171) still hasn't been imported, so just use the current `ready/` files. Field-note wording to check: Oakengale's colour is now silver-white birch with green leaves; Beaconclaw is coral; Surgemare is gold; Conchorus is sea-green; Ashgeist is violet smoke; Glazarch is turquoise glaze with copper; Scythyst is rose quartz; Terravast is a red-rock mesa (new field note below); Razorfan is obsidian.
+**Re-import needed for the batch-1 creatures already in the game:** Briarbore (style-v2 sprite) and Oakengale (recoloured). Pebblewell is restored to v3 grey: re-import it only if the terracotta files were already imported. The note further down that says 152/156 need no re-import is out of date for Oakengale. Everything else (157-171) still hasn't been imported, so just use the current `ready/` files. Field-note wording to check: Oakengale's colour is now silver-white birch with green leaves; Beaconclaw is coral; Surgemare is gold; Conchorus is sea-green; Ashgeist is violet smoke; Glazarch is turquoise glaze with copper; Scythyst is rose quartz; Terravast is a red-rock mesa (new field note below); Razorfan is obsidian.
 
 Terravast new field note suggestion: "A mesa that got up and walked. Hoodoos grow on its back, a spring spills from its flank, and canyon birds nest in it for generations without ever noticing it moves."
 
@@ -49,7 +55,7 @@ python3 tools/storyart/import_art.py Oakengale  --raw --sprite tools/storyart/re
 ## Status
 
 - **Batch 1 is already imported in commit `4a03f7c`.** That covers names, field notes, the "art ready" list, sprites and prints for 152–156. The exception is the **brightened #153 Briarbore and #154 Dolmaroth**: the files in `ready/153_Briarbore/` and `ready/154_Dolmaroth/` replace what is in the game now. Re-import just those two (commands below).
-- `ready/152_Pebblewell`, `155_Thistleroll` and `156_Oakengale` are copies of what is already in the game, pulled from `assets/` and `illustratedPrints`. They are here so the folder is complete. *(Superseded: the palette pass recoloured 152 and 156, so re-import them; see Latest drop.)*
+- `ready/152_Pebblewell`, `155_Thistleroll` and `156_Oakengale` are copies of what is already in the game, pulled from `assets/` and `illustratedPrints`. They are here so the folder is complete. *(Superseded: Oakengale was recoloured, so re-import it. Pebblewell is back to the approved v3 grey; re-import only if terracotta was already imported. See Latest drop.)*
 - **Batch 2 is not imported.** Three creatures are renamed, so update `storyCreatures`, `fieldNotes`, the `storyArtReady` entries and the `STORY` list in `tools/storyart/import_art.py` (line ~37, which still says "Pearlpaddle", "Foamare", "Tidecroon") **before** running the imports. `import_art.py` looks the creature id up with `STORY.index(name)`.
 
 ## Import commands (run from the repo root)
@@ -89,10 +95,10 @@ python3 tools/storyart/import_art.py Sphynox   --raw --sprite tools/storyart/rea
 
 | id | name (old) | types | prints C / SR | field note |
 |---|---|---|---|---|
-| 152 | Pebblewell | Grove / Tide | 341 / 371 | (in game; palette pass: re-import) |
+| 152 | Pebblewell | Grove / Tide | 341 / 371 | (in game; palette-pass terracotta was dropped, v3 grey restored — re-import only if terracotta was already imported) |
 | 153 | Briarbore | Grove | 342 / 372 | (in game since 4a03f7c) "Charges straight through the thickest thorn walls behind its spiral horn, its bark plates shrugging off every bramble. Foragers follow its tunnels for the berries that ripen in its back-nest." |
 | 154 | Dolmaroth (was Hengehop) | Grove / Stone | 343 / 373 | (in game since 4a03f7c) "Its back carries the standing stones of a forgotten circle. When a flower is about to bloom it goes still, and its runes glow until the petals open." |
-| 155 | Thistleroll | Grove | 344 / 374 | (in game; palette pass: re-import) |
+| 155 | Thistleroll | Grove | 344 / 374 | (in game, unchanged) |
 | 156 | Oakengale | Grove / Gale, guardian | 345 / 375 | (in game; palette pass: re-import) |
 | 157 | **Pearlward** (was Pearlpaddle) | Tide | 346 / 376 | "Guards the Tidewater pearl beds. When it opens its scallop breastplate, the pearl's light can be seen from the far shore." |
 | 158 | Beaconclaw (kept) | Tide / Ember | 347 / 377 | "A walking sea fortress. On storm nights its lighthouse blazes and its claws glow like forge coals, and no ship it watches over has ever been lost." |
@@ -129,3 +135,33 @@ Types and HP are unchanged from the current `storyCreatures`. Name checks: no cl
 - **Forgemaw/Scorchswift moves (fixes v2):** Forgemaw is now a four-legged furnace beast (Hammer Tail, Furnace Breath, Anvil Bite). Scorchswift is a comet-dart (Comet Dive, Blade Wing, Flare Streak).
 - **Surgemare's moves** should now suit a storm-surf predator, e.g. "Crest Lunge" or "Riptide Bolt", rather than a galloping horse.
 - `pixelize.py` gained `--bright` and, in this drop, `--flatten` (art-side tools, committed alongside). Neither affects the game.
+
+
+---
+
+## Batch 6 Duskmere (#177-181) — art drop v1
+
+All new, **all five renamed**, not imported. Files: `tools/storyart/ready/177_Crescendrake` … `181_Coronath` (sprite.png ≤144×126 with transparency, common.png and sr.png 145×96; pixelize.py style v2 output, ready for `import_art.py --raw`). Review sheet: `tools/storyart/review/batch6-v1.png`. Designs, palettes and prompts: `tools/storyart/prompts/batch6-duskmere.md`.
+
+Print ids (n = id − 151): Common = 340 + n, SR = 370 + n.
+
+| # | New name (was) | Type | Prints C / SR | Suggested field note |
+|---|---|---|---|---|
+| 177 | **Crescendrake** (was Moonmew) | Dusk | 366 / 396 | "Its body bends into the shape of tonight's moon. Keepers time their hunts by it: at full moon it is too fast to see." |
+| 178 | **Fenwraith** (was Wanderglow) | Dusk | 367 / 397 | "Follow the light on its fingertip and you will never find the path again. The wisps in its ribs are said to be the travellers who tried." |
+| 179 | **Augurion** (was Omencaw) | Dusk / Gale | 368 / 398 | "It stands on three legs: one in the past, one in the present, one in the future. The eyes on its wings see each of them." |
+| 180 | **Somnelle** (was Lullajelly) | Dusk / Tide | 369 / 399 | "A moon sleeps inside its bell. When it drifts over a town, the whole town sleeps with it." |
+| 181 | **Coronath** (was Coronaleo) | Dusk / Ember, guardian | 370 / 400 | "Duskmere's guardian. It keeps a captive black sun, and when it raises it, noon turns to eclipse across the mere." |
+
+Rename checklist: update `storyCreatures`, `fieldNotes`, `storyArtReady` and the `STORY` list in `tools/storyart/import_art.py` (Moonmew→Crescendrake, Wanderglow→Fenwraith, Omencaw→Augurion, Lullajelly→Somnelle, Coronaleo→Coronath) **before** importing. Moves for the old cat/fox/jelly/lion concepts may need retheming (e.g. no "Pounce"/"Mane" moves on Coronath) — that is Claude's call.
+
+```
+# batch 6 (rename first)
+python3 tools/storyart/import_art.py Crescendrake --raw --sprite tools/storyart/ready/177_Crescendrake/sprite.png --common tools/storyart/ready/177_Crescendrake/common.png --sr tools/storyart/ready/177_Crescendrake/sr.png
+python3 tools/storyart/import_art.py Fenwraith    --raw --sprite tools/storyart/ready/178_Fenwraith/sprite.png    --common tools/storyart/ready/178_Fenwraith/common.png    --sr tools/storyart/ready/178_Fenwraith/sr.png
+python3 tools/storyart/import_art.py Augurion     --raw --sprite tools/storyart/ready/179_Augurion/sprite.png     --common tools/storyart/ready/179_Augurion/common.png     --sr tools/storyart/ready/179_Augurion/sr.png
+python3 tools/storyart/import_art.py Somnelle     --raw --sprite tools/storyart/ready/180_Somnelle/sprite.png     --common tools/storyart/ready/180_Somnelle/common.png     --sr tools/storyart/ready/180_Somnelle/sr.png
+python3 tools/storyart/import_art.py Coronath     --raw --sprite tools/storyart/ready/181_Coronath/sprite.png     --common tools/storyart/ready/181_Coronath/common.png     --sr tools/storyart/ready/181_Coronath/sr.png
+```
+
+Known weak spots (v1, pending Russ's review): Augurion's head eye is small at sprite size; Somnelle's crown spires end in round knobs (slightly jester-like); Coronath's black sun reads mostly as an orange fireball in the sprite (clear on the cards); Crescendrake's cobalt wings sit close to Augurion's sapphire.

@@ -6,7 +6,7 @@ Type accents: Grove = bright leaf green, Tide = aqua/cyan, Ember = orange-gold f
 
 | # | Name | Region | Dominant body | Accent (type) | Status |
 |---|------|--------|---------------|---------------|--------|
-| 152 | Pebblewell | Mossgate | terracotta orange-red clay | moss green, aqua water | **recoloured** (was grey stone + moss) |
+| 152 | Pebblewell | Mossgate | warm pale-grey river stone | green moss, aqua water | **restored to v3** (terracotta dropped; Russ: change Pebblewell colours, keep the rest). Warmer pale grey so it stays distinct from Dolmaroth's cool blue-grey. |
 | 153 | Briarbore | Mossgate | bark brown | yellow-green brambles, purple berries | kept (sprite cleaned, style v2) |
 | 154 | Dolmaroth | Mossgate | cool blue-grey stone | green runes, moss mane | kept |
 | 155 | Thistleroll | Mossgate | leaf green | magenta thistle crown | kept |
@@ -27,4 +27,4 @@ Type accents: Grove = bright leaf green, Tide = aqua/cyan, Ember = orange-gold f
 | 170 | Ambryx | Stonehollow | amber orange | glowing core | kept |
 | 171 | Sphynox | Stonehollow | sandstone cream | indigo wings, violet gem | kept |
 
-Known cross-region closeness (none of these is inside a region): Beaconclaw coral / Terravast rust-red / Scorchswift crimson / Pebblewell terracotta all sit in the warm-red family but differ in value and saturation. Oakengale and Pearlward are both pale. Surgemare gold sits near Tallowyn ivory and Sphynox cream.
+Known cross-region closeness (none of these is inside a region): Beaconclaw coral, Terravast rust-red and Scorchswift crimson all sit in the warm-red family but differ in value and saturation. Oakengale and Pearlward are both pale. Surgemare gold sits near Tallowyn ivory and Sphynox cream.
