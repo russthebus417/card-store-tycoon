@@ -653,7 +653,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.07-r228</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.07-r229</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -50173,13 +50173,13 @@ void main() {
       Gm: [55, 58, 62], F: [53, 57, 60], G: [55, 59, 62], E: [52, 56, 59] };
     // Lead lines: "note:sixteenths" per bar (r = rest). Each bar adds up to 16.
     const SONGS = {
-      wild: { bpm: 160, prog: ["Em", "C", "D", "B", "Em", "C", "Am", "B"], lead: [
+      wild: { bpm: 132, prog: ["Em", "C", "D", "B", "Em", "C", "Am", "B"], lead: [
         "71:4 76:2 79:2 78:4 76:2 74:2", "76:6 72:2 74:2 76:2 79:4", "78:4 81:2 78:2 74:4 76:2 78:2", "75:8 71:4 78:4",
         "79:4 78:2 76:2 83:6 81:2", "79:4 76:4 72:2 76:2 79:2 81:2", "83:4 81:2 79:2 76:4 72:4", "75:4 78:4 83:8"] },
-      trainer: { bpm: 168, prog: ["Dm", "Bb", "C", "A", "Dm", "Bb", "Gm", "A"], lead: [
+      trainer: { bpm: 140, prog: ["Dm", "Bb", "C", "A", "Dm", "Bb", "Gm", "A"], lead: [
         "74:3 77:3 81:2 79:4 77:2 76:2", "74:6 70:2 74:2 77:2 82:4", "79:4 76:2 72:2 76:4 79:2 84:2", "81:8 r:2 76:2 73:2 76:2",
         "86:4 84:2 81:2 77:4 74:2 77:2", "82:4 81:2 77:2 74:4 70:2 74:2", "79:3 82:3 86:2 84:4 82:2 79:2", "81:4 79:2 76:2 73:4 69:4"] },
-      leader: { bpm: 178, hard: true, prog: ["Am", "F", "G", "E", "Am", "F", "Dm", "E"], lead: [
+      leader: { bpm: 150, hard: true, prog: ["Am", "F", "G", "E", "Am", "F", "Dm", "E"], lead: [
         "81:2 84:2 88:4 86:2 84:2 83:2 84:2", "81:6 77:2 81:2 84:2 89:4", "86:4 83:2 79:2 83:2 86:2 91:4", "88:8 80:4 83:4",
         "93:4 91:2 88:2 84:4 81:2 84:2", "89:4 88:2 84:2 81:4 77:2 81:2", "86:3 89:3 93:2 91:4 89:2 86:2", "88:4 86:2 83:2 80:4 76:4"] }
     };
@@ -50228,25 +50228,30 @@ void main() {
         const t = mus.next, st = mus.step;
         if (st < 16) {
           // Intro: a rushing chromatic run down, then a snare roll into the loop.
-          mVoice(bus, t, sd * .9, (song.hard ? 93 : 88) - st * 2, "square", .06);
-          mVoice(bus, t, sd * .9, (song.hard ? 81 : 76) - st * 2, "triangle", .12);
-          if (st >= 12) mDrum(bus, t, "s", .28);
-          if (st % 4 === 0) mDrum(bus, t, "k", .5);
+          if (st % 2 === 0) {
+            mVoice(bus, t, sd * 1.8, (song.hard ? 93 : 88) - st * 2, "square", .04);
+            mVoice(bus, t, sd * 1.8, (song.hard ? 81 : 76) - st * 2, "triangle", .1);
+          }
+          if (st === 14) mDrum(bus, t, "s", .2);
+          if (st % 8 === 0) mDrum(bus, t, "k", .45);
         } else {
           const s = (st - 16) % 128, bar = Math.floor(s / 16), i = s % 16, chord = CH[song.prog[bar]];
           const root = chord[0] < 58 ? chord[0] + 12 : chord[0];
-          if (i % 2 === 0) mVoice(bus, t, sd * 1.7, root - 24 + (i % 4 === 2 ? 12 : 0), "triangle", .3);
-          const arp = chord.map(n => (n < 58 ? n + 12 : n) + 12);
-          mVoice(bus, t, sd * .8, arp[[0, 1, 2, 1][i % 4]], "square", song.hard ? .028 : .022);
+          if (i % 2 === 0) mVoice(bus, t, sd * 1.7, root - 24 + (i % 4 === 2 ? 12 : 0), "triangle", .26);
+          // Arpeggio only on eighth notes and quiet, so it fills without crowding the battle sounds.
+          if (i % 2 === 0) {
+            const arp = chord.map(n => (n < 58 ? n + 12 : n) + 12);
+            mVoice(bus, t, sd * 1.4, arp[[0, 1, 2, 1][(i / 2) % 4]], "square", .014);
+          }
           const ln = song.notes[s];
           if (ln) {
-            mVoice(bus, t, ln[1] * sd * .95, ln[0], "square", .055);
-            mVoice(bus, t, ln[1] * sd * .95, ln[0] - 12, "triangle", song.hard ? .07 : .045);
+            mVoice(bus, t, ln[1] * sd * .95, ln[0], "square", .04);
+            if (song.hard) mVoice(bus, t, ln[1] * sd * .95, ln[0] - 12, "triangle", .045);
           }
-          if (i % 8 === 0 || (song.hard && i % 4 === 0) || i === 10) mDrum(bus, t, "k", .55);
-          if (i === 4 || i === 12) mDrum(bus, t, "s", .3);
-          if (song.hard || i % 2 === 0) mDrum(bus, t, "h", i % 4 === 2 ? .12 : .07);
-          if (s === 0 && mus.loops > 0) mDrum(bus, t, "c", .12);
+          if (i === 0 || i === 8 || (song.hard && i === 10)) mDrum(bus, t, "k", .45);
+          if (i === 4 || i === 12) mDrum(bus, t, "s", .18);
+          if (i % 4 === 2) mDrum(bus, t, "h", .05);
+          if (s === 0 && mus.loops > 0 && mus.loops % 2 === 0) mDrum(bus, t, "c", .06);
           if (s === 127) mus.loops++;
         }
         mus.step++;
@@ -50258,8 +50263,8 @@ void main() {
       if (!init() || !ctx) return;
       const song = kind === "leader" || kind === "crown" || kind === "rift" ? SONGS.leader : kind === "trainer" ? SONGS.trainer : SONGS.wild;
       const bus = ctx.createGain(), lp = ctx.createBiquadFilter();
-      lp.type = "lowpass"; lp.frequency.value = 5200;
-      bus.gain.value = .5;
+      lp.type = "lowpass"; lp.frequency.value = 3400;
+      bus.gain.value = .34;
       bus.connect(lp); lp.connect(out);
       mus = { song, bus, step: 0, loops: 0, next: ctx.currentTime + .08 };
       if (ctx.state !== "running") ctx.resume().catch(() => {});
@@ -50312,7 +50317,7 @@ void main() {
         if (kind === "fanfare") fanfareAt(.05);
         else {
           const song = SONGS[kind], bus = off.createGain(), lp = off.createBiquadFilter();
-          lp.type = "lowpass"; lp.frequency.value = 5200; bus.gain.value = .5; bus.connect(lp); lp.connect(out);
+          lp.type = "lowpass"; lp.frequency.value = 3400; bus.gain.value = .34; bus.connect(lp); lp.connect(out);
           mus = { song, bus, step: 0, loops: 0, next: .05 };
           while (mus.next < seconds - .5) musicStep();
         }
