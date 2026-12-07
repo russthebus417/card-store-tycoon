@@ -653,7 +653,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.06-r221</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.06-r222</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -50107,6 +50107,7 @@ void main() {
     if (!q.daily || typeof q.daily !== "object") q.daily = {};
     if (!q.rift || typeof q.rift !== "object") q.rift = { best: 0 };
     if (!Array.isArray(q.lost)) q.lost = [];
+    if (!q.side || typeof q.side !== "object" || Array.isArray(q.side)) q.side = {};
     // The partner (starter) can never be lost. Older saves: the first creature minted for the team.
     if (!q.partner && q.party.length) q.partner = q.party[0];
     q.ward = +q.ward || 0;
@@ -50763,7 +50764,7 @@ void main() {
     const solid = (x, z, hx, hz) => solids.push([x - hx, x + hx, z - hz, z + hz]);
     const keepClear = [];
     const clear = (x, z, pad = 0) => !keepClear.some(c => Math.abs(x - c[0]) < c[2] + pad && Math.abs(z - c[1]) < c[3] + pad);
-    const info = { area, group, solids, grass: [], npcs: [], trainers: [], roamers: [], items: [], signs: [], wells: [], heal: null, mart: null, barrier: null };
+    const info = { area, group, solids, grass: [], npcs: [], trainers: [], roamers: [], items: [], signs: [], wells: [], doors: [], heal: null, mart: null, barrier: null };
     world.areas.push(info);
 
     // Ground and the land beyond the edges.
@@ -51056,6 +51057,19 @@ void main() {
       const spot = [[-5, zc + 3], [5.5, zc - 21], [-6, zc - 22]][i];
       addNpc(info, { kind: "talk", name, x: spot[0], z: spot[1], yaw: i ? Math.PI : Math.PI / 2, lines: [line], look: LOOKS[(area.index * 3 + i) % LOOKS.length] });
     });
+    // Homes you can walk into.
+    (HOUSES[town.key] || []).forEach((hd, i) => {
+      const [x, dz, face] = (town.final ? HOUSE_SLOTS_FINAL : HOUSE_SLOTS)[i];
+      const z = zc + dz;
+      house(lit, glow, x, z, 6, 5, hd.wall, hd.roof, face, solid);
+      cube(lit, x + face * 3.4, .06, z, .8, .12, 1.4, "#9a8a6a");
+      const plate = textPlane(hd.name, { pw: 2.3, ph: .42, w: 512, h: 96, size: hd.name.length > 16 ? 34 : 40 });
+      plate.position.set(x + face * 3.05, 2.75, z);
+      plate.rotation.y = face * Math.PI / 2;
+      info.group.add(plate);
+      keepClear.push([x, z, 4.2, 3.2], [x + face * 5, z, 2.2, 1.6]);
+      info.doors.push({ x: x + face * 3.9, z, face, house: hd, town, area: info, index: i });
+    });
     const hedgeColor = "#3b6e3a";
     if (area.index > 0) for (const s of [-1, 1]) hedge(lit, s * 3.2, s * half, z0 - .6, hedgeColor, solid);
     if (!town.final) {
@@ -51251,6 +51265,8 @@ void main() {
       crystal: make(b => { [[0, 0, 0, 1.1], [.32, .12, .45, .7], [-.28, -.2, -.4, .65]].forEach(([x, z, tilt, hgt]) => put(b, G.cone6, x, hgt / 2 + .25, z, .22, hgt, .22, "#9ff2e6", 0, tilt, tilt * .6)); }),
       glint: make(b => { put(b, G.cone4, 0, .13, 0, .17, .26, .17, "#fff6c9"); put(b, G.cone4, 0, -.13, 0, .17, .26, .17, "#ffe28a", 0, Math.PI); }),
       bobber: make(b => { put(b, G.ball, 0, 0, 0, .13, .13, .13, "#e83a3a"); put(b, G.ball, 0, .09, 0, .11, .07, .11, "#ffffff"); }),
+      parcel: make(b => { put(b, G.box, 0, 0, 0, .4, .3, .4, "#c9a36a"); put(b, G.box, 0, .01, 0, .42, .31, .08, "#c0392b"); put(b, G.box, 0, .01, 0, .08, .31, .42, "#c0392b");
+        put(b, G.ball, 0, .2, 0, .1, .07, .1, "#e74c3c"); }),
       spark: make(b => { for (let k = 0; k < 4; k++) put(b, G.cone4, Math.cos(k * 1.57) * .5, 1.25, Math.sin(k * 1.57) * .5, .08, .22, .08, "#ffe28a"); })
     };
     return SG;
@@ -51437,6 +51453,28 @@ void main() {
       for (let k = 0; k < 24; k++) put(glow, G.ball, (rand() - .5) * (half * 2 - 4), 1 + rand() * 1.6, area.z1 + 3 + rand() * (len - 6), .06, .06, .06, "#9ff2d6");
     }
 
+    // --- Side-quest objects and lost people ---
+    for (const [id, d] of Object.entries(SIDE)) {
+      if (d.area !== area.key) continue;
+      const at = free(1.6, 4);
+      if (!at) continue;
+      const [x, z] = at;
+      keepClear.push([x, z, 1.6, 1.6]);
+      if (d.kind === "find") {
+        const mesh = dyn(sg.parcel, G.lit, x, .5, z);
+        addSpot("find", x, z, { key: "find-" + id, quest: id, mesh, reach: 1.8 });
+      } else if (d.kind === "lost") {
+        const mesh = person(d.look);
+        mesh.position.set(x, 0, z);
+        mesh.rotation.y = rand() * 6;
+        info.group.add(mesh);
+        const npc = { kind: "lost", quest: id, name: d.who, mesh, area: info, homeX: x, homeZ: z, yaw: mesh.rotation.y, phase: rand() * 6,
+          hidden: () => { const st = sideState(id); return !st || st.s !== 1 || !!st.got; } };
+        info.npcs.push(npc);
+        world.npcs.push(npc);
+      }
+    }
+
     // --- Activity spots ---
     for (let k = 0; k < (f.ponds || 0); k++) {
       const rx = 2.6 + rand(), rz = 3.2 + rand() * 1.4, at = free(rz + 1.5, rx + 3);
@@ -51549,6 +51587,7 @@ void main() {
   }
 
   function spotOpen(sp, q, day) {
+    if (sp.type === "find") { const st = q.side[sp.quest]; return !!st && st.s === 1 && !st.got; }
     if (sp.type === "cache") return !q.flags["cache:" + sp.key];
     if (sp.type === "fish") return (day.done[sp.key] || 0) < FISH_CASTS;
     return !day.done[sp.key];
@@ -51560,6 +51599,7 @@ void main() {
       case "glint": return "Search the glint";
       case "crystal": return "Mine the crystal";
       case "fish": return "Fish from the dock";
+      case "find": return "Pick up the " + SIDE[sp.quest].item;
       case "alpha": return "Challenge the Alpha " + W().roster[alphaFor(sp).id - 1].name;
       case "cache": return S().sigils.includes(sp.need) ? "Open the sealed cache" : "Sealed cache";
     }
@@ -51664,6 +51704,11 @@ void main() {
         sfx("coin", .6);
         B.toast("You shook the tree. " + itemName(key, n).replace(/^a /, "A ") + " fell out!");
       } else B.toast("You shook the tree. Only leaves fell.");
+    } else if (sp.type === "find") {
+      q.side[sp.quest].got = true;
+      sfx("rare", .6);
+      const g = GIVERS[sp.quest];
+      await talk("", ["You found the " + SIDE[sp.quest].item + "!", "Take it back to " + g.name + " in " + g.town + "."]);
     } else if (sp.type === "fish") await fish(sp);
     else if (sp.type === "alpha") await alphaFight(sp);
     else if (sp.type === "cache") await openCache(sp);
@@ -51849,7 +51894,9 @@ void main() {
         text.append(el("b", "", area.kind === "town" ? "??? (town)" : "???"), el("small", "", "Beat the Warden to the north to open the way."));
       } else if (area.kind === "town") {
         const t = area.town;
-        text.append(el("b", "", t.name + (area === here ? "  ◀ you" : "")), el("small", "", t.final ? "Aurora shrine" : t.family + " Well · " + (q.sigils.includes(area.index) ? "sigil won" : t.warden.name)));
+        const todo = Object.entries(SIDE).filter(([id, d]) => GIVERS[id]?.town === t.name && !(q.side[id]?.s === 2) && d.kind !== "trade").length;
+        text.append(el("b", "", t.name + (area === here ? "  ◀ you" : "")), el("small", "", (t.final ? "Aurora shrine" : t.family + " Well · " + (q.sigils.includes(area.index) ? "sigil won" : t.warden.name)) +
+          " · " + (HOUSES[t.key] || []).length + " homes" + (todo ? " · " + todo + " side quest" + (todo > 1 ? "s" : "") + " left" : "")));
       } else {
         const r = area.route, spots = spotsBy.get(area) || [];
         const count = type => { const all = spots.filter(s => s.type === type); return all.length ? all.filter(s => spotOpen(s, q, day)).length + "/" + all.length : ""; };
@@ -51860,6 +51907,10 @@ void main() {
         if (r.feat?.camp) bits.push("Camp");
         const cache = spots.find(s => s.type === "cache");
         if (cache) bits.push(q.flags["cache:" + cache.key] ? "Cache opened" : "Cache (" + SIGILS[cache.need] + ")");
+        Object.entries(SIDE).forEach(([id, d]) => {
+          const st = q.side[id];
+          if (d.area === area.key && st && st.s === 1 && !st.got) bits.push("★ " + d.title);
+        });
         const beaten = r.trainers.filter((t, i) => q.beaten[area.key + "-t" + i]).length;
         text.append(el("b", "", r.name + (area === here ? "  ◀ you" : "")),
           el("small", "", "Lv " + r.lv[0] + "–" + r.lv[1] + " · Keepers " + beaten + "/" + r.trainers.length + (bits.length ? " · " + bits.join(" · ") : "")));
@@ -51870,6 +51921,454 @@ void main() {
     h.body.append(list);
   }
 
+  // --- Houses, residents and side quests ----------------------------------------------------
+  // Each town has homes you can walk into. Residents chat, give tips, trade, or hand out side quests:
+  // fetch (bring items), show (bring a creature), find (an object out on a route), lost (a person out on a route),
+  // deliver (take a parcel to someone in another town) and trade (a daily swap).
+  // Quest state lives in q.side[id]: { s: 1 } active (got: true once found/delivered), { s: 2 } done.
+  const HOUSE_SLOTS = [[-23, 10, 1], [-23, -12, 1], [23, 20, -1]];
+  const HOUSE_SLOTS_FINAL = [[-23, 9, 1], [-23, -9, 1]];
+  const HOUSES = {
+    mossgate: [
+      { name: "Fern's Cottage", wall: "#efe2c4", roof: "#8a4b3a", read: ["A well-loved recipe book. Every recipe starts with 'a handful of Sunberries'.", "A pressed clover falls out from between the pages."],
+        residents: [{ name: "Granny Fern", quest: "fern", look: { coat: "#9a6a8a", hat: "hood", hatColor: "#7a4a6a", hair: "#e8e2da" } },
+          { name: "Toby", lines: ["Shake the big fruit trees out on the routes! A Mosskip once fell right on my head.", "Granny says I'm not supposed to tell people that. Oops."], look: { coat: "#5a8a4a", hat: "cap", hatColor: "#c0392b" } }] },
+      { name: "Hollis House", wall: "#e6dccb", roof: "#3f6e5a", read: ["A child's drawing of a giant hollow tree, with 'TAM WAS HERE' scrawled underneath."],
+        residents: [{ name: "Mara Hollis", quest: "tam", look: { coat: "#3f6e8a", hair: "#7a4a2a" } },
+          { name: "Tam Hollis", after: "tam", lines: ["Thanks for finding me. Did you see the glowing mushrooms, though?!", "Mum says I'm grounded until you win your next sigil. So... hurry up, please."], look: { coat: "#c0763a", hat: "cap", hatColor: "#3f6e8a" } }] },
+      { name: "Scholar's Study", wall: "#dfe3ea", roof: "#4a4a6a", read: ["'On Wild DNA', volume one. Margin note: 'No two copies are ever the same!!'", "A chart pairs each type with the types it beats. Someone has circled Tide → Ember twice."],
+        residents: [{ name: "Scholar Wynn", quest: "wynn", look: { coat: "#4a4a6a", hat: "wide", hatColor: "#2d2b36", hair: "#c9c2b8" } },
+          { name: "Apprentice Lark", lines: ["Every copy of a creature has its own Wild DNA: its own stats, moves and trait.", "Two Mosskips can play completely differently. Check Keeper › Team to see the numbers."], look: { coat: "#7a8a3a", hair: "#222" } }] }
+    ],
+    tidewater: [
+      { name: "Netmaker's Hut", wall: "#e8e0cc", roof: "#2f6e8a", read: ["A logbook of catches. The last entry: 'Lost my lucky hook on the Saltflat Trail. Bad omen.'"],
+        residents: [{ name: "Old Gil", quest: "gil", look: { coat: "#3f5f7a", hat: "wide", hatColor: "#c9a36a", hair: "#e0dcd2" } },
+          { name: "Nell", lines: ["The lagoon in Brinelight Cove is the best fishing for miles.", "You never know what bites. I once reeled in a boot. Then a Puddlewink climbed out of the boot."], look: { coat: "#5f8a9a", hair: "#c9a36a" } }] },
+      { name: "Lamp Cottage", wall: "#f2ead8", roof: "#b5523b", read: ["A letter: 'Dear Orsa, the forge lamps are nearly dry. Send oil when you can. Your brother, Fenwick.'"],
+        residents: [{ name: "Lamplady Orsa", quest: "orsa", look: { coat: "#b5523b", hat: "hood", hatColor: "#8a3b2b" } }] },
+      { name: "Shell House", wall: "#f4e8e6", roof: "#5fa8b8", read: ["Shelves of shells, sorted by colour, then size, then 'vibes'."],
+        residents: [{ name: "Coral", quest: "coral", look: { coat: "#e98ab0", hair: "#f4d9a6" } },
+          { name: "Little Wave", lines: ["I'm going to be a Warden when I grow up!", "The Tide Warden, obviously. Water beats everything. Well. Not Grove. Or Tide."], look: { coat: "#3f9fbf", hat: "cap", hatColor: "#f6c453" } }] }
+    ],
+    emberfall: [
+      { name: "Fenwick's Forge-House", wall: "#d9c4b0", roof: "#5a2f24", read: ["A blueprint for a lamp that never goes out. The middle part just says '???'."],
+        residents: [{ name: "Fenwick", deliver: "orsa", lines: ["My forge lamps are nearly dry.", "My sister in Tidewater was meant to send oil weeks ago. Must have forgotten again."],
+          thanks: ["The lamps burn bright again. Tell Orsa I said thanks. And that she still owes me a pie."], look: { coat: "#5a3a2a", cape: "#3d2b22", hair: "#2a2020" } },
+          { name: "Apprentice Sola", quest: "sola", look: { coat: "#c0763a", hat: "cap", hatColor: "#3d2b22" } }] },
+      { name: "Brun's Farmhouse", wall: "#e2d2b0", roof: "#6b5a32", read: ["A farm ledger: 'Ash makes the soil rich. Lava makes it... less rich.'"],
+        residents: [{ name: "Farmer Brun", quest: "brun", look: { coat: "#6b5a32", hat: "wide", hatColor: "#c9a36a" } }] },
+      { name: "Storyteller's Den", wall: "#cdb8a4", roof: "#4e3a5a", read: ["A thick chronicle titled 'The Long Still'. The ending has been torn out."],
+        residents: [{ name: "Old Maera", lines: ["Before the Long Still, the six wells sang together. You could hear them from the summit.", "Then they went quiet, all at once. Nobody knows why.", "Now they're waking up, one by one. Maybe you're part of that, keeper."], look: { coat: "#4e3a5a", hat: "hood", hatColor: "#3a2a44", hair: "#e8e2da" } },
+          { name: "Dax", lines: ["Have you seen an Alpha? They're HUGE.", "Every landmark has one. Beat it and you get a holo card. Every single time!"], look: { coat: "#9a3a3a", hair: "#3a2a20" } }] }
+    ],
+    stonehollow: [
+      { name: "Miner's Lodge", wall: "#cfc6b8", roof: "#5a5560", read: ["A map of the Echoing Quarry. One tunnel is marked 'GRETA'S SEAM: DO NOT FOLLOW'."],
+        residents: [{ name: "Miner Thorne", quest: "greta", look: { coat: "#6a6058", hat: "cap", hatColor: "#f6c453", hair: "#2a2020" } },
+          { name: "Greta", after: "greta", lines: ["Two whole days, apparently. Felt like an afternoon.", "That seam goes on forever. One day I'll find the end of it. With a lantern this time."], look: { coat: "#8a6a48", hat: "cap", hatColor: "#f6c453", hair: "#c9a36a" } }] },
+      { name: "Mason's Workshop", wall: "#d6d0c4", roof: "#7a6a5a", read: ["Half-carved statues of creatures. Most of them are Stone types. One is just a very round rock."],
+        residents: [{ name: "Mason Ulla", quest: "ulla", look: { coat: "#7a6a5a", hair: "#9a948a" } },
+          { name: "Pebble", lines: ["Somewhere out there are sealed caches, behind thorns and boulders and stuff.", "A sigil can clear them. The Cairn Sigil moves boulders! Probably. I haven't checked."], look: { coat: "#9a948a", hat: "cap", hatColor: "#5a5560" } }] },
+      { name: "Mapmaker's House", wall: "#e0d8c4", roof: "#365394", read: ["Maps cover every wall. The newest shows three areas between each pair of towns, not one."],
+        residents: [{ name: "Cartographer Anselm", quest: "anselm", look: { coat: "#365394", hat: "wide", hatColor: "#2a2a44", hair: "#c9c2b8" } }] }
+    ],
+    galecrest: [
+      { name: "Kitewright's Loft", wall: "#f4f1fb", roof: "#e98ab0", read: ["Kite plans, kite plans, and one plan for a kite big enough to carry a person. It's crossed out. Twice."],
+        residents: [{ name: "Kitewright Pell", quest: "pell", look: { coat: "#a5b5ff", hat: "wide", hatColor: "#e98ab0" } },
+          { name: "Sky", lines: ["Pell says the wind talks.", "I think it just whistles. But I'm only nine, so what do I know."], look: { coat: "#f6c453", hair: "#7a4a2a" } }] },
+      { name: "Weather Station", wall: "#e6ecf4", roof: "#5f7a9a", read: ["A barometer, a wind vane and a jar labelled 'clouds (do not open)'."],
+        residents: [{ name: "Watcher Iona", quest: "iona", look: { coat: "#5f7a9a", hat: "hood", hatColor: "#3f5a7a" } }] },
+      { name: "Courier Office", wall: "#efe6d6", roof: "#b0603a", read: ["Pigeonholes full of letters. One is addressed to 'Whoever finds the Aurora light'."],
+        residents: [{ name: "Postmaster Quill", quest: "quill", look: { coat: "#b0603a", hat: "cap", hatColor: "#2f5d8a" } }] }
+    ],
+    duskmere: [
+      { name: "Library Annex", wall: "#d9cfe0", roof: "#3a3448", read: ["A copy of every chronicle ever written, apparently. The librarian says the originals are 'elsewhere'."],
+        residents: [{ name: "Archivist Lys", deliver: "quill", lines: ["Quiet in the annex, please.", "I'm waiting on a letter from Galecrest. The couriers are always late in fog season."],
+          thanks: ["The letter was from my sister in Galecrest. She says the kites are pointing south again.", "That only happens when something is waking up."], look: { coat: "#563768", cape: "#3a2448", hair: "#d8d0ff" } },
+          { name: "Scribe Oda", quest: "oda", look: { coat: "#3a3448", hat: "hood", hatColor: "#2b2340" } }] },
+      { name: "Lantern House", wall: "#cfc4d8", roof: "#2b2340", read: ["A drawing of the Mirrorfen with lanterns marked all along the causeway. Some are drawn in a different hand."],
+        residents: [{ name: "Maren", quest: "corin", look: { coat: "#5a4a6a", hat: "hood", hatColor: "#3a2a4a", hair: "#c9c2b8" } },
+          { name: "Corin", after: "corin", lines: ["The lanterns light themselves now. I've decided to let them.", "Something out there in the fen looks after them. I'd like to think it's friendly."], look: { coat: "#2b2420", cape: "#3a3448", staff: "#c9a7ff" } }] },
+      { name: "Seer's Parlour", wall: "#c9bcd8", roof: "#6a3a7a", read: ["A crystal ball. If you squint, you can see your own reflection, squinting."],
+        residents: [{ name: "Seer Velka", fortune: true, look: { coat: "#6a3a7a", cape: "#4a2a5a", hat: "hood", hatColor: "#4a2a5a", staff: "#f5a3ff" } }] }
+    ],
+    aurora: [
+      { name: "Pilgrims' Rest", wall: "#f5f7f2", roof: "#345762", read: ["A guestbook. Every keeper who reached the summit signed it. Most just wrote 'WOW'."],
+        residents: [{ name: "Pilgrim Eda", quest: "eda", look: { coat: "#9fb7b4", hat: "hood", hatColor: "#345762" } },
+          { name: "Old Pilgrim Tov", lines: ["I walked here from Mossgate when I was young. It took me forty years.", "You did it a lot faster. Kids these days, with your kite posts."], look: { coat: "#c9d3d0", hair: "#ffffff", staff: "#b5eef0" } }] },
+      { name: "Hermit's Hut", wall: "#e6efe8", roof: "#7a6a5a", read: ["Five small tokens sit in a row on the shelf, each glowing a different colour. There's an empty space for a sixth."],
+        residents: [{ name: "Hermit Aurel", quest: "aurel", look: { coat: "#7a6a5a", cape: "#5a4a3a", hat: "wide", hatColor: "#5a4a3a", hair: "#e8e2da" } }] }
+    ]
+  };
+  const SIDE = {
+    fern: { kind: "fetch", title: "Granny Fern's berries", need: { sunberry: 3 }, hint: "Bring 3 Sunberries to Granny Fern in Mossgate. Berry bushes grow on the routes.",
+      intro: ["Hello, dear. My old knees can't manage the berry bushes any more.", "Could you bring me 3 Sunberries? I'll make it worth your while."],
+      remind: "3 Sunberries, dear. The bushes on Route 1 and in Hollowroot Wood are full of them.",
+      done: ["Oh, lovely and ripe! Here's a little something for your trouble."], reward: { cash: 15, items: { tonic: 3 } },
+      after: ["Come by any day, dear. There's always a tart cooling on the sill."], gift: { items: { tonic: 1 } } },
+    tam: { kind: "lost", title: "Find Tam", area: "hollowroot", who: "Tam Hollis", look: { coat: "#c0763a", hat: "cap", hatColor: "#3f6e8a" },
+      hint: "Mara's son Tam wandered into Hollowroot Wood, south of Route 1.",
+      intro: ["Keeper, thank goodness. My son Tam went into Hollowroot Wood to see the giant hollow tree.", "That was this morning, and he still isn't back."],
+      remind: "Please find Tam. He'll be somewhere in Hollowroot Wood, probably poking at mushrooms.",
+      found: ["Oh! Mum sent you? I was just... looking at the glowing mushrooms.", "Okay, okay. I'm going home. Please don't tell her about the mushroom I licked."],
+      done: ["You found him! He walked in covered in mushroom glow, grinning like a Mosskip.", "Thank you, keeper. Please take this."], reward: { cash: 30, booster: 1 },
+      after: ["Tam hasn't stopped talking about that hollow tree. Thank you again."] },
+    wynn: { kind: "show", title: "A Tide creature for Wynn", family: "Tide", minLv: 8, hint: "Show Scholar Wynn in Mossgate a Tide creature at Lv 8 or higher on your team.",
+      intro: ["I'm writing a field study on Tide creatures, but they don't come this far inland.", "If you have one at Lv 8 or higher on your team, could you let me study it?"],
+      remind: "A Tide creature, Lv 8 or higher, on your team. Tidewater's routes are full of them.",
+      done: ["Remarkable! Look at that DNA. My study is saved.", "Please, take these for your help."], reward: { cash: 25, items: { ether: 2 }, shards: 4 },
+      after: ["My Tide study is nearly finished. Next: Dusk creatures. If I'm brave enough."] },
+    gil: { kind: "find", title: "Old Gil's lucky hook", area: "route2", item: "Lucky Hook", hint: "Find Old Gil's Lucky Hook on Route 3 · Saltflat Trail, just south of Tidewater.",
+      intro: ["Forty years I've fished these waters with the same lucky hook.", "Then I dropped it on the Saltflat Trail. Can't catch a thing without it. Would you look for it?"],
+      remind: "My Lucky Hook, somewhere on the Saltflat Trail. It glints a little in the sun.",
+      done: ["My hook! The fish won't know what hit them.", "Here. If you don't fish yet, you should. Take this."], reward: { rod: 1, cash: 20, items: { goldberry: 1 } },
+      after: ["Caught a beauty this morning. The hook's still lucky."] },
+    orsa: { kind: "deliver", title: "Oil for Fenwick", to: "Fenwick", toTown: "Emberfall", hint: "Take Orsa's oil tin to her brother Fenwick in Emberfall.",
+      intro: ["My brother Fenwick keeps the forge lamps in Emberfall burning. He wrote that he's running low on oil.", "I keep meaning to send some. Would you carry this tin to him?"],
+      remind: "Fenwick lives in Emberfall, in the forge-house. Thank you, keeper.",
+      deliverLines: ["Is that... oil? From Orsa? Finally!", "You've saved my lamps, keeper. Here, take this for the trip."], reward: { cash: 45, items: { grand: 2 } },
+      after: ["Fenwick wrote back! He says thanks, and that I owe him a pie. I do not owe him a pie."] },
+    coral: { kind: "trade", title: "Coral's swap", give: { wellshard: 10 }, get: { items: { goldberry: 1 } },
+      intro: ["I collect shiny things. Wellshards are the shiniest!", "I'll swap you a Goldberry for 10 Wellshards. Once a day, though. I'm not made of Goldberries."],
+      doneToday: "That's my swap for today. Come back tomorrow!" },
+    sola: { kind: "fetch", title: "Shards for the forge", need: { wellshard: 6 }, hint: "Bring 6 Wellshards to Apprentice Sola in Emberfall. Mine crystals or search glints for them.",
+      intro: ["Master Fenwick wants glass that won't crack in the heat. Wellshards in the mix make it strong.", "Could you bring me 6? Mine the crystals out on the routes."],
+      remind: "6 Wellshards, please. Crystals and glints out in the Wilds have them.",
+      done: ["Perfect, these are clear as anything. Here's your pay."], reward: { cash: 60, items: { revive: 1 } },
+      after: ["The new glass held! Well. Mostly. One little crack. Don't tell Fenwick."] },
+    brun: { kind: "find", title: "Brun's harvest basket", area: "cinderglass", item: "Harvest Basket", hint: "Find Farmer Brun's Harvest Basket in Cinderglass Caldera, south of Emberfall's route.",
+      intro: ["A hot gust took my harvest basket right off the cart. Blew it all the way to the Cinderglass Caldera.", "That basket's been in my family for three generations. Could you fetch it back?"],
+      remind: "My basket, somewhere in the Cinderglass Caldera. Mind the lava.",
+      done: ["Not even singed! Here, have some of this season's best."], reward: { cash: 35, items: { sunberry: 5, mintberry: 3 } },
+      after: ["The basket's tied to the cart now. With three knots."] },
+    greta: { kind: "lost", title: "Find Greta", area: "echoquarry", who: "Greta", look: { coat: "#8a6a48", hat: "cap", hatColor: "#f6c453", hair: "#c9a36a" },
+      hint: "Miner Thorne's partner Greta went into the Echoing Quarry, south of Stonehollow's route.",
+      intro: ["My partner Greta went deep into the Echoing Quarry chasing a crystal seam.", "That was two days ago. She does this, but... would you check on her?"],
+      remind: "Greta's in the Echoing Quarry somewhere. Follow the sound of the pickaxe.",
+      found: ["Two days? Has it been two days? The seam just keeps going down here...", "Fine, fine. I'll head back before Thorne sends a search party. Oh. He did."],
+      done: ["She's back, and she's brought half the quarry with her in her pockets.", "Thank you, keeper. Take this, and some of her shards."], reward: { cash: 70, booster: 1, shards: 6 },
+      after: ["Greta's promised to take a lantern next time. I've hidden all the pickaxes anyway."] },
+    ulla: { kind: "show", title: "A model for Ulla", family: "Stone", minLv: 22, hint: "Show Mason Ulla in Stonehollow a Stone creature at Lv 22 or higher on your team.",
+      intro: ["I want to carve a Stone creature for the town square. A strong one.", "Bring one at Lv 22 or higher on your team and let me study it."],
+      remind: "A Stone creature, Lv 22 or higher, on your team. I'll know a strong one when I see it.",
+      done: ["Yes. Yes! Hold still... got it. This one will stand for a hundred years.", "Here's for your patience."], reward: { cash: 60, items: { grand: 3 } },
+      after: ["The statue's coming along. It looks a little like your creature. And a little like a potato."] },
+    anselm: { kind: "find", title: "Anselm's compass", area: "route8b", item: "Survey Compass", hint: "Find Cartographer Anselm's Survey Compass on Route 8 · Windgap Ridge.",
+      intro: ["I was mapping Windgap Ridge when a gust knocked me flat. My survey compass rolled off somewhere.", "I can't finish the map without it. Would you look?"],
+      remind: "My Survey Compass, somewhere on Route 8, Windgap Ridge.",
+      done: ["My compass! North is north again.", "Please take these. The Wardsmoke is handy for mapping in peace."], reward: { cash: 55, items: { ward: 3 }, booster: 1 },
+      after: ["The new map is done. Check your Keeper › Map, it matches mine. Almost."] },
+    pell: { kind: "find", title: "Pell's runaway kite", area: "skyreach", item: "Runaway Kite", hint: "Find Kitewright Pell's Runaway Kite in Skyreach Meadow, south of Galecrest's route.",
+      intro: ["A gust tore my best kite loose yesterday. Last I saw, it was coming down over Skyreach Meadow.", "Would you bring it home? It's the one with the pink tail."],
+      remind: "My kite, in Skyreach Meadow. Look for the pink tail.",
+      done: ["Not a tear in it! The wind gave it back.", "Thank you. Here, for your trouble."], reward: { cash: 80, booster: 1 },
+      after: ["I've tied it to a heavier string. The wind has been warned."] },
+    iona: { kind: "trade", title: "Iona's berry swap", give: { sunberry: 6, mintberry: 2 }, get: { booster: 1 },
+      intro: ["Berries tell me about the weather. Sweet ones mean sun, cool ones mean wind.", "Bring me 6 Sunberries and 2 Mintberries and I'll trade you a Wildbound Booster. Once a day."],
+      doneToday: "That's enough berries for today's forecast. Tomorrow!" },
+    quill: { kind: "deliver", title: "A letter for Duskmere", to: "Archivist Lys", toTown: "Duskmere", hint: "Take Postmaster Quill's letter to Archivist Lys in Duskmere.",
+      intro: ["The fog's too thick for my couriers this week, and this letter is urgent.", "It's for Archivist Lys in Duskmere. Would you carry it?"],
+      remind: "Archivist Lys, in Duskmere's Library Annex. Thank you!",
+      deliverLines: ["A letter? For me? From Galecrest?", "Thank you, keeper. Please, take this for coming all this way."], reward: { cash: 90, booster: 1, shards: 10 },
+      after: ["Lys sent a thank-you note back. With a library fine attached. For what, I have no idea."] },
+    oda: { kind: "fetch", title: "Lantern ink", need: { wellshard: 15 }, hint: "Bring 15 Wellshards to Scribe Oda in Duskmere.",
+      intro: ["Lantern ink is made from ground Wellshards. It glows in the dark, so you can read at night.", "I need 15 shards to copy the next chronicle. Can you help?"],
+      remind: "15 Wellshards, please. Camps and crystals are the best places to find them.",
+      done: ["Wonderful. The next chronicle will glow for a hundred years.", "Here's my thanks."], reward: { cash: 120, items: { revive: 2 }, booster: 1 },
+      after: ["The new chronicle is about a keeper who helped everyone in every town. Remind you of anyone?"] },
+    corin: { kind: "lost", title: "Find Corin", area: "mirrorfen", who: "Corin", look: { coat: "#2b2420", cape: "#3a3448", staff: "#c9a7ff" },
+      hint: "Maren's husband Corin went to light the lanterns in the Mirrorfen and hasn't come back.",
+      intro: ["My husband Corin lights the lanterns in the Mirrorfen every night.", "Three nights ago he went out and didn't come back. Please, keeper, find him."],
+      remind: "Corin's somewhere in the Mirrorfen. Follow the lanterns.",
+      found: ["Someone keeps lighting the lanterns before I get to them. I followed the lights for three nights...", "Maren sent you? Of course she did. Tell her I'm coming home."],
+      done: ["He's home. He's home! Thank you, keeper. Thank you.", "Please, take this. It's the most precious thing we have to give."], reward: { cash: 130, rare: 1 },
+      after: ["Corin's sleeping properly for the first time in days. We owe you everything."] },
+    eda: { kind: "show", title: "A Super Rare for Eda", rare: true, hint: "Show Pilgrim Eda at the Aurora Summit a Super Rare (or rarer) creature card on your team.",
+      intro: ["I've travelled the whole Wilds and never seen a Super Rare creature up close.", "If you have one on your team, would you let me see it?"],
+      remind: "A Super Rare creature on your team. Alphas, packs and lucky wild battles can all give one.",
+      done: ["Oh... it shines. I can die happy now. Well, not now. But eventually, happily.", "Take this. I was saving it for this moment."], reward: { cash: 150, rare: 1 },
+      after: ["I still dream about that shimmer."] },
+    aurel: { kind: "find", title: "The sixth token", area: "route12b", item: "Starfall Token", hint: "Find the Starfall Token for Hermit Aurel on Route 12 · Starfall Causeway.",
+      intro: ["When the wells woke, six tokens fell from the sky, one for each current.", "I found five. The last fell on the Starfall Causeway. My legs are too old for that walk. Would you find it?"],
+      remind: "The Starfall Token, on Route 12, the Starfall Causeway.",
+      done: ["Six. All six. The shelf is complete. Can you hear the hum?", "Take these, keeper. You've earned them more than anyone."], reward: { cash: 200, rare: 1, items: { goldberry: 3 } },
+      after: ["The six tokens hum together at night. Like the wells, before the Long Still."] }
+  };
+  const FORTUNES = ["The glints will be generous today. Search every one.", "A creature you underestimate will surprise you.", "Water hides more than it shows. Cast a line.",
+    "The Alpha you face today will remember you.", "Someone in a nearby town needs your help. Knock on doors.", "A Goldberry is closer than you think.",
+    "Today, patience beats power. Use your items.", "The wind changes. So will your luck."];
+  // Who hands out each quest, and where.
+  const GIVERS = {};
+  Object.entries(HOUSES).forEach(([townKey, houses]) => houses.forEach(hd => hd.residents.forEach(r => {
+    if (r.quest) GIVERS[r.quest] = { name: r.name, town: TOWNS.find(t => t.key === townKey).name, house: hd.name };
+  })));
+
+  function sideState(id) {
+    return S().side[id] || null;
+  }
+  function residentShown(r) {
+    if (!r.after) return true;
+    const st = sideState(r.after);
+    return !!st && (st.s === 2 || st.got);
+  }
+  function hasAll(need) {
+    const q = S();
+    return Object.entries(need).every(([k, n]) => (q.items[k] || 0) >= n);
+  }
+  function needText(need) {
+    return Object.entries(need).map(([k, n]) => itemName(k, n)).join(" and ");
+  }
+  function showMatch(d, card) {
+    const info = W().dna(card), print = W().printsById[card.wildboundPrintId];
+    if (!info || !print) return false;
+    if (d.rare) return !["C", "U", "R"].includes(print.tier);
+    const c = W().roster[info.creatureId - 1];
+    return (c.family === d.family || c.secondaryFamily === d.family) && monState(card).lv >= d.minLv;
+  }
+  // Applies a reward and returns its description and any packs to offer.
+  function applyReward(r) {
+    const q = S(), parts = [], packs = [];
+    if (r.rod) {
+      if (q.items.rod > 0) { addCash(40); parts.push(money(40)); }
+      else { q.items.rod = 1; parts.push("a Keeper's Rod"); }
+    }
+    if (r.cash) { addCash(r.cash); parts.push(money(r.cash)); }
+    Object.entries(r.items || {}).forEach(([k, n]) => { addItem(k, n); parts.push(itemName(k, n)); });
+    if (r.shards) { addItem("wellshard", r.shards); parts.push(r.shards + " Wellshards"); }
+    if (r.booster) { grantPacks(BOOSTER, r.booster); packs.push([BOOSTER, r.booster]); parts.push(r.booster > 1 ? r.booster + " Wildbound Boosters" : "a Wildbound Booster"); }
+    if (r.rare) { grantPacks(RARE_PACK, r.rare); packs.push([RARE_PACK, r.rare]); parts.push("a Wellspring Rare Pack"); }
+    save();
+    B.hud();
+    const text = parts.length > 1 ? parts.slice(0, -1).join(", ") + " and " + parts[parts.length - 1] : parts[0] || "";
+    return { text, packs };
+  }
+  async function finishSide(id, name, lines) {
+    const q = S(), d = SIDE[id];
+    q.side[id] = { s: 2 };
+    q.stats.side = (q.stats.side || 0) + 1;
+    const { text, packs } = applyReward(d.reward);
+    sfx("win");
+    await talk(name, [...lines, "You received " + text + "!"]);
+    await offerOpen(packs);
+  }
+
+  async function residentTalk(npc) {
+    const r = npc.res, p = B.le.player.position;
+    npc.mesh.rotation.y = Math.atan2(p.x - npc.mesh.position.x, p.z - npc.mesh.position.z);
+    try {
+      if (r.deliver) await deliverTalk(r);
+      else if (r.fortune) await talk(r.name, ["Sit, sit. Let me look at you...", FORTUNES[(B.day() * 7 + 3) % FORTUNES.length], "That will be nothing. The spirits insist."]);
+      else if (r.quest) await giverTalk(r);
+      else await talk(r.name, r.lines);
+    } finally { npc.mesh.rotation.y = npc.yaw; }
+  }
+  async function giverTalk(r) {
+    const q = S(), id = r.quest, d = SIDE[id], st = sideState(id);
+    if (d.kind === "trade") return tradeTalk(r, id, d);
+    if (st && st.s === 2) {
+      const day = today(), key = "gift:" + id;
+      if (d.gift && !day.done[key]) {
+        day.done[key] = true;
+        const { text } = applyReward(d.gift);
+        return talk(r.name, [...d.after, "Here, take " + text + " for the road."]);
+      }
+      return talk(r.name, d.after);
+    }
+    if (!st) {
+      await talk(r.name, d.intro);
+      const ok = await choose(r.name, "Will you help?", [{ label: "I'll do it!", value: 1 }, { label: "Maybe later", value: 0 }]);
+      if (!ok) return talk(r.name, "All right. I'll be here if you change your mind.");
+      q.side[id] = { s: 1 };
+      save();
+      sfx("rare", .5);
+      await talk(r.name, d.remind);
+      B.toast("New side quest: " + d.title + ". See Keeper › Quests.");
+      return;
+    }
+    if (d.kind === "fetch") {
+      if (!hasAll(d.need)) return talk(r.name, d.remind);
+      const ok = await choose(r.name, "Hand over " + needText(d.need) + "?", [{ label: "Hand them over", value: 1 }, { label: "Not yet", value: 0 }]);
+      if (!ok) return;
+      Object.entries(d.need).forEach(([k, n]) => { q.items[k] -= n; });
+      return finishSide(id, r.name, d.done);
+    }
+    if (d.kind === "show") {
+      const card = partyCards().find(c => showMatch(d, c));
+      if (!card) return talk(r.name, d.remind);
+      await talk("", "You show " + r.name + " your " + W().dna(card).name + ".");
+      return finishSide(id, r.name, d.done);
+    }
+    if ((d.kind === "find" || d.kind === "lost") && st.got) return finishSide(id, r.name, d.done);
+    return talk(r.name, d.remind);
+  }
+  async function deliverTalk(r) {
+    const id = r.deliver, d = SIDE[id], st = sideState(id);
+    if (st && st.s === 1) return finishSide(id, r.name, d.deliverLines);
+    return talk(r.name, st && st.s === 2 ? r.thanks : r.lines);
+  }
+  async function tradeTalk(r, id, d) {
+    const q = S(), day = today(), key = "trade:" + id;
+    if (day.done[key]) return talk(r.name, d.doneToday);
+    if (!q.flags["met:" + id]) { q.flags["met:" + id] = true; await talk(r.name, d.intro); }
+    const getText = d.get.booster ? "a Wildbound Booster" : needText(d.get.items);
+    const ok = await choose(r.name, "Trade " + needText(d.give) + " for " + getText + "?", [
+      { label: "Trade", value: 1, sub: hasAll(d.give) ? "Once a day" : "You don't have enough", disabled: !hasAll(d.give) }, { label: "No thanks", value: 0 }]);
+    if (!ok) return;
+    Object.entries(d.give).forEach(([k, n]) => { q.items[k] -= n; });
+    day.done[key] = true;
+    const { text, packs } = applyReward(d.get);
+    sfx("coin");
+    await talk(r.name, "Pleasure doing business! You got " + text + ".");
+    await offerOpen(packs);
+  }
+  // Someone lost out on a route: talking to them sends them home.
+  async function lostTalk(npc) {
+    const q = S(), d = SIDE[npc.quest], st = sideState(npc.quest);
+    if (!st || st.s !== 1 || st.got) return;
+    const p = B.le.player.position;
+    npc.mesh.rotation.y = Math.atan2(p.x - npc.mesh.position.x, p.z - npc.mesh.position.z);
+    await talk(d.who, d.found);
+    st.got = true;
+    save();
+    B.toast("Go back to " + GIVERS[npc.quest].name + " in " + GIVERS[npc.quest].town + ".");
+  }
+
+  // --- House interiors: built when you walk in, thrown away when you leave ---
+  const INTERIOR_X = 420;
+  function buildInterior(door) {
+    const hd = door.house, x0 = INTERIOR_X, z0 = (door.area.area.z0 + door.area.area.z1) / 2;
+    const rand = seeded(5000 + TOWNS.indexOf(door.town) * 17 + door.index * 5);
+    const group = new T.Group();
+    world.root.add(group);
+    const lit = batch(), glow = batch(), solids = [];
+    const solid = (x, z, hx, hz) => solids.push([x - hx, x + hx, z - hz, z + hz]);
+    const wall = shade(hd.wall, -.04), trim = shade(hd.roof, -.05), fam = familyColor(door.town.family);
+    // Floor, walls (the front is open so the camera can look in), baseboard and windows.
+    cube(lit, x0, -.05, z0, 11.4, .1, 9.4, "#8a6646");
+    for (let k = -4; k <= 4; k++) cube(lit, x0, .004, z0 + k, 11.4, .01, .04, "#6e5034");
+    cube(lit, x0, 1.6, z0 - 4.6, 11.4, 3.2, .2, wall);
+    for (const s of [-1, 1]) cube(lit, x0 + s * 5.6, 1.6, z0, .2, 3.2, 9.4, shade(wall, -.03));
+    cube(lit, x0, .2, z0 - 4.47, 11.2, .4, .06, trim);
+    for (const s of [-1, 1]) cube(lit, x0 + s * 5.47, .2, z0, .06, .4, 9.2, trim);
+    for (const s of [-1, 1]) cube(lit, x0 + s * 3.9, .15, z0 + 4.6, 3.4, .3, .2, wall);
+    cube(lit, x0, .02, z0 + 4.1, 1.6, .03, .9, "#7a3f3a");
+    for (const s of [-1, 1]) {
+      cube(lit, x0 + s * 3.2, 1.9, z0 - 4.48, 1.3, 1.1, .05, trim);
+      put(glow, G.box, x0 + s * 3.2, 1.9, z0 - 4.45, 1.1, .9, .04, "#bfe4ff");
+    }
+    // Hearth on the back wall.
+    cube(lit, x0, .9, z0 - 4.2, 1.8, 1.8, .6, "#8d8b84");
+    cube(lit, x0, .55, z0 - 3.92, 1, .8, .06, "#1b130d");
+    put(glow, G.cone6, x0, .45, z0 - 3.98, .26, .5, .14, "#ffb03a");
+    put(glow, G.cone6, x0, .4, z0 - 3.95, .14, .6, .08, "#ffe28a");
+    cube(lit, x0, 1.85, z0 - 4.05, 2, .12, .9, "#6b4a2e");
+    solid(x0, z0 - 4.2, 1, .5);
+    // Bed in the back-left corner.
+    const bx = x0 - 4, bz = z0 - 3;
+    cube(lit, bx, .3, bz, 2.2, .6, 2.8, "#6b4a2e");
+    cube(lit, bx, .68, bz + .2, 2, .18, 2.3, hd.roof);
+    cube(lit, bx, .74, bz - 1, 1.6, .2, .6, "#f4f1ea");
+    cube(lit, bx, .8, bz - 1.38, 2.2, 1.6, .12, "#5b4330");
+    solid(bx, bz, 1.15, 1.45);
+    // Table and stools, right of centre.
+    const tx = x0 + 2.6, tz = z0 - 2;
+    cube(lit, tx, .78, tz, 1.8, .1, 1.1, "#9a7550");
+    for (const [dx, dz] of [[-.75, -.4], [.75, -.4], [-.75, .4], [.75, .4]]) cube(lit, tx + dx, .38, tz + dz, .1, .76, .1, "#6b4a2e");
+    for (const s of [-1, 1]) { put(lit, G.cyl10, tx + s * 1.3, .3, tz, .3, .6, .3, "#7a5a3a"); solid(tx + s * 1.3, tz, .3, .3); }
+    put(lit, G.cyl10, tx, .95, tz, .15, .25, .15, pick(["#e98ab0", "#7fd3e0", "#f6c453"], rand));
+    put(lit, G.ball, tx, 1.15, tz, .2, .15, .2, "#4a8640");
+    solid(tx, tz, .95, .6);
+    // Bookshelf on the right wall (you can read it).
+    const sx = x0 + 5.1, sz = z0 + 1.2;
+    cube(lit, sx, 1.2, sz, .7, 2.4, 2.2, "#5b4330");
+    for (let row = 0; row < 3; row++) for (let k = 0; k < 7; k++)
+      cube(lit, sx - .32, .55 + row * .7, sz - .9 + k * .28 + rand() * .04, .12, .4 + rand() * .15, .2, pick(["#c0392b", "#2f5d8a", "#5a7a3f", "#f6c453", "#7a3f5a", "#e8dcc8"], rand));
+    solid(sx, sz, .45, 1.15);
+    // Rug, plant and a picture.
+    put(lit, G.cyl16, x0 - .6, .02, z0 + .6, 2.4, .02, 1.7, shade(fam, -.12));
+    put(lit, G.cyl16, x0 - .6, .03, z0 + .6, 1.8, .02, 1.2, shade(fam, .08));
+    put(lit, G.cyl10, x0 - 4.8, .3, z0 + 3, .35, .6, .35, "#b5523b");
+    put(lit, G.leaf, x0 - 4.8, .95, z0 + 3, .55, .7, .55, "#3f8a3a");
+    solid(x0 - 4.8, z0 + 3, .4, .4);
+    cube(lit, x0 - 5.47, 1.9, z0 + .4, .05, 1, 1.4, "#6b4a2e");
+    cube(lit, x0 - 5.44, 1.9, z0 + .4, .04, .8, 1.2, shade(fam, .1));
+    group.add(bake(lit, G.lit));
+    group.add(bake(glow, G.glow));
+    // Residents.
+    const spots = [[x0 - 1.8, z0 - 1.2], [x0 + 2.2, z0 + .6]];
+    const npcs = [];
+    hd.residents.filter(residentShown).forEach((r, i) => {
+      const [x, z] = spots[i] || spots[0];
+      const mesh = person(r.look || LOOKS[i % LOOKS.length]);
+      mesh.position.set(x, 0, z);
+      group.add(mesh);
+      npcs.push({ kind: "resident", name: r.name, res: r, mesh, yaw: 0, homeX: x, homeZ: z });
+      solid(x, z, .45, .45);
+    });
+    world.interior = { group, x: x0, z: z0, solids, npcs, door, shelf: { x: sx - .9, z: sz } };
+  }
+  function interiorCollide(x, z) {
+    const r = world.interior;
+    if (x < r.x - 5.1 || x > r.x + 5.1 || z < r.z - 4.1 || z > r.z + 4.35) return true;
+    return r.solids.some(s => x + .38 > s[0] && x - .38 < s[1] && z + .38 > s[2] && z - .38 < s[3]);
+  }
+  function interiorNearest(p) {
+    const r = world.interior;
+    let best = null, bestD = 2.2;
+    for (const npc of r.npcs) {
+      const d = Math.hypot(p.x - npc.mesh.position.x, p.z - npc.mesh.position.z);
+      if (d < bestD) { bestD = d; best = npc; }
+    }
+    if (best) return { label: "Talk to " + best.name, type: "npc", npc: best };
+    if (Math.hypot(p.x - r.shelf.x, p.z - r.shelf.z) < 1.6) return { label: "Read the bookshelf", type: "shelf" };
+    if (Math.hypot(p.x - r.x, p.z - (r.z + 3.9)) < 1.5) return { label: "Leave the house", type: "exit" };
+    return null;
+  }
+  async function enterHouse(door) {
+    if (world.interior) return;
+    await fade(() => {
+      buildInterior(door);
+      const r = world.interior, le = B.le, sc = le.scene;
+      r.saved = { dist: le.camSph.dist, pitch: le.camSph.pitch };
+      sc.fog.color.set("#1c1612");
+      if (sc.background?.set) sc.background.set("#1c1612");
+      envT = 1;
+      le.placePlayer(r.x, r.z + 3.2);
+      le.player.rotation.y = Math.PI;
+      le.camSph.yaw = Math.PI;
+      le.camSph.pitch = .62;
+      le.camSph.dist = 6.6;
+      le.snapCamera();
+      world.step = { x: r.x, z: r.z + 3.2 };
+      showAreasNear(r.z + 3.2);
+    });
+    sfx("coin", .4);
+  }
+  async function exitHouse() {
+    const r = world.interior;
+    if (!r) return;
+    await fade(() => {
+      const le = B.le, sc = le.scene, area = r.door.area.area;
+      world.interior = null;
+      r.group.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+      world.root.remove(r.group);
+      sc.fog.color.set(area.fog);
+      if (sc.background?.set) sc.background.set(area.sky);
+      const x = r.door.x + r.door.face * .4, z = r.door.z - 1.2;
+      le.placePlayer(x, z);
+      le.player.rotation.y = Math.PI;
+      le.camSph.yaw = Math.PI;
+      le.camSph.pitch = r.saved.pitch;
+      le.camSph.dist = r.saved.dist;
+      le.snapCamera();
+      world.step = { x, z };
+      showAreasNear(z);
+    });
+    save();
+  }
+  async function readShelf() {
+    await talk("", world.interior.door.house.read);
+  }
+
   // --- Collision ----------------------------------------------------------------------
   function barrierLocked(b) {
     return !S().sigils.includes(b.index);
@@ -51877,6 +52376,7 @@ void main() {
   function collide(x, z) {
     if (!world) return false;
     if (z >= -300) return world.townSolids.some(r => x + .38 > r[0] && x - .38 < r[1] && z + .38 > r[2] && z - .38 < r[3]);
+    if (world.interior) return interiorCollide(x, z);
     if (z > START_Z - 2 || z < SOUTH_LIMIT) return true;
     const area = areaAt(z);
     if (!area || Math.abs(x) > area.half - .5) return true;
@@ -52051,7 +52551,8 @@ void main() {
   function showAreasNear(z) {
     const inside = z < -300;
     world.townGate.visible = !inside;
-    for (const info of world.areas) info.group.visible = inside && z < info.area.z0 + 80 && z > info.area.z1 - 72;
+    const home = world.interior;
+    for (const info of world.areas) info.group.visible = !home && inside && z < info.area.z0 + 80 && z > info.area.z1 - 72;
   }
   function healSpot(key) {
     const i = TOWNS.findIndex(t => t.key === key);
@@ -52188,7 +52689,7 @@ void main() {
         if (sp.mesh) sp.mesh.visible = on;
         if (sp.obstacle) sp.obstacle.visible = on;
         if (!on || !sp.mesh) continue;
-        if (sp.type === "glint") { sp.mesh.rotation.y = now * 2.4; sp.mesh.position.y = .55 + Math.sin(now * 3 + sp.x) * .12; }
+        if (sp.type === "glint" || sp.type === "find") { sp.mesh.rotation.y = now * 2.4; sp.mesh.position.y = .55 + Math.sin(now * 3 + sp.x) * .12; }
         else if (sp.type === "fish") sp.mesh.position.y = .06 + Math.sin(now * 2.6 + sp.z) * .04;
         else if (sp.type === "alpha") {
           if (sp.shown !== dayState.day) { sp.shown = dayState.day; setCreatureSprite(sp.mesh, alphaFor(sp).id, 2.8); }
@@ -52200,6 +52701,7 @@ void main() {
     }
     for (const npc of world.npcs) {
       if (!npc.area.group.visible) continue;
+      if (npc.hidden) { npc.mesh.visible = !npc.hidden(); if (!npc.mesh.visible) continue; }
       npc.mesh.position.y = Math.abs(Math.sin(now * 2 + npc.phase)) * .03;
       if (npc.returning && !world.walker) {
         const dx = npc.homeX - npc.mesh.position.x, dz = npc.homeZ - npc.mesh.position.z, d = Math.hypot(dx, dz);
@@ -52318,14 +52820,18 @@ void main() {
   }
   function nearest(p) {
     const q = S();
+    if (world.interior) return interiorNearest(p);
     const infos = nearInfo(p);
     if (Math.hypot(p.x, p.z - (RETURN_GATE_Z - 1.6)) < 3) return { label: "Return to town", type: "return" };
+    for (const info of infos) for (const door of info.doors)
+      if (Math.hypot(p.x - door.x, p.z - door.z) < 1.6) return { label: "Enter " + door.house.name, type: "enter", door };
     for (const info of infos) {
       if (info.heal && Math.hypot(p.x - info.heal.x, p.z - info.heal.z) < 2.6) return { label: "Rest at the Wellspring", type: "heal", info };
       if (info.mart && Math.hypot(p.x - info.mart.x, p.z - info.mart.z) < 2.6) return { label: "Keeper Mart", type: "mart", info };
     }
     let best = null, bestD = 2.4;
     for (const info of infos) for (const npc of info.npcs) {
+      if (npc.hidden && npc.hidden()) continue;
       const d = Math.hypot(p.x - npc.mesh.position.x, p.z - npc.mesh.position.z);
       if (d < bestD) { bestD = d; best = npc; }
     }
@@ -52367,6 +52873,9 @@ void main() {
     else if (hit.type === "npc") npcTalk(hit.npc);
     else if (hit.type === "item") pickItem(hit.item);
     else if (hit.type === "spot") useSpot(hit.spot);
+    else if (hit.type === "enter") enterHouse(hit.door);
+    else if (hit.type === "exit") exitHouse();
+    else if (hit.type === "shelf") readShelf();
     else if (hit.type === "shrine") shrine();
     else if (hit.type === "sign") readSign(hit.sign, hit.info);
     return true;
@@ -53646,6 +54155,8 @@ void main() {
   async function npcTalk(npc) {
     const q = S();
     const p = B.le.player.position;
+    if (npc.kind === "resident") return residentTalk(npc);
+    if (npc.kind === "lost") return lostTalk(npc);
     if (npc.kind === "warden") return wardenTalk(npc);
     if (npc.kind === "ranger") return rangerTalk(npc);
     if (npc.kind === "coach") return coachTalk(npc);
@@ -53677,7 +54188,8 @@ void main() {
         "Buy a Keeper's Rod at any Keeper Mart and fish from the docks: water creatures bite there that you won't see in the grass.",
         "Every landmark has an Alpha, a huge creature that guards it. Beat it once a day for a guaranteed holo card.",
         "Camps let you rest and trade Wellshards for packs. Sealed caches open once you hold the right sigil.",
-        "Keepers you've beaten will rematch you once a day. Spots refill every morning. Check Keeper › Map to see what each area has."]);
+        "Keepers you've beaten will rematch you once a day. Spots refill every morning. Check Keeper › Map to see what each area has.",
+        "And knock on doors in town! Residents give tips, trade, and sometimes need help finding someone or something."]);
       else if (topic === "rules") await talk(npc.name, ["A day pass opens the gate until your shop closes. It costs more as you earn sigils.",
         "Sigils raise how far your creatures can grow: Lv 14 to start, 8 more per sigil. Stronger creatures fight at the cap.",
         "You can earn " + WILD_CARD_CAP + " wild cards a day. After your first sigil, a full team wipe costs one team card. Your partner is always safe, and a Binding Charm protects the rest.",
@@ -54110,6 +54622,21 @@ void main() {
       }
       h.body.append(row);
     });
+    const active = Object.entries(SIDE).filter(([id]) => S().side[id]?.s === 1);
+    const doneCount = Object.keys(SIDE).filter(id => S().side[id]?.s === 2).length;
+    const total = Object.values(SIDE).filter(d => d.kind !== "trade").length;
+    h.body.append(el("h3", "", "Side quests · " + doneCount + " / " + total + " done"));
+    if (!active.length) h.body.append(el("p", "wq-muted", "No side quests right now. Knock on doors in town: residents often need a hand."));
+    active.forEach(([id, d]) => {
+      const st = S().side[id], g = GIVERS[id];
+      const row = el("div", "wq-row");
+      const text = el("div", "wq-row-text");
+      const ready = st.got || (d.kind === "fetch" && hasAll(d.need)) || (d.kind === "show" && partyCards().some(c => showMatch(d, c)));
+      text.append(el("b", "", d.title + (ready ? " ✓" : "")),
+        el("small", "", ready && d.kind !== "deliver" ? "Return to " + g.name + " (" + g.house + ", " + g.town + ")." : d.hint));
+      row.append(text);
+      h.body.append(row);
+    });
     const day = today();
     h.body.append(el("p", "wq-muted", "Today: " + day.cards + " / " + WILD_CARD_CAP + " wild cards earned · Training sessions " + (day.trained || 0) + " / 3 · Day pass " + (day.pass ? "active" : "not bought") + "."));
     if (S().sigils.length >= 6) h.body.append(el("p", "wq-muted", "Rift best floor: " + (S().rift.best || 0) + ". The Rift Gate is at the Aurora Summit."));
@@ -54164,6 +54691,7 @@ void main() {
       wild(id, lv) { return wildEncounter(ROUTES[0], { id, lv }); },
       roll: (i = 0) => rollWild(ROUTES[i]),
       spots: () => world.areas.flatMap(i => i.spots || []), useSpot, fishTable, alphaFor, mapTab,
+      doors: () => world.areas.flatMap(i => i.doors), enterHouse, exitHouse, side: SIDE, givers: GIVERS,
       intro, keeperMenu, healAll, enter, leave, world: () => world,
       offerOpen, blackout, levelCap, today, shrine, questTick,
       ranger: () => rangerTalk({ name: "Ranger" }), coach: () => coachTalk({ name: "Coach" }), rift: () => riftTalk({ name: "Rift Keeper" })

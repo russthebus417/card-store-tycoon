@@ -83,6 +83,16 @@ Lives in `<script id="wilds-quest">` (`window.WildsQuest`). The main script hand
 - **Keeper › Map** lists every area in order with what's left today. Marts hide found-only items (`noShop`) and buy finds back (`sell`). New Ranger quest kinds: `forage`, `fish`. Warden Ilse explains the routes.
 - Story creatures spawn in every area whose `families[0]` is their home family (so the route, landmark and second route south of their town).
 
+#### Wilds round 4: homes, residents and side quests (r222)
+
+- **Homes:** 3 per town (2 at Aurora), `HOUSES[townKey]` in wilds-quest, placed at `HOUSE_SLOTS` (west side and north-east corner), with a name plate over the door. Walk to the door: "Enter <name>".
+- **Interiors** are built when you walk in and thrown away when you leave (`buildInterior` / `exitHouse`), at x = 420 beside the town's z (so the town stays the current area). While inside, `world.interior` switches collision, labels and area drawing; the camera moves closer. Each room has a bed, hearth, table, rug and a bookshelf you can read (`read` lines).
+- **Residents** (~30): chat (`lines`), tips, a daily fortune (Seer Velka), and quest givers. A resident with `after: questId` only appears once that quest is solved (e.g. the found person is back home).
+- **Side quests** (`SIDE`, 18; state in `q.side[id]`: `{s:1}` active, `got` once found/delivered, `{s:2}` done):
+  - fetch (bring items), show (a creature on your team: family + level, or Super Rare+), find (an object placed on a route or landmark: spot type `find`), lost (a person on a route or landmark who goes home when you talk to them), deliver (talk to the target resident in another town), trade (a daily swap).
+  - Rewards scale with the town: cash, items, shards, Boosters, Rare Packs (Duskmere/Aurora), and a Keeper's Rod from Old Gil. Granny Fern gives a daily Tonic after her quest.
+- Keeper › Quests lists active side quests with hints and a done count; Keeper › Map shows ★ markers on target areas and side quests left per town. Warden Ilse mentions the homes.
+
 ### Story creatures (Wellspring storyline)
 
 - **30 creatures**, ids 152–181, defined in `storyCreatures` in `<script id="wildbound">`: 5 per region (Mossgate Grove … Duskmere Dusk); the 5th of each is the region's guardian (high HP, bigger base-stat lift). Append only, never reorder.
