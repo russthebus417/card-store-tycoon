@@ -10365,7 +10365,8 @@ window.CSTCoach = (() => {
     if (t.wildboundPrintId) {
       const print = window.Wildbound?.printsById[t.wildboundPrintId];
       if (!print) return .5;
-      const finishMult = print.fullArtShift ? 1 : t.finish === "holo" ? 6 : t.finish === "reverse" ? 2.8 : 1;
+      // r237: Super Rare and up come plain or holo (40%); their holo is worth 2.5x, other holos 6x.
+      const finishMult = ["SR", "SIR", "CR"].includes(print.tier) ? (t.finish === "holo" ? 2.5 : 1) : t.finish === "holo" ? 6 : t.finish === "reverse" ? 2.8 : 1;
       return window.Wildbound.rawPrice(print) * finishMult * (e.skipCond ? 1 : conditionValueMult(t));
     }
     let i = $t(t.playerId);
@@ -37811,7 +37812,7 @@ void main() {
         const print = W.printsById[c.wildboundPrintId];
         if (!print) continue;
         if (print.kind) { support.add(print.key); continue; }
-        const finish = print.fullArtShift ? "holo" : c.finish || "standard";
+        const finish = c.finish || "standard";
         owned.add(print.creatureId);
         keys.add(print.id + "|" + finish);
         if (finish !== "standard" || ["SR", "SIR", "CR"].includes(print.tier)) shiny.add(print.creatureId);
@@ -37824,7 +37825,7 @@ void main() {
       st.W.availablePrints.forEach(print => {
         if (print.story) return;
         byCreature.has(print.creatureId) || byCreature.set(print.creatureId, []);
-        (print.fullArtShift ? ["holo"] : ["standard", "reverse", "holo"]).forEach(f => byCreature.get(print.creatureId).push(print.id + "|" + f));
+        (["SR", "SIR", "CR"].includes(print.tier) ? ["standard", "holo"] : ["standard", "reverse", "holo"]).forEach(f => byCreature.get(print.creatureId).push(print.id + "|" + f));
       });
       let done = 0;
       byCreature.forEach(list => { if (list.every(k => st.keys.has(k))) done++; });
@@ -40270,7 +40271,7 @@ void main() {
       if (c.wildboundPrintId) {
         const print = window.Wildbound?.printsById[c.wildboundPrintId];
         if (print && !print.kind && !["C", "U", "R"].includes(print.tier)) tag = window.Wildbound.rarity[print.tier].label;
-        if (c.finish === "holo" && !print?.fullArtShift) tag = (tag ? tag + " · " : "") + "Holo";
+        if (c.finish === "holo") tag = (tag ? tag + " · " : "") + "Holo";
         if (c.finish === "reverse") tag = (tag ? tag + " · " : "") + "Reverse";
       } else {
         if (c.parallel && c.parallel !== "Base") tag = c.parallel + (hn(c) ? " " + hn(c) : "");
@@ -40339,7 +40340,7 @@ void main() {
           wildboundVariantCache = new Map();
           const add = (key, print) => {
             wildboundVariantCache.has(key) || wildboundVariantCache.set(key, new Set());
-            (print.fullArtShift ? ["holo"] : ["standard", "reverse", "holo"]).forEach(f => wildboundVariantCache.get(key).add(print.id + "|" + f))
+            (["SR", "SIR", "CR"].includes(print.tier) ? ["standard", "holo"] : ["standard", "reverse", "holo"]).forEach(f => wildboundVariantCache.get(key).add(print.id + "|" + f))
           };
           W.availablePrints.forEach(print => add("c:" + print.creatureId, print));
           (W.readyStoryPrints ? W.readyStoryPrints() : []).forEach(print => add("c:" + print.creatureId, print));
@@ -40348,7 +40349,7 @@ void main() {
         const all = wildboundVariantCache.get(entry.key) || new Set();
         const owned = new Set(entry.copies.map(c => {
           const print = W.printsById[c.wildboundPrintId];
-          return c.wildboundPrintId + "|" + (print?.fullArtShift ? "holo" : c.finish || "standard")
+          return c.wildboundPrintId + "|" + (c.finish || "standard")
         }).filter(k => all.has(k)));
         return { owned: owned.size, total: all.size }
       }
@@ -40365,7 +40366,7 @@ void main() {
         const all = wildboundVariantCache.get(entry.key) || new Set();
         const owned = new Set(entry.copies.map(c => {
           const print = W.printsById[c.wildboundPrintId];
-          return c.wildboundPrintId + "|" + (print?.fullArtShift ? "holo" : c.finish || "standard")
+          return c.wildboundPrintId + "|" + (c.finish || "standard")
         }));
         all.forEach(k => {
           if (owned.has(k)) return;
@@ -41216,7 +41217,7 @@ void main() {
         const print = window.Wildbound?.printsById[c.wildboundPrintId];
         if (print?.story) lines.push("STORY CREATURE");
         if (print && !print.kind && !["C", "U", "R"].includes(print.tier)) lines.push(window.Wildbound.rarity[print.tier].label.toUpperCase());
-        if (c.finish === "holo" && !print?.fullArtShift) lines.push("HOLO");
+        if (c.finish === "holo") lines.push("HOLO");
         if (c.finish === "reverse") lines.push("REVERSE HOLO");
       } else {
         const parallel = Bn(c.parallel);
@@ -41518,7 +41519,7 @@ void main() {
     function ownedSameParallel(card) {
       if (card.wildboundPrintId) {
         const print = window.Wildbound?.printsById[card.wildboundPrintId];
-        const finish = c => print?.fullArtShift ? "holo" : c.finish || "standard";
+        const finish = c => c.finish || "standard";
         return w.collection.filter(c => c && c.id !== card.id && c.wildboundPrintId === card.wildboundPrintId &&
           finish(c) === finish(card)).length
       }
@@ -41604,7 +41605,7 @@ void main() {
       const print = window.Wildbound.printsById[copy.wildboundPrintId];
       z("revealTitle").textContent = Es + 1 + " / " + Ms.length + " — " + (print.kind || window.Wildbound.rarity[print.tier].label);
       showPackFlip(wildboundFace(copy, false), wildboundFace(copy, true), copy);
-      const finishNote = print.fullArtShift || copy.finish === "holo" ? " · Holo" : copy.finish === "reverse" ? " · Reverse Holo" : "";
+      const finishNote = copy.finish === "holo" ? " · Holo" : copy.finish === "reverse" ? " · Reverse Holo" : "";
       z("revealInfo").textContent = Ci(copy) + finishNote + " · book " + Pe(wt(copy));
       const badge = document.createElement("div");
       const condition = Wi(copy);
@@ -45476,7 +45477,7 @@ void main() {
         wildboundPrintId: print.id,
         brand: "wildbound",
         parallel: print.kind || game.rarity[print.tier].label,
-        finish: print.fullArtShift ? "holo" : (finish || "standard")
+        finish: finish || "standard"
       });
     }
 
@@ -47792,7 +47793,9 @@ void main() {
       let finish = "standard";
       if (finishRoll < hitOdds.reverse) finish = "reverse";
       else if (finishRoll < hitOdds.reverse + hitOdds.holo) finish = "holo";
-      pack.push({ ...print, finish: print.fullArtShift ? "holo" : finish });
+      // r237: Super Rare and up are 40% holo, 60% plain (no reverse).
+      if (["SR", "SIR", "CR"].includes(print.tier)) finish = random() < .4 ? "holo" : "standard";
+      pack.push({ ...print, finish });
     }
     // Wellspring Rare Packs: slot 4 is always a story creature once any have art; 1 in 6 is its Super Rare print.
     const story = rare ? readyStoryPrints() : [];
@@ -47802,7 +47805,7 @@ void main() {
       const print = options[Math.floor(random() * options.length)];
       // Same finish odds as any other card in this pack; story prints are worth more through their book value.
       const finishRoll = random() * 100 / 3;
-      pack[3] = { ...print, finish: finishRoll < hitOdds.reverse ? "reverse" : finishRoll < hitOdds.reverse + hitOdds.holo ? "holo" : "standard" };
+      pack[3] = { ...print, finish: sr ? (random() < .4 ? "holo" : "standard") : finishRoll < hitOdds.reverse ? "reverse" : finishRoll < hitOdds.reverse + hitOdds.holo ? "holo" : "standard" };
     }
     return pack;
   }
@@ -48359,7 +48362,7 @@ void main() {
   function variationBoost(print, finish) {
     let best = [1, "Standard"];
     const tier = variationBoosts.tier[print.tier];
-    const fin = variationBoosts.finish[print.fullArtShift ? "holo" : finish];
+    const fin = variationBoosts.finish[finish];
     if (tier && tier[0] > best[0]) best = tier;
     if (fin && fin[0] > best[0]) best = fin;
     return { mult: best[0], label: best[1] };
@@ -48376,6 +48379,43 @@ void main() {
       t ^= t + Math.imul(t ^ t >>> 7, t | 61);
       return ((t ^ t >>> 14) >>> 0) / 4294967296;
     };
+  }
+
+  // r237: moves creatures learn as they level up in the Wilds (separate from the DNA pools, which must
+  // never change). Entries are [level, name, power, accuracy, uses, effect, chance%]. A creature learns its
+  // main type's list, plus its secondary type's (or Neutral) attacks 8 levels later.
+  const wildsLevelMoves = Object.freeze({
+    Grove: [[12, "Thorn Whip", 60, 100, 15, ""], [20, "Leech Bloom", 70, 100, 10, "drain"], [30, "Canopy Crash", 85, 95, 10, "flinch", 20],
+      [42, "Verdant Renewal", 0, 100, 6, "heal"], [55, "Worldroot Fury", 120, 85, 5, "root", 50]],
+    Ember: [[12, "Blaze Kick", 60, 100, 15, "burn", 10], [20, "Magma Bite", 75, 95, 10, "burn", 30], [30, "Forge Fist", 85, 95, 10, "crit"],
+      [42, "Stoke the Fire", 0, 100, 8, "boost"], [55, "Caldera Blast", 125, 85, 5, "recoil"]],
+    Tide: [[12, "Wave Crash", 60, 100, 15, ""], [20, "Undertow Grip", 70, 100, 10, "soak", 30], [30, "Maelstrom", 85, 90, 10, "root", 30],
+      [42, "Moon Tide", 0, 100, 6, "heal"], [55, "Leviathan Surge", 120, 85, 5, ""]],
+    Stone: [[12, "Rock Toss", 60, 95, 15, "crack", 20], [20, "Gravel Storm", 25, 95, 10, "multi"], [30, "Tremor", 85, 95, 10, "flinch", 20],
+      [42, "Ironhide", 0, 100, 8, "guard"], [55, "Mountain Fall", 125, 85, 5, "recoil"]],
+    Gale: [[12, "Wing Slash", 60, 100, 15, "crit"], [20, "Twister", 70, 95, 10, "daze", 30], [30, "Sky Dive", 90, 90, 10, ""],
+      [42, "Jet Stream", 0, 100, 8, "haste"], [55, "Tempest Fury", 120, 85, 5, "daze", 30]],
+    Dusk: [[12, "Shadow Claw", 60, 100, 15, "crit"], [20, "Soul Sap", 70, 100, 10, "drain"], [30, "Nightmare", 85, 95, 10, "hex", 30],
+      [42, "Veil of Night", 0, 100, 8, "veil"], [55, "Eclipse Ray", 120, 85, 5, "weaken", 40]],
+    Aurora: [[12, "Prism Beam", 70, 100, 15, ""], [30, "Aurora Veil", 0, 100, 8, "veil"], [55, "Crown Radiance", 130, 90, 5, "crit"]],
+    Neutral: [[15, "Rush Tackle", 55, 100, 20, ""], [25, "Feral Strike", 75, 95, 10, "crit"], [40, "Hyper Charge", 110, 85, 5, "recoil"]]
+  });
+  const levelMoveCache = new Map();
+  function levelMoves(creatureId) {
+    if (levelMoveCache.has(creatureId)) return levelMoveCache.get(creatureId);
+    const card = roster[creatureId - 1];
+    if (!card) return [];
+    const mk = (family, entry, add) => {
+      const [lv, name, power, accuracy, uses, effect, chance] = entry;
+      const odds = chance || (["burn", "soak", "crack", "daze", "hex", "root", "weaken", "flinch"].includes(effect) ? 30 : 100);
+      return Object.freeze({ lv: lv + add, name, family, power, accuracy, uses, effect, chance: odds, desc: wildsMoveDesc(effect, odds, power), learned: true });
+    };
+    const list = (wildsLevelMoves[card.family] || []).map(e => mk(card.family, e, 0));
+    const sec = card.secondaryFamily && wildsLevelMoves[card.secondaryFamily] ? card.secondaryFamily : "Neutral";
+    (wildsLevelMoves[sec] || []).filter(e => e[2] > 0).slice(0, 3).forEach(e => { if (!list.some(m => m.name === e[1])) list.push(mk(sec, e, 8)); });
+    const out = Object.freeze(list.sort((a, b) => a.lv - b.lv));
+    levelMoveCache.set(creatureId, out);
+    return out;
   }
 
   const dnaCache = new Map();
@@ -48612,7 +48652,7 @@ void main() {
     Coronath: "Duskmere's guardian. It keeps a captive black sun, and when it raises it, noon turns to eclipse across the mere.",
     Crownmorrow: "The only creature of the seventh light. It rides Aurora between the wells and appears only when all six are in balance."
   });
-  window.Wildbound = { storyPrints, storyAvailable, readyStoryPrints, printsFor, storyArtReady, fieldNotes, dna, dnaStats, DNA_MAX, wildsTraits, wildsMovePools, wildsEffects, variationBoost, wildsBaseStats, roster, rarity, prints, availablePrints, supportPrints, printsById, packPrice, rawPrice, hitOdds, openPack, createBattle, takeTurn, practiceTurn, livingBenchSlots, supportLimit, validSupportLoadout, moveEffects, typeMultiplier, matchTone, matchPhrase };
+  window.Wildbound = { levelMoves, wildsLevelMoves, storyPrints, storyAvailable, readyStoryPrints, printsFor, storyArtReady, fieldNotes, dna, dnaStats, DNA_MAX, wildsTraits, wildsMovePools, wildsEffects, variationBoost, wildsBaseStats, roster, rarity, prints, availablePrints, supportPrints, printsById, packPrice, rawPrice, hitOdds, openPack, createBattle, takeTurn, practiceTurn, livingBenchSlots, supportLimit, validSupportLoadout, moveEffects, typeMultiplier, matchTone, matchPhrase };
 })();
 </script>
 <script id="wildbound-ui">
@@ -51522,7 +51562,7 @@ void main() {
 
   // --- Creature stats from Wild DNA ------------------------------------------------
   const MAX_LV = 100;  // r236: 60 after Crownmorrow, then the Warden circuit lifts it to 100
-  const xpToNext = lv => Math.round(lv * lv * 1.2 + 20);
+  const xpToNext = lv => Math.round(lv * lv * 1.5 + 30);  // r237: slower (was lv² × 1.2 + 20)
   function monState(card, lvDefault = 5) {
     const q = S();
     let m = q.mons[card.id];
@@ -51570,9 +51610,58 @@ void main() {
       burn: false, daze: 0, hex: 0, root: false, firstHit: true, tenacity: true, turns: 0, joined: false
     }, extra);
   }
+  // r237: moves a card knows. Starts as its DNA moves; level-up moves and the Move Tutor can replace
+  // slots. Saved by name in q.mons[id].moves.
+  function moveByName(card, name) {
+    const info = W().dna(card);
+    if (!info) return null;
+    return info.moves.find(m => m.name === name) || (W().levelMoves ? W().levelMoves(info.creatureId).find(m => m.name === name) : null) || null;
+  }
+  function cardMoves(card) {
+    const info = W().dna(card), m = S().mons[card.id];
+    if (!info) return [];
+    if (m && Array.isArray(m.moves) && m.moves.length === 4) {
+      const list = m.moves.map((n, i) => moveByName(card, n) || info.moves[i]);
+      if (new Set(list.map(x => x.name)).size === 4) return list;
+    }
+    return info.moves;
+  }
+  function learnable(card, lv) {
+    const info = W().dna(card);
+    return info && W().levelMoves ? W().levelMoves(info.creatureId).filter(m => m.lv <= lv) : [];
+  }
+  function nextLevelMove(card, lv) {
+    const info = W().dna(card);
+    return info && W().levelMoves ? W().levelMoves(info.creatureId).find(m => m.lv > lv) || null : null;
+  }
+  const tutorPrice = mv => mv.learned ? 15 + mv.lv * 4 : 20;
+  function moveSub(mv) {
+    return mv.family + " · " + (mv.power ? mv.power + " power" : "status") + " · " + mv.accuracy + "%" + (mv.desc ? " · " + mv.desc : "");
+  }
+  // Offer a move: pick a move to forget, or skip. b is a live battler (in battle) or a fresh one.
+  async function offerMove(b, mv, sayFn) {
+    if (b.moves.some(x => x.name === mv.name)) return false;
+    const pick = await choose(b.name, b.name + " wants to learn " + mv.name + " (" + moveSub(mv) + "). Forget a move to make room?",
+      [...b.moves.map((x, i) => ({ label: "Forget " + x.name, sub: moveSub(x), value: i })), { label: "Don't learn " + mv.name, sub: "You can teach it later at any Training Hall's Move Tutor.", value: -1 }]);
+    if (!(pick >= 0)) { if (sayFn) await sayFn(b.name + " did not learn " + mv.name + "."); return false; }
+    const old = b.moves[pick].name;
+    b.moves[pick] = { ...mv, left: mv.uses };
+    const m = monState(b.card);
+    m.moves = b.moves.map(x => x.name);
+    m.uses = b.moves.map(x => x.left);
+    save();
+    sfx("rare", .6);
+    if (sayFn) await sayFn("1, 2, poof! " + b.name + " forgot " + old + " and learned " + mv.name + "!");
+    else B.toast(b.name + " forgot " + old + " and learned " + mv.name + "!");
+    return true;
+  }
+  async function learnAtLevel(b, lv, sayFn) {
+    for (const mv of learnable(b.card, lv).filter(x => x.lv === lv)) await offerMove(b, mv, sayFn);
+  }
   function partyBattler(card) {
     const m = monState(card);
     const b = makeBattler(card, Math.min(m.lv, levelCap()), "me", { trueLv: m.lv });
+    b.moves = cardMoves(card).map(mv => ({ ...mv, left: mv.uses }));
     if (typeof m.hp === "number") b.hp = clamp(Math.round(m.hp), 0, b.maxHp);
     if (Array.isArray(m.uses)) b.moves.forEach((mv, i) => { if (typeof m.uses[i] === "number") mv.left = clamp(m.uses[i], 0, mv.uses); });
     return b;
@@ -51598,7 +51687,15 @@ void main() {
   function trainerBattler(key, creatureId, lv, index) {
     const print = basePrint(creatureId);
     const card = { id: "wq-" + key + "-" + index, wildboundPrintId: print.id, finish: "standard", brand: "wildbound" };
-    return makeBattler(card, lv, "foe");
+    const b = makeBattler(card, lv, "foe");
+    // r237: trained creatures know up to two of their newest level-up attacks, in place of their weakest attacks.
+    const learned = (W().levelMoves ? W().levelMoves(creatureId) : []).filter(m => m.lv <= lv && m.power > 0 && !b.moves.some(x => x.name === m.name)).slice(-2);
+    for (const mv of learned) {
+      let weakest = -1;
+      b.moves.forEach((x, i) => { if (x.power > 0 && x.power < mv.power && (weakest < 0 || x.power < b.moves[weakest].power)) weakest = i; });
+      if (weakest >= 0) b.moves[weakest] = { ...mv, left: mv.uses };
+    }
+    return b;
   }
 
   // --- Encounter tables ------------------------------------------------------------
@@ -51893,6 +51990,40 @@ void main() {
 .wq-sigil.got { opacity: 1; }
 .wq-sigil.got i { background: radial-gradient(#fff, var(--c) 60%); border-color: var(--c); box-shadow: 0 0 14px var(--c); }
 .wq-sigil b { font-size: 12px; }
+.wq-capture-layer { background: radial-gradient(circle at 50% 45%, #2a1f45ee, #0c0816f5); display: grid; place-items: center; z-index: 30; }
+.wq-capture { position: relative; width: 300px; height: 420px; }
+.wq-cap-rays { position: absolute; left: 50%; top: 48%; width: 520px; height: 520px; margin: -260px 0 0 -260px; border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--fam) 45%, transparent) 0 8deg, transparent 8deg 22deg); opacity: 0; animation: wqCapSpin 6s linear infinite; transition: opacity .6s; mask: radial-gradient(circle, #000 25%, transparent 70%); -webkit-mask: radial-gradient(circle, #000 25%, transparent 70%); }
+.wq-capture.pull .wq-cap-rays { opacity: .9; }
+@keyframes wqCapSpin { to { transform: rotate(360deg); } }
+.wq-cap-mon { position: absolute; left: 50%; top: 16%; width: 190px; margin-left: -95px; image-rendering: pixelated; filter: drop-shadow(0 0 14px var(--fam)); animation: wqCapShake .16s ease-in-out 4 alternate; z-index: 3; }
+@keyframes wqCapShake { from { transform: translateX(-7px) rotate(-4deg); } to { transform: translateX(7px) rotate(4deg); } }
+.wq-capture.pull .wq-cap-mon { animation: wqCapPull .85s cubic-bezier(.55,0,.8,.3) forwards; }
+@keyframes wqCapPull { 0% { transform: none; filter: drop-shadow(0 0 14px var(--fam)) brightness(1); }
+  45% { transform: translateY(40px) scale(.75) rotate(160deg); filter: drop-shadow(0 0 22px var(--fam)) brightness(2.2); }
+  100% { transform: translateY(150px) scale(.04) rotate(540deg); filter: drop-shadow(0 0 30px #fff) brightness(6); opacity: .2; } }
+.wq-cap-card { position: absolute; left: 50%; top: 30%; width: 168px; height: 235px; margin-left: -84px; perspective: 900px; opacity: 0; transform: translateY(70px) scale(.7); transition: opacity .45s, transform .55s cubic-bezier(.2,.9,.3,1.3); z-index: 2; }
+.wq-capture.pull .wq-cap-card { opacity: 1; transform: none; }
+.wq-cap-inner { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .7s cubic-bezier(.3,.9,.3,1); }
+.wq-capture.flip .wq-cap-inner { transform: rotateY(180deg) scale(1.12); }
+.wq-cap-back, .wq-cap-front { position: absolute; inset: 0; border-radius: 12px; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.wq-cap-back { display: grid; place-items: center; background: radial-gradient(circle at 50% 40%, #fff6, transparent 60%), linear-gradient(145deg, var(--fam), #241a3c 70%); border: 4px solid #f6c453; box-shadow: 0 0 30px var(--fam); }
+.wq-cap-back b { font-size: 64px; color: #fff5d6; text-shadow: 0 0 18px #fff, 0 0 30px var(--fam); font-family: Georgia, serif; }
+.wq-capture.pull .wq-cap-back { animation: wqCapGlow .5s ease-in-out infinite alternate; }
+@keyframes wqCapGlow { from { box-shadow: 0 0 20px var(--fam); } to { box-shadow: 0 0 55px #fff, 0 0 80px var(--fam); } }
+.wq-cap-front { width: 100%; height: 100%; object-fit: cover; transform: rotateY(180deg); box-shadow: 0 0 40px #fff8; }
+.wq-cap-spark { position: absolute; left: 50%; top: 48%; width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: #fff; box-shadow: 0 0 10px var(--fam), 0 0 4px #fff; opacity: 0; }
+.wq-capture.pull .wq-cap-spark { animation: wqCapSpark .8s ease-in var(--d) 2; }
+@keyframes wqCapSpark { from { opacity: 1; transform: rotate(var(--a)) translateY(-170px) scale(1.4); } to { opacity: 0; transform: rotate(calc(var(--a) + 90deg)) translateY(0) scale(.3); } }
+.wq-capture.flash::after { content: ""; position: absolute; inset: -400px; background: #fff; animation: wqCapFlash .55s ease-out forwards; pointer-events: none; z-index: 5; }
+@keyframes wqCapFlash { from { opacity: .95; } to { opacity: 0; } }
+.wq-cap-caption { position: absolute; left: -40px; right: -40px; bottom: -6px; text-align: center; color: #ffe9a8; font-weight: 800; font-size: 17px; text-shadow: 0 2px 8px #000; }
+.wq-grade { display: inline-grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 8px; background: var(--g); color: #1a1424; font-weight: 900; font-size: 15px; box-shadow: 0 0 10px color-mix(in srgb, var(--g) 50%, transparent); }
+.wq-qchips { display: flex; gap: 3px; margin-top: 3px; }
+.wq-qchips i { font-style: normal; font-size: 9px; line-height: 1.4; padding: 0 5px; border-radius: 5px; color: #1a1424; font-weight: 800; }
+.wq-grade-line { display: flex; align-items: center; gap: 8px; margin: 6px 0; font-size: 13px; }
+.wq-grade-line.wq-center { justify-content: center; }
+.wq-base { font-weight: 800; }
 .wq-rank { display: grid; gap: 4px; background: #ffffff0d; border: 1px solid #f6c45355; border-radius: 12px; padding: 8px 10px; margin: 4px 0 8px; }
 .wq-rank b { color: #ffe39a; }
 .wq-research { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; margin-top: 8px; }
@@ -55890,6 +56021,8 @@ void main() {
         ui.refresh();
         sfx("rare", .5);
         await say(b.name + " grew to Lv " + m.lv + "!");
+        await learnAtLevel(b, m.lv, async t => { ui.refresh(); await say(t); });
+        ui.refresh();
       }
       ui.refresh();
     }
@@ -55897,12 +56030,12 @@ void main() {
       ui.faint(foe);
       sfx("hit", .6);
       await say(who(foe) + " fainted!");
-      const base = foe.lv * (opts.kind === "wild" ? 9 : 13) * (opts.kind === "leader" || opts.kind === "crown" ? 1.5 : 1) * teamXpBoost();
+      const base = foe.lv * (opts.kind === "wild" ? 4 : 6) * (opts.kind === "leader" || opts.kind === "crown" ? 1.5 : 1) * teamXpBoost();
       let shared = false;
       for (const b of party) {
         if (b.hp <= 0) continue;
         if (b.joined) await gainXp(b, Math.round(base), true);
-        else { await gainXp(b, Math.round(base * .35), false); shared = true; }
+        else { await gainXp(b, Math.round(base * .25), false); shared = true; }
       }
       if (shared) await say("The rest of your team gained some XP too.", 700);
       party.forEach(b => { b.joined = false; });
@@ -56155,7 +56288,7 @@ void main() {
     function finishOf(b) {
       const print = W().printsById[b.card?.wildboundPrintId];
       if (!print) return null;
-      const finish = print.fullArtShift ? "holo" : b.card.finish || "standard";
+      const finish = b.card.finish || "standard";
       if (print.tier === "CR") return { cls: "wq-fin-cr", label: "Crown", sparkle: true };
       if (print.tier === "SIR") return { cls: "wq-fin-sir", label: "Special Illustration Rare", sparkle: true };
       if (print.tier === "SR") return { cls: "wq-fin-sr" + (finish === "holo" ? " wq-fin-holo" : ""), label: "Super Rare", sparkle: true };
@@ -56883,8 +57016,8 @@ void main() {
     const own = (W().printsFor ? W().printsFor(id) : W().prints).filter(p => p.creatureId === id);
     const sir = own.find(p => p.tier === "SIR"), sr = own.find(p => p.tier === "SR");
     const sirCut = sir ? odds.SIR / 5 : 0, srCut = sirCut + (sr ? odds.SR / 5 : 0);
-    if (roll < sirCut) { print = sir; label = "Special Illustration Rare variation!"; }
-    else if (roll < srCut) { print = sr; label = "Super Rare variation!"; }
+    if (roll < sirCut) { print = sir; finish = Math.random() < .4 ? "holo" : "standard"; label = "Special Illustration Rare variation!"; }
+    else if (roll < srCut) { print = sr; finish = Math.random() < .4 ? "holo" : "standard"; label = "Super Rare variation!"; }
     else if (roll < srCut + odds.holo) { finish = "holo"; label = "Holo variation!"; }
     else if (roll < srCut + odds.holo + odds.reverse) { finish = "reverse"; label = "Reverse Holo variation!"; }
     return { print, finish, label };
@@ -56924,6 +57057,47 @@ void main() {
     save();
   }
 
+  // r237: the beaten creature is pulled into the card you earn: it shakes, a glowing card back rises,
+  // the creature spirals in as a stream of light, and the card flashes and flips to its face.
+  function captureAnim(card, foe) {
+    return new Promise(resolve => {
+      const { layer, close } = openLayer("wq-capture-layer");
+      const stage = el("div", "wq-capture");
+      const rays = el("div", "wq-cap-rays");
+      const mon = el("img", "wq-cap-mon");
+      mon.src = sprite(foe.id);
+      mon.alt = "";
+      const cardWrap = el("div", "wq-cap-card");
+      const inner = el("div", "wq-cap-inner");
+      const back = el("div", "wq-cap-back");
+      back.append(el("b", "", "W"));
+      const front = el("img", "wq-cap-front");
+      front.alt = "";
+      try { front.src = B.cardImage(card, 300, 420); } catch (e) { front.src = sprite(foe.id); }
+      inner.append(back, front);
+      cardWrap.append(inner);
+      const fam = familyColor(foe.family);
+      stage.style.setProperty("--fam", fam);
+      stage.append(rays, cardWrap, mon);
+      for (let i = 0; i < 18; i++) {
+        const sp = el("i", "wq-cap-spark");
+        sp.style.setProperty("--a", (i * 20) + "deg");
+        sp.style.setProperty("--d", (i % 6) * .06 + "s");
+        stage.append(sp);
+      }
+      const caption = el("p", "wq-cap-caption", foe.name + " is drawn into a card!");
+      stage.append(caption);
+      layer.append(stage);
+      let done = false;
+      const finish = () => { if (done) return; done = true; close(); resolve(); };
+      try { sfx("rare", .55); } catch (e) {}
+      setTimeout(() => { stage.classList.add("pull"); try { sfx("coin", .5); } catch (e) {} }, 650);
+      setTimeout(() => { stage.classList.add("flash"); }, 1500);
+      setTimeout(() => { stage.classList.add("flip"); try { sfx("rare", .8); } catch (e) {} }, 1750);
+      setTimeout(finish, 2700);
+      layer.addEventListener("click", () => { if (stage.classList.contains("flip")) finish(); });
+    });
+  }
   // Beating a wild creature earns that exact copy as a card, sometimes as a rarer variation.
   async function wildReward(card, foe) {
     const q = S();
@@ -56940,6 +57114,7 @@ void main() {
     save();
     B.hud();
     try { window.__cstCheckSets?.(); } catch (e) {}
+    try { await captureAnim(prize, foe); } catch (e) {}
     await cardReveal(prize, {
       title: label || "Card earned!",
       sub: "The wild " + foe.name + "'s echo settled into a card. It joins your collection at Lv " + foe.lv + ".",
@@ -56966,11 +57141,16 @@ void main() {
     if (creature) {
       const lv = monState(card).lv, b = makeBattler(card, Math.min(lv, levelCap()), "me");
       const dnaTotal = b.info.total, dnaLabel = b.info.label;
+      const qq = quality(b.info);
       const stats = el("div", "wq-reveal-stats");
-      [["Lv", lv], ["HP", b.maxHp], ["Pow", b.stats.power], ["Def", b.stats.defense], ["Spd", b.stats.speed]].forEach(([k, v]) => {
-        const c = el("span"); c.append(el("small", "", k), el("b", "", String(v))); stats.append(c);
+      [["Lv", lv], ["HP", b.maxHp, "hp"], ["Pow", b.stats.power, "power"], ["Def", b.stats.defense, "defense"], ["Spd", b.stats.speed, "speed"]].forEach(([k, v, key]) => {
+        const c = el("span"); c.append(el("small", "", k), el("b", "", String(v)));
+        if (key) c.style.boxShadow = "inset 0 -3px 0 " + statColor(qq.stat[key]);
+        stats.append(c);
       });
-      box.append(stats, el("p", "wq-reveal-meta", "DNA " + dnaTotal + "/80" + (dnaLabel ? " (" + dnaLabel + ")" : "") + " · " + b.traitName + " · " + b.moves.map(m => m.name).join(", ")));
+      const gl = el("div", "wq-grade-line wq-center");
+      gl.append(gradeBadge(qq), el("span", "", "Grade " + qq.grade + " · " + qq.word + " (better than " + qq.score + "% of creature cards)"));
+      box.append(gl, stats, el("p", "wq-reveal-meta", "DNA " + dnaTotal + "/80" + (dnaLabel ? " (" + dnaLabel + ")" : "") + " · " + b.traitName + " · " + b.moves.map(m => m.name).join(", ")));
     }
     box.append(el("p", "", o.sub || ""));
     const inspectBtn = el("button", "wq-btn wq-inspect-btn", "🔍 Inspect & flip");
@@ -57350,7 +57530,40 @@ void main() {
     render();
     if (ready.length) B.toast(ready.length + " quest" + (ready.length > 1 ? "s" : "") + " ready to claim!");
   }
+  // Move Tutor (Training Hall): teach any move a creature has known by DNA, or any level-up move it is
+  // high enough level for, for a fee.
+  async function tutorTalk(npc) {
+    const cards = partyCards();
+    if (!cards.length) return talk(npc.name, "Bring a team and I'll teach them.");
+    const id = await choose(npc.name, "Move Tutor: I can teach a creature any of its natural (DNA) moves, or any level-up move it's ready for.",
+      [...cards.map(card => { const m = monState(card), info = W().dna(card); const n = tutorList(card).length; return { label: info.name + " · Lv " + m.lv, sub: n ? n + " move" + (n > 1 ? "s" : "") + " to teach" : "Nothing new to teach yet", value: card.id, disabled: !n }; }),
+        { label: "Never mind", value: "" }]);
+    if (!id) return;
+    const card = cardById(id);
+    const list = tutorList(card);
+    const mvName = await choose(npc.name, "Which move?", [...list.map(mv => ({ label: mv.name + " · " + money(tutorPrice(mv)), sub: (mv.learned ? "Lv " + mv.lv + " move · " : "Natural move · ") + moveSub(mv), value: mv.name, disabled: B.w.cash < tutorPrice(mv) })), { label: "Never mind", value: "" }]);
+    if (!mvName) return;
+    const mv = list.find(x => x.name === mvName);
+    const b = partyBattler(card);
+    const m = monState(card);
+    if (Array.isArray(m.uses)) b.moves.forEach((x, i) => { if (typeof m.uses[i] === "number") x.left = m.uses[i]; });
+    const price = tutorPrice(mv);
+    if (B.w.cash < price) return B.toast("Not enough cash.");
+    const ok = await offerMove(b, mv, null);
+    if (ok) { B.spend(price); B.hud(); save(); await talk(npc.name, b.name + " learned " + mv.name + ". Come back any time."); }
+  }
+  function tutorList(card) {
+    const info = W().dna(card), m = monState(card);
+    const known = new Set(cardMoves(card).map(x => x.name));
+    const all = [...info.moves, ...learnable(card, m.lv)];
+    const seen = new Set();
+    return all.filter(mv => { if (known.has(mv.name) || seen.has(mv.name)) return false; seen.add(mv.name); return true; });
+  }
   async function coachTalk(npc) {
+    const pick = await choose(npc.name, "Welcome to the Training Hall. Train a creature, or visit the Move Tutor?",
+      [{ label: "Training session", sub: "Half a level of XP for a fee", value: "train" }, { label: "Move Tutor", sub: "Teach natural or level-up moves", value: "tutor" }, { label: "Not today", value: "" }]);
+    if (pick === "tutor") return tutorTalk(npc);
+    if (pick !== "train") return;
     const q = S(), day = today();
     day.trained = day.trained || 0;
     if (day.trained >= trainSessions()) return talk(npc.name, "That's all your sessions today. Rest up and come back tomorrow!");
@@ -57370,7 +57583,9 @@ void main() {
     day.trained++;
     m.xp += Math.round(xpToNext(m.lv) * .5);
     let grew = 0;
+    const lv0 = m.lv;
     while (m.lv < Math.min(MAX_LV, levelCap()) && m.xp >= xpToNext(m.lv)) { m.xp -= xpToNext(m.lv); m.lv++; grew++; }
+    if (grew) { const b = partyBattler(card); for (let l = lv0 + 1; l <= m.lv; l++) await learnAtLevel(b, l, null); }
     if (m.lv >= levelCap()) m.xp = Math.min(m.xp, xpToNext(m.lv) - 1);
     questTick("train");
     save();
@@ -57465,6 +57680,59 @@ void main() {
     show(tab);
   }
 
+  // --- Card quality (r237) --------------------------------------------------------------------
+  // Each stat is compared with an average copy (base + 10 DNA) of every creature: red is low, yellow
+  // average, green high and blue the top 10%. The grade (S-D) does the same for all four stats together,
+  // so the variation boost and this copy's DNA both count.
+  const Q_KEYS = ["hp", "power", "defense", "speed"];
+  let qualRef = null;
+  function qualityRef() {
+    if (qualRef) return qualRef;
+    const ref = { hp: [], power: [], defense: [], speed: [], total: [] };
+    W().roster.filter(c => c.id !== 151 && (!c.story || !W().storyAvailable || W().storyAvailable(c))).forEach(c => {
+      const pr = basePrint(c.id);
+      if (!pr) return;
+      const info = W().dna({ id: "qref-" + c.id, wildboundPrintId: pr.id, finish: "standard", brand: "wildbound" });
+      let t = 0;
+      Q_KEYS.forEach(k => { const v = info.base[k] + 10; ref[k].push(v); t += v; });
+      ref.total.push(t);
+    });
+    Object.values(ref).forEach(arr => arr.sort((x, y) => x - y));
+    return qualRef = ref;
+  }
+  function pctOf(arr, v) {
+    let n = 0;
+    for (const x of arr) { if (x < v) n++; else if (x === v) n += .5; else break; }
+    return Math.round(n / Math.max(1, arr.length) * 100);
+  }
+  function quality(info) {
+    const ref = qualityRef(), stat = {}, base = {};
+    let tot = 0;
+    Q_KEYS.forEach(k => { stat[k] = pctOf(ref[k], info.stats[k]); base[k] = pctOf(ref[k], info.base[k] + 10); tot += info.stats[k]; });
+    const score = pctOf(ref.total, tot);
+    const grade = score >= 90 ? "S" : score >= 70 ? "A" : score >= 45 ? "B" : score >= 20 ? "C" : "D";
+    return { stat, base, score, grade, word: { S: "Elite", A: "Great", B: "Good", C: "Okay", D: "Weak" }[grade] };
+  }
+  const GRADE_COLOR = { S: "#d58cff", A: "#3ddc97", B: "#b5e35f", C: "#f6c453", D: "#ff6b6b" };
+  const statColor = p => p >= 90 ? "#7cc8ff" : p >= 66 ? "#3ddc97" : p >= 33 ? "#f6c453" : "#ff6b6b";
+  const statWord = p => p >= 90 ? "top" : p >= 66 ? "high" : p >= 33 ? "average" : "low";
+  function gradeBadge(qq) {
+    const g = el("span", "wq-grade", qq.grade);
+    g.style.setProperty("--g", GRADE_COLOR[qq.grade]);
+    g.title = "Grade " + qq.grade + " · " + qq.word;
+    return g;
+  }
+  function qualityChips(qq) {
+    const row = el("span", "wq-qchips");
+    [["HP", "hp"], ["Pow", "power"], ["Def", "defense"], ["Spd", "speed"]].forEach(([lab, k]) => {
+      const c = el("i", "", lab);
+      c.style.background = statColor(qq.stat[k]);
+      row.append(c);
+    });
+    return row;
+  }
+  const QUALITY_NOTE = "Grades compare this card's stats with every creature: S elite, A great, B good, C okay, D weak. Stat colours: red low, yellow average, green high, blue top 10%.";
+
   function monRow(card, onClick, extra) {
     const b = partyBattler(card);
     const row = el("button", "wq-mon-row");
@@ -57475,15 +57743,16 @@ void main() {
     const text = el("span", "wq-team-text");
     const print = W().printsById[card.wildboundPrintId];
     const tag = [print.tier !== "C" && print.tier !== "U" && print.tier !== "R" ? W().rarity[print.tier].label : "",
-      card.finish === "holo" && !print.fullArtShift ? "Holo" : card.finish === "reverse" ? "Reverse" : ""].filter(Boolean).join(" · ");
-    text.append(el("b", "", b.name + "  Lv " + b.lv), el("small", "", (b.hp <= 0 ? "Fainted" : b.hp + " / " + b.maxHp + " HP") + " · DNA " + b.info.total + "/80" + (tag ? " · " + tag : "")));
+      card.finish === "holo" ? "Holo" : card.finish === "reverse" ? "Reverse" : ""].filter(Boolean).join(" · ");
+    const qq = quality(b.info);
+    text.append(el("b", "", b.name + "  Lv " + b.lv), el("small", "", (b.hp <= 0 ? "Fainted" : b.hp + " / " + b.maxHp + " HP") + " · DNA " + b.info.total + "/80" + (tag ? " · " + tag : "")), qualityChips(qq));
     const track = el("span", "wq-hp-track");
     const fill = el("i");
     fill.style.width = b.hp / b.maxHp * 100 + "%";
     fill.style.background = hpColor(b.hp / b.maxHp);
     track.append(fill);
     text.append(track);
-    row.append(img, text);
+    row.append(gradeBadge(qq), img, text);
     if (extra) row.append(el("em", "", extra));
     row.onclick = onClick;
     return row;
@@ -57514,13 +57783,18 @@ void main() {
     t.append(xp, el("small", "wq-muted", m.lv >= MAX_LV ? "Max level" : m.lv >= levelCap() ? "At the Lv " + levelCap() + " level cap" : (xpToNext(m.lv) - Math.floor(m.xp)) + " XP to Lv " + (m.lv + 1)));
     head.append(img, t);
     h.body.append(head);
+    const qq = quality(b.info);
+    const gl = el("div", "wq-grade-line");
+    gl.append(gradeBadge(qq), el("span", "", "Grade " + qq.grade + " · " + qq.word + ": stronger than " + qq.score + "% of creature cards."));
+    h.body.append(gl);
     const stats = el("div", "wq-stats");
-    [["HP", b.maxHp], ["Power", b.stats.power], ["Defense", b.stats.defense], ["Speed", b.stats.speed]].forEach(([k, v]) => {
+    [["HP", b.maxHp, "hp"], ["Power", b.stats.power, "power"], ["Defense", b.stats.defense, "defense"], ["Speed", b.stats.speed, "speed"]].forEach(([k, v, key]) => {
       const s = el("div");
-      s.append(el("small", "", k), el("b", "", String(v)));
+      s.style.boxShadow = "inset 0 -4px 0 " + statColor(qq.stat[key]);
+      s.append(el("small", "", k), el("b", "", String(v)), el("small", "", statWord(qq.stat[key])));
       stats.append(s);
     });
-    h.body.append(stats);
+    h.body.append(stats, el("p", "wq-muted", QUALITY_NOTE));
     h.body.append(el("p", "wq-muted", "Wild DNA " + b.info.total + "/80" + (b.info.label ? " · " + b.info.label : "") + (b.info.boost.mult > 1 ? " · " + b.info.boost.label + " boost ×" + b.info.boost.mult : "")));
     // DNA breakdown: each stat's points out of 20, and how base × boost + DNA makes the final number.
     const bars = el("div", "wq-dna-bars");
@@ -57532,8 +57806,11 @@ void main() {
       fill.style.width = pts / 20 * 100 + "%";
       fill.style.background = pts >= 18 ? "linear-gradient(90deg,#ff9ff3,#9ff3ff,#fff59f)" : pts >= 14 ? "#6ee7b7" : pts >= 8 ? "#f6c453" : "#ff8a7a";
       track.append(fill);
-      row.append(el("b", "", st.label + " " + pts), track,
-        el("small", "", b.info.base[st.key] + (b.info.boost.mult > 1 ? "×" + b.info.boost.mult : "") + " + " + pts + " = " + b.info.stats[st.key]));
+      const baseTxt = el("small", "", "");
+      const bs = el("span", "wq-base", "base " + b.info.base[st.key]);
+      bs.style.color = statColor(qq.base[st.key]);
+      baseTxt.append(bs, document.createTextNode((b.info.boost.mult > 1 ? " ×" + b.info.boost.mult : "") + " + " + pts + " DNA = " + b.info.stats[st.key]));
+      row.append(el("b", "", st.label + " " + pts), track, baseTxt);
       bars.append(row);
     });
     h.body.append(bars);
@@ -57544,6 +57821,8 @@ void main() {
       row.append(el("b", "", mv.name), el("small", "", mv.family + " · " + (mv.power ? mv.power + " power · " : "") + mv.accuracy + "% · " + mv.left + "/" + mv.uses + " uses" + (mv.desc ? " · " + mv.desc : "")));
       h.body.append(row);
     });
+    const nxt = nextLevelMove(card, m.lv);
+    h.body.append(el("p", "wq-muted", nxt ? "Next move: " + nxt.name + " at Lv " + nxt.lv + " (" + moveSub(nxt) + ")." : "Has learned every level-up move."));
     const trait = el("div", "wq-trait");
     trait.append(el("b", "", "Trait · " + b.info.trait.name), el("small", "", b.info.trait.desc));
     h.body.append(trait);
@@ -57568,9 +57847,9 @@ void main() {
       const term = search.value.trim().toLowerCase();
       const rows = all.map(c => {
         const info = W().dna(c);
-        return { c, info, lv: q.mons[c.id]?.lv || 5 };
+        return { c, info, lv: q.mons[c.id]?.lv || 5, score: info ? quality(info).score : 0 };
       }).filter(r => r.info && (!term || r.info.name.toLowerCase().includes(term) || r.info.family.toLowerCase().includes(term)))
-        .sort((a, b) => b.lv - a.lv || b.info.total - a.info.total).slice(0, 60);
+        .sort((a, b) => sortBy === "grade" ? b.score - a.score || b.lv - a.lv : b.lv - a.lv || b.score - a.score).slice(0, 60);
       if (!rows.length) list.append(el("p", "wq-muted", all.length ? "No matches." : "No other Wildbound creature cards in your collection yet. Win them in the tall grass or open Wildbound packs!"));
       rows.forEach(r => list.append(monRow(r.c, () => {
         if (q.party.length >= 6) return;
@@ -57580,7 +57859,11 @@ void main() {
       }, "Add")));
     };
     search.oninput = render;
-    h.body.append(search, list);
+    let sortBy = "grade";
+    const sorts = el("div", "wq-tabs");
+    const drawSorts = () => { sorts.innerHTML = ""; [["grade", "Best grade"], ["level", "Highest level"]].forEach(([k, lab]) => button(sorts, lab, () => { sortBy = k; drawSorts(); render(); }, k === sortBy ? "on" : "")); };
+    drawSorts();
+    h.body.append(search, sorts, el("p", "wq-muted", QUALITY_NOTE), list);
     render();
     const back = el("div", "wq-row-actions");
     button(back, "Back", () => show("team"));
@@ -58043,10 +58326,37 @@ void main() {
   }
 
   // --- Hook-up --------------------------------------------------------------------------------
+  // r237: most players start with six creatures from Wildbound packs, so keepers and Wardens field
+  // fuller teams. Padding uses Commons and Uncommons of the trainer's types (deterministic), at the
+  // trainer's lowest level, so ace and Rare rules stay as they are.
+  function padTeams() {
+    const pool = (fams, tiers) => W().roster.filter(c => c.id <= 150 && fams.includes(c.family) && tiers.includes(basePrint(c.id)?.tier));
+    const pad = (t, size, fams, seed, aceLast) => {
+      if (!t || !Array.isArray(t.team) || t.team.length >= size) return;
+      const r = seeded(hashStr(seed));
+      let options = pool(fams, ["C", "U"]).filter(c => !t.team.includes(c.id));
+      const lv = Math.min(...t.levels);
+      while (t.team.length < size && options.length) {
+        const c = options.splice(Math.floor(r() * options.length), 1)[0];
+        // A Warden's ace (their last creature) still comes out last.
+        const at = aceLast ? t.team.length - 1 : t.team.length;
+        t.team.splice(at, 0, c.id);
+        t.levels.splice(at, 0, lv);
+      }
+    };
+    TOWNS.forEach((town, i) => {
+      if (town.final) return;
+      pad(town.warden, [4, 5, 5, 6, 6, 6][i], [town.family], "warden:" + town.key, true);
+      town.keepers.forEach((k, j) => pad(k, [3, 3, 4, 4, 5, 5][i], [town.family], "keeper:" + town.key + j));
+      [ROUTES[i], ...(LEGS[i] || [])].filter(Boolean).forEach(route => (route.trainers || []).forEach((t, j) =>
+        pad(t, [3, 3, 4, 4, 5, 5][i], route.families.slice(0, 2), "trainer:" + (route.key || route.name) + j)));
+    });
+  }
   function attach(bridge) {
     if (B || !bridge || !window.Wildbound) return;
     B = bridge;
     T = bridge.THREE;
+    padTeams();
     buildWorld();
     ensureUi();
     bridge.le.scene.userData.wildsCollision = (x, z) => collide(x, z);
@@ -58097,6 +58407,7 @@ void main() {
       resident: name => { for (const hs of Object.values(HOUSES)) for (const hd of hs) for (const r of hd.residents) if (r.name === name) return residentTalk({ res: r, yaw: 0, mesh: { rotation: { y: 0 }, position: { x: 0, z: 0 } } }); },
       sound: BSFX,
       rollVariation, reveal: (card, o) => cardReveal(card, o || { title: "Card earned!" }),
+      captureAnim, quality, tutor: () => tutorTalk({ name: "Move Tutor" }), cardMoves, learnable,
       tv: seed => tvGame(seed), chatter: (name, town) => chatterFor(name, { town }), street: i => streetChat(i),
       starNpc: () => { const v = starToday(); const n = v && world.npcs.find(n => n.kind === "star" && n.area.area.key === v.area); return n ? { x: n.mesh.position.x, z: n.mesh.position.z, name: n.name } : null; },
       fans: () => world.trainers.map(n => { const t = keeperFan(n); return t ? [n.name, t.name, fanLines(n, t)] : null; }).filter(Boolean),
