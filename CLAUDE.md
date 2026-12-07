@@ -108,6 +108,23 @@ Lives in `<script id="wilds-quest">` (`window.WildsQuest`). The main script hand
 - **Discovery:** the first time you step in, you get a "Discovered: <name>" banner, +2 Wellshards, `q.flags["found:" + key]` and a `stats.found` count. Keeper › Map shows hidden places found per area, and Journey shows "Places found x / 24".
 - Flags: `relic:` (opened for good) and `lore:` (the first read gives a shard). Den fights reset daily through `today().done`.
 
+#### Wilds round 6: sports tie-ins (r225)
+
+The shop's sports world turns up now and then in the Wilds. All names, finals and stories come from the main script through the bridge `B.sports`: `teams()`, `stars()` (star or chase players who have an `athleteStories` entry), `finals()` (from `almanacLeagues`), `cards(test)`, `signable(id)`, `sign(card)`, `cardName`, `value`. So the text always matches the cards. Code is the "Sports tie-ins" block before `HOUSES` in wilds-quest.
+- **Visiting athlete:** on 40% of days (`STAR_CHANCE`) a star athlete is on holiday on one open route or landmark. Every route area has a hidden `kind: "star"` NPC, shown only on the chosen area and dressed in team colours with a gold dot overhead. Keeper › Map shows a "★ Rumor" line naming the area. Talking to them, you can:
+  - hear their career story
+  - get one sports card of theirs from your collection signed (once a day): it sets `auto` like the shop's autograph event
+  - have a friendly battle (once a day): Lv route max +3. A win gives cash and a Booster; a loss heals your team, with no blackout.
+  - First meetings count in `q.stats.stars` ("Athletes met" in Journey) and set `q.flags["star:" + id]`.
+- **Fans:** 5 sports-fan residents (`sports: true, sport`): Skipper Dell (Tidewater), Coach Hargrove (Emberfall), Jory (Stonehollow), Courtside Mae (Galecrest) and Nora (Galecrest courier). Each has a fixed team picked by name hash, tells a daily finals story about their team, and notices that team's cards in your collection.
+- **Side quests** (kind `sportscard`): `hargrove` (show any sports card from the shop collection: $60 + Booster) and `vance` (Collector Vance in Duskmere: a signed sports card, $150 + Rare Pack).
+- **Light touches:**
+  - About 1 in 5 route keepers are fans (an extra pre-battle line and a loss line about a real final).
+  - Plain residents drop finals gossip about 1 day in 6.
+  - Bookshelves hold a sports almanac page about 1 day in 5.
+  - 5% of glints are team memorabilia that a collector buys.
+- The card game still doesn't read DNA. Signing changes the sports card in the shop collection only.
+
 ### Story creatures (Wellspring storyline)
 
 - **30 creatures**, ids 152–181, defined in `storyCreatures` in `<script id="wildbound">`: 5 per region (Mossgate Grove … Duskmere Dusk); the 5th of each is the region's guardian (high HP, bigger base-stat lift). Append only, never reorder.

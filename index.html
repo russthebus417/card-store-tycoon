@@ -653,7 +653,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.07-r224</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.07-r225</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -43814,7 +43814,26 @@ void main() {
           df();
           return true
         },
-        revealing: () => !!af
+        revealing: () => !!af,
+        // Sports tie-ins for the Wilds. Names, finals and stories come from the shop's own data.
+        sports: {
+          teams: () => ts.filter(t => !t.legacyOnly).map(t => ({ id: t.id, name: t.name, short: t.short || t.name, sport: t.sport, city: t.city || "",
+            primary: t.primary, secondary: t.secondary, colors: t.colorNames || "" })),
+          stars: () => js.filter(p => !p.legacyOnly && (p.isStar || p.isChase) && athleteStories[p.id]).map(p => {
+            const t = Rn(p.teamId);
+            return { id: p.id, name: almanacName(p.id), sport: p.sport, position: p.position || "", number: p.number,
+              team: t ? t.name : "", short: t ? (t.short || t.name) : "", primary: t?.primary || "#444", secondary: t?.secondary || "#ddd",
+              story: athleteStories[p.id].map(almanacFill) };
+          }),
+          finals: () => almanacLeagues.flatMap(l => l.seasons.map(x => ({ sport: l.sport, individual: !!l.individual, year: x[0],
+            winner: almanacSide(l, x[1]), loser: almanacSide(l, x[2]), score: x[3], story: almanacFill(x[5]) }))),
+          sportName: key => ({ football: "football", basketball: "basketball", baseball: "baseball", hockey: "hockey", soccer: "soccer", mma: "fight" })[key] || key,
+          cards: test => (w.collection || []).filter(c => c.playerId && !c.wildboundPrintId && test($t(c.playerId) || {}, c)),
+          signable: playerId => (w.collection || []).filter(c => c.playerId === playerId && !c.wildboundPrintId && !$e(c) && !$m(c) && !c.auto && !c.rpa && !Pf(c)),
+          sign: card => { const before = wt(card); card.auto = true; card.hit = card.hit || "auto"; df(); return { before, after: wt(card) }; },
+          cardName: card => Ci(card),
+          value: card => wt(card)
+        }
       };
       window.WildsQuest?.attach(window.__wildsBridge);
     }
@@ -50291,6 +50310,7 @@ void main() {
 .wq-btn.wide { width: 100%; margin-top: 8px; }
 .wq-btn:disabled { opacity: .4; }
 .wq-muted { color: #cbbfd8; font-size: 13px; }
+.wq-rumor { color: #ffd76a; font-size: 13px; font-weight: 700; margin: 0 0 8px; }
 .wq-row { display: flex; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid #ffffff14; }
 .wq-row-text { flex: 1; display: grid; gap: 2px; }
 .wq-row-text small, .wq-lock { color: #cbbfd8; }
@@ -51428,6 +51448,24 @@ void main() {
       }
     }
 
+    // --- Visiting athlete (shown only on the day they're here) ---
+    {
+      const at = free(1.6, 4);
+      if (at) {
+        const [x, z] = at;
+        keepClear.push([x, z, 1.4, 1.4]);
+        const mesh = person({ coat: "#555", hat: "cap" });
+        mesh.position.set(x, 0, z);
+        mesh.rotation.y = rand() * 6;
+        info.group.add(mesh);
+        const npc = { kind: "star", mesh, area: info, homeX: x, homeZ: z, yaw: mesh.rotation.y, phase: rand() * 6,
+          get name() { return starToday()?.star.name || "Traveller"; },
+          hidden: () => { const v = starToday(); if (!v || v.area !== area.key) return true; starSkin(npc, v.star); return false; } };
+        info.npcs.push(npc);
+        world.npcs.push(npc);
+      }
+    }
+
     // --- Landmark scenery ---
     const lm = route.landmark;
     if (lm === "wood") {
@@ -51789,7 +51827,15 @@ void main() {
       day.done[sp.key] = true;
       questTick("forage");
       const r = Math.random();
-      if (r < .4) {
+      const teams = sportsData()?.teams || [];
+      if (teams.length && Math.random() < .05) {
+        const t = pick(teams), cash = 12 + route.lv[1];
+        const thing = pick(["a faded " + t.short + " pennant", "a signed " + t.short + " game program", "a " + t.short + " foam finger, slightly chewed",
+          "a ticket stub from a " + t.name + " game", "a " + t.short + " bobblehead with a wobbly neck"]);
+        addCash(cash);
+        sfx("rare", .6);
+        B.toast("You dug up " + thing + "! A passing collector paid " + money(cash) + " for it.");
+      } else if (r < .4) {
         const cash = Math.round((2 + route.lv[1] * .35) * (.8 + Math.random() * .5));
         addCash(cash);
         sfx("coin");
@@ -52005,6 +52051,8 @@ void main() {
   // Keeper › Map: every area in order, what it holds and what you've cleared today.
   function mapTab(h) {
     const q = S(), day = today(), here = world.current;
+    const star = starToday();
+    if (star) h.body.append(el("p", "wq-rumor", "★ Rumor: a famous " + B.sports.sportName(star.star.sport) + " player was spotted on " + AREAS.find(a => a.key === star.area).name + " today."));
     h.body.append(el("p", "wq-muted", "Spots refill every morning. Shards: " + (q.items.wellshard || 0) + " · Rod: " + (q.items.rod ? "yes" : "buy one at a Keeper Mart") + "."));
     const list = el("div", "wq-map");
     const spotsBy = new Map(world.areas.map(i => [i.area, i.spots || []]));
@@ -52206,6 +52254,182 @@ void main() {
   // fetch (bring items), show (bring a creature), find (an object out on a route), lost (a person out on a route),
   // deliver (take a parcel to someone in another town) and trade (a daily swap).
   // Quest state lives in q.side[id]: { s: 1 } active (got: true once found/delivered), { s: 2 } done.
+  // --- Sports tie-ins ---------------------------------------------------------------
+  // Now and then the shop's sports world turns up in the Wilds: fans, gossip, almanacs, memorabilia
+  // and, some days, a star athlete on holiday. Everything is read from the shop through B.sports.
+  const STAR_CHANCE = .4;
+  let sportsCache = null, starCache = null, starForce = null;
+  function hashStr(text) {
+    let h = 2166136261;
+    for (const ch of String(text)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+    return h >>> 0;
+  }
+  function sportsData() {
+    if (sportsCache) return sportsCache;
+    if (!B.sports) return null;
+    try {
+      const teams = B.sports.teams().filter(t => t.sport !== "mma");
+      sportsCache = { teams, stars: B.sports.stars(), finals: B.sports.finals() };
+    } catch (e) { return null; }
+    return sportsCache;
+  }
+  function fanTeam(seed, sport) {
+    const d = sportsData();
+    if (!d) return null;
+    const list = d.teams.filter(t => !sport || t.sport === sport);
+    return list.length ? list[hashStr(seed) % list.length] : null;
+  }
+  function fillTeam(line, t) {
+    return String(line).replace(/\{team\}/g, t.name).replace(/\{short\}/g, t.short).replace(/\{city\}/g, t.city || t.name).replace(/\{colors\}/g, t.colors || "team");
+  }
+  // One finals story, the same all day for the same seed.
+  function finalsStory(seed, sport, team) {
+    const d = sportsData();
+    if (!d) return null;
+    let list = d.finals.filter(f => !f.individual && (!sport || f.sport === sport));
+    if (team) { const mine = list.filter(f => f.winner === team.short || f.loser === team.short); if (mine.length) list = mine; }
+    return list.length ? list[(hashStr(seed) + B.day() * 7) % list.length] : null;
+  }
+  function finalsLine(f) {
+    return "The " + f.year + " " + B.sports.sportName(f.sport) + " final: " + f.winner + " " + f.score + " over " + f.loser + ".";
+  }
+  // A plain resident drops some sports gossip about one day in six.
+  function gossipFor(r) {
+    if (hashStr(r.name + "|" + B.day()) % 6) return null;
+    const f = finalsStory("gossip" + r.name);
+    if (!f) return null;
+    return [pick(["Oh, before you go. Did you catch any news from the city?", "My cousin wrote from the city. Everyone there is still arguing about sports.",
+      "A trader came through with a city paper. All sports, front to back."]), finalsLine(f), f.story];
+  }
+  // About one route keeper in five is a sports fan.
+  function keeperFan(npc) {
+    if (hashStr("fan" + npc.key) % 5) return null;
+    return fanTeam(npc.key);
+  }
+  function fanLines(npc, t) {
+    const opener = [
+      "Lucky {colors} scarf is on. The {team} never lose when I wear it. Well. Hardly ever.",
+      "I named my lead creature after my favourite {short} player. Let's see if it plays like one!",
+      "I came out here to stop checking {short} scores. It isn't working.",
+      "Go {short}! Sorry. Habit. I yell that before every battle."][hashStr(npc.key) % 4];
+    const f = finalsStory("lose" + npc.key, t.sport, t);
+    const lose = f && f.loser === t.short ? "That hurt more than the " + f.year + " final. And that one REALLY hurt."
+      : f ? "Ugh. Even the " + t.short + " lose sometimes. Not in " + f.year + ", though." : "Even the " + t.short + " have off days.";
+    return { opener: fillTeam(opener, t), lose };
+  }
+  // Today's visiting athlete: once the route past a town is open, there's a 40% chance a day.
+  function starToday() {
+    const d = sportsData();
+    if (!d || !d.stars.length) return null;
+    const q = S(), day = B.day(), sig = q.sigils.length;
+    if (starCache && starCache.day === day && starCache.sig === sig && starCache.force === starForce) return starCache.v;
+    const r = seeded(day * 7919 + 17);
+    const areas = AREAS.filter(a => a.kind === "route" && q.sigils.includes(a.index));
+    let v = null;
+    if (starForce) v = { area: starForce.area, star: d.stars.find(s => s.id === starForce.id) || d.stars[0] };
+    else if (areas.length && r() < STAR_CHANCE) v = { area: pick(areas, r).key, star: pick(d.stars, r) };
+    starCache = { day, sig, force: starForce, v };
+    return v;
+  }
+  function starSkin(npc, star) {
+    if (npc.skin === star.id) return;
+    const old = npc.mesh, m = person({ coat: star.primary, hat: "cap", hatColor: star.secondary, hair: ["#2a2020", "#6a4a2a", "#c9a36a", "#1a1a1a"][hashStr(star.id) % 4] });
+    // A small gold star above their head, so a famous visitor stands out from the locals.
+    const badge = new T.Mesh(new T.SphereGeometry(.13, 6, 4), new T.MeshBasicMaterial({ color: "#ffd76a" }));
+    badge.position.y = 2.25;
+    m.add(badge);
+    m.position.copy(old.position);
+    m.rotation.y = old.rotation.y;
+    old.parent?.remove(old);
+    npc.area.group.add(m);
+    npc.mesh = m;
+    npc.skin = star.id;
+  }
+  async function starTalk(npc) {
+    const v = starToday();
+    if (!v) return;
+    const st = v.star, q = S(), sp = B.sports, area = AREAS.find(a => a.key === v.area);
+    npc.mesh.rotation.y = Math.atan2(B.le.player.position.x - npc.mesh.position.x, B.le.player.position.z - npc.mesh.position.z);
+    const first = !q.flags["star:" + st.id];
+    if (first) {
+      q.flags["star:" + st.id] = true;
+      q.stats.stars = (q.stats.stars || 0) + 1;
+      save();
+    }
+    const who = (st.position ? st.position + " for the " : "with the ") + st.team;
+    await talk(st.name, first ? ["Hey! You run that card shop up the road, don't you? I've seen my face on your shelves.",
+      "I'm " + st.name + (st.number != null ? ", number " + st.number : "") + ", " + who + ".",
+      "It's the off-season. My coach told me to get some fresh air. I don't think he meant this much fresh air."] :
+      ["The card shop keeper! Good to see you again. Out here it's nice that nobody asks about my stats."]);
+    for (;;) {
+      const day = today();
+      const topic = await choose(st.name, "What do you want to talk about?", [
+        { label: "Tell me about your career", value: "story" },
+        { label: "Could you sign one of my cards?", value: "sign", sub: day.done["star-sign"] ? "Already signed one today" : "" },
+        { label: "Friendly battle?", value: "battle", sub: day.done["star-battle"] ? "Done for today" : "Once a day" },
+        { label: "See you around", value: "" }]);
+      if (!topic) break;
+      if (topic === "story") {
+        await talk(st.name, ["People still ask me about “" + st.story[0] + "”.", st.story[1], "Funny hearing it out loud up here. Feels like somebody else's life."]);
+      } else if (topic === "sign") {
+        if (day.done["star-sign"]) { await talk(st.name, "One a day, keeper. My wrist is on a strict schedule."); continue; }
+        const cards = sp.signable(st.id).sort((x, y) => sp.value(y) - sp.value(x)).slice(0, 4);
+        if (!cards.length) {
+          const signed = sp.cards((p, c) => c.playerId === st.id && c.auto).length;
+          await talk(st.name, signed ? "You've already got my signature on your best one of me! The rest can't be signed. Graded, maybe, or already special."
+            : ["You don't have any cards of mine in your collection? Ouch.", "Pull one at your shop and keep it. Next time I'm out here, I'll sign it."]);
+          continue;
+        }
+        const pickCard = await choose(st.name, "Which one?", [...cards.map((c, i) => ({ label: sp.cardName(c), sub: "Book " + money(sp.value(c)), value: i + 1 })), { label: "Never mind", value: 0 }]);
+        if (!pickCard) continue;
+        const res = sp.sign(cards[pickCard - 1]);
+        day.done["star-sign"] = true;
+        save();
+        sfx("rare");
+        await talk(st.name, ["There you go. Signed and smudge-free.", "Your card is now an autograph! Book value went from " + money(res.before) + " to " + money(res.after) + "."]);
+      } else if (topic === "battle") {
+        if (day.done["star-battle"]) { await talk(st.name, "Rematch tomorrow, maybe. I'm still sore from today."); continue; }
+        const r = seeded(hashStr(st.id));
+        const pool = W().roster.filter(c => c.id <= 151 && !c.final);
+        const team = [pick(pool, r).id, pick(pool, r).id, pick(pool, r).id];
+        const lv = clamp(area.route.lv[1] + 3, 1, levelCap());
+        await talk(st.name, "I've been training with these three all week. Don't go easy on me!");
+        const res = await battle({ kind: "trainer", foes: team.map((id, i) => trainerBattler("star-" + st.id, id, lv, i)), trainer: st.name, area: npc.area.area });
+        day.done["star-battle"] = true;
+        if (res.outcome === "win") {
+          const cash = 30 + area.index * 12;
+          addCash(cash);
+          grantPacks(BOOSTER, 1);
+          save();
+          sfx("win");
+          await talk(st.name, ["What a game! You'd make a great coach.", "Here: " + money(cash) + " and a Wildbound Booster. Don't tell my agent."]);
+          await offerOpen([[BOOSTER, 1]]);
+        } else {
+          healAll();
+          save();
+          await talk(st.name, ["Good game! Here, let me patch your team up. That's what teammates do.", "Your team was fully healed."]);
+        }
+        break;
+      }
+    }
+    npc.mesh.rotation.y = npc.yaw;
+  }
+  // A sports fan resident: their team stays the same, the story they bring up changes daily.
+  async function fanTalk(r) {
+    const t = fanTeam(r.name, r.sport);
+    if (!t) return talk(r.name, r.lines);
+    const lines = r.lines.map(l => fillTeam(l, t));
+    const f = finalsStory("fan" + r.name, t.sport, t);
+    if (f) lines.push(pick(["You know what I keep thinking about?", "Want to hear a story? Too late, I'm telling it.", "I was up all night reading about this again."]), finalsLine(f), f.story);
+    const owned = B.sports.cards(p => p.teamId === t.id).sort((x, y) => B.sports.value(y) - B.sports.value(x))[0];
+    if (owned) lines.push("Wait. Is that a " + B.sports.cardName(owned) + " in your collection? A real " + t.short + " card! You lucky thing.");
+    await talk(r.name, lines);
+  }
+  function sportsCardMatch(d) {
+    if (!B.sports) return [];
+    return B.sports.cards((p, c) => (!d.sport || p.sport === d.sport) && (!d.auto || c.auto));
+  }
+
   const HOUSES = {
     mossgate: [
       { name: "Fern's Cottage", wall: "#efe2c4", roof: "#8a4b3a", read: ["A well-loved recipe book. Every recipe starts with 'a handful of Sunberries'.", "A pressed clover falls out from between the pages."],
@@ -52223,7 +52447,8 @@ void main() {
         residents: [{ name: "Old Gil", quest: "gil", look: { coat: "#3f5f7a", hat: "wide", hatColor: "#c9a36a", hair: "#e0dcd2" } },
           { name: "Nell", lines: ["The lagoon in Brinelight Cove is the best fishing for miles.", "You never know what bites. I once reeled in a boot. Then a Puddlewink climbed out of the boot."], look: { coat: "#5f8a9a", hair: "#c9a36a" } }] },
       { name: "Lamp Cottage", wall: "#f2ead8", roof: "#b5523b", read: ["A letter: 'Dear Orsa, the forge lamps are nearly dry. Send oil when you can. Your brother, Fenwick.'"],
-        residents: [{ name: "Lamplady Orsa", quest: "orsa", look: { coat: "#b5523b", hat: "hood", hatColor: "#8a3b2b" } }] },
+        residents: [{ name: "Lamplady Orsa", quest: "orsa", look: { coat: "#b5523b", hat: "hood", hatColor: "#8a3b2b" } },
+          { name: "Skipper Dell", sports: true, sport: "baseball", lines: ["Forty years a {short} fan. Born in {city}, raised on ballpark peanuts.", "The Wilds are lovely, but there isn't a decent scoreboard for miles."], look: { coat: "#2f5e8a", hat: "cap", hatColor: "#c0392b", hair: "#d8d2c8" } }] },
       { name: "Shell House", wall: "#f4e8e6", roof: "#5fa8b8", read: ["Shelves of shells, sorted by colour, then size, then 'vibes'."],
         residents: [{ name: "Coral", quest: "coral", look: { coat: "#e98ab0", hair: "#f4d9a6" } },
           { name: "Little Wave", lines: ["I'm going to be a Warden when I grow up!", "The Tide Warden, obviously. Water beats everything. Well. Not Grove. Or Tide."], look: { coat: "#3f9fbf", hat: "cap", hatColor: "#f6c453" } }] }
@@ -52234,7 +52459,8 @@ void main() {
           thanks: ["The lamps burn bright again. Tell Orsa I said thanks. And that she still owes me a pie."], look: { coat: "#5a3a2a", cape: "#3d2b22", hair: "#2a2020" } },
           { name: "Apprentice Sola", quest: "sola", look: { coat: "#c0763a", hat: "cap", hatColor: "#3d2b22" } }] },
       { name: "Brun's Farmhouse", wall: "#e2d2b0", roof: "#6b5a32", read: ["A farm ledger: 'Ash makes the soil rich. Lava makes it... less rich.'"],
-        residents: [{ name: "Farmer Brun", quest: "brun", look: { coat: "#6b5a32", hat: "wide", hatColor: "#c9a36a" } }] },
+        residents: [{ name: "Farmer Brun", quest: "brun", look: { coat: "#6b5a32", hat: "wide", hatColor: "#c9a36a" } },
+          { name: "Coach Hargrove", quest: "hargrove", sports: true, sport: "football", lines: ["I coached youth football in the city for twenty years. Still bleed {colors} for the {team}."], look: { coat: "#5a4a2a", hat: "cap", hatColor: "#2a2a2a", hair: "#9a948a" } }] },
       { name: "Storyteller's Den", wall: "#cdb8a4", roof: "#4e3a5a", read: ["A thick chronicle titled 'The Long Still'. The ending has been torn out."],
         residents: [{ name: "Old Maera", lines: ["Before the Long Still, the six wells sang together. You could hear them from the summit.", "Then they went quiet, all at once. Nobody knows why.", "Now they're waking up, one by one. Maybe you're part of that, keeper."], look: { coat: "#4e3a5a", hat: "hood", hatColor: "#3a2a44", hair: "#e8e2da" } },
           { name: "Dax", lines: ["Have you seen an Alpha? They're HUGE.", "Every landmark has one. Beat it and you get a holo card. Every single time!"], look: { coat: "#9a3a3a", hair: "#3a2a20" } }] }
@@ -52247,16 +52473,19 @@ void main() {
         residents: [{ name: "Mason Ulla", quest: "ulla", look: { coat: "#7a6a5a", hair: "#9a948a" } },
           { name: "Pebble", lines: ["Somewhere out there are sealed caches, behind thorns and boulders and stuff.", "A sigil can clear them. The Cairn Sigil moves boulders! Probably. I haven't checked."], look: { coat: "#9a948a", hat: "cap", hatColor: "#5a5560" } }] },
       { name: "Mapmaker's House", wall: "#e0d8c4", roof: "#365394", read: ["Maps cover every wall. The newest shows three areas between each pair of towns, not one."],
-        residents: [{ name: "Cartographer Anselm", quest: "anselm", look: { coat: "#365394", hat: "wide", hatColor: "#2a2a44", hair: "#c9c2b8" } }] }
+        residents: [{ name: "Cartographer Anselm", quest: "anselm", look: { coat: "#365394", hat: "wide", hatColor: "#2a2a44", hair: "#c9c2b8" } },
+          { name: "Jory", sports: true, sport: "hockey", lines: ["I grew up a rink rat in {city}. The {team}, every winter, every game.", "Stone creatures remind me of goalies. Big, patient, and they hate it when things get past them."], look: { coat: "#3f6e8a", hat: "cap", hatColor: "#e8e2da" } }] }
     ],
     galecrest: [
       { name: "Kitewright's Loft", wall: "#f4f1fb", roof: "#e98ab0", read: ["Kite plans, kite plans, and one plan for a kite big enough to carry a person. It's crossed out. Twice."],
         residents: [{ name: "Kitewright Pell", quest: "pell", look: { coat: "#a5b5ff", hat: "wide", hatColor: "#e98ab0" } },
           { name: "Sky", lines: ["Pell says the wind talks.", "I think it just whistles. But I'm only nine, so what do I know."], look: { coat: "#f6c453", hair: "#7a4a2a" } }] },
       { name: "Weather Station", wall: "#e6ecf4", roof: "#5f7a9a", read: ["A barometer, a wind vane and a jar labelled 'clouds (do not open)'."],
-        residents: [{ name: "Watcher Iona", quest: "iona", look: { coat: "#5f7a9a", hat: "hood", hatColor: "#3f5a7a" } }] },
+        residents: [{ name: "Watcher Iona", quest: "iona", look: { coat: "#5f7a9a", hat: "hood", hatColor: "#3f5a7a" } },
+          { name: "Courtside Mae", sports: true, sport: "basketball", lines: ["I had season tickets for the {team}. Front row, by the bench.", "Up here I watch the clouds instead. They have better footwork than the refs."], look: { coat: "#c0763a", hair: "#3a2a20" } }] },
       { name: "Courier Office", wall: "#efe6d6", roof: "#b0603a", read: ["Pigeonholes full of letters. One is addressed to 'Whoever finds the Aurora light'."],
-        residents: [{ name: "Postmaster Quill", quest: "quill", look: { coat: "#b0603a", hat: "cap", hatColor: "#2f5d8a" } }] }
+        residents: [{ name: "Postmaster Quill", quest: "quill", look: { coat: "#b0603a", hat: "cap", hatColor: "#2f5d8a" } },
+          { name: "Nora", sports: true, sport: "soccer", lines: ["I carry the city papers out here. I read the {short} match reports first. Courier privileges.", "If the {team} win, the whole Courier Office hears about it."], look: { coat: "#3f8a5a", hat: "cap", hatColor: "#f6c453", hair: "#7a4a2a" } }] }
     ],
     duskmere: [
       { name: "Library Annex", wall: "#d9cfe0", roof: "#3a3448", read: ["A copy of every chronicle ever written, apparently. The librarian says the originals are 'elsewhere'."],
@@ -52267,7 +52496,8 @@ void main() {
         residents: [{ name: "Maren", quest: "corin", look: { coat: "#5a4a6a", hat: "hood", hatColor: "#3a2a4a", hair: "#c9c2b8" } },
           { name: "Corin", after: "corin", lines: ["The lanterns light themselves now. I've decided to let them.", "Something out there in the fen looks after them. I'd like to think it's friendly."], look: { coat: "#2b2420", cape: "#3a3448", staff: "#c9a7ff" } }] },
       { name: "Seer's Parlour", wall: "#c9bcd8", roof: "#6a3a7a", read: ["A crystal ball. If you squint, you can see your own reflection, squinting."],
-        residents: [{ name: "Seer Velka", fortune: true, look: { coat: "#6a3a7a", cape: "#4a2a5a", hat: "hood", hatColor: "#4a2a5a", staff: "#f5a3ff" } }] }
+        residents: [{ name: "Seer Velka", fortune: true, look: { coat: "#6a3a7a", cape: "#4a2a5a", hat: "hood", hatColor: "#4a2a5a", staff: "#f5a3ff" } },
+          { name: "Collector Vance", quest: "vance", look: { coat: "#2b2420", cape: "#5a2f24", hat: "wide", hatColor: "#2b2420", hair: "#c9c2b8" } }] }
     ],
     aurora: [
       { name: "Pilgrims' Rest", wall: "#f5f7f2", roof: "#345762", read: ["A guestbook. Every keeper who reached the summit signed it. Most just wrote 'WOW'."],
@@ -52278,6 +52508,16 @@ void main() {
     ]
   };
   const SIDE = {
+    hargrove: { kind: "sportscard", title: "Coach Hargrove's scrapbook", hint: "Show Coach Hargrove in Emberfall any sports card from your shop collection. Pull one from a sports pack and keep it.",
+      intro: ["Twenty years coaching kids in the city, and I left my whole card collection behind when I moved out here.", "I miss them. If you've got a sports card in your collection back at the shop, any player at all, I'd love to see it."],
+      remind: "Any sports card in your shop collection. Open a sports pack and keep a card, then come see me.",
+      done: ["Look at that. The cardboard, the stats on the back... smells like the city.", "Take this for your trouble. Wellspring folks tell me it's lucky."], reward: { cash: 60, booster: 1 },
+      after: ["I've started a scrapbook. Page one: 'the day the keeper showed me a card'."] },
+    vance: { kind: "sportscard", auto: true, title: "A signature for Vance", hint: "Show Collector Vance in Duskmere a signed (autographed) sports card from your shop collection. Autograph sessions, packs and visiting athletes can all give one.",
+      intro: ["The seer says I have 'an unhealthy attachment to cardboard'. She's not wrong.", "I collect signatures. Players, coaches, the occasional Warden.", "Show me a signed sports card from your collection and I'll make it very worth your while."],
+      remind: ["A signed sports card from your shop collection. They come from autograph sessions and lucky packs.", "And I hear famous athletes sometimes holiday on the routes out here. Ask nicely, they might sign one."],
+      done: ["A real signature. The ink, the flourish... exquisite.", "A deal's a deal."], reward: { cash: 150, rare: 1 },
+      after: ["I'd frame it, if I could stop holding it."] },
     fern: { kind: "fetch", title: "Granny Fern's berries", need: { sunberry: 3 }, hint: "Bring 3 Sunberries to Granny Fern in Mossgate. Berry bushes grow on the routes.",
       intro: ["Hello, dear. My old knees can't manage the berry bushes any more.", "Could you bring me 3 Sunberries? I'll make it worth your while."],
       remind: "3 Sunberries, dear. The bushes on Route 1 and in Hollowroot Wood are full of them.",
@@ -52455,7 +52695,8 @@ void main() {
       else if (r.deliver) await deliverTalk(r);
       else if (r.fortune) await talk(r.name, ["Sit, sit. Let me look at you...", FORTUNES[(B.day() * 7 + 3) % FORTUNES.length], "That will be nothing. The spirits insist."]);
       else if (r.quest) await giverTalk(r);
-      else await talk(r.name, r.lines);
+      else if (r.sports) await fanTalk(r);
+      else { const g = sportsData() && gossipFor(r); await talk(r.name, g ? [...[].concat(r.lines), ...g] : r.lines); }
     } finally { npc.mesh.rotation.y = npc.yaw; }
   }
   async function serviceTalk(npc) {
@@ -52507,6 +52748,12 @@ void main() {
       const card = partyCards().find(c => showMatch(d, c));
       if (!card) return talk(r.name, d.remind);
       await talk("", "You show " + r.name + " your " + W().dna(card).name + ".");
+      return finishSide(id, r.name, d.done);
+    }
+    if (d.kind === "sportscard") {
+      const card = sportsCardMatch(d).sort((x, y) => B.sports.value(y) - B.sports.value(x))[0];
+      if (!card) return talk(r.name, d.remind);
+      await talk("", "You show " + r.name + " your " + B.sports.cardName(card) + ".");
       return finishSide(id, r.name, d.done);
     }
     if ((d.kind === "find" || d.kind === "lost") && st.got) return finishSide(id, r.name, d.done);
@@ -52739,7 +52986,9 @@ void main() {
     save();
   }
   async function readShelf() {
-    await talk("", world.interior.door.house.read);
+    const house = world.interior.door.house;
+    const f = sportsData() && hashStr("shelf" + house.name + "|" + B.day()) % 5 === 0 ? finalsStory("shelf" + house.name) : null;
+    await talk("", f ? [...[].concat(house.read), "Tucked between the books is a dog-eared sports almanac from the city.", finalsLine(f), f.story] : house.read);
   }
 
   // --- Collision ----------------------------------------------------------------------
@@ -54412,7 +54661,8 @@ void main() {
   }
   async function trainerFightInner(npc) {
     const q = S();
-    await talk(npc.name, npc.lines);
+    const fanOf = sportsData() && keeperFan(npc), fan = fanOf ? fanLines(npc, fanOf) : null;
+    await talk(npc.name, fan ? [...[].concat(npc.lines), fan.opener] : npc.lines);
     const res = await battle({ kind: "trainer", foes: trainerFoes(npc), trainer: npc.name, area: npc.area.area });
     if (res.outcome === "win") {
       q.beaten[npc.key] = true;
@@ -54422,7 +54672,7 @@ void main() {
       addCash(prize);
       const found = scavenge(res.party);
       save();
-      await talk(npc.name, [npc.loseLine, "You got " + money(prize) + " for winning." + (found ? " Your Scavenger also found a Tonic." : "")]);
+      await talk(npc.name, [npc.loseLine, ...(fan ? [fan.lose] : []), "You got " + money(prize) + " for winning." + (found ? " Your Scavenger also found a Tonic." : "")]);
     } else if (res.outcome === "lose") {
       await talk(npc.name, "Better luck next time!");
       await blackout();
@@ -54538,6 +54788,7 @@ void main() {
     const p = B.le.player.position;
     if (npc.kind === "resident") return residentTalk(npc);
     if (npc.kind === "lost") return lostTalk(npc);
+    if (npc.kind === "star") return starTalk(npc);
     if (npc.kind === "warden") return wardenTalk(npc);
     if (npc.kind === "ranger") return rangerTalk(npc);
     if (npc.kind === "coach") return coachTalk(npc);
@@ -55013,7 +55264,7 @@ void main() {
       const st = S().side[id], g = GIVERS[id];
       const row = el("div", "wq-row");
       const text = el("div", "wq-row-text");
-      const ready = st.got || (d.kind === "fetch" && hasAll(d.need)) || (d.kind === "show" && partyCards().some(c => showMatch(d, c)));
+      const ready = st.got || (d.kind === "fetch" && hasAll(d.need)) || (d.kind === "show" && partyCards().some(c => showMatch(d, c))) || (d.kind === "sportscard" && sportsCardMatch(d).length > 0);
       text.append(el("b", "", d.title + (ready ? " ✓" : "")),
         el("small", "", ready && d.kind !== "deliver" ? "Return to " + g.name + " (" + g.house + ", " + g.town + ")." : d.hint));
       row.append(text);
@@ -55038,7 +55289,7 @@ void main() {
       q.sigils.length >= 6 ? "The Aurora Summit is open. Crownmorrow waits at the shrine." : "Beat all six Wardens to open the Aurora Summit."));
     const stats = el("div", "wq-stats");
     [["Wild wins", q.stats.wilds || 0], ["Cards won", q.stats.cards || 0], ["Variations", q.stats.variations || 0], ["Keepers beaten", q.stats.trainers || 0],
-      ["Places found", (q.stats.found || 0) + " / " + (world.pocketCount || 0)], ["Side quests", (q.stats.side || 0)]].forEach(([k, v]) => {
+      ["Places found", (q.stats.found || 0) + " / " + (world.pocketCount || 0)], ["Side quests", (q.stats.side || 0)], ["Athletes met", (q.stats.stars || 0)]].forEach(([k, v]) => {
       const s = el("div");
       s.append(el("small", "", k), el("b", "", String(v)));
       stats.append(s);
@@ -55076,6 +55327,10 @@ void main() {
       spots: () => world.areas.flatMap(i => i.spots || []), useSpot, fishTable, alphaFor, mapTab,
       doors: () => world.areas.flatMap(i => i.doors), enterHouse, exitHouse, side: SIDE, givers: GIVERS,
       pockets: () => world.areas.flatMap(i => i.pocketList || []), rareRoll,
+      star: (area, id) => { starForce = area ? { area, id } : null; return starToday(); }, sports: () => sportsData(),
+      resident: name => { for (const hs of Object.values(HOUSES)) for (const hd of hs) for (const r of hd.residents) if (r.name === name) return residentTalk({ res: r, yaw: 0, mesh: { rotation: { y: 0 }, position: { x: 0, z: 0 } } }); },
+      starNpc: () => { const v = starToday(); const n = v && world.npcs.find(n => n.kind === "star" && n.area.area.key === v.area); return n ? { x: n.mesh.position.x, z: n.mesh.position.z, name: n.name } : null; },
+      fans: () => world.trainers.map(n => { const t = keeperFan(n); return t ? [n.name, t.name, fanLines(n, t)] : null; }).filter(Boolean),
       intro, keeperMenu, healAll, enter, leave, world: () => world,
       offerOpen, blackout, levelCap, today, shrine, questTick,
       ranger: () => rangerTalk({ name: "Ranger" }), coach: () => coachTalk({ name: "Coach" }), rift: () => riftTalk({ name: "Rift Keeper" })
