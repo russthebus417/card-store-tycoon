@@ -248,6 +248,12 @@ The shop's sports world turns up now and then in the Wilds. All names, finals an
 
 The cash box shows cash, day/time and rent. The extra line appears only while an event is running.
 
+### Resume where you left off (r232)
+
+- Every save records where you are in `w.where230` (`captureWhere230()` inside `df()`, whitelisted in the loader): position, facing, `commute84`/`driving84`, the car's position, and `WildsQuest.where()` (Wilds position; inside a house it saves the door index).
+- **Continue shop** calls `restoreWhere230()` before its first save. It applies only if the save is from the same in-game day and the day isn't closed; otherwise the old flow runs (morning at home or the shop). It handles the shop, the road/home/casino/convention, the car (you're back in the driver's seat), the Wilds (`WildsQuest.resume`, which sets up the realm's fog like `enter()` and re-enters the house if you were inside), and the Wilds without today's day pass (you're placed at the gate on the shop side).
+- Open menus, battles and pack openings aren't restored, only your position.
+
 ## Known follow-ups / ideas
 
 - **Market news banner:** it sits mid-screen until dismissed and shows faintly behind overlays. It could auto-dismiss or move up.
