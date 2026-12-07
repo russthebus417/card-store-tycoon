@@ -63,6 +63,7 @@ Lives in `<script id="wilds-quest">` (`window.WildsQuest`). The main script hand
 - **Team:** up to 6 Wildbound creature cards from the collection. Battles use each copy's Wild DNA (stats, 4 moves, trait). Levels/XP/HP/uses are saved per card id in `w.wildsQuest.mons`. Starter choice: Mosskip, Coalcoot or Puddlewink (Lv 6).
 - **Rewards:** beating a wild creature adds that exact copy (same id, so same DNA) to the collection at its level, with the same odds as pulling that card from a Booster (r231): Reverse Holo 8%, Holo 2%, Super Rare print 1% (the pack's 5% hit slot ÷ 5 cards; 40% holo), Special Illustration Rare 0.1% if the creature has one (40% holo) (`rollVariation`, reads `Wildbound.hitOdds`). First Warden win: sigil, cash, 3 Wildbound Boosters, 35% chance of a Wellspring Rare Pack. Daily rematches and Crownmorrow give a pack.
 - **Wellspring Rare Pack** (`wildbound-wells-rare`): not sold; hit slot is always Super Rare or better. `Wildbound.storyPrints` (empty) is where story-exclusive creatures/cards will go; they can appear in this pack.
+- **Lucky Rare Packs (r245):** every Wildbound Booster the Wilds hands out (`grantPacks`) has a 5% chance (`WELLS_SWAP_CHANCE`) to become a Wellspring Rare Pack instead, with a "Lucky!" toast; `offerOpen` then offers it as a Rare Pack (`world.packSwap`). Pack names in `offerOpen` come from `packLabel` (bridge `packName` for shop packs).
 - **Items** are bought with shop cash. Blackout returns you to the last Wellspring.
 - **Save:** `w.wildsQuest` (whitelisted in the save loader).
 - **🌀 Portal button (r240)** under Keeper (`portalMenu`): "Back to the shop now" (`leave()`) or "Take me to the portal" (stand by the return gate in Mossgate). Hidden while a menu or battle is open, like Keeper.
@@ -129,7 +130,7 @@ The shop's sports world turns up now and then in the Wilds. All names, finals an
 - **Visiting athlete:** on 40% of days (`STAR_CHANCE`) a star athlete is on holiday on one open route or landmark. Every route area has a hidden `kind: "star"` NPC, shown only on the chosen area and dressed in team colours with a gold dot overhead. Keeper › Map shows a "★ Rumor" line naming the area. Talking to them, you can:
   - hear their career story
   - get one sports card of theirs from your collection signed (once a day): it sets `auto` like the shop's autograph event
-  - have a friendly battle (once a day): Lv route max +3. A win gives cash and a Booster; a loss heals your team, with no blackout.
+  - have a friendly battle (once a day): Lv route max +3. A win gives cash and a Booster, or (r245, 50%, `STAR_SPORTS_PACK`) a sports pack from their sponsor instead (`starSportsPack`: Fleetwood Wax / Topline Retail / Sandlot Jumbo, better further south, 6% a Donmore Premium); a loss heals your team, with no blackout.
   - First meetings count in `q.stats.stars` ("Athletes met" in Journey) and set `q.flags["star:" + id]`.
 - **Fans:** 5 sports-fan residents (`sports: true, sport`): Skipper Dell (Tidewater), Coach Hargrove (Emberfall), Jory (Stonehollow), Courtside Mae (Galecrest) and Nora (Galecrest courier). Each has a fixed team picked by name hash, tells a daily finals story about their team, and notices that team's cards in your collection.
 - **Side quests** (kind `sportscard`): `hargrove` (show any sports card from the shop collection: $60 + Booster) and `vance` (Collector Vance in Duskmere: a signed sports card, $150 + Rare Pack).
@@ -245,6 +246,15 @@ Code is the "Trials" block before `padTeams` in wilds-quest.
 - **Teams** (`trialTeams`, seeded): keepers 2/2/3/3/4/4 creatures at the town keepers' levels (+1 after the first room), Common/Uncommon of the town's type (30% a second type); the master 3/3/4/4/5/5 at the Warden's lowest level −1, with a Rare ace of the town's type from Tidewater on (Uncommon in Mossgate).
 - **Master win:** `q.flags["trial:" + town]`, $3 × Warden's top level, a Booster, 2 Wellshards, 2 Revive Seeds (Tonics in Mossgate), 200 rank XP, `q.stats.trials`. Keepers and the master rematch once a day afterwards (`trainerRematch`).
 - Missions lists "Clear the …" as a step before the Warden; Warden Ilse mentions it. Blackouts inside a trial drop the room (`dropInterior` in `blackout`).
+
+#### Wilds round 16: the Stillhands story (r244)
+
+Code is the "Story: the Stillhands" block before `padTeams` in wilds-quest. Ties into the chronicles' Long Still.
+- **Plot:** Silas Mourne and his Stillhands (grey cloaks, a pin of a clock with no hands) are taking the heart of each Well to bring back the Long Still and silence Crownmorrow: a sliver of the Heartroot (Mossgate), the Tidepearl (Tidewater), stillstones draining the Ember Well (Emberfall), the Spire bell's clapper (Stonehollow), stillstone grit jamming the windmill (Galecrest; its sails only turn once the trial is cleared), and his hideout in Gloamhaven Manor (Duskmere).
+- **Chapters** (`CHAPTERS`, 7): the first time you reach each town on the way to its sigil (Mossgate: past the town centre after the intro; Aurora: with all six sigils, before Crownmorrow), an arrival scene plays ("Chapter N: title", then a townsperson asks for help). Flag `q.flags["story:arrive:" + i]`. Saves that already hold that town's sigil skip it.
+- **Trial masters** first mistake you for a Stillhand, then explain what happened and point to the next town. Each master win also gives a **Handless-clock pin** (`ITEMS.pin`, key item, evidence). Wardens add a story line after the sigil (`WARDEN_STORY`).
+- **Silas Mourne** stands before the Aurora shrine (`world.silas`) until beaten. The shrine ("Confront Silas Mourne") runs `silasFight()` first: six Rares, one per type, Lv 46–50, leader music. A win sets `q.flags["story:silas"]`, pays $500, a Rare Pack and 500 rank XP, and he hands back what he took. Saves that already beat Crownmorrow skip him.
+- **Missions › Story so far** (`storyLog`) lists the chapters reached (setup, then ✓ resolution). Warden Ilse has a "The story so far" topic (`storySoFar`).
 
 ### Story creatures (Wellspring storyline)
 
