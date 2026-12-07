@@ -35255,18 +35255,49 @@ void main() {
     c.add(shopArt);
     const runner = Qe(1.5, .01, 1, We("entryRunner", "#7d2230"), 0, .206, 0, shopArt);
     const runnerEdge = Qe(1.62, .008, 1, We("entryRunnerEdge", "#c9a45c"), 0, .203, 0, shopArt);
-    const artColors = [["#183a6b", "#e0b04a"], ["#7a1f2b", "#f1e3c4"], ["#1e5a45", "#d6c27a"], ["#3c2a6b", "#8fd3ff"], ["#6b3b18", "#ffd27a"]];
-    const artFrames = artColors.map(([bg, fg], i) => {
+    // Store achievement plaques on the inside of the front wall (r238): live lifetime stats, drawn on canvases.
+    const plaqueThemes = [["#173a2a", "#e8c25a"], ["#16304f", "#e8c25a"], ["#3c2257", "#f0cf72"], ["#5a1c26", "#f0d58a"], ["#2a2318", "#ffd75e"]];
+    const artFrames = plaqueThemes.map(([bg, fg], i) => {
       const g = new Ot;
       shopArt.add(g);
-      Qe(1.36, 1.76, .06, We("artFrame", "#2a211b"), 0, 0, 0, g);
-      Qe(1.2, 1.6, .02, We("artBg" + i, bg), 0, 0, .035, g);
-      Qe(.78, 1.08, .02, We("artCard" + i, "#f4efe4"), 0, .06, .05, g);
-      Qe(.66, .62, .02, We("artFg" + i, fg), 0, .16, .062, g);
-      Qe(.66, .1, .02, We("artFg" + i, fg), 0, -.36, .062, g);
-      Qe(.2, .2, .03, We("artStar", "#ffd75e", { emissive: "#7a5a10", emissiveIntensity: .5 }), .42, .62, .07, g);
+      Qe(1.36, 1.76, .06, We("artFrame", "#4a3020"), 0, 0, 0, g);
+      Qe(1.28, 1.68, .02, We("plaqueTrim", "#b8913e"), 0, 0, .035, g);
+      const cv = document.createElement("canvas");
+      cv.width = 256, cv.height = 332;
+      const tex = new zs(cv);
+      tex.colorSpace = ri;
+      const face = new Wt(new Va(1.18, 1.56), new Vl({ map: tex, color: "#d4d0c8" }));
+      face.position.set(0, 0, .05);
+      g.add(face);
+      g.userData.plaque = { cv, tex, bg, fg, key: "" };
       return g
     });
+    function drawPlaque(g, item) {
+      const P = g.userData.plaque, key = JSON.stringify(item);
+      if (P.key === key) return;
+      P.key = key;
+      const x = P.cv.getContext("2d"), W2 = 256, H2 = 332;
+      const grad = x.createLinearGradient(0, 0, 0, H2);
+      grad.addColorStop(0, P.bg); grad.addColorStop(1, "#0e0d12");
+      x.fillStyle = grad; x.fillRect(0, 0, W2, H2);
+      x.strokeStyle = P.fg; x.lineWidth = 4; x.strokeRect(10, 10, W2 - 20, H2 - 20);
+      x.lineWidth = 1.5; x.strokeRect(18, 18, W2 - 36, H2 - 36);
+      x.textAlign = "center"; x.textBaseline = "middle";
+      x.font = "64px system-ui, sans-serif"; x.fillText(item.icon || "\u2605", W2 / 2, 72);
+      x.fillStyle = P.fg; x.font = "800 21px system-ui, sans-serif";
+      x.fillText((item.title || "").toUpperCase(), W2 / 2, 134, 216);
+      x.fillRect(64, 152, 128, 2);
+      x.fillStyle = "#fff6dc"; x.font = "900 44px system-ui, sans-serif";
+      x.fillText(item.value || "0", W2 / 2, 196, 222);
+      x.fillStyle = "#d9cfb6"; x.font = "600 17px system-ui, sans-serif";
+      const sub = String(item.sub || ""), words = sub.split(" "), lines = [""];
+      words.forEach(wd => { const t = (lines[lines.length - 1] + " " + wd).trim(); if (x.measureText(t).width > 210 && lines[lines.length - 1]) lines.push(wd); else lines[lines.length - 1] = t; });
+      lines.slice(0, 3).forEach((ln, k) => x.fillText(ln, W2 / 2, 244 + k * 22, 216));
+      P.tex.needsUpdate = true
+    }
+    function setPlaques(list) {
+      (list || []).forEach((item, i) => artFrames[i] && drawPlaque(artFrames[i], item))
+    }
     function layoutShopArt() {
       const counterZ = p - 3.4;
       const len = Math.max(1, counterZ - .9);
@@ -36751,6 +36782,7 @@ void main() {
       input: Te,
       camSph: ke,
       applyUnlocks: vt,
+      setPlaques,
       setView: Yr,
       spawnCustomer: Eo,
       setCustomerEntryClosed,
@@ -37182,6 +37214,7 @@ void main() {
       if (t.where230 && typeof t.where230 === "object" && !Array.isArray(t.where230)) e.where230 = t.where230;
       if (t.upstairs236 && typeof t.upstairs236 === "object" && !Array.isArray(t.upstairs236)) e.upstairs236 = t.upstairs236;
       if (t.loft237 && typeof t.loft237 === "object" && !Array.isArray(t.loft237)) e.loft237 = t.loft237;
+      if (t.records238 && typeof t.records238 === "object" && !Array.isArray(t.records238)) e.records238 = t.records238;
       if (t.venueEventDays73 && typeof t.venueEventDays73 === "object") {
         const ids = ["convention-double", "casino-free-bets"];
         e.venueEventDays73 = Object.fromEntries(ids.flatMap(id =>
@@ -38897,13 +38930,41 @@ void main() {
         best: null
       });
       if (t && $e(t)) r.sealedSold = (r.sealedSold || 0) + 1;
+      const R = records238();
+      R.sales += 1, R.revenue = Math.round((R.revenue + s.price) * 100) / 100, R.profit = Math.round((R.profit + s.profit) * 100) / 100;
+      if (!R.best || s.price > R.best.price) R.best = { name: s.name, price: s.price };
       r.sales += 1, r.revenue = Math.round((r.revenue + s.price) * 100) / 100, r.profit = Math.round((r.profit + s
         .profit) * 100) / 100, (!r.best || s.price > r.best.price) && (r.best = {
         name: s.name,
         price: s.price,
         profit: s.profit
-      })
+      });
+      R.bestDay = Math.max(R.bestDay || 0, r.profit)
     }
+
+    // Lifetime store records for the achievement plaques by the front door (r238).
+    function records238() {
+      if (!w.records238 || typeof w.records238 !== "object") w.records238 = { profit: 0, revenue: w.lifetimeRevenue || 0, sales: w.lifetimeSales || 0, customers: w.lifetimeSales || 0, packs: 0, best: null, bestDay: 0 };
+      return w.records238
+    }
+    function plaques238() {
+      const R = records238(), days = Math.max(1, (un() || 0) + 1);
+      return [
+        { icon: "\u{1F4B0}", title: "Total profit", value: Pe(Math.round(R.profit)), sub: "from " + R.sales.toLocaleString() + " sales" },
+        { icon: "\u{1F465}", title: "Customers served", value: R.customers.toLocaleString(), sub: "Best day: " + Pe(Math.round(R.bestDay || 0)) + " profit" },
+        { icon: "\u{1F381}", title: "Packs opened", value: R.packs.toLocaleString(), sub: "Collection: " + (w.collection || []).length.toLocaleString() + " cards" },
+        { icon: "\u{1F3C6}", title: "Best sale", value: R.best ? Pe(R.best.price) : "\u2014", sub: R.best ? R.best.name : "Make your first sale!" },
+        { icon: "\u{1F3EA}", title: "Days in business", value: String(days), sub: "Shop level " + po() + " \u00b7 " + Pe(Math.round(R.revenue)) + " in sales" }
+      ]
+    }
+    let plaqueAt238 = 0;
+    function refreshPlaques238(force) {
+      const now = performance.now();
+      if (!force && now - plaqueAt238 < 2000) return;
+      plaqueAt238 = now;
+      try { le.setPlaques && le.setPlaques(plaques238()) } catch (e) {}
+    }
+    window.__cstRecords = () => ({ records: records238(), plaques: plaques238() });
 
     function Au() {
       let t = B.rent || {},
@@ -39021,6 +39082,7 @@ void main() {
       }
       w.shop.splice(r, 1), t && (t.wallet = Math.max(0, (t.wallet || 0) - i), t.spent = (t.spent || 0) + i),
         registerSound(), Is(i, !0), Mf(i), pg();
+      if (t && !t.served238) t.served238 = 1, records238().customers += 1;
       let a = e && e.type && e.type.name || "Customer";
       vf(s, a, i, wt(s));
       let o = Ci(s);
@@ -39815,6 +39877,7 @@ void main() {
       const eventsNow = [current, ...activeNames].filter(Boolean);
       z("metaLine").textContent = eventsNow.length ? "\u{1F389} " + eventsNow.join(" \xB7 ") : "";
       z("metaLine").hidden = !eventsNow.length;
+      refreshPlaques238();
       z("openSub").textContent = iu() === 1 ? "1 ready" : iu() + " ready", z("btnOpen").disabled = iu() < 1;
       let r = mo() || Af();
       z("upSub").textContent = r ? Pe(r.cost) : "done", z("buySub").textContent = "from " + Pe(B.packs[Eu()]
@@ -41171,6 +41234,7 @@ void main() {
         let i = sh(e, Math.random, w.vaultDry);
         w.packs[e]--;
         dailyState().opened++;
+        records238().packs += 1;
         if (Qo(e).oddsTier === 'vault') w.vaultDry = i.pulledOneOne ? 0 : w.vaultDry + 1;
         Ms.push(...i.cards)
       }
@@ -44521,6 +44585,8 @@ void main() {
       readHomeBook("Wildbound chronicles", pages, 0, chapters, homeBooks);
     }
 
+    window.__cstBooks = () => homeBooks();
+    window.__cstChronicles = () => openChronicles();
     function homeBooks() {
       const box = customerShell("Books at home");
       customerButton(box, "Read sports almanac", () => openAlmanac());
