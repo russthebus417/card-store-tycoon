@@ -664,7 +664,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.07-r236</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.07-r237</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -52028,8 +52028,8 @@ void main() {
     if (sc.background?.copy) sc.background.copy(skyTmp.sky);
     sc.fog.color.copy(skyTmp.fog);
     const f = (w2.fog || 1) * (1 - nightK * .12);
-    sc.fog.near = 26 * f;
-    sc.fog.far = 84 * f;
+    sc.fog.near = 30 * f;
+    sc.fog.far = 92 * f;
   }
 
   // --- Styles -------------------------------------------------------------------------
@@ -52523,6 +52523,8 @@ void main() {
       put(b, G.cyl6, x, .8 * size, z, .2 * size, 1.6 * size, .2 * size, kind.trunk);
       put(b, G.leaf, x, 2.3 * size, z, 1.3 * size, 1.15 * size, 1.3 * size, leaf, x);
       put(b, G.leaf, x + .45 * size, 2.0 * size, z + .3 * size, .8 * size, .7 * size, .8 * size, shade(leaf, .05), z);
+      put(b, G.leaf, x - .4 * size, 2.15 * size, z - .35 * size, .85 * size, .75 * size, .85 * size, shade(leaf, -.04), x + z);
+      put(b, G.leaf, x + .1 * size, 2.95 * size, z - .05 * size, .75 * size, .6 * size, .75 * size, shade(leaf, .08), z * 2);
     }
   }
 
@@ -52536,6 +52538,131 @@ void main() {
     aurora: { leaf: ["#7fb3a8", "#a9d4c8"], trunk: "#7a6a5a", style: "pine", rock: "#c9d3d0", grass: "#7fa894", flower: ["#ffe1a6", "#b5eef0"] }
   };
   const TOWN_THEME = ["grove", "coast", "ember", "stone", "gale", "dusk", "aurora"];
+
+  // --- Terrain (r237) ------------------------------------------------------------------
+  // Each area's ground is one vertex-coloured mesh: soft colour variation, worn dirt paths painted in with
+  // ragged edges, darker meadow under the tall grass, and rolling hills rising behind the tree walls
+  // (kept flat around hidden places). Everything is worked out from world x/z, so neighbouring areas meet
+  // without seams: near an area's ends its width and ground colour blend halfway into the neighbour's.
+  function hash2(ix, iz) {
+    let h = Math.imul(ix | 0, 374761393) + Math.imul(iz | 0, 668265263);
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  }
+  function noise2(x, z) {
+    const ix = Math.floor(x), iz = Math.floor(z), fx = x - ix, fz = z - iz;
+    const sx = fx * fx * (3 - 2 * fx), sz = fz * fz * (3 - 2 * fz);
+    const a = hash2(ix, iz), b = hash2(ix + 1, iz), c = hash2(ix, iz + 1), d = hash2(ix + 1, iz + 1);
+    return a + (b - a) * sx + (c - a) * sz + (a - b - c + d) * sx * sz;
+  }
+  const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  function segDist(x, z, x0, z0, x1, z1) {
+    const dx = x1 - x0, dz = z1 - z0, l2 = dx * dx + dz * dz || 1;
+    const t = clamp(((x - x0) * dx + (z - z0) * dz) / l2, 0, 1);
+    return Math.hypot(x - x0 - dx * t, z - z0 - dz * t);
+  }
+  function buildGround(area, areaIndex, info, pathPts, theme) {
+    const z0 = area.z0, z1 = area.z1, len = z0 - z1, half = area.half;
+    const prev = AREAS[areaIndex - 1], next = AREAS[areaIndex + 1];
+    const base = new T.Color(area.ground), prevC = prev && new T.Color(prev.ground), nextC = next && new T.Color(next.ground);
+    const pathC = new T.Color(area.path), meadow = new T.Color(shade(theme.grass, -.1)), hillC = new T.Color(theme.leaf[0]);
+    const xs = [];
+    for (let x = -75; x < -half - 6; x += 3) xs.push(x);
+    for (let x = -half - 6; x < half + 6; x += .8) xs.push(x);
+    for (let x = half + 6; x < 75; x += 3) xs.push(x);
+    xs.push(75);
+    const rows = Math.max(2, Math.ceil(len / .8)), cols = xs.length;
+    const pos = new Float32Array(cols * (rows + 1) * 3), col = new Float32Array(cols * (rows + 1) * 3);
+    const c = new T.Color(), tmp = new T.Color();
+    const isRoute = area.kind === "route";
+    const BL = 12;
+    let k = 0;
+    for (let j = 0; j <= rows; j++) {
+      const z = z0 - len * j / rows;
+      let h0 = half;
+      c.copy(base);
+      const dTop = z0 - z, dBot = z - z1;
+      let ec = base.clone();
+      if (prev && dTop < BL) { const t = .5 * (1 - dTop / BL); h0 += (prev.half - half) * t; ec.lerp(prevC, t); }
+      if (next && dBot < BL) { const t = .5 * (1 - dBot / BL); h0 += (next.half - half) * t; ec.lerp(nextC, t); }
+      for (let i = 0; i < cols; i++, k++) {
+        const x = xs[i], ax = Math.abs(x);
+        // height: hills behind the tree walls, flattened around hidden places
+        let hgt = smooth(h0 + 5, h0 + 17, ax) * (1.6 + 5.5 * noise2(x * .055 + 31, z * .055)) + smooth(h0 + 28, 75, ax) * 5;
+        if (hgt > 0 && info.pockets && info.pockets.length) {
+          let m = 1;
+          for (const r of info.pockets) {
+            const dx = Math.max(r[0] - x, 0, x - r[1]), dz = Math.max(r[2] - z, 0, z - r[3]);
+            m = Math.min(m, smooth(2.5, 9, Math.hypot(dx, dz)));
+          }
+          hgt *= m;
+        }
+        pos[k * 3] = x; pos[k * 3 + 1] = hgt; pos[k * 3 + 2] = z;
+        // colour
+        c.copy(ec);
+        const n1 = noise2(x * .11, z * .11), n2 = noise2(x * .47 + 9, z * .47), n3 = noise2(x * 1.3 + 3, z * 1.3);
+        c.offsetHSL((n2 - .5) * .025, (n1 - .5) * .06, (n1 - .5) * .075 + (n3 - .5) * .03);
+        if (ax > h0 - 3 && ax < h0 + 6) c.offsetHSL(0, 0, -.035 * smooth(h0 - 3, h0, ax));
+        if (hgt > .05) { c.lerp(hillC, Math.min(.4, hgt * .05)); c.offsetHSL(0, 0, Math.min(.05, hgt * .008) - .02); }
+        const jit = (noise2(x * .8 + 5, z * .8) - .5) * .7;
+        if (isRoute && ax < h0 + 2) {
+          let d = 99;
+          for (let q = 0; q < pathPts.length - 1; q++) d = Math.min(d, segDist(x, z, pathPts[q][0], pathPts[q][1], pathPts[q + 1][0], pathPts[q + 1][1]));
+          const dj = d + jit;
+          if (dj < 2.9) {
+            const worn = smooth(1.5, 2.0, dj) * (1 - smooth(2.1, 2.9, dj));
+            c.offsetHSL(0, -.04 * worn, -.035 * worn);
+            const w = 1 - smooth(1.25, 1.85, dj);
+            if (w > 0) { tmp.copy(pathC).offsetHSL(0, (n2 - .5) * .05, (n3 - .5) * .07 + (n1 - .5) * .04); c.lerp(tmp, w); }
+          }
+        }
+        for (const g of info.grass) {
+          const u = (x - g.x) / (g.w / 2 + .5), v = (z - g.z) / (g.d / 2 + .5);
+          const s4 = u * u * u * u + v * v * v * v;
+          if (s4 < 1.6) { const w = 1 - smooth(.75, 1.3, s4 + jit * .35); if (w > 0) c.lerp(meadow, w * .75); }
+        }
+        col[k * 3] = c.r; col[k * 3 + 1] = c.g; col[k * 3 + 2] = c.b;
+      }
+    }
+    const idx = [];
+    for (let j = 0; j < rows; j++) for (let i = 0; i < cols - 1; i++) {
+      const a = j * cols + i, b = a + 1, d = a + cols, e = d + 1;
+      idx.push(a, b, d, b, e, d);
+    }
+    const geo = new T.BufferGeometry();
+    geo.setAttribute("position", new T.BufferAttribute(pos, 3));
+    geo.setAttribute("color", new T.BufferAttribute(col, 3));
+    geo.setIndex(idx);
+    geo.computeVertexNormals();
+    geo.computeBoundingSphere();
+    const mesh = new T.Mesh(geo, G.lit);
+    info.group.add(mesh);
+    return mesh;
+  }
+  // A clump of grass blades: a few thin leaning cones in two or three shades.
+  function grassClump(b, x, z, s, base, r) {
+    const n = 3 + (r() < .5 ? 1 : 0);
+    for (let i = 0; i < n; i++) {
+      const a = r() * 6.28, off = .06 + r() * .1, hgt = (.5 + r() * .45) * s;
+      put(b, G.cone4, x + Math.cos(a) * off, hgt / 2, z + Math.sin(a) * off, .07 * s, hgt, .07 * s,
+        shade(base, (r() - .35) * .12), r() * 3, Math.cos(a) * .25, Math.sin(a) * .25);
+    }
+  }
+  function flowerClump(b, x, z, colors, r) {
+    const colr = pick(colors, r), n = 3 + Math.floor(r() * 4);
+    for (let i = 0; i < n; i++) {
+      const fx = x + (r() - .5) * .7, fz = z + (r() - .5) * .7, hgt = .16 + r() * .14;
+      cube(b, fx, hgt / 2, fz, .03, hgt, .03, "#3f6e33");
+      cube(b, fx, hgt, fz, .12, .07, .12, shade(colr, (r() - .5) * .08), r() * 3);
+      cube(b, fx, hgt + .04, fz, .045, .03, .045, "#f6e27a");
+    }
+    put(b, G.leaf, x, .06, z, .32, .12, .32, shade("#3f6e33", (r() - .5) * .06));
+  }
+  function bushClump(b, x, z, s, leaf, r) {
+    put(b, G.leaf, x, .45 * s, z, .7 * s, .55 * s, .65 * s, leaf, r() * 3);
+    put(b, G.leaf, x + .5 * s, .32 * s, z + .2 * s, .45 * s, .38 * s, .45 * s, shade(leaf, .04), r() * 3);
+    put(b, G.leaf, x - .4 * s, .3 * s, z - .25 * s, .42 * s, .34 * s, .42 * s, shade(leaf, -.03), r() * 3);
+  }
 
   function buildWorld() {
     setupGeometry();
@@ -52657,17 +52784,22 @@ void main() {
     const info = { area, group, solids, grass: [], npcs: [], trainers: [], roamers: [], items: [], signs: [], wells: [], doors: [], heal: null, mart: null, barrier: null };
     world.areas.push(info);
 
-    // Ground and the land beyond the edges.
-    cube(lit, 0, -.15, zc, 150, .3, len + .2, area.ground);
-    for (let k = 0; k < 70; k++) {
-      const x = (rand() - .5) * half * 2, z = area.z1 + rand() * len;
-      cube(lit, x, .005 + rand() * .01, z, 1 + rand() * 3, .02, 1 + rand() * 3, shade(area.ground, (rand() - .5) * .035), rand() * 3);
-    }
+    // Ground: built at the end (buildGround), once paths, grass and hidden places are known.
+    // A thin slab under it so nothing ever shows through at the far edges.
+    cube(lit, 0, -.6, zc, 150, .3, len + .2, shade(area.ground, -.12));
 
     // --- Paths ---
     const pathPts = [];
     if (area.kind === "town") {
       cube(lit, 0, .02, zc, 4, .05, len, area.path);
+      // cobbles and kerb stones
+      for (let z = area.z1 + .3; z < area.z0 - .3; z += .55) {
+        for (let x = -1.7 + (Math.round(z / .55) % 2) * .3; x < 1.8; x += .62 + rand() * .1) {
+          if (rand() < .18) continue;
+          cube(lit, x, .05, z, .5, .025, .42, shade(area.path, (rand() - .5) * .12), (rand() - .5) * .2);
+        }
+      }
+      for (const sx of [-2.1, 2.1]) for (let z = area.z1 + .5; z < area.z0; z += 1) cube(lit, sx, .07, z, .25, .14, .92, shade(area.path, -.18));
       keepClear.push([0, zc, 2.6, len / 2]);
       pathPts.push([0, area.z0], [0, area.z1]);
     } else {
@@ -52679,7 +52811,7 @@ void main() {
       for (let k = 0; k < pts.length - 1; k++) {
         const [x0, z0] = pts[k], [x1, z1] = pts[k + 1];
         const dx = x1 - x0, dz = z1 - z0, l = Math.hypot(dx, dz);
-        cube(lit, (x0 + x1) / 2, .02, (z0 + z1) / 2, 3.4, .05, l + 3.4, area.path, Math.atan2(dx, dz));
+        // (the path itself is painted into the ground mesh)
         for (let t = 0; t <= 1; t += 3 / l) keepClear.push([x0 + dx * t, z0 + dz * t, 2.4, 2.4]);
       }
       pathPts.push(...pts);
@@ -52721,19 +52853,35 @@ void main() {
       keepClear.push([x, z, 1.2, 1.2]);
       placed++;
     }
-    for (let k = 0; k < 24; k++) {
+    for (let k = 0; k < 16; k++) {
       const x = (rand() - .5) * (half * 2 - 4), z = area.z1 + 2 + rand() * (len - 4);
       if (!clear(x, z, 1)) continue;
-      const r = .3 + rand() * .7;
+      const r = .4 + rand() * .6;
       put(lit, G.rock, x, r * .35, z, r, r * .7, r * .9, shade(theme.rock, (rand() - .5) * .1), rand() * 3);
+      for (let m = 0; m < 2; m++) { const a = rand() * 6.28, rr = r * (.3 + rand() * .25); put(lit, G.rock, x + Math.cos(a) * r * 1.1, rr * .3, z + Math.sin(a) * r * 1.1, rr, rr * .7, rr, shade(theme.rock, (rand() - .5) * .14), rand() * 3); }
+      put(lit, G.leaf, x, .04, z, r * 1.5, .08, r * 1.3, shade(theme.grass, -.06));
       if (r > .6) solid(x, z, r * .8, r * .8);
     }
-    for (let k = 0; k < 90; k++) {
-      const x = (rand() - .5) * (half * 2 - 2), z = area.z1 + 1 + rand() * (len - 2);
-      if (!clear(x, z, .2)) continue;
-      cube(lit, x, .1, z, .14, .1, .14, pick(theme.flower, rand));
-      cube(lit, x, .05, z, .04, .1, .04, "#3f6e33");
+    // Bushes and grass along the foot of the tree walls soften the edge.
+    for (const side of [-1, 1]) {
+      for (let z = area.z0 - 1.5; z > area.z1 + 1.5; z -= 1.6 + rand() * 2.2) {
+        if (info.branches && info.branches.some(b => b.side === side && Math.abs(z - b.z) < 3)) continue;
+        const x = side * (half + .2 + rand() * .7);
+        if (rand() < .55) bushClump(lit, x, z, .8 + rand() * .5, shade(pick(theme.leaf, rand), .03), rand);
+        else for (let m = 0; m < 3; m++) grassClump(lit, x + (rand() - .5) * 1.2, z + (rand() - .5) * 1.2, 1, theme.grass, rand);
+      }
     }
+    for (let k = 0; k < 45; k++) {
+      const x = (rand() - .5) * (half * 2 - 2), z = area.z1 + 1 + rand() * (len - 2);
+      if (!clear(x, z, .4)) continue;
+      flowerClump(lit, x, z, theme.flower, rand);
+    }
+    for (let k = 0; k < (area.kind === "town" ? 10 : 26); k++) {
+      const x = (rand() - .5) * (half * 2 - 3), z = area.z1 + 2 + rand() * (len - 4);
+      if (!clear(x, z, .8)) continue;
+      for (let m = 0; m < 4; m++) grassClump(lit, x + (rand() - .5) * 1.4, z + (rand() - .5) * 1.4, .6 + rand() * .3, shade(theme.grass, .05), rand);
+    }
+    buildGround(area, areaIndex, info, pathPts, theme);
 
     const litMesh = bake(lit, G.lit);
     group.add(litMesh);
@@ -53002,11 +53150,11 @@ void main() {
       let x = px + side * (k === 2 ? 0 : 2 + rand() * 3);
       x = clamp(x, -half + w / 2 + 1, half - w / 2 - 1);
       info.grass.push({ x, z, w, d });
-      cube(lit, x, .012, z, w, .02, d, shade(theme.grass, -.08));
-      const tufts = Math.round(w * d * 2.1);
+      const tufts = Math.round(w * d * 1.25), tall = shade(theme.grass, .03);
       for (let t = 0; t < tufts; t++) {
-        const tx = x + (rand() - .5) * w, tz = z + (rand() - .5) * d;
-        put(lit, G.cone4, tx, .38, tz, .17, .75 + rand() * .35, .17, shade(theme.grass, (rand() - .5) * .12), rand() * 3);
+        const u = (rand() - .5) * 2.1, v = (rand() - .5) * 2.1;
+        if (u ** 4 + v ** 4 > 1.05 + rand() * .25) continue;
+        grassClump(lit, x + u * w / 2, z + v * d / 2, 1.25 + rand() * .45, tall, rand);
       }
       keepClear.push([x, z, w / 2, d / 2]);
     }
@@ -55370,7 +55518,7 @@ void main() {
     const inside = z < -300;
     world.townGate.visible = !inside;
     const home = world.interior;
-    for (const info of world.areas) info.group.visible = !home && inside && z < info.area.z0 + 80 && z > info.area.z1 - 72;
+    for (const info of world.areas) info.group.visible = !home && inside && z < info.area.z0 + 90 && z > info.area.z1 - 84;
   }
   function healSpot(key) {
     const i = TOWNS.findIndex(t => t.key === key);
