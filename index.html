@@ -57581,7 +57581,7 @@ void main() {
         stats.append(c);
       });
       const gl = el("div", "wq-grade-line wq-center");
-      gl.append(gradeBadge(qq), el("span", "", "Grade " + qq.grade + " · " + qq.word + " (better than " + qq.score + "% of creature cards)"));
+      gl.append(gradeBadge(qq), el("span", "", qualityLine(qq, b.name)));
       box.append(gl, stats, el("p", "wq-reveal-meta", "DNA " + dnaTotal + "/80" + (dnaLabel ? " (" + dnaLabel + ")" : "") + " · " + b.traitName + " · " + b.moves.map(m => m.name).join(", ")));
     }
     box.append(el("p", "", o.sub || ""));
@@ -58137,13 +58137,75 @@ void main() {
     for (const x of arr) { if (x < v) n++; else if (x === v) n += .5; else break; }
     return Math.round(n / Math.max(1, arr.length) * 100);
   }
+  // r238: two real percentiles. "Species" compares this copy with many sampled copies of the same creature
+  // (DNA 0-20 per stat, finishes at pack odds); "all" compares it with sampled copies of every creature.
+  // The grade comes from the species percentile (how good this copy is); stat colours too.
+  const SAMPLE_FINISHES = [[1, .89], [1.1, .08], [1.2, .02]];
+  function sampleRand(seed) { let x = seed >>> 0 || 1; return () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; }; }
+  let statMean = null;
+  function qualityScore(stats) {
+    if (!statMean) { const ref = qualityRef(); statMean = {}; Q_KEYS.forEach(k => statMean[k] = ref[k].reduce((s2, v) => s2 + v, 0) / Math.max(1, ref[k].length)); }
+    return Q_KEYS.reduce((t, k) => t + stats[k] / statMean[k], 0);
+  }
+  function boostsFor(creatureId) {
+    const prints = W().printsFor ? W().printsFor(creatureId) : W().prints.filter(p => p.creatureId === creatureId);
+    const out = SAMPLE_FINISHES.slice();
+    if (prints.some(p => p.tier === "SR")) out.push([1.25, .01]);
+    if (prints.some(p => p.tier === "SIR")) out.push([1.35, .001]);
+    if (prints.some(p => p.tier === "CR" || p.tier === "Crown")) out.push([1.5, .002]);
+    return out;
+  }
+  function sampleCopies(base, creatureId, n, rand, into) {
+    const boosts = boostsFor(creatureId), wsum = boosts.reduce((t, x) => t + x[1], 0);
+    for (let i = 0; i < n; i++) {
+      let r = rand() * wsum, mult = 1;
+      for (const [m, wt] of boosts) { if ((r -= wt) <= 0) { mult = m; break; } }
+      const st = {};
+      Q_KEYS.forEach(k => st[k] = Math.round(base[k] * mult) + Math.floor(rand() * 21));
+      into.score.push(qualityScore(st));
+      if (into.stat) Q_KEYS.forEach(k => into.stat[k].push(st[k]));
+    }
+  }
+  const speciesRef = new Map();
+  function speciesSamples(info) {
+    if (speciesRef.has(info.creatureId)) return speciesRef.get(info.creatureId);
+    const ref = { score: [], stat: { hp: [], power: [], defense: [], speed: [] } };
+    sampleCopies(info.base, info.creatureId, 1500, sampleRand(9173 + info.creatureId * 7919), ref);
+    ref.score.sort((x, y) => x - y);
+    Q_KEYS.forEach(k => ref.stat[k].sort((x, y) => x - y));
+    speciesRef.set(info.creatureId, ref);
+    return ref;
+  }
+  let allRef = null;
+  function allSamples() {
+    if (allRef) return allRef;
+    const ref = { score: [] }, rand = sampleRand(424242);
+    W().roster.filter(c => c.id !== 151 && (!c.story || !W().storyAvailable || W().storyAvailable(c))).forEach(c => {
+      const pr = basePrint(c.id);
+      if (!pr) return;
+      const info = W().dna({ id: "qref-" + c.id, wildboundPrintId: pr.id, finish: "standard", brand: "wildbound" });
+      if (info) sampleCopies(info.base, c.id, 60, rand, ref);
+    });
+    ref.score.sort((x, y) => x - y);
+    return allRef = ref;
+  }
+  // Share of samples this value beats (ties count half), rounded down so 100% means it beats every sample.
+  function beatPct(arr, v) {
+    let lo = 0, hi = arr.length;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (arr[m] < v) lo = m + 1; else hi = m; }
+    let eq = lo; while (eq < arr.length && arr[eq] === v) eq++;
+    return Math.floor((lo + (eq - lo) / 2) / Math.max(1, arr.length) * 100);
+  }
   function quality(info) {
-    const ref = qualityRef(), stat = {}, base = {};
-    let tot = 0;
-    Q_KEYS.forEach(k => { stat[k] = pctOf(ref[k], info.stats[k]); base[k] = pctOf(ref[k], info.base[k] + 10); tot += info.stats[k]; });
-    const score = pctOf(ref.total, tot);
-    const grade = score >= 90 ? "S" : score >= 70 ? "A" : score >= 45 ? "B" : score >= 20 ? "C" : "D";
-    return { stat, base, score, grade, word: { S: "Elite", A: "Great", B: "Good", C: "Okay", D: "Weak" }[grade] };
+    const ref = qualityRef(), sp = speciesSamples(info), stat = {}, base = {};
+    Q_KEYS.forEach(k => { stat[k] = beatPct(sp.stat[k], info.stats[k]); base[k] = pctOf(ref[k], info.base[k] + 10); });
+    const sc = qualityScore(info.stats);
+    const species = beatPct(sp.score, sc), all = beatPct(allSamples().score, sc);
+    const grade = species >= 88 ? "S" : species >= 70 ? "A" : species >= 45 ? "B" : species >= 20 ? "C" : "D";
+    return { stat, base, score: species, species, all, grade, word: { S: "Elite", A: "Great", B: "Good", C: "Okay", D: "Weak" }[grade] };
+  }
+  function qualityLine(qq, name) {
+    return "Grade " + qq.grade + " \u00b7 " + qq.word + ": better than " + qq.species + "% of " + name + " copies and " + qq.all + "% of all creatures.";
   }
   const GRADE_COLOR = { S: "#d58cff", A: "#3ddc97", B: "#b5e35f", C: "#f6c453", D: "#ff6b6b" };
   const statColor = p => p >= 90 ? "#7cc8ff" : p >= 66 ? "#3ddc97" : p >= 33 ? "#f6c453" : "#ff6b6b";
@@ -58184,7 +58246,7 @@ void main() {
     });
     return row;
   }
-  const QUALITY_NOTE = "Grades compare this card's stats with every creature: S elite, A great, B good, C okay, D weak. Stat colours: red low, yellow average, green high, blue top 10%.";
+  const QUALITY_NOTE = "Grades compare this card with other copies of the same creature (its DNA and finish): S elite, A great, B good, C okay, D weak. Stat colours do the same per stat: red low, yellow average, green high, blue top 10%.";
 
   function monRow(card, onClick, extra) {
     const b = partyBattler(card);
@@ -58238,7 +58300,7 @@ void main() {
     h.body.append(head);
     const qq = quality(b.info);
     const gl = el("div", "wq-grade-line");
-    gl.append(gradeBadge(qq), el("span", "", "Grade " + qq.grade + " · " + qq.word + ": stronger than " + qq.score + "% of creature cards."));
+    gl.append(gradeBadge(qq), el("span", "", qualityLine(qq, b.name)));
     h.body.append(gl, el("p", "wq-muted wq-matchup", matchupLine(b)));
     const stats = el("div", "wq-stats");
     [["HP", b.maxHp, "hp"], ["Power", b.stats.power, "power"], ["Defense", b.stats.defense, "defense"], ["Speed", b.stats.speed, "speed"]].forEach(([k, v, key]) => {
