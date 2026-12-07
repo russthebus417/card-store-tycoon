@@ -33,33 +33,33 @@ If a result drifts off-style, reply with: *"Closer to the reference: chunkier pi
 
 ---
 
-## 1. Quartzfox — Stone
+## 1. Quartzvix — Stone
 
 *A fox whose tail is a cluster of crystals.*
 
 **Battle sprite**
-> Battle sprite: Quartzfox, a slender fox with sandy-tan fur and a cream chest. Its large fluffy tail is made of pale pink and clear quartz crystal points, and smaller crystals sprout from the tips of its ears. Clever violet eyes, an elegant pose, small dark paws. Flat magenta background.
+> Battle sprite: Quartzvix, a slender fox with sandy-tan fur and a cream chest. Its large fluffy tail is made of pale pink and clear quartz crystal points, and smaller crystals sprout from the tips of its ears. Clever violet eyes, an elegant pose, small dark paws. Flat magenta background.
 
 **Common**
-> Common card art: the same Quartzfox standing on rocky ground with small crystals and pebbles, on a soft mottled warm-taupe backdrop.
+> Common card art: the same Quartzvix standing on rocky ground with small crystals and pebbles, on a soft mottled warm-taupe backdrop.
 
 **Super Rare**
-> Super Rare card art: the same Quartzfox leaping across a glittering crystal cavern, its quartz tail refracting light into rainbow beams. Giant glowing amethyst and quartz formations and an underground pool reflecting the colours.
+> Super Rare card art: the same Quartzvix leaping across a glittering crystal cavern, its quartz tail refracting light into rainbow beams. Giant glowing amethyst and quartz formations and an underground pool reflecting the colours.
 
 ---
 
-## 2. Cairnback — Stone / Grove
+## 2. Wishtortle — Stone / Grove
 
 *An old tortoise carrying a stone cairn and wildflowers.*
 
 **Battle sprite**
-> Battle sprite: Cairnback, an old wise tortoise with thick wrinkled grey-green skin and a high domed shell shaped like a stack of balanced flat stones, a cairn, with moss, little ferns and wildflowers growing between the stones. Calm knowing amber eyes, sturdy elephant-like legs. Flat magenta background.
+> Battle sprite: Wishtortle, an old wise tortoise with thick wrinkled grey-green skin and a high domed shell shaped like a stack of balanced flat stones, a cairn, with moss, little ferns and wildflowers growing between the stones. Calm knowing amber eyes, sturdy elephant-like legs. Flat magenta background.
 
 **Common**
-> Common card art: the same Cairnback plodding over a grassy rocky path, on a soft mottled stone-grey backdrop.
+> Common card art: the same Wishtortle plodding over a grassy rocky path, on a soft mottled stone-grey backdrop.
 
 **Super Rare**
-> Super Rare card art: the same Cairnback walking along a misty mountain trail at sunrise, with ancient stone cairns lining the path and a golden valley spread out below. Mountain flowers in the foreground, soft rays through the mist.
+> Super Rare card art: the same Wishtortle walking along a misty mountain trail at sunrise, with ancient stone cairns lining the path and a golden valley spread out below. Mountain flowers in the foreground, soft rays through the mist.
 
 ---
 
@@ -78,30 +78,30 @@ If a result drifts off-style, reply with: *"Closer to the reference: chunkier pi
 
 ---
 
-## 4. Amberbeetle — Stone / Ember
+## 4. Amberscarab — Stone / Ember
 
 *A beetle with a glowing amber shell holding an ancient leaf.*
 
 **Battle sprite**
-> Battle sprite: Amberbeetle, a large round beetle whose shell is polished golden amber, glowing softly, with an ancient fern leaf preserved inside. Dark bronze legs and head, small horns, gleaming orange eyes. Flat magenta background.
+> Battle sprite: Amberscarab, a large round beetle whose shell is polished golden amber, glowing softly, with an ancient fern leaf preserved inside. Dark bronze legs and head, small horns, gleaming orange eyes. Flat magenta background.
 
 **Common**
-> Common card art: the same Amberbeetle on a dark rock with dried twigs, on a soft mottled honey-brown backdrop.
+> Common card art: the same Amberscarab on a dark rock with dried twigs, on a soft mottled honey-brown backdrop.
 
 **Super Rare**
-> Super Rare card art: the same Amberbeetle with its amber wing-shell open and glowing like a lantern, buzzing through an ancient fossil-filled cave. Giant ammonite fossils in the walls and warm amber light rays.
+> Super Rare card art: the same Amberscarab with its amber wing-shell open and glowing like a lantern, buzzing through an ancient fossil-filled cave. Giant ammonite fossils in the walls and warm amber light rays.
 
 ---
 
-## 5. Obelith — Stone / Dusk
+## 5. Monorune — Stone / Dusk
 
 *Stonehollow's guardian: a living monolith carved with glowing runes.*
 
 **Battle sprite**
-> Battle sprite: Obelith, a towering living stone guardian shaped like an ancient obelisk with a broad chest, heavy stone arms and a small head. Glowing purple runes carved across its body, moss and small vines on its shoulders, and one round glowing violet eye in its face. Flat magenta background.
+> Battle sprite: Monorune, a towering living stone guardian shaped like an ancient obelisk with a broad chest, heavy stone arms and a small head. Glowing purple runes carved across its body, moss and small vines on its shoulders, and one round glowing violet eye in its face. Flat magenta background.
 
 **Common**
-> Common card art: the same Obelith standing on a stone floor with rubble around its feet, on a soft mottled dark-grey backdrop.
+> Common card art: the same Monorune standing on a stone floor with rubble around its feet, on a soft mottled dark-grey backdrop.
 
 **Super Rare**
-> Super Rare card art: the same Obelith awakening in a ring of ancient standing stones under a starry night sky, its runes blazing purple and floating rune symbols orbiting it. Mist on the ground and a starry sky behind.
+> Super Rare card art: the same Monorune awakening in a ring of ancient standing stones under a starry night sky, its runes blazing purple and floating rune symbols orbiting it. Mist on the ground and a starry sky behind.

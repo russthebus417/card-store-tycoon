@@ -22,75 +22,90 @@ If a result drifts off-style, reply with: *"Closer to the reference: chunkier pi
 
 ---
 
-## 1. Wellsprout — Grove / Tide
+## 1. Pebblewell — Grove / Tide  (name set by the `STORY1_NAME` constant in index.html)
 
-*A fawn whose sapling antlers carry a drop of water from the Grove Well.*
+*A chubby living wellspring: a mossy stone basin on root-feet whose spout-tail pours water back into the pool on its back, so its drop from the Grove Well never runs dry.* (v3 concept; v2 pipeline approved for style)
 
 **Battle sprite**
-> Battle sprite: Wellsprout, a small fawn with soft tan fur, white dapple spots along its back, a cream belly and a fluffy white tail. Instead of antlers it has two slender sapling branches with fresh green leaves, and a glowing droplet of clear blue water hangs from one branch tip like a dewdrop. Big gentle green eyes, large ears with pink insides, thin delicate legs, standing alert. Flat magenta background.
+> Chunky pixel-art battle sprite matching the attached moss-toad sprite (Mosskip) exactly in rendering: big square pixels (creature about 70 pixels tall, scaled up), thick near-black outline, rich multi-tone cel shading, moss drawn as big clean rounded clumps with clear light and dark bands (not noisy speckles), very saturated, big glossy round eyes with thick dark rim, amber-orange iris and a square white shine. ORIGINAL fantasy creature, not any real animal: Pebblewell, a chubby little living wellspring. Round smooth pale-grey river-stone body wrapped in big clean moss clumps, standing on four stubby brown root-feet. Big cute eyes, rosy cheeks and a small happy open mouth on the front. The top of its back is an open basin holding a glowing pool of clear teal water with a tiny lily pad and a two-leaf sprout. A curling mossy stone spout-tail pours a sparkling ribbon of water back into its own pool, like a tiny fountain. Facing RIGHT, three-quarter view, full body, alone and centred on a flat solid magenta #FF00FF background, no shadow, no ground, no text.
+> References: `ref/mosskip6x.png` (Mosskip sprite at 6x on magenta) + `review/style-reference.png` sheet of existing sprites.
 
 **Common**
-> Common card art: the same Wellsprout standing calmly on a mossy forest floor with clover and a few small grey stones, on a soft mottled deep-green backdrop.
+> Same rendering as the attached existing Common cards (Mosskip, Thimblefern at 6x): chunky ~145x96 pixel art, mottled deep-green backdrop with faint diagonal texture, strip of moss, clover and grey stones along the bottom. The same Pebblewell facing right, centred, about half the frame height. Only this one creature.
 
 **Super Rare**
-> Super Rare card art: the same Wellsprout bending down to drink from a small sacred spring in a sunlit forest glade. The water droplet on its antler-branch glows brightly and ripples of light spread across the pool. Golden light rays through the trees, ferns and white flowers in the foreground, floating sparkles.
+> Same rendering as the attached existing Super Rare cards (#177, #178 at 6x): chunky ~145x96 pixel art, lush full scene, golden light rays, foreground ferns and white flowers. The same Pebblewell hopping happily to the right in a sunlit forest glade, its spout-tail shooting a tall arcing fountain of glowing water that rains sparkling droplets and makes a small rainbow, puddles blooming with white flowers where drops land. Only this one creature, no other animals.
+
+**Post-process (required):** `python3 tools/storyart/pixelize.py sprite IN OUT` (48 colours, 72x63 grid shown 2x, outline + magenta fringe, moss clean-up on by default) and `pixelize.py card IN OUT [--focus x,y]` (145x96, 56 colours). SR used `--focus 0.64,0.5`.
 
 ---
 
-## 2. Bramblebore — Grove
+## 2. Briarbore — Grove
 
-*A sturdy boar with a thorny, berry-covered bramble mane.*
+*A stocky tunneller woven from bramble vines, with a spiral thorn drill-horn and a basket back full of blackberries.* (v3 concept, approved pipeline)
 
 **Battle sprite**
-> Battle sprite: Bramblebore, a stocky young wild boar with coarse dark-brown bristly fur and a pale pink snout. Along its back grows a wild mane of tangled bramble vines with sharp thorns, small green leaves and shiny red and dark-purple berries. Two short curved tusks made of pale twisted root. Fierce but friendly amber eyes, short sturdy legs with dark hooves, a curly vine tail. Flat magenta background.
+> Chunky pixel-art battle sprite matching the attached moss-toad sprite (Mosskip) exactly in rendering: big square pixels (creature about 70 pixels tall, scaled up), thick near-black outline, rich multi-tone cel shading with big clean shapes and clear light and dark bands (not noisy speckles), very saturated, big glossy round eyes with thick dark rim and a square white shine. ORIGINAL fantasy creature, not any real animal: Briarbore, a stocky little four-legged tunnelling creature whose body is a tightly woven basket of brown bramble vines. On its snout is a big spiral drill-horn of twisted thorny green vines. Its hollow woven back is an open basket brimming with plump glowing purple blackberries, a few dangling from the weave. Big amber eyes, a determined grin, short sturdy legs with green claw-tips. Facing RIGHT, three-quarter view, full body, alone and centred on a flat solid magenta #FF00FF background, no shadow, no ground, no text.
+> References: `ref/mosskip6x.png` (+ Pebblewell's raw sprite for consistency).
 
 **Common**
-> Common card art: the same Bramblebore standing on a patch of grass and fallen leaves with a couple of mossy stones, on a soft mottled olive-green backdrop.
+> Same rendering as the attached existing Common cards (Mosskip, Thimblefern at 6x): chunky ~145x96 pixel art, soft mottled backdrop with faint diagonal texture, strip of natural ground along the bottom. Olive-green backdrop; grass, fallen leaves and stones. The same Briarbore facing right, centred, about half the frame height. Only this one creature.
 
 **Super Rare**
-> Super Rare card art: the same Bramblebore charging head-first out of a dense bramble thicket at golden sunset. Berries and leaves fly around it, warm orange light rays cut through the branches, and blackberry bushes and thorny vines frame the foreground.
+> Same rendering as the attached existing Super Rare cards (#177, #178 at 6x): chunky ~145x96 pixel art, lush full scene, light rays, foreground foliage, lots of detail. The same Briarbore drilling head-first to the right through a dense bramble thicket at golden sunset, its spinning horn leaving a round leafy tunnel behind it, blackberries and leaves flying. Only this one creature, no other animals. (pixelize `--focus 0.55,0.5`)
+
+**Post-process (required):** `pixelize.py sprite` / `pixelize.py card`, then `import_art.py <Name> --raw ...`.
 
 ---
 
-## 3. Mosshell — Grove / Stone
+## 3. Hengehop — Grove / Stone
 
-*A slow snail carrying a tiny garden of standing stones on its shell.*
+*A tiny walking stone circle that guards one flower bud on its turf top.* (v3 concept, approved pipeline)
 
 **Battle sprite**
-> Battle sprite: Mosshell, a large gentle snail with a soft pale-green body and two eye stalks with round golden eyes. Its shell is a round weathered grey stone with a faint spiral, topped with a thick cushion of bright green moss. A miniature garden grows on the moss: two tiny standing stones, a little sapling sprout, and a few tiny yellow and pink flowers. Flat magenta background.
+> Chunky pixel-art battle sprite matching the attached moss-toad sprite (Mosskip) exactly in rendering: big square pixels (creature about 70 pixels tall, scaled up), thick near-black outline, rich multi-tone cel shading with big clean shapes and clear light and dark bands (not noisy speckles), very saturated, big glossy round eyes with thick dark rim and a square white shine. ORIGINAL fantasy creature, not any real animal: Hengehop, a tiny walking Stonehenge. Its body is a thin flat disc of bright green turf raised on a ring of five tall thin upright grey standing stones that are its legs, with gaps between them. A flat lintel stone across the front stones is its face, with two big amber eyes and a small smile. In the middle of the turf stands one closed pink flower bud with tiny yellow flowers and clover. Seen slightly from above so the ring of stones is visible. Facing RIGHT, three-quarter view, full body, alone and centred on a flat solid magenta #FF00FF background, no shadow, no ground, no text.
+> References: `ref/mosskip6x.png` (+ Pebblewell's raw sprite for consistency).
 
 **Common**
-> Common card art: the same Mosshell sliding across a mossy rock with clover and small pebbles, on a soft mottled sage-green backdrop.
+> Same rendering as the attached existing Common cards (Mosskip, Thimblefern at 6x): chunky ~145x96 pixel art, soft mottled backdrop with faint diagonal texture, strip of natural ground along the bottom. Sage-green backdrop; moss, clover and pebbles. The same Hengehop facing right, centred, about half the frame height. Only this one creature.
 
 **Super Rare**
-> Super Rare card art: the same Mosshell resting on a flat stone in the middle of a still forest pond at dawn. Lily pads with pink blossoms surround it, mist hovers over the water, and soft morning light rays fall through the trees. Its mossy garden shell is in full bloom, with tiny fireflies glowing among the standing stones.
+> Same rendering as the attached existing Super Rare cards (#177, #178 at 6x): chunky ~145x96 pixel art, lush full scene, light rays, foreground foliage, lots of detail. The same Hengehop standing perfectly still at dawn in a misty meadow ringed by tall ancient standing stones, while the bud on its back opens into a huge glowing pink flower, petals and pollen sparkles drifting in golden light rays. Only this one creature, no other animals.
+
+**Post-process (required):** `pixelize.py sprite` / `pixelize.py card`, then `import_art.py <Name> --raw ...`.
 
 ---
 
-## 4. Thistlequill — Grove
+## 4. Thistleroll — Grove
 
-*A round little hedgehog whose quills are thistle stems tipped with purple blooms.*
+*A round living thistle-head: a spiky green bract ball with a fluffy purple bloom mohawk.* (v3 concept, approved pipeline)
 
 **Battle sprite**
-> Battle sprite: Thistlequill, a round chubby hedgehog with soft lilac-grey fur and a cream-coloured face and tiny paws. Its quills are a fan of spiky green thistle stems, several tipped with fluffy purple thistle flowers. Big shiny violet eyes, rosy cheeks, a small black nose, a curious expression. Flat magenta background.
+> Chunky pixel-art battle sprite matching the attached moss-toad sprite (Mosskip) exactly in rendering: big square pixels (creature about 70 pixels tall, scaled up), thick near-black outline, rich multi-tone cel shading with big clean shapes and clear light and dark bands (not noisy speckles), very saturated, big glossy round eyes with thick dark rim and a square white shine. ORIGINAL fantasy creature, not any real animal: Thistleroll, a round living thistle-head. Its body is a chubby ball of overlapping spiky green thistle bracts with a big cute face, violet eyes and rosy cheeks. On top bursts a huge fluffy purple thistle-bloom mohawk with a few wisps of thistle down. Two spiky leaf arms and tiny green feet. **Use a flat CYAN background instead of magenta** (the purple bloom is too close to magenta for the background cut).
+> References: `ref/mosskip6x.png` (+ Pebblewell's raw sprite for consistency).
 
 **Common**
-> Common card art: the same Thistlequill sitting in short grass with a few wildflowers and stones, on a soft mottled muted-olive backdrop.
+> Same rendering as the attached existing Common cards (Mosskip, Thimblefern at 6x): chunky ~145x96 pixel art, soft mottled backdrop with faint diagonal texture, strip of natural ground along the bottom. Muted-olive backdrop; short grass, wildflowers and stones. The same Thistleroll facing right, centred, about half the frame height. Only this one creature.
 
 **Super Rare**
-> Super Rare card art: the same Thistlequill curled up mid-roll with its thistle quills flared, tumbling through a thistle meadow at pink and purple dusk. Thistle down and glowing seeds drift through the air, the first stars appear in the sky, and purple thistles fill the foreground.
+> Same rendering as the attached existing Super Rare cards (#177, #178 at 6x): chunky ~145x96 pixel art, lush full scene, light rays, foreground foliage, lots of detail. The same Thistleroll rolling fast to the right down a thistle-meadow hill at pink and purple dusk, leaving a long trail of white thistle down, glowing seeds drifting, first stars in the sky. Only this one creature, no other animals. (pixelize `--focus 0.6,0.5`)
+
+**Post-process (required):** `pixelize.py sprite` / `pixelize.py card`, then `import_art.py <Name> --raw ...`.
 
 ---
 
-## 5. Oakwarden — Grove / Gale
+## 5. Oakengale — Grove / Gale
 
-*Mossgate's ancient guardian: a great owl with feathers like oak bark.*
+*Mossgate's ancient guardian: a wind-spirit dragon made of swirling oak leaves with a carved bark mask and acorn lanterns.* (v3 concept, approved pipeline)
 
 **Battle sprite**
-> Battle sprite: Oakwarden, a large majestic owl whose feathers look like rough oak bark in deep browns, with a mantle of bright moss across its shoulders. Its pale chest feathers are patterned like tree rings. Ear tufts made of oak leaves. Huge glowing amber eyes set in round facial discs, a small golden beak, golden talons gripping a mossy branch. Wise and powerful. Flat magenta background.
+> Chunky pixel-art battle sprite matching the attached moss-toad sprite (Mosskip) exactly in rendering: big square pixels (creature about 70 pixels tall, scaled up), thick near-black outline, rich multi-tone cel shading with big clean shapes and clear light and dark bands (not noisy speckles), very saturated, big glossy round eyes with thick dark rim and a square white shine. ORIGINAL fantasy creature, not any real animal: Oakengale, an ancient wind-spirit dragon whose long coiling body is a swirling stream of green and gold oak leaves bound by wisps of pale wind. Its head is a carved oak-bark mask with two huge glowing amber eyes, a mossy brow and short oak-branch antlers hung with two glowing acorn lanterns. Small leafy wing-fins; the tail trails into a curl of wind and leaves. Majestic but friendly, body coiled compactly. Facing RIGHT, three-quarter view, full body, alone and centred on a flat solid magenta #FF00FF background, no shadow, no ground, no text.
+> References: `ref/mosskip6x.png` (+ Pebblewell's raw sprite for consistency).
 
 **Common**
-> Common card art: the same Oakwarden perched on a thick mossy branch, on a soft mottled dark forest-green backdrop.
+> Same rendering as the attached existing Common cards (Mosskip, Thimblefern at 6x): chunky ~145x96 pixel art, soft mottled backdrop with faint diagonal texture, strip of natural ground along the bottom. Dark forest-green backdrop; moss, roots and fallen oak leaves. The same Oakengale coiled and facing right, about two thirds of the frame height. Only this one creature.
 
 **Super Rare**
-> Super Rare card art: the same Oakwarden with its bark-feathered wings spread wide, rising from a giant ancient oak in a moonlit forest. Its eyes glow amber, oak leaves swirl around it, a big pale moon shines behind, and fireflies drift through the deep blue night. Roots and ferns frame the foreground.
+> Same rendering as the attached existing Super Rare cards (#177, #178 at 6x): chunky ~145x96 pixel art, lush full scene, light rays, foreground foliage, lots of detail. The same Oakengale rising in a spiral of wind and oak leaves out of a giant ancient oak in a moonlit forest, a pale moon behind, fireflies in the deep blue night, roots and ferns in the foreground. Only this one creature, no other animals.
+
+**Post-process (required):** `pixelize.py sprite` / `pixelize.py card`, then `import_art.py <Name> --raw ...`.

@@ -1,0 +1,197 @@
+"""Turn a high-res AI render into game-native chunky pixel art that matches the existing Wildbound art.
+
+Measured from the existing art (assets/wildbound/battle/*.webp and illustratedPrints):
+- Battle sprites: drawn on a ~72x63 art grid, shown 2x (1 art pixel = 2x2 sprite pixels) inside 144x126.
+  Outline: 1 art px (2 sprite px) near-black brown (~#2a1c14), plus a 1 sprite-px dark magenta fringe (~#2d052d)
+  outside it. Hard cel shading, ~32-48 colours per sprite.
+- Card art: 145x96, ~1 art px per card px, crisp (no anti-aliasing), ~48-64 colours.
+
+usage:
+  python3 pixelize.py sprite IN.png OUT.png [--colors 40] [--grid 72x63]
+  python3 pixelize.py card   IN.png OUT.png [--colors 56] [--focus 0.5,0.5]
+OUT for a sprite is the final 2x sprite (<=144x126); for a card it's the final 145x96 image.
+"""
+import argparse, os, sys
+import numpy as np
+from PIL import Image, ImageEnhance, ImageFilter
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from import_art import cut_background
+
+OUTLINE = (42, 28, 20)
+FRINGE = (45, 5, 45)
+
+
+def box_down(img, size):
+    """Premultiplied box downscale (each art pixel = average of its source block)."""
+    arr = np.asarray(img.convert("RGBA")).astype(float)
+    arr[..., :3] *= arr[..., 3:4] / 255
+    small = np.asarray(Image.fromarray(arr.astype(np.uint8), "RGBA").resize(size, Image.BOX)).astype(float)
+    a = small[..., 3:4]
+    small[..., :3] = np.where(a > 0, small[..., :3] * 255 / np.maximum(a, 1), 0)
+    return Image.fromarray(np.clip(small, 0, 255).astype(np.uint8), "RGBA")
+
+
+def quantize(rgb_img, colors):
+    q = rgb_img.convert("RGB").quantize(colors=colors, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    return q.convert("RGB")
+
+
+def punch(img, sat=1.15, con=1.08):
+    return ImageEnhance.Contrast(ImageEnhance.Color(img).enhance(sat)).enhance(con)
+
+
+def neighbours(mask):
+    m = np.zeros_like(mask)
+    m[1:] |= mask[:-1]; m[:-1] |= mask[1:]; m[:, 1:] |= mask[:, :-1]; m[:, :-1] |= mask[:, 1:]
+    return m
+
+
+def fill_small_holes(alpha, rgb, max_px=8):
+    """Close tiny transparent specks inside the silhouette (background leaks), keep real gaps."""
+    h, w = alpha.shape
+    seen = alpha.copy()
+    for y0 in range(h):
+        for x0 in range(w):
+            if seen[y0, x0]:
+                continue
+            comp, stack, border = [], [(y0, x0)], False
+            seen[y0, x0] = True
+            while stack:
+                y, x = stack.pop(); comp.append((y, x))
+                if y in (0, h - 1) or x in (0, w - 1): border = True
+                for yy, xx in ((y+1, x), (y-1, x), (y, x+1), (y, x-1)):
+                    if 0 <= yy < h and 0 <= xx < w and not seen[yy, xx]:
+                        seen[yy, xx] = True; stack.append((yy, xx))
+            if not border and len(comp) <= max_px:
+                for y, x in comp:
+                    alpha[y, x] = True
+                    nb = [rgb[yy, xx] for yy, xx in ((y+1, x), (y-1, x), (y, x+1), (y, x-1))
+                          if 0 <= yy < h and 0 <= xx < w and alpha[yy, xx]]
+                    if nb: rgb[y, x] = np.median(nb, axis=0)
+    return alpha, rgb
+
+
+def drop_specks(alpha, min_px=3):
+    """Remove detached opaque specks smaller than min_px art pixels (they'd get a stray fringe)."""
+    h, w = alpha.shape
+    seen = ~alpha
+    out = alpha.copy()
+    for y0 in range(h):
+        for x0 in range(w):
+            if seen[y0, x0]:
+                continue
+            comp, stack = [], [(y0, x0)]
+            seen[y0, x0] = True
+            while stack:
+                y, x = stack.pop(); comp.append((y, x))
+                for yy in (y - 1, y, y + 1):
+                    for xx in (x - 1, x, x + 1):
+                        if 0 <= yy < h and 0 <= xx < w and not seen[yy, xx]:
+                            seen[yy, xx] = True; stack.append((yy, xx))
+            if len(comp) < min_px:
+                for y, x in comp: out[y, x] = False
+    return out
+
+
+def despill(rgb, alpha, bg=(255, 0, 255)):
+    """Pull leftover magenta tint out of pixels (R and B both well above G)."""
+    r, g, b = [rgb[..., i].astype(int) for i in range(3)]
+    band = alpha & neighbours(~alpha)          # only the outermost art pixels, where background bleeds in
+    band = band | (alpha & neighbours(band))
+    m = band & (r > g + 40) & (b > g + 40) & (r > 170) & (b > 170)
+    out = rgb.copy()
+    out[m, 0] = np.minimum(r[m], g[m] + 30); out[m, 2] = np.minimum(b[m], g[m] + 30)
+    # any background-tinted pixel near the edge (non-magenta backgrounds too): take its inner neighbours' colour
+    d = np.sqrt(((rgb.astype(float) - np.array(bg, float)) ** 2).sum(-1))
+    tint = band & (d < 140)
+    inner = alpha & ~tint
+    for y, x in zip(*np.nonzero(tint)):
+        nb = [rgb[yy, xx] for yy in (y - 1, y, y + 1) for xx in (x - 1, x, x + 1)
+              if 0 <= yy < rgb.shape[0] and 0 <= xx < rgb.shape[1] and inner[yy, xx]]
+        if nb: out[y, x] = np.median(nb, axis=0)
+    return out
+
+
+def sprite(src, out, colors=48, grid=(72, 63), clean=True):
+    cut, bgc = cut_background(Image.open(src))
+    a = np.asarray(cut)[..., 3]
+    ys, xs = np.nonzero(a > 40)
+    cut = cut.crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))
+    gw, gh = grid[0] - 2, grid[1] - 2              # leave room for the outline
+    k = min(gw / cut.width, gh / cut.height)
+    tw, th = max(1, round(cut.width * k)), max(1, round(cut.height * k))
+    mid = np.asarray(box_down(cut, (tw * 3, th * 3)))
+    s = mid[1::3, 1::3].copy()
+    s[..., 3] = np.asarray(box_down(cut, (tw, th)))[..., 3]
+    alpha = s[..., 3] > 128
+    alpha, fixed = fill_small_holes(alpha.copy(), s[..., :3].copy())
+    alpha = drop_specks(alpha)
+    s = s.copy(); s[..., :3] = despill(fixed, alpha, tuple(bgc))
+    rgb = np.asarray(quantize(punch(Image.fromarray(s[..., :3]), 1.2, 1.12), colors))
+    if clean:
+        # tidy texture into cleaner clumps: majority filter, but keep very dark/bright pixels (lines, eye shine)
+        moded = np.asarray(Image.fromarray(rgb).filter(ImageFilter.ModeFilter(3)))
+        lum = rgb.astype(int).sum(-1)
+        keep = (lum < 150) | (lum > 640)
+        rgb = np.where(keep[..., None], rgb, moded)
+    # pad 1 art px all round, then add the dark outline where the edge isn't already dark
+    h, w = alpha.shape
+    A = np.zeros((h + 2, w + 2), bool); A[1:-1, 1:-1] = alpha
+    C = np.zeros((h + 2, w + 2, 3), np.uint8); C[1:-1, 1:-1] = rgb
+    edge = A & ~(np.roll(A, 1, 0) & np.roll(A, -1, 0) & np.roll(A, 1, 1) & np.roll(A, -1, 1))
+    dark = C.astype(int).sum(-1) < 200
+    ring = neighbours(A) & ~A
+    # outer ring gets outline only next to light edge pixels (source art often has its own outline)
+    add = ring & ~(neighbours(edge & dark) & ~neighbours(edge & ~dark))
+    C[add] = OUTLINE; A = A | add
+    art = np.dstack([C, A * 255]).astype(np.uint8)
+    big = np.asarray(Image.fromarray(art, "RGBA").resize((art.shape[1] * 2, art.shape[0] * 2), Image.NEAREST)).copy()
+    # 1 sprite-px dark magenta fringe outside the outline, like the existing sprites
+    BA = big[..., 3] > 0
+    ext = ~BA
+    H2, W2 = BA.shape
+    outside = np.zeros_like(BA); stack = [(y, x) for y in range(H2) for x in (0, W2 - 1)] + [(y, x) for x in range(W2) for y in (0, H2 - 1)]
+    while stack:
+        y, x = stack.pop()
+        if outside[y, x] or not ext[y, x]: continue
+        outside[y, x] = True
+        if y: stack.append((y - 1, x))
+        if y < H2 - 1: stack.append((y + 1, x))
+        if x: stack.append((y, x - 1))
+        if x < W2 - 1: stack.append((y, x + 1))
+    fr = neighbours(BA) & outside
+    big[fr] = (*FRINGE, 255)
+    img = Image.fromarray(big, "RGBA")
+    ys, xs = np.nonzero(np.asarray(img)[..., 3])
+    img = img.crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))
+    if img.width > 144 or img.height > 126:     # never resample: trim the fringe if it overflows
+        img = img.crop((0, 0, min(144, img.width), min(126, img.height)))
+    img.save(out)
+    return img
+
+
+def card(src, out, colors=56, focus=(.5, .5), size=(145, 96)):
+    img = Image.open(src).convert("RGB")
+    w, h = img.size
+    t = size[0] / size[1]
+    if w / h > t:
+        nw = round(h * t); x0 = round(min(max(focus[0] * w - nw / 2, 0), w - nw)); img = img.crop((x0, 0, x0 + nw, h))
+    else:
+        nh = round(w / t); y0 = round(min(max(focus[1] * h - nh / 2, 0), h - nh)); img = img.crop((0, y0, w, y0 + nh))
+    mid = np.asarray(img.resize((size[0] * 3, size[1] * 3), Image.BOX))
+    small = Image.fromarray(mid[1::3, 1::3].copy())   # centre sample: crisp, no anti-aliasing
+    small = quantize(punch(small, 1.12, 1.06), colors)
+    small.save(out)
+    return small
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("kind", choices=["sprite", "card"]); ap.add_argument("src"); ap.add_argument("out")
+    ap.add_argument("--colors", type=int); ap.add_argument("--grid", default="72x63"); ap.add_argument("--focus", default=".5,.5"); ap.add_argument("--no-clean", action="store_true")
+    a = ap.parse_args()
+    if a.kind == "sprite":
+        sprite(a.src, a.out, a.colors or 48, tuple(int(v) for v in a.grid.split("x")), not a.no_clean)
+    else:
+        card(a.src, a.out, a.colors or 56, tuple(float(v) for v in a.focus.split(",")))
+    print("wrote", a.out)

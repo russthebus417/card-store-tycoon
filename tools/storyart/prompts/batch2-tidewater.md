@@ -33,33 +33,33 @@ If a result drifts off-style, reply with: *"Closer to the reference: chunkier pi
 
 ---
 
-## 1. Pearlotter — Tide
+## 1. Pearlpaddle — Tide
 
 *A playful river otter that guards a glowing pearl.*
 
 **Battle sprite**
-> Battle sprite: Pearlotter, a sleek river otter with glossy blue-grey fur, a cream chest and webbed paws. It hugs a large glowing pearl to its chest, and tiny shell and pearl beads are tangled in its whiskers and the fluffy tuft on its head. Bright happy aqua eyes, a long rudder-like tail with wave-shaped markings, sitting up on its hind legs. Flat magenta background.
+> Battle sprite: Pearlpaddle, a sleek river otter with glossy blue-grey fur, a cream chest and webbed paws. It hugs a large glowing pearl to its chest, and tiny shell and pearl beads are tangled in its whiskers and the fluffy tuft on its head. Bright happy aqua eyes, a long rudder-like tail with wave-shaped markings, sitting up on its hind legs. Flat magenta background.
 
 **Common**
-> Common card art: the same Pearlotter sitting on a wet rock by the shoreline with seashells and sea foam, on a soft mottled deep-teal backdrop.
+> Common card art: the same Pearlpaddle sitting on a wet rock by the shoreline with seashells and sea foam, on a soft mottled deep-teal backdrop.
 
 **Super Rare**
-> Super Rare card art: the same Pearlotter floating on its back in a sparkling turquoise lagoon at golden hour, juggling its glowing pearl above its belly. Coral, kelp and little fish under the clear water, sun glitter on the waves, palm fronds framing the foreground.
+> Super Rare card art: the same Pearlpaddle floating on its back in a sparkling turquoise lagoon at golden hour, juggling its glowing pearl above its belly. Coral, kelp and little fish under the clear water, sun glitter on the waves, palm fronds framing the foreground.
 
 ---
 
-## 2. Beaconcrab — Tide / Ember
+## 2. Beaconclaw — Tide / Ember
 
 *A hermit crab living in a tiny lighthouse.*
 
 **Battle sprite**
-> Battle sprite: Beaconcrab, a bright orange-red hermit crab living inside a small white-and-red striped lighthouse shell. A warm golden lamp glows at the top of the lighthouse. One big claw and one small claw, barnacles on its legs, round black eyes on short stalks, a determined expression. Flat magenta background.
+> Battle sprite: Beaconclaw, a bright orange-red hermit crab living inside a small white-and-red striped lighthouse shell. A warm golden lamp glows at the top of the lighthouse. One big claw and one small claw, barnacles on its legs, round black eyes on short stalks, a determined expression. Flat magenta background.
 
 **Common**
-> Common card art: the same Beaconcrab standing on wet sand with pebbles and a starfish, on a soft mottled dusky-blue backdrop.
+> Common card art: the same Beaconclaw standing on wet sand with pebbles and a starfish, on a soft mottled dusky-blue backdrop.
 
 **Super Rare**
-> Super Rare card art: the same Beaconcrab perched on a jagged rock in a stormy sea at night, its lighthouse lamp blazing a golden beam through rain and spray. Crashing waves, dark storm clouds, lightning in the distance.
+> Super Rare card art: the same Beaconclaw perched on a jagged rock in a stormy sea at night, its lighthouse lamp blazing a golden beam through rain and spray. Crashing waves, dark storm clouds, lightning in the distance.
 
 ---
 
@@ -78,30 +78,30 @@ If a result drifts off-style, reply with: *"Closer to the reference: chunkier pi
 
 ---
 
-## 4. Tidepup — Tide
+## 4. Tidecroon — Tide
 
 *A chubby seal pup that sings to the tide.*
 
 **Battle sprite**
-> Battle sprite: Tidepup, a round fluffy harbour-seal pup with silvery-white fur and soft grey spots, big shiny black eyes, long whiskers and small flippers. A little kelp ribbon is wrapped around its neck like a scarf. Sweet curious expression, lying on its belly. Flat magenta background.
+> Battle sprite: Tidecroon, a round fluffy harbour-seal pup with silvery-white fur and soft grey spots, big shiny black eyes, long whiskers and small flippers. A little kelp ribbon is wrapped around its neck like a scarf. Sweet curious expression, lying on its belly. Flat magenta background.
 
 **Common**
-> Common card art: the same Tidepup lying on a smooth rock with a few shells and tide-pool plants, on a soft mottled pale-blue backdrop.
+> Common card art: the same Tidecroon lying on a smooth rock with a few shells and tide-pool plants, on a soft mottled pale-blue backdrop.
 
 **Super Rare**
-> Super Rare card art: the same Tidepup sitting up on an ice floe at sunrise and singing, with musical ripples spreading over the calm pink-and-gold sea. Other ice floes, distant snowy cliffs, a few sparkles in the cold air.
+> Super Rare card art: the same Tidecroon sitting up on an ice floe at sunrise and singing, with musical ripples spreading over the calm pink-and-gold sea. Other ice floes, distant snowy cliffs, a few sparkles in the cold air.
 
 ---
 
-## 5. Leviafin — Tide / Dusk
+## 5. Lumiathan — Tide / Dusk
 
 *Tidewater's guardian: an ancient deep-sea serpent.*
 
 **Battle sprite**
-> Battle sprite: Leviafin, a long majestic sea serpent with deep navy and teal scales, a pale glowing underbelly, and translucent fin-frills along its spine and head like a crown. Bioluminescent cyan spots run down its body, it has wise glowing gold eyes, and its body forms elegant coils. Flat magenta background.
+> Battle sprite: Lumiathan, a long majestic sea serpent with deep navy and teal scales, a pale glowing underbelly, and translucent fin-frills along its spine and head like a crown. Bioluminescent cyan spots run down its body, it has wise glowing gold eyes, and its body forms elegant coils. Flat magenta background.
 
 **Common**
-> Common card art: the same Leviafin coiled in shallow water among dark rocks, on a soft mottled deep-navy backdrop.
+> Common card art: the same Lumiathan coiled in shallow water among dark rocks, on a soft mottled deep-navy backdrop.
 
 **Super Rare**
-> Super Rare card art: the same Leviafin rising out of a dark ocean under a full moon, its body coiling through the waves. Its bioluminescent spots blaze cyan, a whirlpool of glowing water spins below, and moonlight paints a path across the sea.
+> Super Rare card art: the same Lumiathan rising out of a dark ocean under a full moon, its body coiling through the waves. Its bioluminescent spots blaze cyan, a whirlpool of glowing water spins below, and moonlight paints a path across the sea.

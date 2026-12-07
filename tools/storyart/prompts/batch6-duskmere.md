@@ -33,75 +33,75 @@ If a result drifts off-style, reply with: *"Closer to the reference: chunkier pi
 
 ---
 
-## 1. Lunacat — Dusk
+## 1. Moonmew — Dusk
 
 *A sleek cat with a crescent moon on its forehead.*
 
 **Battle sprite**
-> Battle sprite: Lunacat, a sleek graceful cat with deep indigo fur speckled with tiny silver stars, a glowing silver crescent moon mark on its forehead, a long elegant tail tipped with a soft glow, and large luminous pale-yellow eyes. Flat magenta background.
+> Battle sprite: Moonmew, a sleek graceful cat with deep indigo fur speckled with tiny silver stars, a glowing silver crescent moon mark on its forehead, a long elegant tail tipped with a soft glow, and large luminous pale-yellow eyes. Flat magenta background.
 
 **Common**
-> Common card art: the same Lunacat sitting on a stone with night flowers around, on a soft mottled deep-purple backdrop.
+> Common card art: the same Moonmew sitting on a stone with night flowers around, on a soft mottled deep-purple backdrop.
 
 **Super Rare**
-> Super Rare card art: the same Lunacat walking along a rooftop ridge under a giant full moon, with its star-speckled fur shimmering and fireflies around. A sleepy village with glowing windows below and a starry sky.
+> Super Rare card art: the same Moonmew walking along a rooftop ridge under a giant full moon, with its star-speckled fur shimmering and fireflies around. A sleepy village with glowing windows below and a starry sky.
 
 ---
 
-## 2. Wispfox — Dusk
+## 2. Wanderglow — Dusk
 
 *A ghostly fox that leads travellers astray with will-o'-wisps.*
 
 **Battle sprite**
-> Battle sprite: Wispfox, a slender pale-lavender fox with a semi-transparent ghostly glow, three wispy tails ending in floating blue-green flames, and mischievous glowing teal eyes. Its paws fade into mist. Flat magenta background.
+> Battle sprite: Wanderglow, a slender pale-lavender fox with a semi-transparent ghostly glow, three wispy tails ending in floating blue-green flames, and mischievous glowing teal eyes. Its paws fade into mist. Flat magenta background.
 
 **Common**
-> Common card art: the same Wispfox standing in misty grass, on a soft mottled dark-teal backdrop.
+> Common card art: the same Wanderglow standing in misty grass, on a soft mottled dark-teal backdrop.
 
 **Super Rare**
-> Super Rare card art: the same Wispfox dancing through a misty swamp at night, surrounded by floating will-o'-wisp flames that light up twisted trees, hanging moss and dark reflective water.
+> Super Rare card art: the same Wanderglow dancing through a misty swamp at night, surrounded by floating will-o'-wisp flames that light up twisted trees, hanging moss and dark reflective water.
 
 ---
 
-## 3. Omenrook — Dusk / Gale
+## 3. Omencaw — Dusk / Gale
 
 *A raven that sees the future in the stars.*
 
 **Battle sprite**
-> Battle sprite: Omenrook, a large raven with glossy black feathers that shimmer deep purple and blue, with small silver star-shaped speckles on its wings. A third eye mark glows on its forehead, and its wise silver eyes and long tail feathers trail stardust. Flat magenta background.
+> Battle sprite: Omencaw, a large raven with glossy black feathers that shimmer deep purple and blue, with small silver star-shaped speckles on its wings. A third eye mark glows on its forehead, and its wise silver eyes and long tail feathers trail stardust. Flat magenta background.
 
 **Common**
-> Common card art: the same Omenrook perched on a gnarled dead branch, on a soft mottled dusky-violet backdrop.
+> Common card art: the same Omencaw perched on a gnarled dead branch, on a soft mottled dusky-violet backdrop.
 
 **Super Rare**
-> Super Rare card art: the same Omenrook flying with its wings spread over an ancient ruined tower under a starry sky with constellations glowing in lines. Its third eye blazes and stardust trails behind it.
+> Super Rare card art: the same Omencaw flying with its wings spread over an ancient ruined tower under a starry sky with constellations glowing in lines. Its third eye blazes and stardust trails behind it.
 
 ---
 
-## 4. Gloomjelly — Dusk / Tide
+## 4. Lullajelly — Dusk / Tide
 
 *A jellyfish ghost that drifts through the air.*
 
 **Battle sprite**
-> Battle sprite: Gloomjelly, a floating translucent jellyfish with a soft purple bell glowing pink inside, a cute sleepy face on the bell, and long trailing tentacles that fade into mist and tiny glowing orbs. It hovers in the air. Flat magenta background.
+> Battle sprite: Lullajelly, a floating translucent jellyfish with a soft purple bell glowing pink inside, a cute sleepy face on the bell, and long trailing tentacles that fade into mist and tiny glowing orbs. It hovers in the air. Flat magenta background.
 
 **Common**
-> Common card art: the same Gloomjelly floating above a small patch of dark mossy ground, on a soft mottled midnight-blue backdrop.
+> Common card art: the same Lullajelly floating above a small patch of dark mossy ground, on a soft mottled midnight-blue backdrop.
 
 **Super Rare**
-> Super Rare card art: the same Gloomjelly drifting through a dark flooded ruin with a group of tiny glowing jellies, lighting up broken columns and still water. Glowing particles and moonbeams through cracks in the ceiling.
+> Super Rare card art: the same Lullajelly drifting through a dark flooded ruin with a group of tiny glowing jellies, lighting up broken columns and still water. Glowing particles and moonbeams through cracks in the ceiling.
 
 ---
 
-## 5. Eclipsion — Dusk / Ember
+## 5. Coronaleo — Dusk / Ember
 
 *Duskmere's guardian: a lion whose mane is a solar eclipse.*
 
 **Battle sprite**
-> Battle sprite: Eclipsion, a powerful lion with sleek black-violet fur and a huge mane shaped like a solar eclipse: a dark centre ringed by a blazing corona of gold and orange flame-light. Burning golden eyes, a regal stance, a glowing tail tip. Flat magenta background.
+> Battle sprite: Coronaleo, a powerful lion with sleek black-violet fur and a huge mane shaped like a solar eclipse: a dark centre ringed by a blazing corona of gold and orange flame-light. Burning golden eyes, a regal stance, a glowing tail tip. Flat magenta background.
 
 **Common**
-> Common card art: the same Eclipsion standing proudly on a dark rock, on a soft mottled black-purple backdrop.
+> Common card art: the same Coronaleo standing proudly on a dark rock, on a soft mottled black-purple backdrop.
 
 **Super Rare**
-> Super Rare card art: the same Eclipsion roaring on a cliff top as a total solar eclipse darkens the sky behind it, its corona mane blazing. A twilight landscape, stars visible at midday, golden light rays bursting from behind the moon.
+> Super Rare card art: the same Coronaleo roaring on a cliff top as a total solar eclipse darkens the sky behind it, its corona mane blazing. A twilight landscape, stars visible at midday, golden light rays bursting from behind the moon.

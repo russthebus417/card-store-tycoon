@@ -33,18 +33,18 @@ If a result drifts off-style, reply with: *"Closer to the reference: chunkier pi
 
 ---
 
-## 1. Breezeling — Gale
+## 1. Breezenut — Gale
 
 *A flying squirrel that rides the wind.*
 
 **Battle sprite**
-> Battle sprite: Breezeling, a small flying squirrel with soft pale-blue and white fur, huge sparkling dark eyes, and wide gliding membranes with swirl-shaped wind markings. A big fluffy tail curled like a gust of wind, a tiny tuft on its head. Flat magenta background.
+> Battle sprite: Breezenut, a small flying squirrel with soft pale-blue and white fur, huge sparkling dark eyes, and wide gliding membranes with swirl-shaped wind markings. A big fluffy tail curled like a gust of wind, a tiny tuft on its head. Flat magenta background.
 
 **Common**
-> Common card art: the same Breezeling sitting on a branch with a few leaves, on a soft mottled sky-blue backdrop.
+> Common card art: the same Breezenut sitting on a branch with a few leaves, on a soft mottled sky-blue backdrop.
 
 **Super Rare**
-> Super Rare card art: the same Breezeling gliding high through the sky with its membranes spread, riding a swirl of wind past fluffy clouds and floating leaves. Bright sunlight and a distant mountain range.
+> Super Rare card art: the same Breezenut gliding high through the sky with its membranes spread, riding a swirl of wind past fluffy clouds and floating leaves. Bright sunlight and a distant mountain range.
 
 ---
 
@@ -78,30 +78,30 @@ If a result drifts off-style, reply with: *"Closer to the reference: chunkier pi
 
 ---
 
-## 4. Skytalon — Gale
+## 4. Shearhawk — Gale
 
 *A swift hawk with wind-blade feathers.*
 
 **Battle sprite**
-> Battle sprite: Skytalon, a sleek hawk with blue-grey and white feathers, sharp wing tips shaped like curved blades of wind, a fierce golden eye, a hooked yellow beak and sharp talons. Streamlined and athletic. Flat magenta background.
+> Battle sprite: Shearhawk, a sleek hawk with blue-grey and white feathers, sharp wing tips shaped like curved blades of wind, a fierce golden eye, a hooked yellow beak and sharp talons. Streamlined and athletic. Flat magenta background.
 
 **Common**
-> Common card art: the same Skytalon perched on a weathered wooden post, on a soft mottled cool-blue backdrop.
+> Common card art: the same Shearhawk perched on a weathered wooden post, on a soft mottled cool-blue backdrop.
 
 **Super Rare**
-> Super Rare card art: the same Skytalon diving at high speed through a canyon of floating sky islands, wind streaks trailing from its wings. Waterfalls pour off the islands, bright sky, clouds far below.
+> Super Rare card art: the same Shearhawk diving at high speed through a canyon of floating sky islands, wind streaks trailing from its wings. Waterfalls pour off the islands, bright sky, clouds far below.
 
 ---
 
-## 5. Cloudbaleen — Gale / Tide
+## 5. Cirrobaleen — Gale / Tide
 
 *Galecrest's guardian: a gentle sky whale made of clouds.*
 
 **Battle sprite**
-> Battle sprite: Cloudbaleen, a huge gentle whale that swims through the sky, with a body of soft white cloud on top and a pale-blue belly with long grooves. Its fins and tail trail wisps of cloud, small rainbows shimmer around it, and its kind deep-blue eyes look peaceful. Flat magenta background.
+> Battle sprite: Cirrobaleen, a huge gentle whale that swims through the sky, with a body of soft white cloud on top and a pale-blue belly with long grooves. Its fins and tail trail wisps of cloud, small rainbows shimmer around it, and its kind deep-blue eyes look peaceful. Flat magenta background.
 
 **Common**
-> Common card art: the same Cloudbaleen floating low over a grassy hill, on a soft mottled powder-blue backdrop.
+> Common card art: the same Cirrobaleen floating low over a grassy hill, on a soft mottled powder-blue backdrop.
 
 **Super Rare**
-> Super Rare card art: the same Cloudbaleen breaching through a sea of clouds at sunset, trailing mist and rainbows, with small birds flying alongside. A huge golden-pink sky and sky islands in the distance.
+> Super Rare card art: the same Cirrobaleen breaching through a sea of clouds at sunset, trailing mist and rainbows, with small birds flying alongside. A huge golden-pink sky and sky islands in the distance.

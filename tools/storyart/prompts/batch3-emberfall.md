@@ -63,45 +63,45 @@ If a result drifts off-style, reply with: *"Closer to the reference: chunkier pi
 
 ---
 
-## 3. Ashling — Ember / Gale
+## 3. Phoenip — Ember / Gale
 
 *A fluffy phoenix chick reborn from embers.*
 
 **Battle sprite**
-> Battle sprite: Ashling, a round fluffy phoenix chick with soft grey ash-coloured down, and bright orange and gold flame feathers on its wing tips, crest and tail. Little embers float off its feathers. Big bright golden eyes, a tiny yellow beak, standing on small orange feet. Flat magenta background.
+> Battle sprite: Phoenip, a round fluffy phoenix chick with soft grey ash-coloured down, and bright orange and gold flame feathers on its wing tips, crest and tail. Little embers float off its feathers. Big bright golden eyes, a tiny yellow beak, standing on small orange feet. Flat magenta background.
 
 **Common**
-> Common card art: the same Ashling standing in a small nest of glowing coals, on a soft mottled smoky-orange backdrop.
+> Common card art: the same Phoenip standing in a small nest of glowing coals, on a soft mottled smoky-orange backdrop.
 
 **Super Rare**
-> Super Rare card art: the same Ashling bursting out of a pile of ash with its wings spread as flames bloom around it into a phoenix shape. Rising embers, a dawn sky glowing orange and pink, burnt tree stumps in the foreground.
+> Super Rare card art: the same Phoenip bursting out of a pile of ash with its wings spread as flames bloom around it into a phoenix shape. Rising embers, a dawn sky glowing orange and pink, burnt tree stumps in the foreground.
 
 ---
 
-## 4. Sizzlebat — Ember / Dusk
+## 4. Sizzleflap — Ember / Dusk
 
 *A bat with glowing ember wings that lives in volcano caves.*
 
 **Battle sprite**
-> Battle sprite: Sizzlebat, a small bat with dark maroon fur, big pointed ears with glowing orange insides, and leathery wings whose membranes glow like hot coals with fiery veins. Bright yellow eyes, one little fang poking out, a mischievous grin. Flat magenta background.
+> Battle sprite: Sizzleflap, a small bat with dark maroon fur, big pointed ears with glowing orange insides, and leathery wings whose membranes glow like hot coals with fiery veins. Bright yellow eyes, one little fang poking out, a mischievous grin. Flat magenta background.
 
 **Common**
-> Common card art: the same Sizzlebat hanging upside down from a dark rock ledge, on a soft mottled deep-crimson backdrop.
+> Common card art: the same Sizzleflap hanging upside down from a dark rock ledge, on a soft mottled deep-crimson backdrop.
 
 **Super Rare**
-> Super Rare card art: the same Sizzlebat swooping out of a volcanic cave over a river of glowing lava, trailing sparks behind its burning wings. Crystal stalactites, lava falls and heat shimmer.
+> Super Rare card art: the same Sizzleflap swooping out of a volcanic cave over a river of glowing lava, trailing sparks behind its burning wings. Crystal stalactites, lava falls and heat shimmer.
 
 ---
 
-## 5. Kilnram — Ember
+## 5. Glazaries — Ember
 
 *Emberfall's guardian: a mighty ram with glowing pottery-kiln horns.*
 
 **Battle sprite**
-> Battle sprite: Kilnram, a powerful ram with thick curly cream-and-rust wool and huge spiral horns made of fired terracotta clay with glowing orange cracks inside, like a hot kiln. Molten-gold eyes, a proud stance, sturdy dark hooves, small embers rising from its wool. Flat magenta background.
+> Battle sprite: Glazaries, a powerful ram with thick curly cream-and-rust wool and huge spiral horns made of fired terracotta clay with glowing orange cracks inside, like a hot kiln. Molten-gold eyes, a proud stance, sturdy dark hooves, small embers rising from its wool. Flat magenta background.
 
 **Common**
-> Common card art: the same Kilnram standing proudly on a rocky ledge with dry grass, on a soft mottled burnt-orange backdrop.
+> Common card art: the same Glazaries standing proudly on a rocky ledge with dry grass, on a soft mottled burnt-orange backdrop.
 
 **Super Rare**
-> Super Rare card art: the same Kilnram standing on the rim of a volcano at sunset with its horns blazing, as lava erupts behind it. Smoke and embers fill a red-gold sky, and dark basalt rocks frame the foreground.
+> Super Rare card art: the same Glazaries standing on the rim of a volcano at sunset with its horns blazing, as lava erupts behind it. Smoke and embers fill a red-gold sky, and dark basalt rocks frame the foreground.
