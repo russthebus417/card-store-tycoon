@@ -47702,7 +47702,7 @@ void main() {
   const hitOdds = Object.freeze({ SIR: .5, supportSIR: .1, SR: 5, CR: 1, support: 25, holo: 2, reverse: 8 });
 
   function rawPrice(print) {
-    if (print.story) return print.tier === "SR" ? 72 : 3.50;
+    if (print.story) return print.tier === "SR" ? 110 : 3.50;
     return print.tier === "R" && print.number % 5 === 0 ? 10.20 : rawPrices[print.tier];
   }
 
@@ -47741,8 +47741,9 @@ void main() {
       const sr = random() < 1 / 6;
       const options = story.filter(print => print.tier === (sr ? "SR" : "C"));
       const print = options[Math.floor(random() * options.length)];
-      const finishRoll = random();
-      pack[3] = { ...print, finish: sr || finishRoll < .1 ? "holo" : finishRoll < .3 ? "reverse" : "standard" };
+      // Same finish odds as any other card in this pack; story prints are worth more through their book value.
+      const finishRoll = random() * 100 / 3;
+      pack[3] = { ...print, finish: finishRoll < hitOdds.reverse ? "reverse" : finishRoll < hitOdds.reverse + hitOdds.holo ? "holo" : "standard" };
     }
     return pack;
   }
