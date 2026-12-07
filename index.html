@@ -665,7 +665,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.07-r243</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.07-r244</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -51890,6 +51890,7 @@ void main() {
     sunberry: { name: "Sunberry", desc: "A sweet wild berry. Restores 30 HP.", heal: 30, noShop: true, sell: .5 },
     mintberry: { name: "Mintberry", desc: "A cool wild berry. Cures Burn, Confusion, Hex and Root.", cure: true, noShop: true, sell: .5 },
     goldberry: { name: "Goldberry", desc: "A rare golden berry. Fully restores HP and cures everything.", heal: 9999, cure: true, noShop: true, sell: 6 },
+    pin: { name: "Handless-clock pin", desc: "A Stillhand pin: a clock with no hands. Evidence from the trials.", noShop: true, passive: true, keyItem: true },
     wellshard: { name: "Wellshard", desc: "Crystallized wellwater. Trade shards for packs at any camp, or sell them at a Keeper Mart.", noShop: true, passive: true, sell: .75 }
   };
 
@@ -53962,6 +53963,10 @@ void main() {
       info.group.add(crown);
       info.shrine = { x: sx, z: sz, crown };
       world.shrine = info.shrine;
+      const silas = person({ coat: "#6e6a74", cape: "#4a4650", hat: "hood", hatColor: "#4a4650", hair: "#c8c4cc", staff: "#2a2830" });
+      silas.position.set(sx, 0, sz + 7.4);
+      info.group.add(silas);
+      world.silas = silas;
       solid(sx, sz, 1.2, 1.2);
       keepClear.push([sx, sz, 8, 8]);
       // The Rift Gate: endless floors of echoes for keepers who've seen everything else.
@@ -56599,7 +56604,7 @@ void main() {
     }
 
     // Life: wardens' crests, bobbing NPCs, barriers and the shrine.
-    for (const m of world.trialSpin || []) m.rotation.x = now * m.userData.speed;
+    if (world.trialSpin && (B.w.wildsQuest?.flags?.["trial:galecrest"] || (B.w.wildsQuest?.sigils || []).includes(4))) for (const m of world.trialSpin) m.rotation.x = now * m.userData.speed;
     for (const item of world.bob) {
       item.mesh.rotation.y = now * item.spin;
       if (item.float) item.mesh.position.y = item.float + Math.sin(now * 1.4) * .15;
@@ -56650,6 +56655,7 @@ void main() {
     if (world.shrine) {
       const crownHere = q.sigils.length >= 6 && q.rematch.crown !== B.day();
       world.shrine.crown.visible = crownHere;
+      if (world.silas) world.silas.visible = q.sigils.length >= 6 && !q.flags["story:silas"] && !q.flags.crown;
       if (crownHere) world.shrine.crown.position.y = .4 + Math.sin(now * 1.8) * .15;
     }
     for (const r of world.roamers) {
@@ -56692,6 +56698,7 @@ void main() {
     last.x = p.x;
     last.z = p.z;
     if (world.interior?.trial) { if (q.flags.started && q.party.length) trialSight(p); return; }
+    if (!world.interior && storyArrival(p)) return;
     const info = areaInfoAt(p.z);
     if (!info || !q.flags.started || !q.party.length) return;
     if (!world.interior) { checkDiscovery(info, p); markExplored(p); }
@@ -56782,7 +56789,8 @@ void main() {
       if (d < sp.reach && d < spotD) { spotD = d; bestSpot = sp; }
     }
     if (bestSpot) return { label: spotLabel(bestSpot), type: "spot", spot: bestSpot };
-    if (world.shrine && Math.hypot(p.x - world.shrine.x, p.z - world.shrine.z) < 4.4) return { label: "Aurora shrine", type: "shrine" };
+    if (world.silas && world.silas.visible && Math.hypot(p.x - world.silas.position.x, p.z - world.silas.position.z) < 2.4) return { label: "Confront Silas Mourne", type: "shrine" };
+    if (world.shrine && Math.hypot(p.x - world.shrine.x, p.z - world.shrine.z) < 4.4) return { label: world.silas?.visible ? "Confront Silas Mourne" : "Aurora shrine", type: "shrine" };
     for (const info of infos) for (const s of info.signs)
       if (Math.hypot(p.x - s.x, p.z - s.z) < 1.9) return { label: "Read sign", type: "sign", sign: s, info };
     return null;
@@ -58489,6 +58497,7 @@ void main() {
         opened.push([BOOSTER, 3], [RARE_PACK, rare ? 1 : 0]);
         lines.push("You received the " + SIGILS[idx] + "!", "You also got " + money(cash) + " and 3 Wildbound Boosters" + (rare ? "… and a Wellspring Rare Pack!" : "."),
           "Your creatures can now grow to Lv " + levelCap() + ".",
+          WARDEN_STORY[idx],
           ...(q.sigils.length === 1 ? ["A word of warning, keeper: from now on, if your whole team faints, one team card may slip away for good. Your partner is always safe, and a Binding Charm protects the rest."] : []),
           idx < 5 ? "The way south is open. The " + TOWNS[idx + 1].family + " Well waits in " + TOWNS[idx + 1].name + "." :
             "That's all six sigils. The Aurora Summit is open, south past the Lantern Marsh and the Mirrorfen.");
@@ -58515,6 +58524,7 @@ void main() {
       await talk("", ["Six empty sockets ring the shrine pillars.", "You have " + q.sigils.length + " of 6 sigils. The light stays faint."]);
       return;
     }
+    if (!q.flags.crown && !q.flags["story:silas"]) { await silasFight(); return; }
     const today = B.day();
     if (q.rematch.crown === today) {
       await talk("", "The light has faded for today. Crownmorrow will return tomorrow.");
@@ -58569,7 +58579,7 @@ void main() {
       const topic = await choose(npc.name, "What would you like to know, keeper?", [
         { label: "Where should I go next?", value: "next" }, { label: "Type matchups", value: "types" },
         { label: "Moves and status effects", value: "moves" }, { label: "Rules of the Wilds", value: "rules" }, { label: "Things to do on the routes", value: "routes" },
-        { label: "Weather and night", value: "weather" }, { label: "Nothing, thanks", value: "" }]);
+        { label: "Weather and night", value: "weather" }, { label: "The story so far", value: "story" }, { label: "Nothing, thanks", value: "" }]);
       if (topic === "next") await talk(npc.name, next < 0 ? ["All six sigils! Go to the Aurora Summit, keeper. Crownmorrow and the Rift Gate are waiting."] :
         ["Your next challenge is the " + TOWNS[next].family + " Well in " + TOWNS[next].name + ".",
           ...(TRIALS[TOWNS[next].key] && !trialDone(TOWNS[next].key) ? ["Warden " + TOWNS[next].warden.name.replace(/^Warden /, "") + " only battles keepers who've cleared the " + TRIALS[TOWNS[next].key].name + " in town first." + (TRIALS[TOWNS[next].key].pass ? " It's a ship, so you'll need a boarding pass from Ferryman Osk on Route 2." : "")] : []),
@@ -58594,6 +58604,7 @@ void main() {
         "Keepers you've beaten will rematch you once a day. Spots refill every morning. Check Keeper › Map to see what each area has.",
         "And knock on doors in town! Residents give tips, trade, and sometimes need help finding someone or something.",
         "Keep an eye on the tree lines, too. Gaps lead to hidden places: hollows with rare creatures, old ruins, secret pools, dens and overlooks."]);
+      else if (topic === "story") await talk(npc.name, storySoFar());
       else if (topic === "weather") await talk(npc.name, ["The Wilds keep the same clock as your shop. Evening glows gold, and from about 4 PM it's night until the shop closes.",
         "Each region has its own weather, and it can change at midday: rain in the grove and on the coast, ash over the caldera, dust in the hills, wind on the meadows, mist in the fen, snow on the summit.",
         "Weather brings out matching creatures. Rain draws Tide types, ash draws Ember, dust draws Stone, wind draws Gale and mist draws Dusk. At night, Dusk creatures are everywhere.",
@@ -59249,6 +59260,7 @@ void main() {
       }
     }
     h.body.append(box);
+    storyLog(h);
     const sig = el("div", "wq-sigils");
     SIGILS.forEach((n, i) => sig.append(el("span", "wq-sigil" + (q.sigils.includes(i) ? " got" : ""), q.sigils.includes(i) ? "✦ " + n : "? Sigil " + (i + 1))));
     h.body.append(sig);
@@ -59637,27 +59649,27 @@ void main() {
   const TRIALS = {
     mossgate: { name: "Rootdeep Hollow", theme: "cave", fams: ["Grove", "Dusk"], rooms: ["Root Tunnels", "The Heartroot"], counts: [2, 1],
       intro: ["A cave winds down under the roots of Mossgate's oldest tree.", "Keepers come here to prove themselves before facing the Grove Well."],
-      master: { name: "Rootkeeper Alder", coat: "#3d6b3a", hello: ["So you want the Root Sigil.", "The Heartroot only lets steady keepers through. Show me yours."], lose: "Steady as bedrock. Go on, the Warden is expecting you." },
+      master: { name: "Rootkeeper Alder", coat: "#3d6b3a", hello: ["Another grey cloak? You won't take one more sliver of the Heartroot!", "Stand and fight, thief!"], lose: "Wait... you're no Stillhand. Forgive an old rootkeeper. The thief cut a sliver of the Heartroot and fled south, and dropped this: a pin shaped like a clock with no hands. The root will heal. Tell Bryony you're ready." },
       keepers: ["Spelunker Bram", "Mossling Tove", "Rootdigger Hale"] },
     tidewater: { name: "S.S. Saltwind Star", theme: "ship", pass: true, fams: ["Tide", "Gale"], rooms: ["Main Deck", "Guest Cabins", "Captain's Bridge"], counts: [2, 2, 1],
       intro: ["The Saltwind Star, a cruise ship moored in Tidewater's harbour.", "Its crew and passengers battle every keeper who comes aboard."],
-      master: { name: "Captain Maris", coat: "#f4f1ea", hat: "#1d3a5a", hello: ["Welcome to my bridge, keeper.", "No one sees Warden Marlo without getting past the Saltwind's captain."], lose: "Smooth sailing. You've earned your way to the Tide Well." },
+      master: { name: "Captain Maris", coat: "#f4f1ea", hat: "#1d3a5a", hello: ["Not one more step, stowaway!", "Or are you the keeper Marlo sent? Prove it the keeper's way."], lose: "Good. You're no thief. But we're too late: the Tidepearl's case was empty, and the thief went over the rail in a rowboat, rowing for Emberfall. Left this pin behind. Warden Marlo will want to see you at the Well." },
       keepers: ["Deckhand Corin", "Tourist Pip", "Sailor Jun", "Guest Opal", "Purser Lenn"] },
     emberfall: { name: "Cinderdeep Mine", theme: "mine", fams: ["Ember", "Stone"], rooms: ["Mine Entrance", "Lower Shaft", "Magma Gallery"], counts: [2, 2, 1],
       intro: ["The old Cinderdeep Mine runs right under Emberfall.", "The miners still work it, and they don't like visitors who can't hold their own."],
-      master: { name: "Foreman Brask", coat: "#8a4a2a", hat: "#f6c453", hello: ["Down here, the heat tests everyone.", "Let's see if your team can take it."], lose: "Tough as forged iron. Warden Cindra will want to meet you." },
+      master: { name: "Foreman Brask", coat: "#8a4a2a", hat: "#f6c453", hello: ["The heat's going, keeper, and so is my patience.", "If you're one of the grey cloaks, you'll regret coming down here."], lose: "Not one of them, then. Look: this black stone was wedged in the magma vent, drinking the heat. A stillstone, with a handless clock carved in it. There. Smashed. Warden Cindra's Well will burn bright again." },
       keepers: ["Miner Gus", "Prospector Edda", "Cartman Rolf", "Smelter Ines", "Driller Vok"] },
     stonehollow: { name: "Keeper's Spire", theme: "tower", fams: ["Stone", "Grove"], rooms: ["Floor 1", "Floor 2", "Floor 3", "Summit Hall"], counts: [1, 1, 2, 1],
       intro: ["The Keeper's Spire, a tower of training halls.", "Climb to the top floor, beating a keeper on every floor on the way up."],
-      master: { name: "Spiremaster Quill", coat: "#5a5a6e", hat: "#c9a36a", hello: ["Few keepers reach the summit.", "One more battle, and the Stone Well is yours to try."], lose: "A worthy climb. The summit is yours, and so is your chance at the Stone Well." },
+      master: { name: "Spiremaster Quill", coat: "#5a5a6e", hat: "#c9a36a", hello: ["The last one who climbed this far stole my bell's clapper.", "Are you here to finish the job?"], lose: "My apologies, keeper. The grey cloak leapt from here on a glider and dropped this letter: 'The mill next. Still the sails, and the wind will follow.' Galecrest is in danger. I'll hang the spare clapper. Go and win your sigil." },
       keepers: ["Climber Nyx", "Ace Tobin", "Scholar Wynn", "Veteran Halla", "Adept Rook"] },
     galecrest: { name: "Galewright Windmill", theme: "mill", fams: ["Gale", "Tide"], rooms: ["Grain Floor", "Gear Loft", "Sail Platform"], counts: [2, 2, 1],
       intro: ["The great Galewright Windmill turns over Galecrest day and night.", "Climb through the mill to the sail platform at the top."],
-      master: { name: "Millwright Hanne", coat: "#7a8fb5", hat: "#e8dcc8", hello: ["Up here, the wind decides everything.", "Let's see if your team can keep its footing."], lose: "You rode that out like a gale kite. Warden Aeris is waiting." },
+      master: { name: "Millwright Hanne", coat: "#7a8fb5", hat: "#e8dcc8", hello: ["Stillstone grit in my gears, and now a stranger on my platform?", "Show me whose side you're on!"], lose: "You fight like a storm! Help me with this last gear... there! Hear that? The sails are turning. The saboteurs ran for Duskmere. They say their leader hides in the old manor. Warden Aeris will see you now." },
       keepers: ["Miller Ada", "Kite Flyer Rue", "Sackhand Pim", "Glider Ossian", "Breeze Rider Lux"] },
     duskmere: { name: "Gloamhaven Manor", theme: "manor", fams: ["Dusk", "Ember"], rooms: ["Grand Foyer", "Portrait Gallery", "The Hushed Ballroom"], counts: [2, 2, 1],
       intro: ["Gloamhaven Manor has stood empty for a hundred years. Mostly empty.", "Something in the ballroom is waiting for a keeper brave enough."],
-      master: { name: "Lady Ombrine", coat: "#3a2a4a", hat: "#1b1424", hello: ["A guest! How long it has been.", "Stay for one dance, keeper. Then you may go to the Dusk Well."], lose: "What a lovely evening. The Dusk Well will open its doors to you." },
+      master: { name: "Lady Ombrine", coat: "#3a2a4a", hat: "#1b1424", hello: ["Another guest who walks in uninvited.", "The last one made my ballroom so terribly quiet. Dance with me, and we shall see what you are."], lose: "Oh, you are no friend of his. His name is Silas Mourne. He wanted my house for its silence. He has gone to the Aurora Summit with a sliver of root, a pearl and a bell's clapper, to still Crownmorrow and quiet every Well at once. Win your sigil, keeper, and stop him." },
       keepers: ["Butler Graves", "Medium Iolanthe", "Maid Tilly", "Lost Guest Corwin", "Painter Esk"] }
   };
   const TRIAL_THEME = {
@@ -60038,10 +60050,11 @@ void main() {
         grantPacks(BOOSTER, 1);
         addItem("wellshard", 2);
         addItem(idx ? "revive" : "tonic", 2);
+        if (!TOWNS[idx].final && idx < 6) addItem("pin", 1);
         save();
         sfx("win");
         await talk(npc.name, [npc.loseLine, "You cleared the " + t.name + "!",
-          "You got " + money(cash) + ", a Wildbound Booster, 2 Wellshards and " + itemName(idx ? "revive" : "tonic", 2) + ".",
+          "You got " + money(cash) + ", a Wildbound Booster, 2 Wellshards and " + itemName(idx ? "revive" : "tonic", 2) + ". You also took the handless-clock pin as evidence.",
           q.sigils.includes(idx) ? "Come back any day for a rematch." : town.warden.name + " will accept your challenge at the " + town.family + " Well now."]);
         await offerOpen([[BOOSTER, 1]]);
       } else if (res.outcome === "lose") {
@@ -60061,6 +60074,145 @@ void main() {
     save();
     sfx("rare", .7);
     return true;
+  }
+
+  // --- Story: the Stillhands (r244) ------------------------------------------------------------------
+  // A thread through the six Wells. Silas Mourne and his Stillhands (grey cloaks, a pin of a clock with no
+  // hands) are taking the heart of each Well to bring back the Long Still and silence Crownmorrow. Each town
+  // opens with an arrival scene the first time you reach it on the way to its sigil; the trial master reveals
+  // what happened and points to the next town; the Warden adds a word after the sigil; Silas waits at the
+  // Aurora shrine. Flags: q.flags["story:arrive:" + i], "story:silas". Missions › Story so far keeps the log.
+  const CHAPTERS = [
+    { title: "The Fading Root", speaker: "Warden Bryony",
+      arrive: () => ["Keeper! You're the one Ilse sent? Good. I need help, and fast.",
+        "The Heartroot under Mossgate's old tree has started to fade. Without it, the Grove Well goes quiet.",
+        "Rootkeeper Alder went down into Rootdeep Hollow at dawn and hasn't come back. Folk saw a stranger in a grey cloak slip in last night.",
+        "I can't leave the Well unguarded. Go down and find Alder. Clear the Hollow, and I'll gladly take your challenge."],
+      setup: "The Heartroot under Mossgate began to fade. A grey-cloaked stranger was seen slipping into Rootdeep Hollow, and Rootkeeper Alder went after them.",
+      done: "Alder mistook you for one of the thieves. A sliver of the Heartroot was cut away, and the thief dropped a pin shaped like a clock with no hands: the sign of the Stillhands." },
+    { title: "The Sealed Ship", speaker: "Dockmaster Wendell",
+      arrive: q => ["Hold there, keeper! The harbour's in an uproar.",
+        "Someone pried the Tidepearl out of the Tide Well last night and ran straight up the Saltwind Star's gangplank.",
+        "Captain Maris sealed the ship. Nobody boards without a pass, and nobody leaves.",
+        q.flags["pass:ship"] ? "You've got a boarding pass? Then get aboard. The captain could use a keeper like you." :
+          "No pass? Ferryman Osk at the Ferry House back on Route 2 hands out spares. Hurry, before the thief slips away."],
+      setup: "The Tidepearl was stolen from the Tide Well, and the thief hid aboard the S.S. Saltwind Star. Captain Maris sealed the ship.",
+      done: "The thief escaped over the rail in a rowboat with the Tidepearl, rowing south for Emberfall. Only its empty case and another handless-clock pin were left in a cabin trunk." },
+    { title: "The Cooling Deep", speaker: "Miner Tull",
+      arrive: () => ["*cough* Keeper! Thank the Wells. Do you feel how cold it is?",
+        "The forges are going out all over Emberfall. Something deep in the Cinderdeep Mine is drinking the heat right out of the Ember Well.",
+        "Foreman Brask went down to find it. He said if a strong keeper came through, send them down after him."],
+      setup: "Emberfall's forges began to go cold. Something in the Cinderdeep Mine was draining the heat of the Ember Well.",
+      done: "A black stillstone was wedged into the magma vent, soaking up the heat. It was carved with a clock with no hands. Foreman Brask smashed it, and the forges lit again." },
+    { title: "The Silent Bell", speaker: "Bellringer Odo",
+      arrive: () => ["Listen. Do you hear that? Nothing! Nothing at all!",
+        "The Spire's great bell has rung every hour for three hundred years. It keeps the Stone Well awake. It stopped at midnight.",
+        "A figure in grey climbed the Keeper's Spire, and Spiremaster Quill went up after them. Please, keeper, climb the Spire."],
+      setup: "The great bell of the Keeper's Spire stopped ringing, and the Stone Well began to sleep. A figure in grey had climbed the Spire.",
+      done: "The grey cloak had stolen the bell's bronze clapper and leapt from the summit on a glider, dropping a letter: 'The mill next. Still the sails, and the wind will follow.' Quill hung the spare clapper, and the bell rings again." },
+    { title: "The Still Sails", speaker: "Kite-runner Bea",
+      arrive: () => ["The sails stopped! Look!",
+        "The Galewright Windmill hasn't turned since morning, and the wind's dying with it. Kites are falling right out of the sky.",
+        "Millwright Hanne says someone jammed the gears. She's up there alone. Please help her!"],
+      setup: "The Galewright Windmill stopped turning, and the wind of the Gale Well began to die.",
+      done: "The gears were packed with stillstone grit. You and Hanne freed them, and the sails turned again. The saboteurs fled for Duskmere, where their leader is said to hide." },
+    { title: "The Quiet House", speaker: "Lamplighter Fenn",
+      arrive: () => ["You're the keeper everyone's talking about. The one chasing the grey cloaks.",
+        "Their leader is in Gloamhaven Manor. There have been lights in its windows all week.",
+        "Lady Ombrine, the manor's... resident, won't let anyone through her doors. If anyone can get in, it's you."],
+      setup: "The Stillhands' leader was hiding in Gloamhaven Manor, home of the ghostly Lady Ombrine.",
+      done: "Lady Ombrine named him: Silas Mourne. He has gone to the Aurora Summit with the Heartroot sliver, the Tidepearl and the Spire's clapper, to still Crownmorrow itself and silence every Well at once." },
+    { title: "The Still Crown", speaker: "",
+      arrive: () => ["The air on the summit is strangely quiet.", "At the shrine, a tall figure in a grey cloak stands waiting, holding a sliver of root, a pearl and a bronze bell clapper.",
+        "It's Silas Mourne."],
+      setup: "Silas Mourne waits at the Aurora shrine, ready to still Crownmorrow.",
+      done: "You beat Silas Mourne at the shrine. He gave back the root, the pearl and the clapper, and the six currents rose bright again. Crownmorrow wakes for the keeper who saved the Wells." }
+  ];
+  const WARDEN_STORY = [
+    "Alder told me about the pin. A clock with no hands... the old sign of the Stillhands. If they're back, every Well is in danger. Head for Tidewater.",
+    "The Tide Well is weaker without its pearl, but it holds, thanks to you. The thief rowed for Emberfall. Warden Cindra should hear about this.",
+    "Three Wells, three pins. Somebody is going Well to Well, south along the road. Stonehollow is next. Be careful.",
+    "My bell rings again. Whoever these Stillhands are, they fear noise, and now they fear you. If that letter is true, Galecrest's sails are next.",
+    "The wind is back. Duskmere is the last Well before the summit. If their leader is there, end this.",
+    "Silas Mourne... I knew him once. He studied the old chronicles in our archive, and came to believe the Long Still was a kindness. Go to the summit, keeper. Crownmorrow must not fall silent."
+  ];
+  function storyArrival(p) {
+    const q = S();
+    if (!q.flags.started) return false;
+    const a = areaAt(p.z);
+    if (!a || a.kind !== "town") return false;
+    const i = a.index, ch = CHAPTERS[i];
+    if (!ch || q.flags["story:arrive:" + i]) return false;
+    const ready = i === 0 ? !q.sigils.includes(0) : TOWNS[i].final ? q.sigils.length >= 6 && !q.flags.crown : q.sigils.includes(i - 1) && !q.sigils.includes(i);
+    if (!ready) return false;
+    if (p.z > (i === 0 ? townCenter(0) + 8 : a.z0 - 6)) return false;
+    q.flags["story:arrive:" + i] = true;
+    save();
+    (async () => {
+      sfx("rare", .6);
+      await talk("", "Chapter " + (i + 1) + ": " + ch.title);
+      await talk(ch.speaker, ch.arrive(q));
+    })();
+    return true;
+  }
+  function storyLog(h) {
+    const q = S();
+    const shown = CHAPTERS.map((ch, i) => {
+      if (!q.flags["story:arrive:" + i]) return null;
+      const solved = TOWNS[i].final ? !!(q.flags["story:silas"] || q.flags.crown) : trialDone(TOWNS[i].key) || q.sigils.includes(i);
+      return { ch, i, solved };
+    }).filter(Boolean);
+    if (!shown.length) return;
+    h.body.append(el("h3", "", "Story so far"));
+    shown.forEach(({ ch, i, solved }) => {
+      const box = el("div", "wq-mission");
+      box.append(el("b", "", "Chapter " + (i + 1) + ": " + ch.title));
+      box.append(el("div", "wq-step" + (solved ? "" : " now"), ch.setup));
+      if (solved) { const d = el("div", "wq-step", "✓ " + ch.done); d.style.color = "#8fd18f"; box.append(d); }
+      h.body.append(box);
+    });
+  }
+  function storySoFar() {
+    const q = S();
+    const at = CHAPTERS.map((ch, i) => i).filter(i => q.flags["story:arrive:" + i]).pop();
+    if (at == null) return ["All quiet so far. Win your first sigil in Mossgate, and keep your eyes open."];
+    const ch = CHAPTERS[at], solved = TOWNS[at].final ? !!(q.flags["story:silas"] || q.flags.crown) : trialDone(TOWNS[at].key);
+    return [solved ? ch.done : ch.setup, ...(q.items.pin ? ["You've found " + q.items.pin + " handless-clock pin" + (q.items.pin > 1 ? "s" : "") + ". The Stillhands leave them wherever they strike."] : [])];
+  }
+  // Silas Mourne at the Aurora shrine, before the first Crownmorrow battle.
+  async function silasFight() {
+    const q = S();
+    await talk("Silas Mourne", ["So you're the keeper who keeps undoing my work.",
+      "Do you know what the Long Still was? The Wells went quiet, and for eleven years no one bound a single creature. They were free.",
+      "Root, pearl and bell, and my stillstones for the rest: with the heart of every Well, I can still Crownmorrow, and the Long Still comes back for good.",
+      "Your team won't change my mind. But they're welcome to try."]);
+    const r = seeded(hashStr("silas"));
+    const fams = ["Grove", "Tide", "Ember", "Stone", "Gale", "Dusk"];
+    const team = fams.map(f => {
+      const rares = W().roster.filter(c => c.id <= 150 && c.family === f && basePrint(c.id)?.tier === "R");
+      return rares[Math.floor(r() * rares.length)]?.id;
+    }).filter(Boolean);
+    const levels = [46, 46, 47, 47, 48, 50];
+    const foes = team.map((id, k) => trainerBattler("silas", id, levels[k] || 48, k));
+    const res = await battle({ kind: "leader", foes, trainer: "Silas Mourne", area: world.current });
+    if (res.outcome === "win") {
+      q.flags["story:silas"] = true;
+      q.stats.trainers++;
+      rankXp(500, "silas");
+      addCash(500);
+      grantPacks(RARE_PACK, 1);
+      save();
+      sfx("win");
+      await talk("Silas Mourne", ["...They fought for you. Not because a card told them to.",
+        "I spent years in the chronicles, and I never once asked a bound creature what it wanted.",
+        "Here. The root, the pearl, the clapper. I'll see them back to their Wells myself. You have my word, on a cairn if you like."]);
+      await talk("", ["Silas Mourne walks slowly down the mountain.", "One by one, the six sigils on the shrine pillars blaze with light.",
+        "You found " + money(500) + " and a Wellspring Rare Pack where he stood.", "Crownmorrow is waiting."]);
+      await offerOpen([[RARE_PACK, 1]]);
+    } else if (res.outcome === "lose") {
+      await talk("Silas Mourne", "Go home, keeper. Let the Wells rest.");
+      await blackout();
+    }
   }
 
   function padTeams() {

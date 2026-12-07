@@ -246,6 +246,15 @@ Code is the "Trials" block before `padTeams` in wilds-quest.
 - **Master win:** `q.flags["trial:" + town]`, $3 × Warden's top level, a Booster, 2 Wellshards, 2 Revive Seeds (Tonics in Mossgate), 200 rank XP, `q.stats.trials`. Keepers and the master rematch once a day afterwards (`trainerRematch`).
 - Missions lists "Clear the …" as a step before the Warden; Warden Ilse mentions it. Blackouts inside a trial drop the room (`dropInterior` in `blackout`).
 
+#### Wilds round 16: the Stillhands story (r244)
+
+Code is the "Story: the Stillhands" block before `padTeams` in wilds-quest. Ties into the chronicles' Long Still.
+- **Plot:** Silas Mourne and his Stillhands (grey cloaks, a pin of a clock with no hands) are taking the heart of each Well to bring back the Long Still and silence Crownmorrow: a sliver of the Heartroot (Mossgate), the Tidepearl (Tidewater), stillstones draining the Ember Well (Emberfall), the Spire bell's clapper (Stonehollow), stillstone grit jamming the windmill (Galecrest; its sails only turn once the trial is cleared), and his hideout in Gloamhaven Manor (Duskmere).
+- **Chapters** (`CHAPTERS`, 7): the first time you reach each town on the way to its sigil (Mossgate: past the town centre after the intro; Aurora: with all six sigils, before Crownmorrow), an arrival scene plays ("Chapter N: title", then a townsperson asks for help). Flag `q.flags["story:arrive:" + i]`. Saves that already hold that town's sigil skip it.
+- **Trial masters** first mistake you for a Stillhand, then explain what happened and point to the next town. Each master win also gives a **Handless-clock pin** (`ITEMS.pin`, key item, evidence). Wardens add a story line after the sigil (`WARDEN_STORY`).
+- **Silas Mourne** stands before the Aurora shrine (`world.silas`) until beaten. The shrine ("Confront Silas Mourne") runs `silasFight()` first: six Rares, one per type, Lv 46–50, leader music. A win sets `q.flags["story:silas"]`, pays $500, a Rare Pack and 500 rank XP, and he hands back what he took. Saves that already beat Crownmorrow skip him.
+- **Missions › Story so far** (`storyLog`) lists the chapters reached (setup, then ✓ resolution). Warden Ilse has a "The story so far" topic (`storySoFar`).
+
 ### Story creatures (Wellspring storyline)
 
 - **30 creatures**, ids 152–181, defined in `storyCreatures` in `<script id="wildbound">`: 5 per region (Mossgate Grove … Duskmere Dusk); the 5th of each is the region's guardian (high HP, bigger base-stat lift). Append only, never reorder.
