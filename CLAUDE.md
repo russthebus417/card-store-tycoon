@@ -38,6 +38,10 @@ Stats:
   - **Rarity** is explicit (`rareCreatures`, `uncommonCreatures`, the rest Common), with exactly 4 Rare, 6 Uncommon and 15 Common in every type (24 / 36 / 90 overall). The biggest, fiercest-looking creatures in each type are Rare. Keep the split even per type.
   - The starters are might 2 and Common. Story creatures and Crownmorrow keep their own numbers.
   - To retune a creature, change its might or its set membership.
+  - **Applied everywhere:** values, packs, binder, card faces, vendors and Wilds encounters all read the print's tier live.
+    - Saved copies carry a `parallel` label, which `refreshWildboundLabels233()` brings up to date on load and on Continue.
+    - Card-table rivals (`rivals`) go Commons, then Uncommons, then Rares + Crownmorrow.
+    - Each Warden's ace is a Rare of their own type; town keepers carry no Rares; route trainers carry at most one.
 - **Variation boost** (highest applies, no stacking): Reverse Holo 1.1, Holo 1.2, Super Rare 1.25, Special Illustration Rare 1.35, Crown 1.5.
 - Condition and grade don't affect DNA.
 
