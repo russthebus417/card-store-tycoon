@@ -653,7 +653,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.07-r229</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.07-r230</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -50260,6 +50260,8 @@ void main() {
     }
     function startMusic(kind) {
       stopMusic(0);
+      battleHold = true;
+      ambStop(.5);
       if (!init() || !ctx) return;
       const song = kind === "leader" || kind === "crown" || kind === "rift" ? SONGS.leader : kind === "trainer" ? SONGS.trainer : SONGS.wild;
       const bus = ctx.createGain(), lp = ctx.createBiquadFilter();
@@ -50303,6 +50305,197 @@ void main() {
         setTimeout(() => { try { bus.disconnect(); } catch (e) {} }, 4000);
       }
     }
+    // --- Area music: a calm original tune for every town, landmark and route theme ---------------
+    // Each track is described by a few style settings; its melody is composed from a seed (the track
+    // key), so it is always the same tune. Kept quiet and sparse so sound effects stay clear.
+    const MODES = { major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 10], dorian: [0, 2, 3, 5, 7, 9, 10],
+      mixo: [0, 2, 4, 5, 7, 9, 10], lydian: [0, 2, 4, 6, 7, 9, 11], phrygian: [0, 1, 3, 5, 7, 8, 10], harm: [0, 2, 3, 5, 7, 8, 11] };
+    // root: MIDI note of the key; prog: scale degrees per bar (8 bars, played twice with a new melody);
+    // lead: flute / pluck / bell / pulse / sine; chords: pad / arp / strum / bell / waltz; bass: pulse / walk / drone / skip / waltz;
+    // drums: none / shaker / soft / march / tom / anvil; beats: 4 or 3; dens: melody density 0..1; echo: delay on the lead.
+    const AREA_SONGS = {
+      // Towns
+      mossgate: { bpm: 92, root: 67, mode: "major", prog: [0, 3, 4, 0, 5, 3, 1, 4], lead: "flute", chords: "pad", bass: "pulse", drums: "shaker", dens: .45 },
+      tidewater: { bpm: 100, root: 62, mode: "mixo", prog: [0, 6, 3, 0, 0, 6, 4, 4], lead: "pluck", chords: "strum", bass: "skip", drums: "shaker", dens: .6 },
+      emberfall: { bpm: 100, root: 57, mode: "dorian", prog: [0, 0, 6, 6, 5, 5, 4, 4], lead: "pulse", chords: "pad", bass: "pulse", drums: "anvil", dens: .5 },
+      stonehollow: { bpm: 82, root: 60, mode: "minor", prog: [0, 5, 2, 6, 0, 3, 4, 4], lead: "flute", chords: "pad", bass: "drone", drums: "tom", dens: .35 },
+      galecrest: { bpm: 110, root: 65, mode: "lydian", prog: [0, 1, 0, 1, 5, 4, 1, 4], lead: "pulse", chords: "arp", bass: "pulse", drums: "soft", dens: .5 },
+      duskmere: { bpm: 84, beats: 3, root: 59, mode: "harm", prog: [0, 3, 0, 4, 5, 3, 1, 4], lead: "sine", chords: "waltz", bass: "waltz", drums: "none", dens: .45, echo: true },
+      aurora: { bpm: 70, root: 72, mode: "major", prog: [0, 4, 5, 3, 0, 3, 1, 4], lead: "bell", chords: "pad", bass: "drone", drums: "none", dens: .35, echo: true },
+      // Landmarks
+      hollowroot: { bpm: 88, root: 64, mode: "dorian", prog: [0, 3, 0, 3, 6, 5, 3, 4], lead: "pluck", chords: "pad", bass: "drone", drums: "none", dens: .5 },
+      brinelight: { bpm: 96, beats: 3, root: 69, mode: "major", prog: [0, 3, 4, 0, 5, 1, 4, 4], lead: "sine", chords: "waltz", bass: "waltz", drums: "shaker", dens: .5 },
+      cinderglass: { bpm: 92, root: 62, mode: "phrygian", prog: [0, 1, 0, 6, 0, 1, 5, 6], lead: "pulse", chords: "pad", bass: "drone", drums: "tom", dens: .4 },
+      echoquarry: { bpm: 90, root: 67, mode: "minor", prog: [0, 5, 6, 0, 3, 5, 4, 4], lead: "pluck", chords: "pad", bass: "pulse", drums: "soft", dens: .4, echo: true },
+      skyreach: { bpm: 108, root: 70, mode: "lydian", prog: [0, 1, 4, 0, 5, 1, 3, 4], lead: "flute", chords: "arp", bass: "pulse", drums: "shaker", dens: .5 },
+      mirrorfen: { bpm: 72, root: 61, mode: "minor", prog: [0, 5, 3, 4, 0, 5, 6, 4], lead: "sine", chords: "pad", bass: "drone", drums: "none", dens: .35, echo: true },
+      // Routes, by theme: a bit more of a walking pace.
+      "route:grove": { bpm: 118, root: 67, mode: "major", prog: [0, 4, 5, 3, 0, 4, 3, 4], lead: "pulse", chords: "strum", bass: "walk", drums: "soft", dens: .55 },
+      "route:coast": { bpm: 120, root: 62, mode: "major", prog: [0, 3, 0, 4, 5, 3, 4, 4], lead: "pluck", chords: "strum", bass: "skip", drums: "shaker", dens: .6 },
+      "route:ember": { bpm: 120, root: 64, mode: "minor", prog: [0, 5, 6, 0, 3, 5, 6, 4], lead: "pulse", chords: "arp", bass: "pulse", drums: "march", dens: .5 },
+      "route:stone": { bpm: 110, root: 60, mode: "dorian", prog: [0, 3, 0, 3, 6, 6, 4, 4], lead: "flute", chords: "strum", bass: "walk", drums: "soft", dens: .5 },
+      "route:gale": { bpm: 126, root: 69, mode: "major", prog: [0, 1, 3, 4, 0, 5, 3, 4], lead: "pulse", chords: "arp", bass: "pulse", drums: "soft", dens: .55 },
+      "route:dusk": { bpm: 104, root: 66, mode: "minor", prog: [0, 3, 5, 4, 0, 3, 6, 4], lead: "sine", chords: "arp", bass: "pulse", drums: "shaker", dens: .45, echo: true }
+    };
+    function composeArea(key) {
+      const sp = AREA_SONGS[key];
+      if (sp.notes) return sp;
+      let seed = 0;
+      for (const c of key) seed = (seed * 31 + c.charCodeAt(0)) >>> 0;
+      const rnd = () => { seed = seed + 0x6D2B79F5 >>> 0; let t = Math.imul(seed ^ seed >>> 15, seed | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+      const beats = sp.beats || 4, N = beats * 4;
+      sp.N = N;
+      // A one-bar rhythm: notes of 1/8, 1/4, dotted 1/4 or 1/2, with an occasional rest.
+      const rhythm = () => {
+        const r = [];
+        let at = 0;
+        while (at < N) {
+          const opts = sp.dens > .5 ? [2, 2, 4, 4, 6, 8] : [2, 4, 4, 6, 8, 8];
+          let len = opts[Math.floor(rnd() * opts.length)];
+          if (at % 2) len = 1;
+          len = Math.min(len, N - at);
+          if (!(at > 0 && rnd() < .12)) r.push([at, len]);
+          at += len;
+        }
+        return r;
+      };
+      // A motif is two bars of rhythm plus a contour in scale steps above the bar's chord root.
+      const motif = () => {
+        let prev = 2 + Math.floor(rnd() * 3);
+        return [rhythm(), rhythm()].map(bar => bar.map(([at, len]) => {
+          if (at % 4 === 0) { const tones = [0, 2, 4, 7]; prev = tones.reduce((b, v) => Math.abs(v - prev) < Math.abs(b - prev) || (Math.abs(v - prev) === Math.abs(b - prev) && rnd() < .5) ? v : b, tones[Math.floor(rnd() * 4)]); if (rnd() < .3) prev = tones[Math.floor(rnd() * 4)]; }
+          else prev = Math.max(-2, Math.min(9, prev + [-2, -1, -1, 1, 1, 2][Math.floor(rnd() * 6)]));
+          return [at, len, prev];
+        }));
+      };
+      const A = motif(), Bm = motif(), C = motif();
+      const tonicEnd = [[0, N - 4, 4], [N - 4, 4, 2]];
+      const cadence = [[0, Math.min(8, N), 0]];
+      // 16 bars: A A B A' | C C' A cadence
+      const plan = [A[0], A[1], A[0], A[1], Bm[0], Bm[1], A[0], tonicEnd, C[0], C[1], C[0], C[1], A[0], A[1], Bm[0], cadence];
+      sp.notes = plan.map((bar, b) => {
+        const chord = sp.prog[b % 8];
+        return bar.map(([at, len, off]) => {
+          return [at, len, chord + off];
+        });
+      });
+      return sp;
+    }
+    const deg = (sp, d) => sp.root + 12 * Math.floor(d / 7) + MODES[sp.mode][((d % 7) + 7) % 7];
+    let pulseWave = null;
+    function aVoice(bus, t, dur, n, inst, vol) {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      if (inst === "pulse") { if (!pulseWave || pulseWave.ctx !== ctx) { const re = new Float32Array(32), im = new Float32Array(32); for (let k = 1; k < 32; k++) im[k] = 2 / (k * Math.PI) * Math.sin(k * Math.PI * .25); pulseWave = { w: ctx.createPeriodicWave(re, im), ctx }; } o.setPeriodicWave(pulseWave.w); }
+      else o.type = inst === "flute" || inst === "pad" ? "triangle" : inst === "pluck" ? "square" : "sine";
+      o.frequency.setValueAtTime(hz(n), t);
+      g.gain.setValueAtTime(.0001, t);
+      if (inst === "pluck" || inst === "bell") {
+        g.gain.linearRampToValueAtTime(vol, t + .005);
+        g.gain.exponentialRampToValueAtTime(.0001, t + Math.min(dur, inst === "bell" ? 1.4 : .5) + .05);
+      } else {
+        const atk = inst === "pad" ? Math.min(.4, dur * .3) : inst === "flute" ? .05 : .012;
+        g.gain.linearRampToValueAtTime(vol, t + atk);
+        g.gain.setValueAtTime(vol, t + Math.max(atk, dur * .7));
+        g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+      }
+      if (inst === "flute" && dur > .35) {
+        const lfo = ctx.createOscillator(), lg = ctx.createGain();
+        lfo.frequency.value = 5.2; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(hz(n) * .006, t + .3);
+        lfo.connect(lg); lg.connect(o.frequency); lfo.start(t); lfo.stop(t + dur + .05);
+      }
+      o.connect(g); g.connect(bus);
+      o.start(t); o.stop(t + dur + .1);
+      if (inst === "bell") { const o2 = ctx.createOscillator(), g2 = ctx.createGain(); o2.type = "sine"; o2.frequency.value = hz(n) * 2.76; g2.gain.setValueAtTime(vol * .25, t); g2.gain.exponentialRampToValueAtTime(.0001, t + .5); o2.connect(g2); g2.connect(bus); o2.start(t); o2.stop(t + .55); }
+    }
+    function areaStep(m) {
+      const sp = m.song, N = sp.N, sd = 60 / sp.bpm / 4, t = m.next, bus = m.bus, leadBus = m.leadBus;
+      const s = m.step % (N * 16), bar = Math.floor(s / N), i = s % N, d0 = sp.prog[bar % 8];
+      const triad = [deg(sp, d0), deg(sp, d0 + 2), deg(sp, d0 + 4)].map(n => { while (n > 69) n -= 12; while (n < 57) n += 12; return n; });
+      const bassN = (() => { let n = deg(sp, d0); while (n > 52) n -= 12; while (n < 40) n += 12; return n; })();
+      // Bass
+      if (sp.bass === "pulse" && i % 8 === 0) aVoice(bus, t, sd * 7, bassN, "sine", .2);
+      if (sp.bass === "drone" && i === 0) aVoice(bus, t, sd * N * .98, bassN, "pad", .16);
+      if (sp.bass === "walk" && i % 4 === 0) aVoice(bus, t, sd * 3.5, [bassN, bassN + (triad[1] - triad[0] + 12) % 12, bassN + 7, bassN + 12][i / 4], "sine", .18);
+      if (sp.bass === "skip" && (i === 0 || i === 6 || i === 8)) aVoice(bus, t, sd * (i === 6 ? 1.8 : 3.5), i === 8 ? bassN + 7 : bassN, "sine", .19);
+      if (sp.bass === "waltz" && i === 0) aVoice(bus, t, sd * 3.6, bassN, "sine", .2);
+      // Chords
+      if (sp.chords === "pad" && i === 0) triad.forEach(n => aVoice(bus, t, sd * N * 1.02, n, "pad", .028));
+      if (sp.chords === "arp" && i % 2 === 0) aVoice(bus, t, sd * 1.6, triad[[0, 1, 2, 1][(i / 2) % 4]] + 12, "pluck", .018);
+      if (sp.chords === "strum" && (i === 4 || i === 12)) triad.forEach((n, k) => aVoice(bus, t + k * .012, sd * 2, n, "pluck", .016));
+      if (sp.chords === "waltz" && (i === 4 || i === 8)) triad.forEach(n => aVoice(bus, t, sd * 2.5, n, "pad", .03));
+      if (sp.chords === "bell" && i % 4 === 0) aVoice(bus, t, sd * 4, triad[(i / 4) % 3] + 24, "bell", .03);
+      // Melody
+      const ln = sp.notes[bar].find(x => x[0] === i);
+      if (ln) {
+        let n = deg(sp, ln[2]);
+        while (n > 84) n -= 12;
+        while (n < 64) n += 12;
+        const lv = { flute: .07, pluck: .035, bell: .06, pulse: .03, sine: .075 }[sp.lead];
+        aVoice(leadBus, t, ln[1] * sd * .92, n, sp.lead, lv);
+      }
+      // Percussion
+      const dr = sp.drums;
+      if (dr === "shaker" && i % 2 === 0) mDrum(bus, t, "h", i % 4 === 2 ? .045 : .025);
+      if (dr === "soft") { if (i === 0 || (N === 16 && i === 8)) mDrum(bus, t, "k", .3); if (i === 4 || i === 12) mDrum(bus, t, "s", .1); if (i % 4 === 2) mDrum(bus, t, "h", .035); }
+      if (dr === "march") { if (i % 4 === 0) mDrum(bus, t, "k", .28); if (i === 12 || i === 14 || i === 15) mDrum(bus, t, "s", .09); if (i % 2 === 0) mDrum(bus, t, "h", .025); }
+      if (dr === "tom" && (i === 0 || i === 6)) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(i ? 110 : 90, t); o.frequency.exponentialRampToValueAtTime(55, t + .3); g.gain.setValueAtTime(.22, t); g.gain.exponentialRampToValueAtTime(.0001, t + .35); o.connect(g); g.connect(bus); o.start(t); o.stop(t + .4); }
+      if (dr === "anvil") { if (i === 0 || i === 8) mDrum(bus, t, "k", .28); if (i === 12 && bar % 2 === 1) { aVoice(bus, t, .4, 96, "bell", .03); aVoice(bus, t, .4, 89, "bell", .02); } if (i % 4 === 2) mDrum(bus, t, "h", .03); }
+      m.step++;
+      m.next += sd;
+    }
+    function makeAreaBus(c, dest, sp) {
+      const bus = c.createGain(), lp = c.createBiquadFilter(), master = c.createGain(), leadBus = c.createGain();
+      lp.type = "lowpass"; lp.frequency.value = 3000;
+      bus.gain.value = 1;
+      master.gain.value = .3;
+      leadBus.connect(bus);
+      if (sp.echo) {
+        const dl = c.createDelay(1), fb = c.createGain(), wet = c.createGain();
+        dl.delayTime.value = 60 / sp.bpm * .75; fb.gain.value = .3; wet.gain.value = .35;
+        leadBus.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(bus);
+      }
+      bus.connect(lp); lp.connect(master); master.connect(dest);
+      return { bus, leadBus, lp, master };
+    }
+    let amb = null, ambWanted = null, ambMuffled = false, battleHold = false;
+    function ambStop(fade = 1.4) {
+      if (!amb) return;
+      const a = amb;
+      amb = null;
+      clearInterval(a.timer);
+      try {
+        if (fade > 0) { a.master.gain.setTargetAtTime(.0001, ctx.currentTime, fade / 3); setTimeout(() => { try { a.master.disconnect(); } catch (e) {} }, fade * 1000 + 300); }
+        else a.master.disconnect();
+      } catch (e) {}
+    }
+    function ambStart(key) {
+      if (!init() || !ctx || ctx.state !== "running") return;
+      const sp = composeArea(key), nodes = makeAreaBus(ctx, out, sp);
+      nodes.master.gain.value = .0001;
+      nodes.master.gain.setTargetAtTime(ambMuffled ? .2 : .3, ctx.currentTime + .4, .5);
+      nodes.lp.frequency.value = ambMuffled ? 1100 : 3000;
+      amb = { key, song: sp, ...nodes, step: 0, next: ctx.currentTime + .5 };
+      amb.timer = setInterval(() => {
+        if (!amb || !ctx) return;
+        if (amb.next < ctx.currentTime) amb.next = ctx.currentTime + .03;
+        while (amb.next < ctx.currentTime + .2) areaStep(amb);
+      }, 40);
+    }
+    // Called every frame by the Wilds: which track should be playing (null for none), and whether
+    // the player is indoors (the music is then softer and muffled, as if heard through the walls).
+    let ambTry = 0;
+    function setArea(key, indoors) {
+      if (!amb && key && performance.now() - ambTry < 1000) return;
+      ambTry = performance.now();
+      ambWanted = key && AREA_SONGS[key] ? key : null;
+      const want = ambWanted && !battleHold && musicOn() ? ambWanted : null;
+      if ((amb ? amb.key : null) !== want) { ambStop(); if (want) ambStart(want); }
+      if (amb && ambMuffled !== !!indoors) {
+        ambMuffled = !!indoors;
+        amb.lp.frequency.setTargetAtTime(ambMuffled ? 1100 : 3000, ctx.currentTime, .3);
+        amb.master.gain.setTargetAtTime(ambMuffled ? .2 : .3, ctx.currentTime, .3);
+      } else ambMuffled = !!indoors;
+    }
     // Renders a track (or the fanfare) offline to WAV bytes, for previewing without speakers.
     async function preview(kind, seconds) {
       const saved = [ctx, out, noiseBuf, mus];
@@ -50315,7 +50508,10 @@ void main() {
         const d = noiseBuf.getChannelData(0);
         for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
         if (kind === "fanfare") fanfareAt(.05);
-        else {
+        else if (kind.startsWith("area:")) {
+          const sp = composeArea(kind.slice(5)), nodes = makeAreaBus(off, out, sp), m = { song: sp, ...nodes, step: 0, next: .05 };
+          while (m.next < seconds - .5) areaStep(m);
+        } else {
           const song = SONGS[kind], bus = off.createGain(), lp = off.createBiquadFilter();
           lp.type = "lowpass"; lp.frequency.value = 3400; bus.gain.value = .34; bus.connect(lp); lp.connect(out);
           mus = { song, bus, step: 0, loops: 0, next: .05 };
@@ -50331,7 +50527,7 @@ void main() {
       return Array.from(new Uint8Array(bytes.buffer));
     }
     return {
-      music: startMusic, stopMusic, fanfare, preview,
+      music: startMusic, stopMusic, fanfare, preview, setArea, battleDone() { battleHold = false; }, areaSongs: AREA_SONGS, areaNow: () => amb ? amb.key + (ambMuffled ? " (indoors)" : "") : null,
       // The wind-up for a move, by type.
       cast(family) {
         play(t => {
@@ -53925,6 +54121,13 @@ void main() {
     for (const portal of world.portals) portal.material.opacity = .42 + Math.sin(now * 2.2) * .12;
     const inside = p.z < -300;
     showAreasNear(p.z);
+    // Area music: each town, landmark and route theme has its own tune; the shop music rests meanwhile.
+    {
+      const ar = inside ? (world.interior ? world.current : areaAt(p.z)) : null;
+      const key = !ar ? null : ar.kind === "town" ? ar.key : ar.route.landmark ? ar.key : "route:" + ar.route.theme;
+      BSFX.setArea(key, !!world.interior);
+      if (!battleOn) window.__cstMusicDuck = inside;
+    }
     if (world.keeperBtn) world.keeperBtn.style.display = inside && !busy() && !world.lock ? "block" : "none";
     if (!inside) return;
     const sc = le.scene;
@@ -54733,7 +54936,8 @@ void main() {
       save();
       await ui.close(outcome);
       BSFX.stopMusic(.4);
-      window.__cstMusicDuck = false;
+      BSFX.battleDone();
+      window.__cstMusicDuck = !!world && B.le.player.position.z < -300;
       battleOn = false;
     }
     return { outcome, party };

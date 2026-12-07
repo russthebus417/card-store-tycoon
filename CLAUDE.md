@@ -168,6 +168,15 @@ The shop's sports world turns up now and then in the Wilds. All names, finals an
 - **Victory fanfare** (`fanfare()`, played by `win()`): a rising run, a held high note, a triumphant phrase and a final chord with a crash.
 - `BSFX.preview(kind, seconds)` renders a track offline to WAV bytes, for listening tests in a headless browser.
 
+#### Wilds round 10: area music (r230)
+
+- **Every town and landmark has its own tune, and each route theme has one** (grove, coast, ember, stone, gale, dusk). That's 19 in all, in `AREA_SONGS` inside `BSFX`. Each entry is a style (tempo, key, mode, lead instrument, chord/bass/drum style, 3/4 or 4/4, optional echo). Its 16-bar melody is composed from a seed (the track key) by `composeArea`, so it's always the same tune. To change a tune, tweak its settings or its key name.
+- **Switching:** `frame()` calls `BSFX.setArea(key, indoors)` every frame. Key = town key, landmark key, or `"route:" + theme`. A new area crossfades over about 1.5 s. Indoors the same tune plays softer and muffled. Leaving the Wilds stops it.
+- **Battles:** battle music takes over (`battleHold`). The area tune returns after the battle and its reward screens (`BSFX.battleDone()` in the battle's `finally`).
+- **Shop music** rests the whole time you're inside the Wilds (`__cstMusicDuck = inside`).
+- Area music is quieter than battle music (master 0.3, 3 kHz lowpass). Keep it calm and sparse.
+- `BSFX.preview("area:<key>", seconds)` renders a track offline. `BSFX.areaNow()` shows what's playing.
+
 ### Story creatures (Wellspring storyline)
 
 - **30 creatures**, ids 152–181, defined in `storyCreatures` in `<script id="wildbound">`: 5 per region (Mossgate Grove … Duskmere Dusk); the 5th of each is the region's guardian (high HP, bigger base-stat lift). Append only, never reorder.
