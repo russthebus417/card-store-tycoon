@@ -458,6 +458,17 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
 .binder-nav .mini { flex: 1; min-height: 40px; }
 .binder-hint { margin: 8px 2px 0; font-size: 0.72rem; color: #b7c0ce; }
 .binder-summary { display: flex; justify-content: space-between; gap: 8px; margin: 0 2px 4px; font-size: 0.72rem; color: #c9d3e0; font-weight: 700; }
+.set-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 8px 2px 4px; font-size: 0.72rem; color: #c9d3e0; }
+.set-head b { font-size: 0.8rem; color: #fff; }
+.set-strip { display: flex; gap: 6px; overflow-x: auto; padding: 2px 2px 8px; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
+.set-chip { position: relative; flex: 0 0 auto; min-width: 112px; min-height: 44px; padding: 6px 9px 9px; border-radius: 10px; border: 1px solid #ffffff2a; background: #ffffff10; color: #e8eef6; text-align: left; overflow: hidden; cursor: pointer; }
+.set-chip b { display: block; font-size: 0.72rem; white-space: nowrap; }
+.set-chip small { font-size: 0.66rem; opacity: .8; }
+.set-chip i { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--accent, #f6c453); border-radius: 0 3px 0 0; }
+.set-chip.done { border-color: #f6c453aa; background: linear-gradient(135deg, #f6c45330, #ffffff10); }
+.set-chip.done i { background: #f6c453; }
+.set-chip.on { outline: 2px solid var(--accent, #f6c453); }
+.set-info { margin: 0 2px 8px; padding: 8px 10px; border-radius: 10px; background: #ffffff12; color: #e8eef6; font-size: 0.74rem; line-height: 1.35; }
 .binder-summary b { color: #fff; font-size: 0.85rem; }
 .binder-progress { height: 6px; border-radius: 99px; background: #0f1726; overflow: hidden; margin: 0 2px 8px; }
 .binder-progress i { display: block; height: 100%; background: var(--accent, #c65d1a); border-radius: inherit; transition: width .4s; }
@@ -653,7 +664,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.07-r233</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.07-r234</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -2399,9 +2410,9 @@ window.CSTCoach = (() => {
         desc: "Complete any team or fight camp.",
         needFullTeam: !0,
         reward: {
-          cash: 25,
+          cash: 75,
           packs: {
-            "fleetwood-wax": 1
+            "topline-blaster": 1
           }
         },
         repeatableTeams: !0
@@ -37777,6 +37788,105 @@ void main() {
         progressFn: () => Math.min(10, serialCount()) + "/10", reward: { cash: 150, packs: { "topline-blaster": 1 } } }
     ].forEach(m => { if (!B.milestones.some(x => x.id === m.id)) B.milestones.push(m) });
 
+    // Collection sets (r234): goals that reward finishing parts of the binder. Each set reports have/total
+    // and pays out once through the achievements system. Only the personal collection counts.
+    const setFamilies233 = ["Grove", "Ember", "Tide", "Stone", "Gale", "Dusk"];
+    const setTypeIcons233 = { Grove: "🌿", Ember: "🔥", Tide: "🌊", Stone: "🪨", Gale: "🌪️", Dusk: "🌙" };
+    function wbSetState233() {
+      const W = window.Wildbound;
+      if (!W) return null;
+      const owned = new Set(), shiny = new Set(), keys = new Set(), support = new Set(), sr = new Set();
+      for (const c of w.collection) {
+        if (!c || !c.wildboundPrintId) continue;
+        const print = W.printsById[c.wildboundPrintId];
+        if (!print) continue;
+        if (print.kind) { support.add(print.key); continue; }
+        const finish = print.fullArtShift ? "holo" : c.finish || "standard";
+        owned.add(print.creatureId);
+        keys.add(print.id + "|" + finish);
+        if (finish !== "standard" || ["SR", "SIR", "CR"].includes(print.tier)) shiny.add(print.creatureId);
+        if (print.tier === "SR") sr.add(print.id);
+      }
+      return { W, owned, shiny, keys, support, sr };
+    }
+    function masterSets233(st) {
+      const byCreature = new Map();
+      st.W.availablePrints.forEach(print => {
+        if (print.story) return;
+        byCreature.has(print.creatureId) || byCreature.set(print.creatureId, []);
+        (print.fullArtShift ? ["holo"] : ["standard", "reverse", "holo"]).forEach(f => byCreature.get(print.creatureId).push(print.id + "|" + f));
+      });
+      let done = 0;
+      byCreature.forEach(list => { if (list.every(k => st.keys.has(k))) done++; });
+      return done;
+    }
+    let setsCache233 = null;
+    function collectionSets233() {
+      const key = w.collection.length + "|" + Math.floor(performance.now() / 500);
+      if (setsCache233 && setsCache233.key === key) return setsCache233.sets;
+      const sets = collectionSetsFresh233();
+      setsCache233 = { key, sets };
+      return sets;
+    }
+    function collectionSetsFresh233() {
+      const st = wbSetState233();
+      if (!st) return [];
+      const W = st.W, sets = [];
+      const creatures = W.roster.filter(c => !c.story);
+      for (const fam of setFamilies233) {
+        const ids = creatures.filter(c => c.family === fam && c.id !== 151).map(c => c.id);
+        sets.push({ id: "set-wb-" + fam.toLowerCase(), group: "wildbound", icon: setTypeIcons233[fam], name: fam + " set",
+          desc: "Own every " + fam + " creature (any print).", have: ids.filter(i => st.owned.has(i)).length, total: ids.length,
+          reward: { cash: 120, packs: { "wildbound-booster": 3 } } });
+      }
+      for (const fam of setFamilies233) {
+        const ids = creatures.filter(c => c.family === fam && c.id !== 151).map(c => c.id);
+        sets.push({ id: "set-wb-shine-" + fam.toLowerCase(), group: "wildbound", icon: "✨", name: fam + " shimmer",
+          desc: "Own a Reverse Holo, Holo or Super Rare+ of every " + fam + " creature.", have: ids.filter(i => st.shiny.has(i)).length,
+          total: ids.length, reward: { cash: 300, packs: { "wildbound-wells-rare": 1 } } });
+      }
+      const rares = W.prints.filter(p => p.tier === "R").map(p => p.creatureId);
+      sets.push({ id: "set-wb-rares", group: "wildbound", icon: "✦", name: "Rare hunter", desc: "Own every Rare creature.",
+        have: rares.filter(i => st.owned.has(i)).length, total: rares.length, reward: { cash: 250, packs: { "wildbound-booster": 3 } } });
+      sets.push({ id: "set-wb-sr10", group: "wildbound", icon: "✧", name: "Super Rare shelf", desc: "Own 10 different Super Rare cards.",
+        have: Math.min(10, st.sr.size), total: 10, reward: { cash: 150, packs: { "wildbound-wells-rare": 1 } } });
+      const masters = masterSets233(st);
+      sets.push({ id: "set-wb-master1", group: "wildbound", icon: "🏅", name: "Master set", desc: "Own every print and finish of one creature.",
+        have: Math.min(1, masters), total: 1, reward: { cash: 100, packs: { "wildbound-booster": 2 } } });
+      sets.push({ id: "set-wb-master10", group: "wildbound", icon: "🏆", name: "Master collector", desc: "Complete master sets for 10 creatures.",
+        have: Math.min(10, masters), total: 10, reward: { cash: 500, packs: { "wildbound-wells-rare": 2 } } });
+      const supportKeys = [...new Set(W.supportPrints.filter(p => p.tier === "U").map(p => p.key))];
+      sets.push({ id: "set-wb-support", group: "wildbound", icon: "🃏", name: "Magic & Traps", desc: "Own every Magic and Trap card.",
+        have: supportKeys.filter(k => st.support.has(k)).length, total: supportKeys.length, reward: { cash: 100, packs: { "wildbound-booster": 2 } } });
+      sets.push({ id: "set-wb-all", group: "wildbound", icon: "👑", name: "Wildbound complete", desc: "Own every creature, Crownmorrow included.",
+        have: creatures.filter(c => st.owned.has(c.id)).length, total: creatures.length, reward: { cash: 1000, packs: { "wildbound-wells-rare": 3 } } });
+      // Sports: complete a whole league (every player in the sport).
+      for (const sp of jr) {
+        const players = Ri.filter(pl => pl.sport === sp.id);
+        if (!players.length) continue;
+        sets.push({ id: "set-league-" + sp.id, group: sp.id, icon: "🏟️", name: (sp.league || sp.name) + " complete",
+          desc: "Own a card of every " + (sp.league || sp.name) + " player.", have: players.filter(pl => tf(pl.id)).length,
+          total: players.length, reward: { cash: 400, packs: { "donmore-hobby": 1 } } });
+      }
+      return sets;
+    }
+    // Register the sets as achievements once the Wildbound data has loaded.
+    function registerSets233() {
+      const sets = collectionSets233();
+      if (!sets.length) return false;
+      for (const set of sets) {
+        if (B.milestones.some(x => x.id === set.id)) continue;
+        const id = set.id;
+        const now = () => collectionSets233().find(x => x.id === id) || { have: 0, total: 1 };
+        B.milestones.push({ id, name: set.name, desc: set.desc, reward: set.reward,
+          needFn: () => { const x = now(); return x.have >= x.total; },
+          progressFn: () => { const x = now(); return x.have + "/" + x.total; } });
+      }
+      return true;
+    }
+    window.addEventListener("load", () => { if (registerSets233()) mf(false); });
+    window.__cstCheckSets = () => { registerSets233(); mf(false); };
+
     function achievements112() {
       let box = customerShell("Achievements");
       let rows = [];
@@ -40301,6 +40411,7 @@ void main() {
       u += '<div class="binder-summary" style="--accent:' + c + '"><span><b>' + have + " / " + core.length +
         "</b> collected \xB7 " + pct + "%</span><span>" + detail + '</span></div><div class="binder-progress" style="--accent:' +
         c + '"><i style="width:' + pct + '%"></i></div>';
+      u += binderSetStrip233(i, c);
       u += '<div class="binder-filters">' + [["all", "All"], ["owned", "Owned"], ["missing", "Missing"]].map(([id, label]) =>
         '<button type="button" class="binder-tab' + (binderFilter === id ? " on" : "") + '" style="--accent:' + c +
         '" data-binder-filter="' + id + '">' + label + "</button>").join("") + "</div>";
@@ -40338,6 +40449,28 @@ void main() {
           binderFilter === "missing" ? "Complete! You own every card in this checklist." : "Nothing collected here yet.") +
         " Shop stock doesn't count.</p>",
         z("bookSheet").innerHTML = u, E1()
+    }
+
+    // The row of collection sets for the open binder tab: progress bars, ✓ when the reward is earned.
+    function binderSetStrip233(sport, accent) {
+      let sets = collectionSets233().filter(x => x.group === sport).map(x => ({ ...x, done: !!w.claimed[x.id] || x.have >= x.total }));
+      if (sport !== "wildbound") {
+        const teams = ts.filter(t => !t.legacyOnly && Ri.some(pl => pl.teamId === t.id && pl.sport === sport)).map(t => {
+          const players = Ri.filter(pl => pl.teamId === t.id);
+          return { id: "team:" + t.id, icon: "🎽", name: t.short || t.name, desc: "Own a card of every " + t.name + " player.",
+            have: players.filter(pl => tf(pl.id)).length, total: players.length, done: !!w.claimedTeams[t.id],
+            reward: (B.milestones.find(m => m.repeatableTeams) || {}).reward || {} };
+        });
+        sets = sets.concat(teams);
+      }
+      if (!sets.length) return "";
+      sets.sort((x, y) => Number(x.done) - Number(y.done) || (y.have / y.total) - (x.have / x.total));
+      const doneCount = sets.filter(x => x.done).length;
+      return '<div class="set-head"><b>Sets</b><span>' + doneCount + " / " + sets.length + ' complete · tap one for its reward</span></div><div class="set-strip" style="--accent:' + accent + '">' +
+        sets.map(x => '<button type="button" class="set-chip' + (x.done ? " done" : "") + '" data-set-info="' +
+          (x.name + " — " + x.desc + " Reward: " + achievementReward112(x.reward) + (x.done ? " (earned)" : "")).replace(/"/g, "&quot;") + '"><b>' +
+          (x.done ? "✓ " : x.icon + " ") + x.name + "</b><small>" + x.have + "/" + x.total + '</small><i style="width:' +
+          Math.round(Math.min(1, x.have / x.total) * 100) + '%"></i></button>').join("") + '</div><div class="set-info" id="setInfo233" hidden></div>';
     }
 
     function binderOpenEntry(index) {
@@ -42229,6 +42362,17 @@ void main() {
         let s = n.target.closest("[data-binder-sport]");
         if (s) {
           w.binderSport = s.getAttribute("data-binder-sport"), w.binderPage = 0, li = -1, Vi(), Rt();
+          return
+        }
+        let si = n.target.closest("[data-set-info]");
+        if (si) {
+          const box = z("setInfo233");
+          if (box) {
+            box.textContent = si.getAttribute("data-set-info");
+            box.hidden = false;
+            document.querySelectorAll(".set-chip.on").forEach(el => el.classList.remove("on"));
+            si.classList.add("on");
+          }
           return
         }
         let bf = n.target.closest("[data-binder-filter]");
@@ -55890,6 +56034,7 @@ void main() {
     if (label) q.stats.variations++;
     save();
     B.hud();
+    try { window.__cstCheckSets?.(); } catch (e) {}
     await cardReveal(prize, {
       title: label || "Card earned!",
       sub: "The wild " + foe.name + "'s echo settled into a card. It joins your collection at Lv " + foe.lv + ".",
