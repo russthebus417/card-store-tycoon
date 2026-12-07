@@ -2,7 +2,7 @@
 
 v1 designs (Dec 2026). Design rule: **most story creatures big, powerful and imposing, with some smaller, sleek, agile or mystical ones mixed in that still feel rare and cool (never goofy)**. Original fantasy creatures, not real animals with things stuck on, bright and clean like Mosskip.
 Emberfall mix: two heavyweights (Forgemaw, Glazarch guardian), one menacing mid-size spirit (Ashgeist), two sleek/mystical (Tallowyn, Scorchswift).
-Finished files: `tools/storyart/ready/162_*` … `166_*`. Review sheet: `tools/storyart/review/batch3-v1.png`.
+Finished files: `tools/storyart/ready/162_*` … `166_*`. Review sheet: `tools/storyart/review/batch3-v1.png`; #163-166 fixes in `review/fixes-v2.png`.
 
 ## Pipeline (same as batches 1-2)
 
@@ -57,6 +57,13 @@ Brainstorm: **A (picked)** knuckle-walking forge titan, armoured in copper and b
 
 Post: sprite `--bright 0.4 --flatten 7`, cards `--bright 0.5`.
 
+
+**Fix v2 (final, replaces everything above for this creature).** The v1 copper hulk read too much like Beaconclaw (orange armoured hulk), so the body plan and palette changed. Forgemaw is now a **huge, low, four-legged forge beast** in dark gunmetal iron with bronze trim. Its back is a ribbed blast-furnace grille with one molten core, it has an anvil-shaped head with a furnace mouth, and its tail ends in a bronze forge hammer. Glow appears only on the core, the mouth and the eyes.
+> Sprite: "RARE, POWERFUL, massive, not cute, not a bear, not a crab, not a robot. … a huge low four-legged forge beast. Long heavy body of dark gunmetal iron plates (pale steel-blue highlights, dark navy-iron shadows) with warm bronze trim. Its hunched back is an open blast furnace: a ribbed iron grille with ONE big bright glowing molten-yellow core showing through. Heavy head shaped like a blacksmith's anvil with a wide jaw, a glowing orange mouth and small fierce yellow eyes. Thick bowed legs with bronze claws. A long tail ending in a heavy bronze forge-hammer head. Only a few clean glow spots … Low, braced, menacing stance." (magenta)
+> Common: "… stands in a big old blacksmith forge hall with stone furnaces, big iron anvils, hanging chains and buckets of glowing coals … No symbols, no crosses, no signs." (the first try put glowing crosses in the walls)
+> SR: "… roars a blast of white-hot fire from its furnace mouth while its back furnace erupts with sparks, its hammer tail raised to strike, standing on cracked ground glowing with molten metal …"
+Post: sprite `--bright 0.5`, cards `--bright 0.5`.
+
 ---
 
 ## 3. Scorchswift — Ember / Gale  (#164, was Phoenip)  · sleek / agile
@@ -73,6 +80,13 @@ Brainstorm: **A (picked)** sleek phoenix swift / dive-bomber · B fluffy phoenix
 **Super Rare**
 > … Scorchswift … It dives at blazing speed through a canyon of volcanic rock, leaving a long blazing trail of fire across the sky and bursting through a ring of its own flame, embers swirling. Only this one creature, no other birds or animals …
 
+Post: sprite `--bright 0.3`, cards `--bright 0.3`.
+
+
+**Fix v2 (final, replaces everything above for this creature).** The v1 bird read as a classic phoenix, so it was redesigned as a **comet-dart raptor**: a compact crimson streamlined body with a cream-gold underside, a big glossy black obsidian arrowhead crest trimmed in gold, **four blade-shaped flame wings like a dragonfly**, small gold talons and a comet tail of fire. It has no feathers.
+> Sprite: "RARE, sleek, agile, fierce creature, NOT a phoenix, not a normal bird. … a comet-dart raptor. A compact, muscular, streamlined crimson body that fills the middle of the image, with a cream-gold underside. Its head is covered by a large glossy black obsidian arrowhead helm trimmed in gold, with one fierce glowing white-gold eye. FOUR broad blade-shaped wings, two upper and two lower like a dragonfly, each a solid blade of bright yellow-orange flame with a white-hot edge … A thick comet tail of fire … One connected silhouette, no loose flame bits." (cyan). The first try had a tiny body under huge wings and didn't read at 72px.
+> Common: "… hovers above a jagged volcanic ridge in a bright warm sunset sky, wings blurred with heat."
+> SR: "… streaks across a dark twilight sky like a comet, a long blazing trail of fire curving behind it across the whole image, sparks and heat shimmer, volcanic peaks far below."
 Post: sprite `--bright 0.3`, cards `--bright 0.3`.
 
 ---
@@ -94,6 +108,11 @@ Brainstorm: **A (picked)** legless ash spirit-beast with obsidian mask · B embe
 
 Post: sprite `--bright 0.6 --flatten 7`, cards `--bright 0.5`.
 
+
+**Fix v2 (sprite only; cards unchanged).** The design is the same, but the sprite is redrawn **on magenta** (the cyan background was tinting the smoke blue). It has a warm charcoal body with light warm-grey rim highlights, brown-black shadows, a thick outline, big shapes, and brighter yellow-orange claws, chest core, eyes and embers.
+> "Redraw the SAME creature … much more READABLE: thick near-black outline around the whole silhouette, a few BIG smooth shapes, strong contrast. Recolour: smoke body in warm charcoal grey with clear light warm-grey rim highlights along the top edges and dark warm brown-black shadows (NO blue, no purple) …"
+Post: sprite `--bright 0.6 --flatten 7`.
+
 ---
 
 ## 5. Glazarch — Ember  (#166, guardian, was Glazaries)  · heavyweight / legendary
@@ -111,3 +130,7 @@ Brainstorm: **A (picked)** kiln qilin, four-legged and regal · B kiln-horned ra
 > … Glazarch … It rears up on its hind legs on a mountaintop of glowing kilns, its fire mane flaring into a huge halo of flame, molten gold light pouring from its seams, sparks and swirling heat. Legendary guardian mood. Only this one creature …
 
 Post: sprite `--bright 0.7 --flatten 7 --colors 56`, cards `--bright 0.3`.
+
+
+**Fix v2 (sprite only; cards unchanged).** The design is the same, but the sprite is redrawn with a **smooth glossy porcelain hide**: no scale lattice and no gold lines across the body. Gold appears only on the antlers, hooves, collar band and firebox rim. It is now on **green** #00FF00, so no magenta fringe is left between the legs, and the red hoof pixels are gone. (Patching the old sprite one pixel at a time didn't work, because the gold lattice was being picked up as glow.)
+Post: sprite `--bright 0.3`.

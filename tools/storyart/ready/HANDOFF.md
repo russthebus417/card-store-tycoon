@@ -1,4 +1,4 @@
-# Story art handoff: batch 1 (Mossgate) + batch 2 (Tidewater) + batch 3 (Emberfall) v1
+# Story art handoff: batches 1-4 (Mossgate, Tidewater, Emberfall, Stonehollow)
 
 For Claude (code). The art side is finished art files plus the text below. **I did not touch the game code or data** for this drop. Wiring it in (names, types, field notes, moves, import) is yours. Russ still approves before anything goes to main.
 
@@ -9,9 +9,18 @@ Every folder holds finished `tools/storyart/pixelize.py` output, ready for `impo
 
 Print ids: Common = 340 + n and SR = 370 + n, where n is the story index (creature id − 151).
 
-Review sheets: `tools/storyart/review/batch1-bright.png` (brightened #153 and #154), `tools/storyart/review/batch2-v1.png` (Tidewater), `tools/storyart/review/batch3-v1.png` (Emberfall) and `tools/storyart/review/fixes-v1.png` (latest #154 / #159 / #161 fixes, new vs previous).
+Review sheets: `tools/storyart/review/batch1-bright.png` (brightened #153 and #154), `tools/storyart/review/batch2-v1.png` (Tidewater), `tools/storyart/review/batch3-v1.png` (Emberfall), `tools/storyart/review/batch4-v1.png` (Stonehollow), `tools/storyart/review/fixes-v1.png` (#154 / #159 / #161) and `tools/storyart/review/fixes-v2.png` (#163-166, new vs previous, with Beaconclaw for comparison).
 
-## Latest drop (fixes v1 + batch 3)
+## Latest drop (fixes v2 + batch 4)
+
+- **#163 Forgemaw:** redesigned as a dark-iron, four-legged furnace beast (it no longer looks like Beaconclaw). Sprite, Common and SR are all new.
+- **#164 Scorchswift:** redesigned as a comet-dart raptor with four flame blade-wings (no longer a classic phoenix). Sprite, Common and SR are all new.
+- **#165 Ashgeist:** new sprite only (more readable, warm charcoal, no blue tint). The cards are unchanged.
+- **#166 Glazarch:** new clean sprite only (no gold/orange flecks, no red or magenta hoof pixels). The cards are unchanged.
+- **Batch 4 Stonehollow (#167-171):** all new, and **all five renamed** (see the table). Not imported.
+- Batch 3 hasn't been imported either, so just use the current `ready/` files for 162-166.
+
+## Previous drop (fixes v1 + batch 3)
 
 - **#154 Dolmaroth:** new sprite (clean cool blue-grey stone, no beige blotches, thick glowing runes) **and new Common/SR** recoloured to match it. All three files in `ready/154_Dolmaroth/` replace what is in the game. Re-import Dolmaroth (command below).
 - **#159 Surgemare:** redesigned (wave-shaped storm-surf predator, no longer a winged horse). All three files are new. The name and field note stay the same.
@@ -44,9 +53,18 @@ python3 tools/storyart/import_art.py Forgemaw    --raw --sprite tools/storyart/r
 python3 tools/storyart/import_art.py Scorchswift --raw --sprite tools/storyart/ready/164_Scorchswift/sprite.png --common tools/storyart/ready/164_Scorchswift/common.png --sr tools/storyart/ready/164_Scorchswift/sr.png
 python3 tools/storyart/import_art.py Ashgeist    --raw --sprite tools/storyart/ready/165_Ashgeist/sprite.png    --common tools/storyart/ready/165_Ashgeist/common.png    --sr tools/storyart/ready/165_Ashgeist/sr.png
 python3 tools/storyart/import_art.py Glazarch    --raw --sprite tools/storyart/ready/166_Glazarch/sprite.png    --common tools/storyart/ready/166_Glazarch/common.png    --sr tools/storyart/ready/166_Glazarch/sr.png
+
+# batch 4 (rename first: Quartzvix→Scythyst, Wishtortle→Terravast, Scaleplate→Razorfan, Amberscarab→Ambryx, Monorune→Sphynox)
+python3 tools/storyart/import_art.py Scythyst  --raw --sprite tools/storyart/ready/167_Scythyst/sprite.png  --common tools/storyart/ready/167_Scythyst/common.png  --sr tools/storyart/ready/167_Scythyst/sr.png
+python3 tools/storyart/import_art.py Terravast --raw --sprite tools/storyart/ready/168_Terravast/sprite.png --common tools/storyart/ready/168_Terravast/common.png --sr tools/storyart/ready/168_Terravast/sr.png
+python3 tools/storyart/import_art.py Razorfan  --raw --sprite tools/storyart/ready/169_Razorfan/sprite.png  --common tools/storyart/ready/169_Razorfan/common.png  --sr tools/storyart/ready/169_Razorfan/sr.png
+python3 tools/storyart/import_art.py Ambryx    --raw --sprite tools/storyart/ready/170_Ambryx/sprite.png    --common tools/storyart/ready/170_Ambryx/common.png    --sr tools/storyart/ready/170_Ambryx/sr.png
+python3 tools/storyart/import_art.py Sphynox   --raw --sprite tools/storyart/ready/171_Sphynox/sprite.png   --common tools/storyart/ready/171_Sphynox/common.png   --sr tools/storyart/ready/171_Sphynox/sr.png
 ```
 
 **Renames to apply before the batch 3 imports:** `storyCreatures` (index.html ~line 47251), `fieldNotes` keys (~line 48250), any `storyArtReady` entries, and the `STORY` list in `tools/storyart/import_art.py` line ~38 (`"Candlemander", "Forgebear", "Phoenip", "Sizzleflap", "Glazaries"` → `"Tallowyn", "Forgemaw", "Scorchswift", "Ashgeist", "Glazarch"`). Same order, so the ids don't move.
+
+**Renames to apply before the batch 4 imports:** `storyCreatures` (index.html ~line 47253), `fieldNotes` keys (~line 48255), any `storyArtReady` entries, and `STORY` in `import_art.py` line ~39 (`"Quartzvix", "Wishtortle", "Scaleplate", "Amberscarab", "Monorune"` → `"Scythyst", "Terravast", "Razorfan", "Ambryx", "Sphynox"`). Same order, so the ids (167-171) don't move.
 
 ## Creatures
 
@@ -63,10 +81,15 @@ python3 tools/storyart/import_art.py Glazarch    --raw --sprite tools/storyart/r
 | 160 | **Conchorus** (was Tidecroon) | Tide | 349 / 379 | "Its conch horns carry its song across the whole bay. Each morning it sings, and the tide comes in to answer." |
 | 161 | Lumiathan (kept) | Tide / Dusk, guardian | 350 / 380 | "Tidewater's ancient guardian. It rises from the deep under the full moon, and when its spots blaze the whole bay glows with it." (optional extra line for the new lure: "Its living lure draws whole shoals into the whirlpools it stirs.") |
 | 162 | **Tallowyn** (was Candlemander) | Ember | 351 / 381 | "A spirit of living candle wax that drifts through Emberfall's shrines. Its five wicks have never gone out, and keepers say a wish spoken under them is kept." |
-| 163 | **Forgemaw** (was Forgebear) | Ember / Stone | 352 / 382 | "A walking forge. Each blow of its hammer fists rings across the valley, and blades quenched in its furnace breath never dull." |
-| 164 | **Scorchswift** (was Phoenip) | Ember / Gale | 353 / 383 | "The fastest thing in Emberfall's skies. It dives through its own fire ring, and every time it does it comes out brighter." |
+| 163 | **Forgemaw** (was Forgebear; redesigned in fixes v2) | Ember / Stone | 352 / 382 | "A forge that walks on four legs. Its back furnace never cools, and blades quenched in its breath never dull. Every swing of its hammer tail rings across the valley." |
+| 164 | **Scorchswift** (was Phoenip; redesigned in fixes v2) | Ember / Gale | 353 / 383 | "The fastest thing in Emberfall's skies. Watchers mistake it for a falling star until it turns, and its four fire-blade wings leave the air shimmering for an hour." |
 | 165 | **Ashgeist** (was Sizzleflap) | Ember / Dusk | 354 / 384 | "Rises from fresh ash after an eruption. Miners say if you see its mask glow in the tunnels, turn back." |
 | 166 | **Glazarch** (was Glazaries) | Ember, guardian | 355 / 385 | "Emberfall's guardian. Every kiln in the valley was first lit from its mane, and its porcelain hide is fired hotter with each passing year." |
+| 167 | **Scythyst** (was Quartzvix) | Stone | 356 / 386 | "Hunts in Stonehollow's crystal caves. Its scythes split the light into rainbows, and by the time you see the colours it has already struck." |
+| 168 | **Terravast** (was Wishtortle) | Stone / Grove | 357 / 387 | "A walking hillside. Travellers add a stone to the stacks on its back for luck, and the oldest stacks are older than the roads it wanders." |
+| 169 | **Razorfan** (was Scaleplate) | Stone | 358 / 388 | "When it flares its crest, the slate blades ring like struck bells. Quarry workers down tools at the sound." |
+| 170 | **Ambryx** (was Amberscarab) | Stone / Ember | 359 / 389 | "A beast of living amber with the bones of something far older sealed inside. No one knows whose skeleton it carries." |
+| 171 | **Sphynox** (was Monorune) | Stone / Dusk, guardian | 360 / 390 | "Stonehollow's guardian. It answers to no keeper. Each eclipse it opens the geode in its chest, and the stars inside are said to be every keeper who passed the hollow." |
 
 Types and HP are unchanged from the current `storyCreatures`. Name checks: no clash with the 151 roster, batches 1-3 or the other renames. "Nacreward" was dropped because it echoes Velnacre. Batch 3 avoided the -wisp, -wyrm, Cinder-/Sinder-, Pyre-, Kiln-, Flare-, -quill and -kite stems already in use.
 
@@ -76,5 +99,14 @@ Types and HP are unchanged from the current `storyCreatures`. Name checks: no cl
 - **The batch 2 redesigns are all big, powerful creatures now**, so the old cute move names may not fit. Check them: Pearlward (pearl light, shell guard), Beaconclaw (molten pincers, beacon beam), Surgemare (wave-crest charge, storm gallop), Conchorus (tide song, conch roar), Lumiathan (abyssal glow, moonlit whirlpool).
 - Tidecroon was 142 HP and is now a massive beast (Conchorus). Its HP may deserve a look. Same for Pearlpaddle's 116 now that it is a guardian-type design.
 - **Batch 3 moves/HP:** the old sets were built for a candle salamander, a bear cub, a phoenix chick, a bat and a ram. Ideas: Tallowyn (Wick Crown, Wax Veil, Votive Flare), Forgemaw (Hammerfall, Anvil Bite, Furnace Roar), Scorchswift (Scorch Dive, Flame Ring, Tailwind Streak), Ashgeist (Ash Veil, Molten Rake, Eruption Shroud), Glazarch (Kiln Blaze, Glaze Guard, Molten Halo). Forgemaw is a heavyweight at 152 HP, which fits. Tallowyn (102) and Scorchswift (106) are meant as the sleek/agile ones, so low HP is fine (maybe more speed). Ashgeist (110) could go a little higher.
+- **Batch 4 moves/HP:** the old sets were built for a crystal fox, a tortoise, a pangolin, a scarab and a monolith. Ideas:
+  - Scythyst: Crystal Scythe, Prism Slash, Refract
+  - Terravast: Landslide Stride, Waterfall Crash, Cairn Ward
+  - Razorfan: Blade Crest, Slate Rake, Fault Roar
+  - Ambryx: Amber Lock, Fossil Fang, Resin Burst
+  - Sphynox: Eclipse Ring, Star Geode, Riddle Gaze
+
+  On HP: Terravast (160) fits a gentle giant. Scythyst (114) is the sleek one, so it should stay low (maybe more speed). Razorfan (136) and Ambryx (124) are now heavyweights, so they may deserve more.
+- **Forgemaw/Scorchswift moves (fixes v2):** Forgemaw is now a four-legged furnace beast (Hammer Tail, Furnace Breath, Anvil Bite). Scorchswift is a comet-dart (Comet Dive, Blade Wing, Flare Streak).
 - **Surgemare's moves** should now suit a storm-surf predator, e.g. "Crest Lunge" or "Riptide Bolt", rather than a galloping horse.
 - `pixelize.py` gained `--bright` and, in this drop, `--flatten` (art-side tools, committed alongside). Neither affects the game.

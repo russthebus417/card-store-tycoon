@@ -1,107 +1,140 @@
-# Story creatures: Stonehollow (Stone)
+# Story creatures, batch 4: Stonehollow (Stone)
 
-## How to use these
+v1 designs (Dec 2026). Design rule: **most story creatures big, powerful and imposing, with some sleek, agile or mystical ones mixed in that still feel rare and cool (never goofy)**. They should be original fantasy creatures, not real animals with props, and bright and clean like Mosskip.
+Stonehollow mix: four heavyweights (Terravast, Razorfan, Ambryx, Sphynox guardian) and one sleek, deadly one (Scythyst).
+Finished files: `tools/storyart/ready/167_*` … `171_*`. Review sheet: `tools/storyart/review/batch4-v1.png`.
 
-1. Start a new chat in ChatGPT or Grok and upload **`style-reference.png`** (in `tools/storyart/review/`). Paste the **Style block** once at the start.
-2. For each creature, make the **battle sprite first**. It locks in the creature's design.
-3. Then upload that sprite and paste the **Common** prompt, then the **Super Rare** prompt, so all three show the same creature.
-4. Send me the images in any size or format. I'll crop, resize and clean them up for the game.
+## Pipeline (same as batches 1-3)
 
-If a result drifts off-style, reply with: *"Closer to the reference: chunkier pixels, richer texture, warmer lighting."*
+1. **Sprite first** with `GenerateImage`, 1:1, reference `ref/mosskip6x.png`. Use a flat magenta #FF00FF background, or flat green #00FF00 when the creature has violet, pink or magenta parts (Scythyst, Sphynox).
+2. **Common** and **SR** at 16:9 with the raw sprite + `ref/p1_6x.png`, `ref/p2_6x.png` (Common) or `ref/p177_6x.png`, `ref/p178_6x.png` (SR). Always end with: "Only this one creature, no other animals, no people, no text, no border. Wide 16:9."
+3. Post-process: `python3 tools/storyart/pixelize.py sprite IN OUT --bright B [--flatten N]` and `pixelize.py card IN OUT --bright B`.
+4. Import is Claude's job (see `ready/HANDOFF.md`).
 
----
+The shared sprite and card prefixes are the same as in `batch3-emberfall.md`.
 
-## Style block (paste once per chat)
+**Overlap check** against the 151 roster, the Stone line especially:
+- Already covered: many tortoises and armadillos (#76, 80, 89, 92, 94, 96, Granitortoise), a geode turtle #91, a pangolin #99, a rock cat (Cairncat), a crow #79 and a mummy #85.
+- Batches 1-3: Dolmaroth is already the stone-circle guardian, so no monolith or standing stones here.
 
-> I'm making creature cards for a collectible card game. Match the art style of the attached reference image exactly: detailed 16-bit-era **pixel art** with visible chunky pixels (as if drawn at about 145×96 and scaled up), rich painterly pixel shading, textured fur, leaves and moss, warm natural light, and saturated but earthy colours. Creatures are cute but grounded, shown in a three-quarter view **facing right**. No text, no borders, no card frame, no UI.
->
-> I'll ask for three kinds of image:
-> - **Battle sprite:** just the creature, full body, on a flat solid **magenta (#FF00FF)** background, with no shadow, ground or scenery.
-> - **Common card art:** wide 3:2 landscape, the creature centred on a simple soft mottled single-colour backdrop with a small strip of natural ground (grass, moss, a few stones), like the left column of the reference.
-> - **Super Rare card art:** wide 3:2 landscape, the same creature in a different, more dynamic pose, inside a lush full scene with light rays, foreground foliage and lots of detail, like the middle column of the reference.
-
----
-
-## Style block (paste once per chat)
-
-> I'm making creature cards for a collectible card game. Match the art style of the attached reference image exactly: detailed 16-bit-era **pixel art** with visible chunky pixels (as if drawn at about 145×96 and scaled up), rich painterly pixel shading, textured fur, leaves and moss, warm natural light, and saturated but earthy colours. Creatures are cute but grounded, shown in a three-quarter view **facing right**. No text, no borders, no card frame, no UI.
->
-> I'll ask for three kinds of image:
-> - **Battle sprite:** just the creature, full body, on a flat solid **magenta (#FF00FF)** background, with no shadow, ground or scenery.
-> - **Common card art:** wide 3:2 landscape, the creature centred on a simple soft mottled single-colour backdrop with a small strip of natural ground (grass, moss, a few stones), like the left column of the reference.
-> - **Super Rare card art:** wide 3:2 landscape, the same creature in a different, more dynamic pose, inside a lush full scene with light rays, foreground foliage and lots of detail, like the middle column of the reference.
+**Name checks:** none of the names share a stem with the Stone roster (Shale-, Slate-, Geode-, Cairn-, Granit-, Flint-, Talus-, Mesa-, Gem-), with Corallisk (-lisk), with Galecrest (-crest), or with the card-parallel name "Prism".
 
 ---
 
-## 1. Quartzvix — Stone
+## 1. Scythyst — Stone  (#167, was Quartzvix)  · sleek / deadly
 
-*A fox whose tail is a cluster of crystals.*
+*A crystal blade-mantis spirit of amethyst with pink crystal scythes, a crown of crystal spikes and rainbow prism wings.*
+Brainstorm:
+- **A (picked):** amethyst blade-mantis spirit.
+- B: crystal-tailed fox (the old concept; a real animal with a prop, and fox-shaped like Charfox).
+- C: prism-shard gazelle (too close to the deer #43, #49 and #142).
 
-**Battle sprite**
-> Battle sprite: Quartzvix, a slender fox with sandy-tan fur and a cream chest. Its large fluffy tail is made of pale pink and clear quartz crystal points, and smaller crystals sprout from the tips of its ears. Clever violet eyes, an elegant pose, small dark paws. Flat magenta background.
+Renamed: no longer a fox ("-vix"). "Prismantis" was dropped because "Prism" is a card parallel in the game.
+
+**Sprite** (green background)
+> RARE, sleek and deadly, mystical, not cute, not a normal insect. ORIGINAL fantasy creature: Prismantis [now Scythyst], a crystal blade-mantis spirit. A tall upright body of THICK faceted crystal: lilac-violet amethyst armour with white highlights and a glowing pink-violet crystal core in its chest. Two large raised scythe forearms, each a broad gleaming blade of bright pink-violet crystal. A sharp angular crowned head with a crest of three crystal spikes and two big glowing cyan gem eyes. Two pairs of broad prism wings of translucent pale cyan with bold rainbow facets, spread behind it like a fan. Four sturdy angular crystal legs (thick, not spindly). Poised to strike. Facing RIGHT, three-quarter view, full body, alone and centred on a flat solid green #00FF00 background, no shadow, no ground, no text.
+
+(The first draft, a thin pale quartz mantis, was too spindly to read at 72px.)
 
 **Common**
-> Common card art: the same Quartzvix standing on rocky ground with small crystals and pebbles, on a soft mottled warm-taupe backdrop.
+> … It stands poised on a crystal outcrop inside a sunlit amethyst cave, beams of light splitting into rainbows. Only this one creature, no other animals or insects …
 
 **Super Rare**
-> Super Rare card art: the same Quartzvix leaping across a glittering crystal cavern, its quartz tail refracting light into rainbow beams. Giant glowing amethyst and quartz formations and an underground pool reflecting the colours.
+> … It leaps forward slashing both crystal scythes, leaving two brilliant arcs of rainbow light, shards of crystal flying, in a huge glittering geode cavern with beams of light. Only this one creature …
+
+Post: sprite `--bright 0.2`, cards `--bright 0.3`.
 
 ---
 
-## 2. Wishtortle — Stone / Grove
+## 2. Terravast — Stone / Grove  (#168, was Wishtortle)  · heavyweight / gentle giant
 
-*An old tortoise carrying a stone cairn and wildflowers.*
+*A colossal long-necked sandstone titan whose back is a terraced hillside with a waterfall, wildflowers and travellers' stone stacks.*
+Brainstorm:
+- **A (picked):** sauropod-shaped hillside titan.
+- B: cairn-carrying tortoise (the old concept; there are about eight tortoises in the roster already).
+- C: shrine-carrying stone elk (too close to Stormstag and the deer).
 
-**Battle sprite**
-> Battle sprite: Wishtortle, an old wise tortoise with thick wrinkled grey-green skin and a high domed shell shaped like a stack of balanced flat stones, a cairn, with moss, little ferns and wildflowers growing between the stones. Calm knowing amber eyes, sturdy elephant-like legs. Flat magenta background.
+It keeps the old "travellers add a stone for luck" idea through the stone stacks on its back. Renamed: no longer a tortoise, and "Cairn-" is taken by Cairncat and Siroccairn.
+
+**Sprite** (magenta background)
+> RARE, POWERFUL, gentle giant, majestic, not cute, not a turtle. ORIGINAL fantasy creature: a colossal long-necked stone titan like a sauropod made of warm sandstone. Huge pillar legs of stacked rounded stone, a long graceful neck and long tail. Its broad back is a terraced green hillside: bright grass terraces, a small cascading waterfall, little pink and yellow wildflowers, and three small stacked stone cairns. Small calm wise head with glowing amber eyes and a short mossy beard. Walking stride. Facing RIGHT …
 
 **Common**
-> Common card art: the same Wishtortle plodding over a grassy rocky path, on a soft mottled stone-grey backdrop.
+> … It walks slowly through a sunny rocky highland valley with stone cairns along a path, blue sky and soft clouds …
 
 **Super Rare**
-> Super Rare card art: the same Wishtortle walking along a misty mountain trail at sunrise, with ancient stone cairns lining the path and a golden valley spread out below. Mountain flowers in the foreground, soft rays through the mist.
+> … It stands enormous among misty mountain peaks at golden sunrise, head raised high above the clouds, its back-waterfall glittering, the cairns on its back glowing softly golden, light rays breaking through the clouds. Epic, majestic …
+
+Post: sprite `--bright 0.4`, cards `--bright 0.3`.
 
 ---
 
-## 3. Scaleplate — Stone
+## 3. Razorfan — Stone  (#169, was Scaleplate)  · heavyweight / menacing
 
-*A pangolin armoured in slate plates that rolls into a boulder.*
+*A six-legged slate basilisk in overlapping armour plates, with glowing teal mineral veins and a huge fan crest of slate blades.*
+Brainstorm:
+- **A (picked):** six-legged slate basilisk with a blade-fan crest.
+- B: rolling slate pangolin (the old concept; pangolin #99 exists).
+- C: slate drill-worm (too close to Briarbore's tunnelling drill-horn).
 
-**Battle sprite**
-> Battle sprite: Scaleplate, a pangolin covered in overlapping armour plates of dark slate stone with copper-coloured edges. Soft tan face, long snout, small dark eyes with a shy expression, strong digging claws, a long armoured tail. Flat magenta background.
+Renamed: "Scaleplate" read as the pangolin. "Shalisk" and "Crestilisk" were dropped because of Shalepup, Corallisk and Galecrest.
+
+**Sprite** (magenta background)
+> RARE, POWERFUL, menacing, not cute, not a pangolin, not a turtle. ORIGINAL fantasy creature: a slate basilisk. A long, heavy, SIX-legged reptilian body armoured in big overlapping slate-grey plates (pale blue-grey highlights, dark slate shadows) with bright teal mineral veins between them. A huge fan-shaped crest of sharp slate blades flared up behind its head like a frill. Wedge-shaped armoured head, open jaws, fierce glowing amber eyes. Thick claws, a long tail ending in a slate blade. Low, coiled, ready to strike. Facing RIGHT …
 
 **Common**
-> Common card art: the same Scaleplate standing on cracked rocky ground with a few pebbles, on a soft mottled slate-blue backdrop.
+> … It crouches on layered slate ledges in a sunlit canyon quarry with scattered broken slate …
 
 **Super Rare**
-> Super Rare card art: the same Scaleplate curled into a rolling stone ball, smashing down a canyon slope as rocks and dust fly. Red sandstone canyon walls, golden afternoon light, debris frozen in mid-air.
+> … It rears up roaring as its blade crest flares wide and its veins blaze bright teal, the slate cliff around it cracking and shattering into flying shards, teal energy surging through the cracks, dramatic storm light …
+
+Post: sprite `--bright 0.4`, cards `--bright 0.4`.
 
 ---
 
-## 4. Amberscarab — Stone / Ember
+## 4. Ambryx — Stone / Ember  (#170, was Amberscarab)  · heavyweight
 
-*A beetle with a glowing amber shell holding an ancient leaf.*
+*A fossil beast of living amber: a prowling translucent amber body with an ancient skeleton visible inside, obsidian horns and a molten core.*
+Brainstorm:
+- **A (picked):** amber beast with a fossil skeleton inside.
+- B: amber-shelled scarab (the old concept; a bug with a prop, and it would double up Scythyst as a second insect).
+- C: amber sabre cat (a real animal, and too close to Waxlynx).
 
-**Battle sprite**
-> Battle sprite: Amberscarab, a large round beetle whose shell is polished golden amber, glowing softly, with an ancient fern leaf preserved inside. Dark bronze legs and head, small horns, gleaming orange eyes. Flat magenta background.
+Renamed: no longer a scarab.
+
+**Sprite** (magenta background)
+> RARE, POWERFUL, imposing, not cute, not a beetle. ORIGINAL fantasy creature: a fossil beast of living amber. A powerful hunched four-legged body made of glowing translucent golden-orange amber, and clearly visible INSIDE it a pale cream ancient fossil skeleton (ribs, spine, skull). A row of black obsidian horn-spikes down its back, two long curved obsidian horns, heavy obsidian claws. A bright glowing molten-yellow heart inside its chest. Fierce glowing yellow eyes. Prowling, powerful stance. Facing RIGHT …
+
+The model drew the core heart-shaped, so the card prompts say "a round glow, not a heart shape". Use that wording in the sprite prompt next time too.
 
 **Common**
-> Common card art: the same Amberscarab on a dark rock with dried twigs, on a soft mottled honey-brown backdrop.
+> … It prowls through a warm fossil-filled canyon with ancient bones in the rock walls and pools of glowing amber resin …
 
 **Super Rare**
-> Super Rare card art: the same Amberscarab with its amber wing-shell open and glowing like a lantern, buzzing through an ancient fossil-filled cave. Giant ammonite fossils in the walls and warm amber light rays.
+> … It bursts out of a cracking wall of ancient amber deep underground, golden light blazing from inside its body so its skeleton shows as a dark silhouette, amber shards and sparks flying …
+
+Post: sprite `--bright 0.3`, cards `--bright 0.3`.
 
 ---
 
-## 5. Monorune — Stone / Dusk
+## 5. Sphynox — Stone / Dusk  (#171, guardian, was Monorune)  · legendary
 
-*Stonehollow's guardian: a living monolith carved with glowing runes.*
+*Stonehollow's guardian: a winged night-sphinx of sandstone and indigo stone, with a geode hollow full of stars in its chest and an eclipse ring floating above its head.*
+Brainstorm:
+- **A (picked):** winged night sphinx with a geode chest and an eclipse halo.
+- B: living rune monolith (the old concept; too close to Dolmaroth's standing stones and the obelisk golem #48).
+- C: hollow-mountain titan with a cave mouth (too close to Terravast in the same batch).
 
-**Battle sprite**
-> Battle sprite: Monorune, a towering living stone guardian shaped like an ancient obelisk with a broad chest, heavy stone arms and a small head. Glowing purple runes carved across its body, moss and small vines on its shoulders, and one round glowing violet eye in its face. Flat magenta background.
+The first draft had a human pharaoh face, so it was redrawn with a stone beast face. Renamed: no longer a monolith. "Sphynox" = sphinx + nox (night).
+
+**Sprite** (green background)
+> LEGENDARY guardian, majestic and awe-inspiring, not cute. ORIGINAL fantasy creature: a night sphinx guardian. A great four-legged sphinx body of pale cream sandstone with deep indigo stone plates on its shoulders and legs, two large folded wings of dark slate stone feathers edged in gold. Its chest is an open geode hollow glittering with bright violet and cyan crystals and tiny stars. Above its head floats a dark stone ring like an eclipse with a glowing violet rim. Sitting tall and proud like a temple guardian. Facing RIGHT …
+> Redraw: "NO human face … a fierce regal BEAST head: a carved stone feline-draconic mask with a heavy brow, a short strong muzzle with two small fangs, … fierce glowing violet eyes; a short mane of layered indigo stone plates."
 
 **Common**
-> Common card art: the same Monorune standing on a stone floor with rubble around its feet, on a soft mottled dark-grey backdrop.
+> … It sits proudly on the steps of an ancient sandstone temple carved into a canyon at dusk, purple sky with first stars …
 
 **Super Rare**
-> Super Rare card art: the same Monorune awakening in a ring of ancient standing stones under a starry night sky, its runes blazing purple and floating rune symbols orbiting it. Mist on the ground and a starry sky behind.
+> … It spreads its wings wide on top of a temple at midnight during a total solar eclipse, the eclipse ring above its head blazing violet, its geode chest pouring out a stream of glowing stars, swirling violet energy and runes in the sky. Legendary guardian mood …
+
+Post: sprite `--bright 0.3`, cards `--bright 0.4`.
