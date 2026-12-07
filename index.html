@@ -37218,6 +37218,7 @@ void main() {
       if (t.upstairs236 && typeof t.upstairs236 === "object" && !Array.isArray(t.upstairs236)) e.upstairs236 = t.upstairs236;
       if (t.loft237 && typeof t.loft237 === "object" && !Array.isArray(t.loft237)) e.loft237 = t.loft237;
       if (t.records238 && typeof t.records238 === "object" && !Array.isArray(t.records238)) e.records238 = t.records238;
+      if (t.convPay238 && typeof t.convPay238 === "object" && Array.isArray(t.convPay238.paid)) e.convPay238 = t.convPay238;
       if (t.venueEventDays73 && typeof t.venueEventDays73 === "object") {
         const ids = ["convention-double", "casino-free-bets"];
         e.venueEventDays73 = Object.fromEntries(ids.flatMap(id =>
@@ -46197,6 +46198,7 @@ void main() {
       const box = customerShell(table.name);
       customerText(box, table.host + " antes a hidden Wildbound card. Winner takes both. A draw gives your card back.");
       customerText(box, ["Rookie prizes are worth less than your ante.", "Contender prizes are worth more than your ante.", "Champion prizes offer the highest payout."][table.skill]);
+      customerText(box, "Prizes here top out at " + Pe(CONV_PRIZE_CAP238[table.skill]) + ". Left to win today: " + Pe(Math.max(0, CONV_DAY_CAP238[table.skill] - convPaid238().paid[table.skill])) + " of " + Pe(CONV_DAY_CAP238[table.skill]) + ".");
       if (venueEventActive73("convention-double")) customerText(box, "Double Rewards today · Win two copies of the prize card.");
       customerText(box, "Only Wildbound cards can be wagered. Sports cards stay in the binder.");
       if (!cards.length) {
@@ -46228,6 +46230,18 @@ void main() {
       customerButton(box, "Leave table", closeCustomer);
     }
 
+    // r238: hard caps on convention table payouts, per table level: the most a single prize can be worth,
+    // and the most prize value a table pays you in one in-game day. Stops ante-and-repeat money loops.
+    const CONV_PRIZE_CAP238 = [15, 60, 200], CONV_DAY_CAP238 = [45, 180, 600];
+    function convPaid238() {
+      const day = If();
+      if (!w.convPay238 || w.convPay238.day !== day) w.convPay238 = { day, paid: [0, 0, 0] };
+      return w.convPay238;
+    }
+    function convRoom238(skill) {
+      return Math.max(0, Math.min(CONV_PRIZE_CAP238[skill], CONV_DAY_CAP238[skill] - convPaid238().paid[skill]));
+    }
+
     function confirmConventionBet(table, card) {
       const copies = [...(table.squad || [])];
       if (copies.includes(card) || !window.Wildbound.battleLoadout(copies)) {
@@ -46236,10 +46250,15 @@ void main() {
       }
       const value = wt(card);
       const multiplier = [.72, 1.27, 1.75][table.skill];
-      const prize = nearestWildbound(value * multiplier, price => table.skill === 0 ? price < value :
-        price >= value * (table.skill === 2 ? 1.35 : 1.05));
+      const room = convRoom238(table.skill), dbl = venueEventActive73("convention-double") ? 2 : 1;
+      if (room < .5) {
+        Ue(table.host + " has paid out all they can today. Come back tomorrow.");
+        return;
+      }
+      const prize = nearestWildbound(Math.min(value * multiplier, room / dbl), price => price * dbl <= room && (table.skill === 0 ? price < value :
+        price >= value * (table.skill === 2 ? 1.35 : 1.05)));
       if (!prize) {
-        Ue("This table cannot match that ante. Choose another card.");
+        Ue(value * multiplier > room / dbl ? "That ante is too rich for this table (prizes top out at " + Pe(room / dbl) + "). Choose a cheaper card." : "This table cannot match that ante. Choose another card.");
         return;
       }
       const box = customerShell("Ante · " + table.name);
@@ -46265,7 +46284,7 @@ void main() {
           w.conventionStake = null;
           return;
         }
-        stakePending = { wager: card, prize, bonus, settled: false };
+        stakePending = { wager: card, prize, bonus, skill: table.skill, settled: false };
         closeCustomer();
         window.Wildbound.playStake({
           copies,
@@ -46284,6 +46303,8 @@ void main() {
       stakePending = null;
       w.conventionStake = null;
       if (result === 0) {
+        const paid = convPaid238(), sk = bet.skill ?? 0;
+        paid.paid[sk] = Math.round((paid.paid[sk] + wt(bet.prize) * (bet.bonus ? 2 : 1)) * 100) / 100;
         w.collection.push(bet.wager, bet.prize);
         if (bet.bonus) w.collection.push(bet.bonus);
         df();
