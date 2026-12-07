@@ -33,7 +33,7 @@ def _story1_name():
 
 
 STORY1 = _story1_name()
-STORY = [STORY1, "Briarbore", "Hengehop", "Thistleroll", "Oakengale",
+STORY = [STORY1, "Briarbore", "Dolmaroth", "Thistleroll", "Oakengale",
          "Pearlpaddle", "Beaconclaw", "Foamare", "Tidecroon", "Lumiathan",
          "Candlemander", "Forgebear", "Phoenip", "Sizzleflap", "Glazaries",
          "Quartzvix", "Wishtortle", "Scaleplate", "Amberscarab", "Monorune",

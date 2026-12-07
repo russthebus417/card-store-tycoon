@@ -36,43 +36,43 @@ If a result drifts off-style, reply with: *"Closer to the reference: chunkier pi
 **Super Rare**
 > Same rendering as the attached existing Super Rare cards (#177, #178 at 6x): chunky ~145x96 pixel art, lush full scene, golden light rays, foreground ferns and white flowers. The same Pebblewell hopping happily to the right in a sunlit forest glade, its spout-tail shooting a tall arcing fountain of glowing water that rains sparkling droplets and makes a small rainbow, puddles blooming with white flowers where drops land. Only this one creature, no other animals.
 
-**Post-process (required):** `python3 tools/storyart/pixelize.py sprite IN OUT` (48 colours, 72x63 grid shown 2x, outline + magenta fringe, moss clean-up on by default) and `pixelize.py card IN OUT [--focus x,y]` (145x96, 56 colours). SR used `--focus 0.64,0.5`.
+**Post-process (required):** `python3 tools/storyart/pixelize.py sprite IN OUT` (48 colours incl. 8 reserved accent colours, 72x63 grid shown 2x, median-flattened texture with glow details kept, outline + magenta fringe, moss clean-up on by default) and `pixelize.py card IN OUT [--focus x,y]` (145x96, 56 colours). SR used `--focus 0.64,0.5`.
 
 ---
 
 ## 2. Briarbore — Grove
 
-*A stocky tunneller woven from bramble vines, with a spiral thorn drill-horn and a basket back full of blackberries.* (v3 concept, approved pipeline)
+*An armoured bramble beast that bores through thorn walls behind a spiral thorn horn, carrying a nest of glowing blackberries on its back.* (v4: same concept as v3, redrawn bolder and fiercer for the "rare, powerful creatures" standard)
 
 **Battle sprite**
-> Chunky pixel-art battle sprite matching the attached moss-toad sprite (Mosskip) exactly in rendering: big square pixels (creature about 70 pixels tall, scaled up), thick near-black outline, rich multi-tone cel shading with big clean shapes and clear light and dark bands (not noisy speckles), very saturated, big glossy round eyes with thick dark rim and a square white shine. ORIGINAL fantasy creature, not any real animal: Briarbore, a stocky little four-legged tunnelling creature whose body is a tightly woven basket of brown bramble vines. On its snout is a big spiral drill-horn of twisted thorny green vines. Its hollow woven back is an open basket brimming with plump glowing purple blackberries, a few dangling from the weave. Big amber eyes, a determined grin, short sturdy legs with green claw-tips. Facing RIGHT, three-quarter view, full body, alone and centred on a flat solid magenta #FF00FF background, no shadow, no ground, no text.
-> References: `ref/mosskip6x.png` (+ Pebblewell's raw sprite for consistency).
+> Chunky pixel-art battle sprite matching the attached moss-toad sprite (Mosskip) in rendering: big square pixels (creature about 70 pixels tall, scaled up), thick near-black outline, bold cel shading with LARGE simple shapes and clear light and dark bands, minimal fine texture. RARE, POWERFUL creature, fierce not cute. ORIGINAL fantasy creature: Briarbore, a heavy four-legged armoured bramble beast. Its body is big dark-brown bark armour plates bound by 3-4 thick green bramble cables (not a fine weave). A row of big cream thorn spines along its back and shoulders. One sharp green spiral thorn horn on its armoured green head, fierce amber eye, bared fangs. On its back an open bramble nest holding three big glowing purple blackberries. Thick braced clawed legs with cream claws, short thorny tail. Low, charging stance. Facing RIGHT, three-quarter view, full body, alone and centred on a flat solid magenta #FF00FF background, no shadow, no ground, no text.
+> References: `ref/mosskip6x.png` only (text-only redesign; passing the old draft makes it copy the draft).
 
 **Common**
-> Same rendering as the attached existing Common cards (Mosskip, Thimblefern at 6x): chunky ~145x96 pixel art, soft mottled backdrop with faint diagonal texture, strip of natural ground along the bottom. Olive-green backdrop; grass, fallen leaves and stones. The same Briarbore facing right, centred, about half the frame height. Only this one creature.
+> Same chunky pixel-art rendering as the attached existing Common cards (`ref/p1_6x.png`, `ref/p2_6x.png`) + the raw sprite. The same Briarbore charging low and powerful out of a tunnel it has bored through a dense thicket, splintered branches flying, dappled forest light. Creature large and centred, whole body visible. Only this one creature, no other animals.
 
 **Super Rare**
-> Same rendering as the attached existing Super Rare cards (#177, #178 at 6x): chunky ~145x96 pixel art, lush full scene, light rays, foreground foliage, lots of detail. The same Briarbore drilling head-first to the right through a dense bramble thicket at golden sunset, its spinning horn leaving a round leafy tunnel behind it, blackberries and leaves flying. Only this one creature, no other animals. (pixelize `--focus 0.55,0.5`)
+> Same rendering as the attached SR cards (`ref/p177_6x.png`, `ref/p178_6x.png`) + the raw sprite. The same Briarbore, exactly one horn on its snout (no other horns, no drills on its legs), bursting head-first through a wall of giant thorny brambles, its horn glowing green with a spiral of energy, splinters and leaves flying, purple dusk sky. Only this one creature, no other animals.
 
-**Post-process (required):** `pixelize.py sprite` / `pixelize.py card`, then `import_art.py <Name> --raw ...`.
+**Post-process (required):** `pixelize.py sprite` / `pixelize.py card`, then `import_art.py Briarbore --raw ...`.
 
 ---
 
-## 3. Hengehop — Grove / Stone
+## 3. Dolmaroth — Grove / Stone
 
-*A tiny walking stone circle that guards one flower bud on its turf top.* (v3 concept, approved pipeline)
+*A massive stone guardian behemoth carrying the standing stones of a forgotten circle on its back, their runes glowing green.* (v4: replaces the earlier walking-stone-circle concept. Runners-up: a wyrm coiled round one great rune menhir (too close to Oakengale's serpent shape), and a bipedal rune-stone sentinel (too close to the existing stone golem #8).)
 
 **Battle sprite**
-> Chunky pixel-art battle sprite matching the attached moss-toad sprite (Mosskip) exactly in rendering: big square pixels (creature about 70 pixels tall, scaled up), thick near-black outline, rich multi-tone cel shading with big clean shapes and clear light and dark bands (not noisy speckles), very saturated, big glossy round eyes with thick dark rim and a square white shine. ORIGINAL fantasy creature, not any real animal: Hengehop, a tiny walking Stonehenge. Its body is a thin flat disc of bright green turf raised on a ring of five tall thin upright grey standing stones that are its legs, with gaps between them. A flat lintel stone across the front stones is its face, with two big amber eyes and a small smile. In the middle of the turf stands one closed pink flower bud with tiny yellow flowers and clover. Seen slightly from above so the ring of stones is visible. Facing RIGHT, three-quarter view, full body, alone and centred on a flat solid magenta #FF00FF background, no shadow, no ground, no text.
-> References: `ref/mosskip6x.png` (+ Pebblewell's raw sprite for consistency).
+> Chunky pixel-art battle sprite, same rendering as the attached moss-toad sprite: big square pixels (creature about 70 pixels tall, scaled up), thick near-black outline, bold cel shading with LARGE simple shapes, bright high-contrast colours, big readable features, minimal fine texture. RARE, POWERFUL legendary-style beast: Dolmaroth, a massive four-legged guardian behemoth with a heavy light-grey stone body in big smooth slabs, a short thick bright-green moss mane, and three tall standing stones rising from its back, each carved with ONE big bold glowing bright-green rune. Head is a horned stone mask with two large curved pale horns and two LARGE fiercely glowing bright-green eyes. Thick pillar legs with pale stone claws. Imposing, confident stance, head lowered. Facing RIGHT, three-quarter view, full body, alone and centred on a flat solid magenta #FF00FF background, no shadow, no ground, no text.
+> References: `ref/mosskip6x.png` (+ the first Dolmaroth draft for layout).
 
 **Common**
-> Same rendering as the attached existing Common cards (Mosskip, Thimblefern at 6x): chunky ~145x96 pixel art, soft mottled backdrop with faint diagonal texture, strip of natural ground along the bottom. Sage-green backdrop; moss, clover and pebbles. The same Hengehop facing right, centred, about half the frame height. Only this one creature.
+> Same chunky pixel-art rendering as the attached existing Common cards (`ref/p1_6x.png`, `ref/p2_6x.png`) + the raw sprite. Dolmaroth standing powerful and majestic in an ancient mossy forest clearing beside a ruined stone circle, soft green light, low heroic camera angle. Creature large and centred, whole body visible. Only this one creature, no other animals.
 
 **Super Rare**
-> Same rendering as the attached existing Super Rare cards (#177, #178 at 6x): chunky ~145x96 pixel art, lush full scene, light rays, foreground foliage, lots of detail. The same Hengehop standing perfectly still at dawn in a misty meadow ringed by tall ancient standing stones, while the bud on its back opens into a huge glowing pink flower, petals and pollen sparkles drifting in golden light rays. Only this one creature, no other animals.
+> Same rendering as the attached SR cards (`ref/p177_6x.png`, `ref/p178_6x.png`) + the raw sprite. Dolmaroth rearing its head and roaring at night inside a ring of ancient standing stones, green rune light erupting upward, swirling glowing leaves and sparks, epic legendary mood. Only this one creature, no other animals.
 
-**Post-process (required):** `pixelize.py sprite` / `pixelize.py card`, then `import_art.py <Name> --raw ...`.
+**Post-process (required):** `pixelize.py sprite` / `pixelize.py card`, then `import_art.py Dolmaroth --raw ...`.
 
 ---
 

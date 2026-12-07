@@ -31,9 +31,62 @@ def box_down(img, size):
     return Image.fromarray(np.clip(small, 0, 255).astype(np.uint8), "RGBA")
 
 
-def quantize(rgb_img, colors):
-    q = rgb_img.convert("RGB").quantize(colors=colors, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
-    return q.convert("RGB")
+def _hsv_sv(arr):
+    a = arr.astype(float) / 255
+    mx, mn = a.max(-1), a.min(-1)
+    return np.where(mx > 0, (mx - mn) / np.maximum(mx, 1e-6), 0), mx
+
+
+def _nearest(flat, pal):
+    out = np.empty(len(flat), int)
+    for i in range(0, len(flat), 4096):
+        d = ((flat[i:i + 4096, None, :] - pal[None, :, :]) ** 2).sum(-1)
+        out[i:i + 4096] = d.argmin(1)
+    return out
+
+
+def quantize(rgb_img, colors, accents=8):
+    """Median-cut palette, plus a few reserved 'accent' colours for whatever the median cut represents
+    badly (small bright/saturated details: glowing runes, eyes, berries) so they keep their hue instead
+    of being merged into the body colours."""
+    arr = np.asarray(rgb_img.convert("RGB"))
+    flat = arr.reshape(-1, 3).astype(int)
+    base = rgb_img.convert("RGB").quantize(colors=colors - accents, method=Image.Quantize.MEDIANCUT,
+                                           dither=Image.Dither.NONE)
+    pal = np.array(base.getpalette()[:3 * (colors - accents)]).reshape(-1, 3)
+    err = ((flat - pal[_nearest(flat, pal)]) ** 2).sum(-1)
+    bad = flat[err > 40 ** 2]
+    if len(bad) >= accents * 4:
+        g = Image.fromarray(bad.reshape(1, -1, 3).astype(np.uint8)).quantize(colors=accents, method=Image.Quantize.MEDIANCUT)
+        pal = np.vstack([pal, np.array(g.getpalette()[:3 * accents]).reshape(-1, 3)])
+    return Image.fromarray(pal[_nearest(flat, pal)].reshape(arr.shape).astype(np.uint8))
+
+
+def glow_sample(mid, flatten=5, thresh=.7):
+    """Pick one pixel per 3x3 cell. Base = centre of a median-flattened copy (turns fine fur/moss/root
+    texture into clean cel clumps like the hand-made sprites); but if the cell holds a much brighter,
+    more saturated 'glow' pixel in the original (thin runes, eye shine), take that so it isn't lost."""
+    base_img = mid
+    if flatten:
+        f = Image.fromarray(mid[..., :3].astype(np.uint8)).filter(ImageFilter.MedianFilter(flatten))
+        base_img = mid.copy(); base_img[..., :3] = np.asarray(f)
+    h, w = mid.shape[0] // 3, mid.shape[1] // 3
+    cells = mid[:h * 3, :w * 3].reshape(h, 3, w, 3, -1).transpose(0, 2, 1, 3, 4).reshape(h, w, 9, -1)
+    sat, val = _hsv_sv(cells[..., :3])
+    score = sat * val
+    c = cells[..., :3].astype(int)
+    magenta = (c[..., 0] > c[..., 1] + 60) & (c[..., 2] > c[..., 1] + 60)
+    if cells.shape[-1] == 4:
+        score = np.where((cells[..., 3] > 220) & ~magenta, score, 0)
+    else:
+        score = np.where(~magenta, score, 0)
+    best = score.argmax(-1)
+    bcells = base_img[:h * 3, :w * 3].reshape(h, 3, w, 3, -1).transpose(0, 2, 1, 3, 4).reshape(h, w, 9, -1)
+    centre = bcells[:, :, 4]
+    bs, bv = _hsv_sv(centre[..., :3])
+    pick = np.take_along_axis(cells, best[..., None, None], 2)[:, :, 0]
+    use = (score.max(-1) > thresh) & (score.max(-1) > bs * bv + .35)
+    return np.where(use[..., None], pick, centre)
 
 
 def punch(img, sat=1.15, con=1.08):
@@ -121,7 +174,7 @@ def sprite(src, out, colors=48, grid=(72, 63), clean=True):
     k = min(gw / cut.width, gh / cut.height)
     tw, th = max(1, round(cut.width * k)), max(1, round(cut.height * k))
     mid = np.asarray(box_down(cut, (tw * 3, th * 3)))
-    s = mid[1::3, 1::3].copy()
+    s = glow_sample(mid).copy()
     s[..., 3] = np.asarray(box_down(cut, (tw, th)))[..., 3]
     alpha = s[..., 3] > 128
     alpha, fixed = fill_small_holes(alpha.copy(), s[..., :3].copy())
@@ -132,7 +185,8 @@ def sprite(src, out, colors=48, grid=(72, 63), clean=True):
         # tidy texture into cleaner clumps: majority filter, but keep very dark/bright pixels (lines, eye shine)
         moded = np.asarray(Image.fromarray(rgb).filter(ImageFilter.ModeFilter(3)))
         lum = rgb.astype(int).sum(-1)
-        keep = (lum < 150) | (lum > 640)
+        sat, val = _hsv_sv(rgb)
+        keep = (lum < 150) | (lum > 640) | ((sat > .55) & (val > .65))
         rgb = np.where(keep[..., None], rgb, moded)
     # pad 1 art px all round, then add the dark outline where the edge isn't already dark
     h, w = alpha.shape
@@ -179,7 +233,7 @@ def card(src, out, colors=56, focus=(.5, .5), size=(145, 96)):
     else:
         nh = round(w / t); y0 = round(min(max(focus[1] * h - nh / 2, 0), h - nh)); img = img.crop((0, y0, w, y0 + nh))
     mid = np.asarray(img.resize((size[0] * 3, size[1] * 3), Image.BOX))
-    small = Image.fromarray(mid[1::3, 1::3].copy())   # centre sample: crisp, no anti-aliasing
+    small = Image.fromarray(glow_sample(mid, flatten=3).astype(np.uint8))   # crisp centre sample, keeps glow details
     small = quantize(punch(small, 1.12, 1.06), colors)
     small.save(out)
     return small
