@@ -50405,7 +50405,7 @@ void main() {
   const RARE_PACK = "wildbound-wells-rare";
   const BOOSTER = "wildbound-booster";
   const WILD_CARD_CAP = 12;        // wild creature cards that can be earned per in-game day
-  const passCost = () => Math.min(150, 30 + 15 * S().sigils.length);
+  const passCost = () => Math.round(Math.min(150, 30 + 15 * S().sigils.length) * passDiscount());
 
   // --- Areas -------------------------------------------------------------------
   const AREAS = [];
@@ -51025,7 +51025,7 @@ void main() {
   }
 
   // --- Creature stats from Wild DNA ------------------------------------------------
-  const MAX_LV = 60;
+  const MAX_LV = 100;  // r236: 60 after Crownmorrow, then the Warden circuit lifts it to 100
   const xpToNext = lv => Math.round(lv * lv * 1.2 + 20);
   function monState(card, lvDefault = 5) {
     const q = S();
@@ -51038,7 +51038,7 @@ void main() {
   // Sigils set how high a creature can level and fight. Over-cap creatures battle at the cap.
   function levelCap() {
     const q = S();
-    return q.flags.crown ? MAX_LV : Math.min(MAX_LV, 14 + 8 * q.sigils.length);
+    return q.flags.crown ? Math.min(MAX_LV, 60 + Math.round(circuitWins() * 40 / 18)) : Math.min(60, 14 + 8 * q.sigils.length);
   }
   // Rare prints and great DNA still help, but returns shrink past a knee so no single card dominates.
   const soft = (v, knee) => v <= knee ? v : knee + (v - knee) * .4;
@@ -51351,8 +51351,9 @@ void main() {
 .wq-panel-head h2 { margin: 0; font-size: 20px; }
 .wq-x { background: #ffffff1a; color: #fff; border: 0; border-radius: 99px; padding: 8px 14px; font-weight: 800; }
 .wq-panel-body { overflow: auto; padding: 4px 14px 16px; }
-.wq-tabs { display: flex; gap: 6px; padding: 0 14px 6px; }
-.wq-tabs .wq-btn { flex: 1; }
+.wq-tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 14px 6px; }
+.wq-tabs .wq-btn { flex: 1 1 auto; }
+.wq-panel-body .wq-tabs { padding: 0; }
 .wq-btn { min-height: 40px; padding: 8px 14px; border-radius: 12px; border: 0; background: #3c3452; color: #fff; font: 800 14px/1.1 system-ui, sans-serif; cursor: pointer; }
 .wq-btn.on, .wq-btn.gold { background: linear-gradient(#f9d470, #e2a93a); color: #2b2340; }
 .wq-btn.small { min-height: 34px; padding: 6px 12px; }
@@ -51396,6 +51397,19 @@ void main() {
 .wq-sigil.got { opacity: 1; }
 .wq-sigil.got i { background: radial-gradient(#fff, var(--c) 60%); border-color: var(--c); box-shadow: 0 0 14px var(--c); }
 .wq-sigil b { font-size: 12px; }
+.wq-rank { display: grid; gap: 4px; background: #ffffff0d; border: 1px solid #f6c45355; border-radius: 12px; padding: 8px 10px; margin: 4px 0 8px; }
+.wq-rank b { color: #ffe39a; }
+.wq-research { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; margin-top: 8px; }
+.wq-res-cell { display: grid; justify-items: center; gap: 1px; padding: 6px 4px; border-radius: 10px; border: 1px solid #ffffff1c; background: #ffffff0b; color: inherit; font: inherit; }
+.wq-res-cell img { width: 56px; height: 49px; object-fit: contain; image-rendering: pixelated; }
+.wq-res-cell b { font-size: 11px; }
+.wq-res-cell small { font-size: 9px; color: #f6c453; letter-spacing: -1px; }
+.wq-res-cell.unseen img { filter: brightness(0) opacity(.55); }
+.wq-res-cell.unseen b { color: #8d84a0; }
+.wq-res-cell.done { border-color: #f6c453; box-shadow: inset 0 0 12px #f6c45333; }
+.wq-res-head { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
+.wq-res-head img { width: 110px; image-rendering: pixelated; }
+.wq-res-head div { display: grid; gap: 2px; }
 .wq-sigil small { font-size: 10px; color: #cbbfd8; }
 .wq-keeper { position: fixed; right: 12px; top: calc(118px + env(safe-area-inset-top)); z-index: 40; display: none; min-height: 44px; padding: 8px 16px;
   border-radius: 99px; border: 3px solid #2b2340; background: linear-gradient(#f9d470, #e2a93a); color: #2b2340; font: 900 15px/1 system-ui, sans-serif;
@@ -53492,6 +53506,7 @@ void main() {
       if (q.flags["found:" + pk.key] || Math.hypot(p.x - pk.cx, p.z - pk.cz) > pk.r) continue;
       q.flags["found:" + pk.key] = true;
       q.stats.found = (q.stats.found || 0) + 1;
+      rankXp(60, "found");
       addItem("wellshard", 2);
       save();
       sfx("rare", .7);
@@ -54089,6 +54104,7 @@ void main() {
     const q = S(), d = SIDE[id];
     q.side[id] = { s: 2 };
     q.stats.side = (q.stats.side || 0) + 1;
+    rankXp(150, "side");
     const { text, packs } = applyReward(d.reward);
     sfx("win");
     await talk(name, [...lines, "You received " + text + "!"]);
@@ -55171,6 +55187,7 @@ void main() {
     let foe = foes[0];
     let foeIndex = 0;
     const ui = battleScreen(opts, party, foes);
+    if (opts.kind === "wild" || opts.kind === "crown") foes.forEach(f => { try { researchSeen(f); } catch (e) {} });
     window.__cstMusicDuck = true;
     BSFX.music(opts.kind);
     const who = b => b.side === "me" ? b.name : (opts.kind === "wild" || opts.kind === "crown" ? "Wild " : "Foe ") + b.name;
@@ -55360,7 +55377,7 @@ void main() {
       const m = monState(b.card);
       if (m.lv >= MAX_LV) return;
       if (m.lv >= levelCap()) {
-        if (loud && !b.capNoted) { b.capNoted = true; await say(b.name + " is at the Lv " + levelCap() + " sigil cap. Earn more sigils to grow further.", 900); }
+        if (loud && !b.capNoted) { b.capNoted = true; await say(b.name + " is at the Lv " + levelCap() + " level cap. " + (S().flags.crown ? "Win Warden circuit challenges" : "Earn more sigils") + " to grow further.", 900); }
         return;
       }
       m.xp += xp;
@@ -55384,7 +55401,7 @@ void main() {
       ui.faint(foe);
       sfx("hit", .6);
       await say(who(foe) + " fainted!");
-      const base = foe.lv * (opts.kind === "wild" ? 9 : 13) * (opts.kind === "leader" || opts.kind === "crown" ? 1.5 : 1);
+      const base = foe.lv * (opts.kind === "wild" ? 9 : 13) * (opts.kind === "leader" || opts.kind === "crown" ? 1.5 : 1) * teamXpBoost();
       let shared = false;
       for (const b of party) {
         if (b.hp <= 0) continue;
@@ -55577,6 +55594,11 @@ void main() {
       BSFX.battleDone();
       window.__cstMusicDuck = !!world && B.le.player.position.z < -300;
       battleOn = false;
+    }
+    if (outcome === "win") {
+      const wildish = opts.kind === "wild" || opts.kind === "crown";
+      if (wildish) foes.forEach(f => { try { researchBeaten(f); } catch (e) {} });
+      rankXp(foes.reduce((n, f) => n + (wildish ? 6 + f.lv * .25 : opts.kind === "leader" ? 40 + f.lv * .5 : 14 + f.lv * .3), 0), opts.kind);
     }
     return { outcome, party };
   }
@@ -56393,10 +56415,10 @@ void main() {
       const found = scavenge(res.party);
       questTick("wild", foe);
       const day = today();
-      if (day.cards >= WILD_CARD_CAP) {
+      if (day.cards >= cardCap()) {
         addCash(2);
         await talk("", ["The wild " + foe.name + "'s echo fades before it can settle into a card.",
-          "You've earned " + WILD_CARD_CAP + " cards from the Wilds today: the echoes return tomorrow. You still found " + money(2) + "."]);
+          "You've earned " + cardCap() + " cards from the Wilds today: the echoes return tomorrow. You still found " + money(2) + "."]);
       } else {
         day.cards++;
         await wildReward(card, foe);
@@ -56417,6 +56439,8 @@ void main() {
     q.mons[prize.id] = { lv: foe.lv, xp: 0 };
     q.stats.cards++;
     if (label) q.stats.variations++;
+    try { researchCaught(prize, world.current && world.current.route); } catch (e) {}
+    rankXp(5, "card");
     save();
     B.hud();
     try { window.__cstCheckSets?.(); } catch (e) {}
@@ -56546,13 +56570,19 @@ void main() {
       return;
     }
     const today = B.day();
+    let skipAsk = false;
+    if (!first && q.flags.crown) {
+      const r = await circuitTalk(npc, town, idx);
+      if (r !== "rematch") { npc.mesh.rotation.y = npc.yaw; return; }
+      skipAsk = true;
+    }
     if (!first && q.rematch[town.key] === today) {
       await talk(w.name, "Good battle today. Come back tomorrow for a rematch.");
       npc.mesh.rotation.y = npc.yaw;
       return;
     }
     if (first) await talk(w.name, [w.title + ".", ...w.hello]);
-    const go = await choose(w.name, first ? "Will you take on the " + town.family + " Well?" :
+    const go = skipAsk ? 1 : await choose(w.name, first ? "Will you take on the " + town.family + " Well?" :
       "Back for a rematch? I'll put up a Wildbound pack, once a day.", [{ label: "Battle!", value: 1 }, { label: "Not yet", value: 0 }]);
     if (!go) { npc.mesh.rotation.y = npc.yaw; return; }
     const boost = first ? 0 : Math.max(3, Math.round((highestLevel() - Math.max(...w.levels)) * .9) + 3);
@@ -56565,6 +56595,7 @@ void main() {
       questTick("trainer");
       if (first) {
         q.sigils.push(idx);
+        rankXp(300, "sigil");
         const cash = Math.max(...w.levels) * 2;
         addCash(cash);
         grantPacks(BOOSTER, 3);
@@ -56618,12 +56649,13 @@ void main() {
       q.rematch.crown = today;
       if (!q.flags.crown) {
         q.flags.crown = true;
+        rankXp(800, "crown");
         grantPacks(RARE_PACK, 1);
         addCash(150);
         save();
         await wildReward(card, foe);
         await talk("", ["The light settles into a Crown print.", "You also earned " + money(150) + " and a Wellspring Rare Pack.",
-          "Crownmorrow will return to the shrine each day. Your creatures can now reach Lv " + MAX_LV + ", and the Rift Gate beside the shrine has opened."]);
+          "Crownmorrow will return to the shrine each day. Your creatures can now reach Lv 60, and the Rift Gate beside the shrine has opened.", "Every Warden now takes Silver circuit challenges. Each circuit win raises the level cap, all the way to Lv " + MAX_LV + "."]);
         await offerOpen([[RARE_PACK, 1]]);
       } else {
         const rare = Math.random() < .25;
@@ -56681,7 +56713,7 @@ void main() {
         "A few creatures only show themselves at night, in the rain or in the mist. Check Keeper › Map for today's forecast."]);
       else if (topic === "rules") await talk(npc.name, ["A day pass opens the gate until your shop closes. It costs more as you earn sigils.",
         "Sigils raise how far your creatures can grow: Lv 14 to start, 8 more per sigil. Stronger creatures fight at the cap.",
-        "You can earn " + WILD_CARD_CAP + " wild cards a day. After your first sigil, a full team wipe costs one team card. Your partner is always safe, and a Binding Charm protects the rest.",
+        "You can earn " + cardCap() + " wild cards a day. After your first sigil, a full team wipe costs one team card. Your partner is always safe, and a Binding Charm protects the rest.",
         "Nothing is ever lost in the Rift."]);
       return;
     }
@@ -56768,6 +56800,7 @@ void main() {
   }
   function questTick(kind, foe) {
     const day = today();
+    if (kind === "forage") rankXp(4); else if (kind === "fish") rankXp(8); else if (kind === "rift") rankXp(25);
     const keys = [kind];
     if (kind === "wild" && foe) keys.push("fam:" + foe.family);
     let done = false;
@@ -56785,6 +56818,7 @@ void main() {
     if (day.claimed[qd.id] || qd.value < qd.target) return;
     day.claimed[qd.id] = true;
     const r = qd.reward, q = S();
+    rankXp(50, "quest");
     if (r.cash) addCash(r.cash);
     if (r.item) q.items[r.item] = (q.items[r.item] || 0) + r.count;
     if (r.booster) grantPacks(BOOSTER, r.booster);
@@ -56815,7 +56849,7 @@ void main() {
         }
         h.body.append(row);
       });
-      h.body.append(el("p", "wq-muted", "Wild cards earned today: " + today().cards + " / " + WILD_CARD_CAP + "."));
+      h.body.append(el("p", "wq-muted", "Wild cards earned today: " + today().cards + " / " + cardCap() + "."));
     };
     render();
     if (ready.length) B.toast(ready.length + " quest" + (ready.length > 1 ? "s" : "") + " ready to claim!");
@@ -56823,7 +56857,7 @@ void main() {
   async function coachTalk(npc) {
     const q = S(), day = today();
     day.trained = day.trained || 0;
-    if (day.trained >= 3) return talk(npc.name, "That's three sessions today. Rest up and come back tomorrow!");
+    if (day.trained >= trainSessions()) return talk(npc.name, "That's all your sessions today. Rest up and come back tomorrow!");
     const cards = partyCards();
     if (!cards.length) return talk(npc.name, "Bring a team and I'll train them.");
     const cap = levelCap();
@@ -56833,7 +56867,7 @@ void main() {
       return { label: name + " · Lv " + m.lv, sub: m.lv >= cap ? "At the sigil cap" : "Train for " + money(cost) + " (half a level)", value: card.id, disabled: m.lv >= cap || B.w.cash < cost };
     });
     opts.push({ label: "Not today", value: "" });
-    const id = await choose(npc.name, "Training Hall: pay for a focused session and a creature gains half a level of XP. " + (3 - day.trained) + " sessions left today.", opts);
+    const id = await choose(npc.name, "Training Hall: pay for a focused session and a creature gains half a level of XP. " + (trainSessions() - day.trained) + " sessions left today.", opts);
     if (!id) return;
     const card = cardById(id), m = monState(card), cost = 6 * m.lv;
     if (!B.spend(cost)) return B.toast("Not enough cash.");
@@ -56856,7 +56890,7 @@ void main() {
     const roster = W().roster.filter(c => c.id !== 151 && !c.story);
     const n = floor % 10 === 0 ? 4 : floor % 5 === 0 ? 3 : 2;
     const lv = clamp(16 + floor * 2, 10, MAX_LV);
-    const extra = floor > 22 ? 1 + (floor - 22) * .03 : 1;
+    const extra = floor > 42 ? 1 + (floor - 42) * .03 : 1;
     return Array.from({ length: n }, (_, i) => {
       const c = roster[Math.floor(r() * roster.length)];
       const b = trainerBattler("rift-" + floor + "-" + B.day(), c.id, lv, i);
@@ -56918,7 +56952,7 @@ void main() {
     const h = panel("Keeper");
     const tabs = el("div", "wq-tabs");
     h.body.before(tabs);
-    const tabNames = [["team", "Team"], ["bag", "Bag"], ["quests", "Missions"], ["map", "Map"], ["journey", "Journey"]];
+    const tabNames = [["team", "Team"], ["bag", "Bag"], ["quests", "Missions"], ["research", "Research"], ["map", "Map"], ["journey", "Journey"]];
     const show = name => {
       tab = name;
       tabs.innerHTML = "";
@@ -56929,6 +56963,7 @@ void main() {
       else if (tab === "bag") bagTab(h, show);
       else if (tab === "quests") questsTab(h, show);
       else if (tab === "map") mapTab(h);
+      else if (tab === "research") researchTab(h);
       else journeyTab(h);
     };
     show(tab);
@@ -56980,7 +57015,7 @@ void main() {
     const xi = el("i");
     xi.style.width = (m.lv >= MAX_LV ? 100 : Math.min(100, m.xp / xpToNext(m.lv) * 100)) + "%";
     xp.append(xi);
-    t.append(xp, el("small", "wq-muted", m.lv >= MAX_LV ? "Max level" : m.lv >= levelCap() ? "At the Lv " + levelCap() + " sigil cap" : (xpToNext(m.lv) - Math.floor(m.xp)) + " XP to Lv " + (m.lv + 1)));
+    t.append(xp, el("small", "wq-muted", m.lv >= MAX_LV ? "Max level" : m.lv >= levelCap() ? "At the Lv " + levelCap() + " level cap" : (xpToNext(m.lv) - Math.floor(m.xp)) + " XP to Lv " + (m.lv + 1)));
     head.append(img, t);
     h.body.append(head);
     const stats = el("div", "wq-stats");
@@ -57125,8 +57160,16 @@ void main() {
       box.append(el("b", "", "Climb to the Aurora Summit and wake Crownmorrow at the shrine."));
       box.append(el("div", "wq-step now", "▶ Head south past the Mirrorfen with all six sigils"));
     } else {
-      box.append(el("b", "", "Push deeper into the Rift Gate at the Aurora Summit."));
-      box.append(el("div", "wq-step", "Best floor so far: " + (q.rift?.best || 0)));
+      const cs = circuitState(), ti = CIRCUIT.findIndex(t => cs[t.key].length < 6);
+      if (ti >= 0) {
+        box.append(el("b", "", "Win the " + CIRCUIT[ti].name + " Warden circuit"));
+        TOWNS.filter(t => !t.final).forEach((t, i) => box.append(el("div", "wq-step" + (cs[CIRCUIT[ti].key].includes(i) ? " done" : ""),
+          (cs[CIRCUIT[ti].key].includes(i) ? "✓ " : "○ ") + CIRCUIT[ti].name + " challenge: " + t.warden.name + " in " + t.name)));
+        box.append(el("div", "wq-step", "Level cap now Lv " + levelCap() + " · Rift best floor: " + (q.rift?.best || 0)));
+      } else {
+        box.append(el("b", "", "You've won every Warden circuit. Push deeper into the Rift Gate and finish your field research."));
+        box.append(el("div", "wq-step", "Best Rift floor so far: " + (q.rift?.best || 0)));
+      }
     }
     h.body.append(box);
     const sig = el("div", "wq-sigils");
@@ -57171,12 +57214,13 @@ void main() {
       h.body.append(det);
     }
     const day = today();
-    h.body.append(el("p", "wq-muted", "Today: " + day.cards + " / " + WILD_CARD_CAP + " wild cards earned · Training sessions " + (day.trained || 0) + " / 3 · Day pass " + (day.pass ? "active" : "not bought") + "."));
+    h.body.append(el("p", "wq-muted", "Today: " + day.cards + " / " + cardCap() + " wild cards earned · Training sessions " + (day.trained || 0) + " / " + trainSessions() + " · Day pass " + (day.pass ? "active" : "not bought") + "."));
     if (S().sigils.length >= 6) h.body.append(el("p", "wq-muted", "Rift best floor: " + (S().rift.best || 0) + ". The Rift Gate is at the Aurora Summit."));
   }
 
   function journeyTab(h) {
     const q = S();
+    rankBar(h);
     const grid = el("div", "wq-sigils");
     TOWNS.filter(t => !t.final).forEach((t, i) => {
       const s = el("div", "wq-sigil" + (q.sigils.includes(i) ? " got" : ""));
@@ -57185,6 +57229,7 @@ void main() {
       grid.append(s);
     });
     h.body.append(el("h3", "", "Sigils · " + q.sigils.length + " / 6"), grid);
+    circuitJourney(h);
     h.body.append(el("p", "wq-muted", q.flags.crown ? "You earned Crownmorrow's Crown print at the Aurora Summit. It returns each day." :
       q.sigils.length >= 6 ? "The Aurora Summit is open. Crownmorrow waits at the shrine." : "Beat all six Wardens to open the Aurora Summit."));
     const stats = el("div", "wq-stats");
@@ -57195,11 +57240,310 @@ void main() {
       stats.append(s);
     });
     h.body.append(stats);
-    h.body.append(el("p", "wq-muted", "Level cap: Lv " + levelCap() + (q.flags.crown ? " (max)" : " · rises 8 levels with each sigil") + ". Creatures above it fight at the cap."));
+    const perks = Object.entries(RANK_PERKS).map(([lv, t]) => (rankLv() >= +lv ? "✓ " : "Rank " + lv + ": ") + t);
+    h.body.append(el("p", "wq-muted", "Rank perks: " + perks.join(" · ") + "."));
+    h.body.append(el("p", "wq-muted", "Level cap: Lv " + levelCap() + (levelCap() >= MAX_LV ? " (max)" : q.flags.crown ? " · rises with each Warden circuit win" : " · rises 8 levels with each sigil") + ". Creatures above it fight at the cap."));
     if (q.sigils.length >= 1) h.body.append(el("p", "wq-muted", "Team wipes: one random team card is lost (never your partner" + (cardById(q.partner) ? ", " + W().dna(cardById(q.partner)).name : "") + "). Binding Charms carried: " + (q.items.charm || 0) + ". The Rift never takes cards."));
     if (q.lost.length) h.body.append(el("p", "wq-muted", "Lost to the Wilds: " + q.lost.slice(-6).map(x => x.name).join(", ") + "."));
     h.body.append(el("p", "wq-muted", "Reward packs can be opened on the spot, or later from Buy packs → Wildbound. Wellspring Rare Packs always hold a Super Rare or better."));
     h.body.append(el("p", "wq-muted", "Towns visited: " + TOWNS.filter(t => q.visited.includes(t.key)).map(t => t.name).join(", ")));
+  }
+
+  // --- Long-term progress (r236): Keeper Rank, field research and the Warden circuit -------------------
+  // Keeper Rank (1-100) is one long bar fed by everything you do in the Wilds. Research is a per-creature
+  // checklist of 8 tasks. The Warden circuit (Silver, Gold, Crown) follows Crownmorrow and lifts the level
+  // cap from 60 towards 100. State: q.rank { lv, xp }, q.research { id: [seen, caught, beaten, flags, claimed] },
+  // q.circuit { s: [], g: [], c: [] } (town indexes beaten at each tier).
+  const RANK_MAX = 100;
+  const rankNeed = lv => Math.round(150 + 30 * lv + .6 * lv * lv);
+  const RANK_PERKS = {
+    10: "+1 wild card a day", 20: "Day pass 15% off", 30: "+1 wild card a day", 40: "+1 Training Hall session a day",
+    50: "Day pass 30% off", 60: "+2 wild cards a day", 75: "Team XP +10%", 90: "+2 wild cards a day", 100: "Title: Wellspring Legend"
+  };
+  function rankState() {
+    const q = S();
+    if (!q.rank || typeof q.rank !== "object") q.rank = { lv: 1, xp: 0 };
+    q.rank.lv = clamp(Math.round(+q.rank.lv || 1), 1, RANK_MAX);
+    q.rank.xp = Math.max(0, +q.rank.xp || 0);
+    return q.rank;
+  }
+  const rankLv = () => rankState().lv;
+  const cardCap = () => WILD_CARD_CAP + (rankLv() >= 10) + (rankLv() >= 30) + (rankLv() >= 60 ? 2 : 0) + (rankLv() >= 90 ? 2 : 0);
+  const passDiscount = () => rankLv() >= 50 ? .7 : rankLv() >= 20 ? .85 : 1;
+  const trainSessions = () => rankLv() >= 40 ? 4 : 3;
+  const teamXpBoost = () => rankLv() >= 75 ? 1.1 : 1;
+  function rankReward(lv) {
+    const r = { cash: 25 + 15 * lv, booster: lv % 5 === 0 && lv % 10 ? 1 : 0, rare: lv % 10 === 0 ? 1 : 0 };
+    return r;
+  }
+  function rankXp(n, why) {
+    const st = rankState();
+    if (st.lv >= RANK_MAX || !(n > 0)) return;
+    st.xp += Math.round(n);
+    const ups = [];
+    while (st.lv < RANK_MAX && st.xp >= rankNeed(st.lv)) {
+      st.xp -= rankNeed(st.lv);
+      st.lv++;
+      const r = rankReward(st.lv);
+      addCash(r.cash);
+      if (r.booster) grantPacks(BOOSTER, r.booster);
+      if (r.rare) grantPacks(RARE_PACK, r.rare);
+      ups.push(st.lv);
+    }
+    if (st.lv >= RANK_MAX) st.xp = 0;
+    if (ups.length) {
+      const lv = ups[ups.length - 1], r = rankReward(lv), perk = ups.map(l => RANK_PERKS[l]).filter(Boolean);
+      try { sfx("rare", .8); } catch (e) {}
+      banner("Keeper Rank " + lv + "!", [money(r.cash), r.booster ? "a Booster" : "", r.rare ? "a Rare Pack" : "", ...perk].filter(Boolean).join(" · "));
+      B.toast("Keeper Rank " + lv + "! " + [money(r.cash), r.booster ? "+1 Wildbound Booster" : "", r.rare ? "+1 Wellspring Rare Pack" : ""].filter(Boolean).join(", ") +
+        (perk.length ? ". New perk: " + perk.join(", ") : ""));
+    }
+    save();
+  }
+  function rankBar(h) {
+    const st = rankState();
+    const box = el("div", "wq-rank");
+    const need = rankNeed(st.lv);
+    box.append(el("b", "", "Keeper Rank " + st.lv + (st.lv >= RANK_MAX ? " · Wellspring Legend" : "")));
+    const track = el("span", "wq-hp-track");
+    const fill = el("i");
+    fill.style.width = (st.lv >= RANK_MAX ? 100 : Math.min(100, st.xp / need * 100)) + "%";
+    fill.style.background = "linear-gradient(90deg,#f6c453,#ffe9a8)";
+    track.append(fill);
+    box.append(track, el("small", "wq-muted", st.lv >= RANK_MAX ? "Max rank." : Math.floor(st.xp) + " / " + need + " rank XP · next: " + money(rankReward(st.lv + 1).cash) +
+      (rankReward(st.lv + 1).rare ? " + Rare Pack" : rankReward(st.lv + 1).booster ? " + Booster" : "") + (RANK_PERKS[st.lv + 1] ? " + " + RANK_PERKS[st.lv + 1] : "")));
+    h.body.append(box);
+  }
+
+  // Field research: 8 tasks per creature. Every task done gives rank XP; all 8 gives cash and a Booster;
+  // every 100 tasks done across the log gives a Wellspring Rare Pack.
+  const RESEARCH = [
+    ["Seen in the Wilds", r => r[0] >= 1],
+    ["Earned its card", r => r[1] >= 1],
+    ["Earned 5 of its cards", r => r[1] >= 5],
+    ["Beat it 25 times", r => r[2] >= 25],
+    ["Earned at night or in weather", r => r[3] & 1],
+    ["Found a shimmer (reverse or holo)", r => r[3] & 2],
+    ["Found one with DNA 60+", r => r[3] & 4],
+    ["Found a Super Rare or better", r => r[3] & 8]
+  ];
+  const RESEARCH_XP = [15, 40, 80, 120, 80, 150, 150, 300];
+  function researchOf(id) {
+    const q = S();
+    if (!q.research || typeof q.research !== "object" || Array.isArray(q.research)) q.research = {};
+    let r = q.research[id];
+    if (!Array.isArray(r)) r = q.research[id] = [0, 0, 0, 0, 0];
+    while (r.length < 5) r.push(0);
+    return r;
+  }
+  const researchStars = r => RESEARCH.reduce((n, [, test]) => n + (test(r) ? 1 : 0), 0);
+  function researchTotal() {
+    const q = S();
+    return Object.values(q.research || {}).reduce((n, r) => n + (Array.isArray(r) ? researchStars(r) : 0), 0);
+  }
+  function researchClaimed() {
+    const q = S();
+    let n = 0;
+    for (const r of Object.values(q.research || {})) if (Array.isArray(r)) for (let i = 0; i < 8; i++) if (r[4] & (1 << i)) n++;
+    return n;
+  }
+  function researchCheck(id) {
+    const r = researchOf(id);
+    let xp = 0;
+    const newly = [];
+    const before = researchClaimed();
+    RESEARCH.forEach(([name, test], i) => {
+      if (!test(r) || r[4] & (1 << i)) return;
+      r[4] |= 1 << i;
+      xp += RESEARCH_XP[i];
+      newly.push(name);
+    });
+    const after = researchClaimed(), packs = Math.floor(after / 100) - Math.floor(before / 100);
+    if (packs > 0) {
+      grantPacks(RARE_PACK, packs);
+      B.toast("Field research: " + Math.floor(after / 100) * 100 + " tasks done! +1 Wellspring Rare Pack.");
+    }
+    if (!newly.length) return;
+    const creature = W().roster[id - 1];
+    if (researchStars(r) === RESEARCH.length && !(r[4] & 256)) {
+      r[4] |= 256;
+      addCash(50);
+      grantPacks(BOOSTER, 1);
+      B.toast("Research complete: " + creature.name + "! +" + money(50) + " and a Wildbound Booster.");
+    } else if (newly.some(n => n !== RESEARCH[0][0])) {
+      B.toast("Research · " + creature.name + ": " + newly.join(", ") + " (" + researchStars(r) + "/" + RESEARCH.length + ")");
+    }
+    rankXp(xp, "research");
+  }
+  function researchSeen(battler) {
+    if (!battler || !battler.id) return;
+    const r = researchOf(battler.id);
+    r[0]++;
+    if (r[0] === 1) researchCheck(battler.id);
+  }
+  function researchBeaten(battler) {
+    if (!battler || !battler.id) return;
+    const r = researchOf(battler.id);
+    r[2]++;
+    researchCheck(battler.id);
+  }
+  function researchCaught(card, route) {
+    const info = W().dna(card);
+    const id = info.creatureId;
+    const r = researchOf(id);
+    r[1]++;
+    const print = W().printsById[card.wildboundPrintId];
+    let cond = { night: false, weather: "" };
+    try { cond = route ? conditionsFor(route) : { night: isNight(), weather: "" }; } catch (e) {}
+    if (cond.night || (cond.weather && cond.weather !== "clear")) r[3] |= 1;
+    if (card.finish === "reverse" || card.finish === "holo") r[3] |= 2;
+    if ((info.total || 0) >= 60) r[3] |= 4;
+    if (print && ["SR", "SIR", "CR"].includes(print.tier)) r[3] |= 8 | 2;
+    researchCheck(id);
+  }
+  function researchIds() {
+    return W().roster.filter(c => !c.story || !W().storyAvailable || W().storyAvailable(c)).map(c => c.id);
+  }
+  function researchTab(h) {
+    const ids = researchIds();
+    const total = researchTotal(), max = ids.length * RESEARCH.length;
+    rankBar(h);
+    h.body.append(el("h3", "", "Field research · " + total + " / " + max));
+    h.body.append(el("p", "wq-muted", "Each creature has 8 research tasks. Every task earns rank XP, finishing a creature pays " + money(50) +
+      " and a Booster, and every 100 tasks earns a Wellspring Rare Pack. Tap a creature to see its tasks."));
+    const filt = el("div", "wq-tabs");
+    h.body.append(filt);
+    const grid = el("div", "wq-research");
+    h.body.append(grid);
+    const fams = ["All", ...FAMS];
+    let fam = "All";
+    const draw = () => {
+      filt.innerHTML = "";
+      fams.forEach(f => button(filt, f, () => { fam = f; draw(); }, f === fam ? "on" : ""));
+      grid.innerHTML = "";
+      ids.forEach(id => {
+        const c = W().roster[id - 1];
+        if (fam !== "All" && c.family !== fam) return;
+        const r = researchOf(id), stars = researchStars(r);
+        const cell = el("button", "wq-res-cell" + (stars === RESEARCH.length ? " done" : r[0] ? "" : " unseen"));
+        cell.type = "button";
+        const img = el("img");
+        img.src = sprite(id);
+        img.alt = "";
+        img.loading = "lazy";
+        cell.append(img, el("b", "", r[0] ? c.name : "???"), el("small", "", "★".repeat(stars) + "☆".repeat(RESEARCH.length - stars)));
+        cell.onclick = () => researchDetail(h, id);
+        grid.append(cell);
+      });
+    };
+    draw();
+  }
+  function researchDetail(h, id) {
+    const c = W().roster[id - 1], r = researchOf(id);
+    h.body.innerHTML = "";
+    h.body.scrollTop = 0;
+    const head = el("div", "wq-res-head");
+    const img = el("img");
+    img.src = sprite(id);
+    img.alt = "";
+    if (!r[0]) img.style.filter = "brightness(0)";
+    head.append(img, el("div", "", ""));
+    head.lastChild.append(el("b", "", "#" + id + " " + (r[0] ? c.name : "???")), el("small", "wq-muted", c.family + (c.secondaryFamily ? " / " + c.secondaryFamily : "") +
+      " · seen " + r[0] + " · cards " + r[1] + " · beaten " + r[2]));
+    h.body.append(head);
+    RESEARCH.forEach(([name, test], i) => {
+      const done = !!test(r);
+      const prog = i === 2 ? " (" + Math.min(5, r[1]) + "/5)" : i === 3 ? " (" + Math.min(25, r[2]) + "/25)" : "";
+      h.body.append(el("div", "wq-step" + (done ? " done" : ""), (done ? "✓ " : "○ ") + name + prog + " · " + RESEARCH_XP[i] + " rank XP"));
+    });
+    const note = W().fieldNotes?.[c.name];
+    if (note && r[0]) h.body.append(el("p", "wq-muted", "“" + note + "”"));
+    button(h.body, "‹ Back to research", () => { h.body.innerHTML = ""; researchTab(h); }, "wide");
+  }
+
+  // Warden circuit: after Crownmorrow, each Warden takes challenges at Silver, Gold and Crown tier.
+  // Silver opens with Crownmorrow; Gold needs all six Silver wins; Crown needs all six Gold wins.
+  const CIRCUIT = [
+    { key: "s", name: "Silver", lv: 62, cash: 400, rare: 1, xp: 600, color: "#cfd8e6" },
+    { key: "g", name: "Gold", lv: 76, cash: 800, rare: 2, xp: 1200, color: "#f6c453" },
+    { key: "c", name: "Crown", lv: 90, cash: 1500, rare: 3, xp: 2400, color: "#ff9ad5" }
+  ];
+  function circuitState() {
+    const q = S();
+    if (!q.circuit || typeof q.circuit !== "object") q.circuit = {};
+    CIRCUIT.forEach(t => { if (!Array.isArray(q.circuit[t.key])) q.circuit[t.key] = []; });
+    return q.circuit;
+  }
+  const circuitWins = () => { const c = circuitState(); return CIRCUIT.reduce((n, t) => n + c[t.key].length, 0); };
+  function circuitOpen(ti) {
+    const q = S(), c = circuitState();
+    if (!q.flags.crown) return false;
+    return ti === 0 || c[CIRCUIT[ti - 1].key].length >= 6;
+  }
+  function circuitNext(idx) {
+    const c = circuitState();
+    return CIRCUIT.findIndex(t => !c[t.key].includes(idx));
+  }
+  function circuitTeam(town, idx, ti) {
+    const w = town.warden, t = CIRCUIT[ti];
+    const team = w.team.slice();
+    const r = seeded(4242 + idx * 97 + ti * 13);
+    const pool = W().roster.filter(c => c.id <= 150 && c.family === town.family && !team.includes(c.id))
+      .map(c => ({ c, tier: basePrint(c.id)?.tier })).sort((a, b) => (b.tier === "R") - (a.tier === "R") || (b.tier === "U") - (a.tier === "U"));
+    const best = pool.slice(0, 8);
+    while (team.length < 6 && best.length) team.push(best.splice(Math.floor(r() * best.length), 1)[0].c.id);
+    return team.map((id, i) => trainerBattler(town.key + "-circuit-" + t.key, id, clamp(t.lv + idx + i, 1, MAX_LV), i));
+  }
+  async function circuitTalk(npc, town, idx) {
+    const q = S(), c = circuitState(), w = town.warden;
+    if (!q.flags.crown) return false;
+    const ti = circuitNext(idx);
+    const today = B.day();
+    const opts = [];
+    if (ti >= 0 && circuitOpen(ti) && q.rematch["c:" + town.key] !== today) opts.push({ label: CIRCUIT[ti].name + " circuit challenge", value: "circuit" });
+    if (q.rematch[town.key] !== today) opts.push({ label: "Daily rematch", value: "rematch" });
+    opts.push({ label: "Not now", value: 0 });
+    const status = ti < 0 ? "You've beaten my Crown tier. There's nothing left but daily rematches." :
+      !circuitOpen(ti) ? "The " + CIRCUIT[ti].name + " circuit opens once you've won " + CIRCUIT[ti - 1].name + " at all six Wells (" + c[CIRCUIT[ti - 1].key].length + "/6)." :
+      q.rematch["c:" + town.key] === today ? "You've had your circuit challenge today. Come back tomorrow." :
+      "Ready for the " + CIRCUIT[ti].name + " circuit? Six creatures around Lv " + (CIRCUIT[ti].lv + idx) + ". Win and your level cap rises.";
+    const pick = await choose(w.name, status, opts);
+    if (pick !== "circuit") return pick === "rematch" ? "rematch" : true;
+    const t = CIRCUIT[ti];
+    const res = await battle({ kind: "leader", foes: circuitTeam(town, idx, ti), trainer: w.name, area: npc.area.area });
+    npc.mesh.rotation.y = npc.yaw;
+    if (res.outcome === "win") {
+      q.rematch["c:" + town.key] = today;
+      c[t.key].push(idx);
+      addCash(t.cash);
+      grantPacks(RARE_PACK, t.rare);
+      save();
+      sfx("win");
+      await talk(w.name, [w.lose, "You've earned the " + t.name + " " + SIGILS[idx] + "!",
+        "You also got " + money(t.cash) + " and " + t.rare + " Wellspring Rare Pack" + (t.rare > 1 ? "s" : "") + ".",
+        "Your creatures can now grow to Lv " + levelCap() + "." + (c[t.key].length === 6 && ti < 2 ? " That's all six " + t.name + " wins: the " + CIRCUIT[ti + 1].name + " circuit is open!" : "")]);
+      rankXp(t.xp, "circuit");
+      await offerOpen([[RARE_PACK, t.rare]]);
+    } else if (res.outcome === "lose") {
+      await talk(w.name, "The circuit is meant to be hard. Train up and try again.");
+      await blackout();
+    }
+    return true;
+  }
+  function circuitJourney(h) {
+    const q = S(), c = circuitState();
+    if (!q.flags.crown) return;
+    h.body.append(el("h3", "", "Warden circuit · " + circuitWins() + " / 18"));
+    CIRCUIT.forEach((t, ti) => {
+      const grid = el("div", "wq-sigils");
+      TOWNS.filter(tw => !tw.final).forEach((tw, i) => {
+        const s = el("div", "wq-sigil" + (c[t.key].includes(i) ? " got" : ""));
+        s.style.setProperty("--c", t.color);
+        s.append(el("i"), el("b", "", t.name), el("small", "", tw.warden.name.replace(/^Warden /, "")));
+        grid.append(s);
+      });
+      h.body.append(el("p", "wq-muted", t.name + " circuit: " + c[t.key].length + "/6" + (circuitOpen(ti) ? "" : " · locked")), grid);
+    });
   }
 
   // --- Hook-up --------------------------------------------------------------------------------
@@ -57261,7 +57605,7 @@ void main() {
       starNpc: () => { const v = starToday(); const n = v && world.npcs.find(n => n.kind === "star" && n.area.area.key === v.area); return n ? { x: n.mesh.position.x, z: n.mesh.position.z, name: n.name } : null; },
       fans: () => world.trainers.map(n => { const t = keeperFan(n); return t ? [n.name, t.name, fanLines(n, t)] : null; }).filter(Boolean),
       intro, keeperMenu, healAll, enter, leave, world: () => world,
-      offerOpen, blackout, levelCap, today, shrine, questTick,
+      offerOpen, blackout, levelCap, today, shrine, questTick, rankXp, rankState, researchOf, researchTab, researchCheck, circuitState, circuitTalk, circuitTeam, cardCap, passCost, wardenTalk,
       ranger: () => rangerTalk({ name: "Ranger" }), coach: () => coachTalk({ name: "Coach" }), rift: () => riftTalk({ name: "Rift Keeper" })
     }
   };
