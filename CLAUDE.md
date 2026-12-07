@@ -74,6 +74,8 @@ Lives in `<script id="wilds-quest">` (`window.WildsQuest`). The main script hand
 - **Performance:** each area's static scenery is merged into one or two vertex-coloured meshes; only areas near the player are drawn.
 - **Keep the card game and the Wilds separate.** The card game doesn't read DNA.
 
+- **Well halls (r249, `buildWellHall`, `WELL_HALL`):** each town's Well arena, Warden and two keepers stand inside a type-themed hall (x 4.2–22.6, arena centre ±8.3 in z), with a doorway facing the street: Grove a log hall under a leafy canopy, Tide a white shell hall with a blue dome, Ember a dark forge with glowing trim and chimneys, Stone a crenellated fort, Gale a tall airy hall with a weathervane and kite banners, Dusk a gothic hall with spires and violet lanterns. Waist-high walls, door posts' base, braziers and floor are in the town mesh; upper walls, roof, door frame, windows and the "<TYPE> WELL" sign are separate meshes that hide while the player is inside (`wellHallFrame`, `world.wellHalls`), and weather particles stop there (rain sound goes to its indoor level).
+
 #### Wilds round 2 (r220)
 
 - **Moves:** `wildsMovePools` entries are `[name, power, acc, uses, effect, chance%]`. Pool sizes and slot order are fixed (DNA picks by index): change a slot's move in place, never add or remove one. Every copy gets at least two damaging moves.

@@ -665,7 +665,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.07-r248</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.07-r249</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -53968,6 +53968,102 @@ void main() {
     aurora: [["Archivist Sol", "Aurora has no region and no well. It appears where the six currents meet in balance. Six sigils... you might be that balance."]]
   };
 
+  // r249: each Well arena sits inside a hall themed on its type (like a gym). The walls up to waist height,
+  // braziers, door frame and floor are part of the town mesh; the upper walls, roof and sign are their own
+  // meshes and hide while you're inside, so the camera can see the arena.
+  const WELL_HALL = {
+    Grove: { wall: "#7a5a3a", trim: "#4f3a24", roof: "#3f7a3a", floor: "#5b4a34", win: "#d8f0a0", style: "grove" },
+    Tide: { wall: "#ebe6da", trim: "#3f8fbf", roof: "#3f7fae", floor: "#9fb8c0", win: "#bfefff", style: "dome" },
+    Ember: { wall: "#3a3230", trim: "#ff7a2a", roof: "#2a2422", floor: "#4a3a34", win: "#ffb05a", style: "forge" },
+    Stone: { wall: "#8b8577", trim: "#6b665c", roof: "#77726a", floor: "#7a7468", win: "#ffe7a8", style: "fort" },
+    Gale: { wall: "#f1eef8", trim: "#7fb0d8", roof: "#6f9fd0", floor: "#c8d4dc", win: "#e8f6ff", style: "spire" },
+    Dusk: { wall: "#3a2f4a", trim: "#9a7ad8", roof: "#251d33", floor: "#3a3346", win: "#c9a8ff", style: "gothic" }
+  };
+  function buildWellHall(info, lit, glow, solid, town, ax, az, sign) {
+    const th = WELL_HALL[town.family] || WELL_HALL.Grove;
+    const x0 = 4.2, x1 = 22.6, z0 = az - 8.2, z1 = az + 8.4, LH = 1.3, WH = 5.6, DH = 3.6, DW = 2.2, T2 = .25;
+    const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, W = x1 - x0, D = z1 - z0;
+    const u = batch(), ug = batch();
+    // Floor.
+    put(lit, G.box, cx, .015, cz, W - .4, .03, D - .4, th.floor);
+    // Walls: lower part static, upper part hideable.
+    const wallX = (x, za, zb, top) => { const zc2 = (za + zb) / 2, d = zb - za; if (d <= .05) return;
+      cube(lit, x, LH / 2, zc2, T2 * 2, LH, d, th.wall); cube(lit, x, LH + .06, zc2, T2 * 2 + .08, .12, d + .08, th.trim);
+      cube(u, x, LH + (top - LH) / 2, zc2, T2 * 2, top - LH, d, th.wall); solid(x, zc2, T2, d / 2); };
+    const wallZ = (z, xa, xb) => { const xc = (xa + xb) / 2, w2 = xb - xa;
+      cube(lit, xc, LH / 2, z, w2, LH, T2 * 2, th.wall); cube(lit, xc, LH + .06, z, w2 + .08, .12, T2 * 2 + .08, th.trim);
+      cube(u, xc, LH + (WH - LH) / 2, z, w2, WH - LH, T2 * 2, th.wall); solid(xc, z, w2 / 2, T2); };
+    wallX(x0, z0, az - DW, WH); wallX(x0, az + DW, z1, WH); wallX(x1, z0, z1, WH);
+    wallZ(z0, x0, x1); wallZ(z1, x0, x1);
+    cube(u, x0, (DH + WH) / 2, az, T2 * 2, WH - DH, DW * 2, th.wall);          // lintel
+    for (const sz of [-1, 1]) { cube(lit, x0 - .05, LH / 2, az + sz * (DW + .1), .7, LH, .3, th.trim); cube(u, x0 - .05, (DH + LH) / 2, az + sz * (DW + .1), .7, DH - LH, .3, th.trim); }  // door frame
+    cube(u, x0 - .05, DH + .12, az, .7, .25, DW * 2 + .5, th.trim);
+    cube(u, x0 - .02, WH + .1, cz, T2 * 2 + .3, .2, D + .3, th.trim);         // eaves trim
+    cube(u, x1 + .02, WH + .1, cz, T2 * 2 + .3, .2, D + .3, th.trim);
+    for (const z of [z0, z1]) cube(u, cx, WH + .1, z, W + .3, .2, T2 * 2 + .3, th.trim);
+    // Windows on the upper walls.
+    for (const z of [z0 - .27, z1 + .27]) for (let k = 0; k < 4; k++) put(ug, G.box, x0 + 3 + k * 4.2, 3.6, z, 1.1, 1.3, .05, th.win);
+    for (const sz of [-1, 1]) put(ug, G.box, x0 - .27, 3.4, az + sz * 5.3, .05, 1.3, 1.1, th.win);
+    // Braziers inside, one in each corner.
+    for (const [bx, bz] of [[x0 + 1.4, z0 + 1.4], [x0 + 1.4, z1 - 1.4], [x1 - 1.4, z0 + 1.4], [x1 - 1.4, z1 - 1.4]]) {
+      put(lit, G.cyl6, bx, .45, bz, .35, .9, .35, th.trim); put(lit, G.cyl6, bx, .95, bz, .5, .14, .5, shade(th.trim, -.2));
+      put(glow, G.ball, bx, 1.2, bz, .3, .32, .3, th.win); solid(bx, bz, .45, .45);
+    }
+    // Roof and type touches.
+    const hip = (h, color) => put(u, G.cone4, cx, WH + .2 + h / 2, cz, W / 2 * 1.48, h, D / 2 * 1.48, color, Math.PI / 4);
+    if (th.style === "grove") {
+      hip(3.4, th.roof);
+      for (const [rx, rz, r] of [[x0 + 2, z0 + 2, 2.4], [x1 - 2, z0 + 2, 2.6], [x0 + 2, z1 - 2, 2.5], [x1 - 2, z1 - 2, 2.3], [cx, cz, 3.2]])
+        put(u, G.leaf, rx, WH + 1.6 + (r > 3 ? 1.6 : 0), rz, r, r * .75, r, shade("#4f8f3f", (rx % 3) * .03));
+      for (let k = 0; k < 6; k++) cube(lit, x0 - .28, .65, z0 + 1.2 + k * 1.2 + (k > 2 ? 6.4 : 0), .06, 1.3, .25, "#3f7a3a");
+      for (const sz of [-1, 1]) put(lit, G.leaf, x0 - .6, .5, az + sz * 3.2, .7, .55, .7, "#4f8f3f");
+    } else if (th.style === "dome") {
+      put(u, G.ball, cx, WH, cz, W / 2 - .2, 4.2, D / 2 - .2, th.roof);
+      put(u, G.cyl10, cx, WH + 4.4, cz, .5, .8, .5, "#ebe6da"); put(ug, G.ball, cx, WH + 5, cz, .45, .45, .45, th.win);
+      for (const sz of [-1, 1]) { put(lit, G.cyl10, x0 - .7, DH / 2, az + sz * 3, .35, DH, .35, "#f4efe4"); put(lit, G.ball, x0 - .7, DH + .2, az + sz * 3, .5, .35, .5, "#f0a8a0"); solid(x0 - .7, az + sz * 3, .4, .4); }
+      for (const z of [z0 - .27, z1 + .27]) cube(lit, cx, .35, z, W, .18, .05, th.trim);
+    } else if (th.style === "forge") {
+      hip(2.6, th.roof);
+      for (const [hx, hz] of [[x0 + 3, z0 + 2.5], [x1 - 3, z1 - 2.5]]) { put(u, G.cyl10, hx, WH + 2.6, hz, .7, 4, .7, "#2a2422"); put(ug, G.cyl10, hx, WH + 4.65, hz, .55, .1, .55, "#ff7a2a"); }
+      for (const z of [z0 - .27, z1 + .27]) put(glow, G.box, cx, .18, z, W - .4, .1, .04, "#ff7a2a");
+      for (const sz of [-1, 1]) put(glow, G.box, x0 - .28, .18, az + sz * 5.2, .04, .1, 5.5, "#ff7a2a");
+      for (const sz of [-1, 1]) { put(lit, G.cyl6, x0 - .9, .5, az + sz * 3.1, .45, 1, .45, "#4a3a34"); put(glow, G.ball, x0 - .9, 1.15, az + sz * 3.1, .32, .4, .32, "#ffb03a"); solid(x0 - .9, az + sz * 3.1, .5, .5); }
+    } else if (th.style === "fort") {
+      cube(u, cx, WH + .35, cz, W + .2, .3, D + .2, th.roof);
+      for (let k = 0; k <= 9; k++) for (const z of [z0, z1]) cube(u, x0 + k * W / 9, WH + .85, z, .8, .7, .6, th.wall);
+      for (let k = 0; k <= 8; k++) for (const x of [x0, x1]) cube(u, x, WH + .85, z0 + k * D / 8, .6, .7, .8, th.wall);
+      for (const [bx, bz] of [[x0, z0], [x0, z1], [x1, z0], [x1, z1]]) { cube(lit, bx, LH / 2 + .2, bz, 1.4, LH + .4, 1.4, th.trim); cube(u, bx, (LH + WH + 2) / 2, bz, 1.3, WH + 1.6 - LH, 1.3, th.trim); solid(bx, bz, .7, .7); }
+    } else if (th.style === "spire") {
+      hip(4.6, th.roof);
+      put(u, G.cyl6, cx, WH + 6, cz, .08, 2.6, .08, "#5b5a62"); cube(u, cx, WH + 6.8, cz, .06, .5, 1.1, "#e8dcc8");
+      const kites = ["#f2c14e", "#e86a5a", "#6ac08a", "#7fb0d8", "#c98ae0"];
+      for (let k = 0; k < 5; k++) for (const z of [z0 - .3, z1 + .3]) { cube(u, x0 + 2 + k * 3.6, WH - .9, z, .9, 1.4, .04, kites[(k + (z > cz ? 2 : 0)) % 5]); }
+      for (const sz of [-1, 1]) { put(lit, G.cyl6, x0 - .8, 1.6, az + sz * 3.2, .06, 3.2, .06, "#5b5a62"); cube(lit, x0 - .8, 2.8, az + sz * 3.2 + sz * .45, .04, .9, .9, kites[sz > 0 ? 1 : 3]); solid(x0 - .8, az + sz * 3.2, .15, .15); }
+    } else {
+      hip(5.2, th.roof);
+      for (const [bx, bz] of [[x0, z0], [x0, z1], [x1, z0], [x1, z1]]) { put(u, G.cyl6, bx, WH / 2 + .6, bz, .6, WH + 1.2, .6, th.wall); put(u, G.cone8, bx, WH + 2.6, bz, .75, 2.8, .75, th.roof); }
+      put(u, G.cone8, cx, WH + 6.6, cz, .5, 3, .5, th.roof);
+      for (const sz of [-1, 1]) { put(lit, G.cyl6, x0 - .8, 1, az + sz * 3, .06, 2, .06, "#1b1622"); put(glow, G.ball, x0 - .8, 2.15, az + sz * 3, .25, .3, .25, th.win); solid(x0 - .8, az + sz * 3, .15, .15); }
+    }
+    sign.position.set(x0 - .32, DH + .85, az);
+    sign.rotation.y = -Math.PI / 2;
+    const upper = bake(u, G.lit), upperGlow = bake(ug, G.glow);
+    info.group.add(upper, upperGlow);
+    (world.wellHalls || (world.wellHalls = [])).push({ x0, x1, z0, z1, meshes: [upper, upperGlow, sign], inside: false });
+  }
+  // Hide a hall's roof and upper walls while the player is inside it. Returns true when inside one.
+  function wellHallFrame() {
+    if (!world.wellHalls || world.interior) return false;
+    const p = B.le.player.position;
+    let any = false;
+    for (const h of world.wellHalls) {
+      const inside = p.x > h.x0 - .2 && p.x < h.x1 && p.z > h.z0 && p.z < h.z1;
+      if (inside !== h.inside) { h.inside = inside; for (const m of h.meshes) m.visible = !inside; }
+      if (inside) any = true;
+    }
+    return any;
+  }
+
   function buildTown(area, info, lit, glow, solid, keepClear, zc) {
     const town = area.town, half = area.half;
     const z0 = area.z0, z1 = area.z1;
@@ -54022,9 +54118,8 @@ void main() {
       info.group.add(crest);
       world.bob.push({ mesh: crest, spin: 1 });
       const wSign = textPlane(town.family.toUpperCase() + " WELL", { pw: 3, ph: .6, size: 52, bg: shade(fam, -.3), edge: "#1b1820" });
-      wSign.position.set(ax - 7.9, 2.2, az + 3.4);
-      wSign.rotation.y = -Math.PI / 2;
       info.group.add(wSign);
+      buildWellHall(info, lit, glow, solid, town, ax, az, wSign);
       keepClear.push([ax, az, 8.5, 8.5]);
       info.wells.push({ x: ax, z: az, town });
       world.wells.push({ x: ax, z: az, town, area: info });
@@ -56685,6 +56780,7 @@ void main() {
     // Sky, fog, falling weather and its sound. The shop's own sky would otherwise show through.
     {
       const here = world.current;
+      const inHall = wellHallFrame();
       const kind = here ? weatherHere(here.family) : "clear";
       if (world.interior) {
         sc.fog.color.set("#1c1612");
@@ -56697,9 +56793,9 @@ void main() {
         world.baseSky.copy(envFrom.sky).lerp(envTo.sky, envT);
         world.baseFog.copy(envFrom.fog).lerp(envTo.fog, envT);
         applySky(sc, world.baseSky, world.baseFog, kind);
-        wxFrame(kind, dt, now);
+        wxFrame(inHall ? null : kind, dt, now);
       }
-      BSFX.setWeather(kind, !!world.interior);
+      BSFX.setWeather(kind, !!world.interior || inHall);
       if (world.wxChip) {
         const show = world.keeperBtn?.style.display === "block";
         world.wxChip.style.display = show ? "block" : "none";
