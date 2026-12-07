@@ -10,6 +10,10 @@ usage:
   python3 pixelize.py sprite IN.png OUT.png [--colors 40] [--grid 72x63]
   python3 pixelize.py card   IN.png OUT.png [--colors 56] [--focus 0.5,0.5] [--bright 0.6]
   (--bright lifts darks + saturation toward Mosskip's bright clean look; also on sprite)
+  sprite --style 2 (default since Dec 2026): style spec v2 = background-tint removal anywhere inside the art,
+    stray single-pixel removal (line-work + eye shine kept), near-black line-work re-tinted to a dark
+    shade of the local colour, and a full 1-art-px outline in a dark shade of the neighbouring body colour
+    (magenta fringe kept, matches Mosskip). --style 1 = previous behaviour. Use --colors 32 for 3-4 tones per colour.
   sprite --flatten N: median size used to flatten fine texture before sampling (default 5; 7 for very busy scales/seams)
 OUT for a sprite is the final 2x sprite (<=144x126); for a card it's the final 145x96 image.
 """
@@ -181,7 +185,109 @@ def despill(rgb, alpha, bg=(255, 0, 255)):
     return out
 
 
-def sprite(src, out, colors=48, grid=(72, 63), clean=True, bright=0.0, flatten=5):
+# ---- sprite style v2 (Russ/Claude spec, Dec 2026): tidy flat cel areas, no specks, self-coloured outline ----
+def _rgb2hsv(c):
+    return np.asarray(Image.fromarray(c.astype(np.uint8)[None]).convert("HSV"))[0].astype(float) / 255
+
+
+def _dark_of(cols, v_mul=.34):
+    """Darker shade of a colour (same hue, a bit more saturated), for outlines/line-work."""
+    if len(cols) == 0:
+        return np.array(OUTLINE)
+    c = np.median(np.array(cols), axis=0)
+    hsv = _rgb2hsv(c[None])[0]
+    hsv[1] = min(1, hsv[1] * 1.15 + .15) if hsv[1] > .12 else hsv[1]
+    hsv[2] = max(.08, min(.30, hsv[2] * v_mul))
+    out = np.asarray(Image.fromarray((hsv[None, None] * 255).astype(np.uint8), "HSV").convert("RGB"))[0, 0]
+    return out.astype(int)
+
+
+def debg(rgb, alpha, bg):
+    """Background-tinted pixels anywhere inside the art (enclosed gaps, spill): take inner neighbours' colour."""
+    rgb = rgb.astype(int).copy()
+    d = np.sqrt(((rgb - np.array(bg)) ** 2).sum(-1))
+    r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+    if tuple(bg) == (255, 0, 255):
+        hue = (r > g + 50) & (b > g + 50) & (np.abs(r - b) < 35) & (r > 140) & (b > 140)   # bright magenta tint only; violet/purple bodies survive
+    elif tuple(bg) == (0, 255, 0):
+        hue = (g > r + 80) & (g > b + 80) & (g > 150)
+    else:
+        hue = np.zeros_like(alpha)
+    bad = alpha & ((d < 110) | hue)
+    H, W = alpha.shape
+    for _ in range(3):
+        for y, x in zip(*np.nonzero(bad)):
+            nb = [rgb[yy, xx] for yy in range(y - 2, y + 3) for xx in range(x - 2, x + 3)
+                  if 0 <= yy < H and 0 <= xx < W and alpha[yy, xx] and not bad[yy, xx]]
+            if len(nb) >= 3:
+                rgb[y, x] = np.median(nb, axis=0); bad[y, x] = False
+    return rgb.astype(np.uint8)
+
+
+def tidy(rgb, alpha, passes=1):
+    """Remove stray single pixels: a lone pixel whose colour no 4-neighbour shares takes the commonest
+    colour around it. Dark line-work and eye shine (very bright next to very dark) are kept."""
+    rgb = rgb.copy(); H, W = alpha.shape
+    key = (rgb[..., 0].astype(np.int64) << 16) | (rgb[..., 1].astype(np.int64) << 8) | rgb[..., 2]
+    lum = rgb.astype(int).sum(-1)
+    for _ in range(passes):
+        seen = ~alpha.copy()
+        for y0 in range(H):
+            for x0 in range(W):
+                if seen[y0, x0]:
+                    continue
+                k = key[y0, x0]; comp, st = [], [(y0, x0)]; seen[y0, x0] = True
+                while st and len(comp) <= 3:
+                    y, x = st.pop(); comp.append((y, x))
+                    for yy, xx in ((y+1, x), (y-1, x), (y, x+1), (y, x-1)):
+                        if 0 <= yy < H and 0 <= xx < W and not seen[yy, xx] and alpha[yy, xx] and key[yy, xx] == k:
+                            seen[yy, xx] = True; st.append((yy, xx))
+                if len(comp) > 1 or st:
+                    continue
+                for y, x in comp:
+                    nbk = [key[yy, xx] for yy in range(y-1, y+2) for xx in range(x-1, x+2)
+                           if (yy, xx) != (y, x) and 0 <= yy < H and 0 <= xx < W and alpha[yy, xx] and key[yy, xx] != k]
+                    if not nbk:
+                        continue
+                    if lum[y, x] < 200:
+                        continue   # line-work / pupils stay
+                    me = rgb[y, x].astype(int)
+                    alike = sum(1 for yy in range(y-1, y+2) for xx in range(x-1, x+2)
+                                if (yy, xx) != (y, x) and 0 <= yy < H and 0 <= xx < W and alpha[yy, xx]
+                                and np.abs(rgb[yy, xx].astype(int) - me).sum() < 60)
+                    if alike >= 2:
+                        continue   # part of a thin line / soft gradient, not a speck
+                    if lum[y, x] > 660 and min(lum[yy, xx] for yy in range(max(0, y-1), min(H, y+2))
+                                               for xx in range(max(0, x-1), min(W, x+2))) < 200:
+                        continue   # eye shine
+                    vals, cnt = np.unique(nbk, return_counts=True); nk = vals[cnt.argmax()]
+                    newc = np.array([(nk >> 16) & 255, (nk >> 8) & 255, nk & 255])
+                    if np.abs(newc - rgb[y, x].astype(int)).sum() < 90:
+                        continue   # soft shading step, not a speck
+                    key[y, x] = nk
+                    rgb[y, x] = [(nk >> 16) & 255, (nk >> 8) & 255, nk & 255]
+        lum = rgb.astype(int).sum(-1)
+    return rgb
+
+
+def tint_lines(C, A, dark_lum=170):
+    """Near-black line-work -> darker shade of the neighbouring colour (no pure black)."""
+    out = C.copy(); H, W = A.shape
+    lum = C.astype(int).sum(-1)
+    dark = A & (lum < dark_lum)
+    # only thin line-work (<=5 dark px in its 3x3): big intentional black areas (obsidian masks, pupils) stay
+    cnt = sum(np.roll(np.roll(dark, dy, 0), dx, 1).astype(int) for dy in (-1, 0, 1) for dx in (-1, 0, 1))
+    dark = dark & (cnt <= 5)
+    for y, x in zip(*np.nonzero(dark)):
+        for r in (1, 2, 3):
+            nb = [C[yy, xx] for yy in range(y - r, y + r + 1) for xx in range(x - r, x + r + 1)
+                  if 0 <= yy < H and 0 <= xx < W and A[yy, xx] and not dark[yy, xx]]
+            if nb:
+                out[y, x] = _dark_of(nb); break
+    return out
+
+
+def sprite(src, out, colors=48, grid=(72, 63), clean=True, bright=0.0, flatten=5, style=2):
     cut, bgc = cut_background(Image.open(src))
     a = np.asarray(cut)[..., 3]
     ys, xs = np.nonzero(a > 40)
@@ -196,6 +302,8 @@ def sprite(src, out, colors=48, grid=(72, 63), clean=True, bright=0.0, flatten=5
     alpha, fixed = fill_small_holes(alpha.copy(), s[..., :3].copy())
     alpha = drop_specks(alpha)
     s = s.copy(); s[..., :3] = despill(fixed, alpha, tuple(bgc))
+    if style >= 2:
+        s[..., :3] = debg(s[..., :3], alpha, tuple(int(v) for v in bgc))
     rgb = np.asarray(quantize(brighten(punch(Image.fromarray(s[..., :3]), 1.2, 1.12), bright), colors))
     if clean:
         # tidy texture into cleaner clumps: majority filter, but keep very dark/bright pixels (lines, eye shine)
@@ -204,6 +312,9 @@ def sprite(src, out, colors=48, grid=(72, 63), clean=True, bright=0.0, flatten=5
         sat, val = _hsv_sv(rgb)
         keep = (lum < 150) | (lum > 640) | ((sat > .55) & (val > .65))
         rgb = np.where(keep[..., None], rgb, moded)
+    if style >= 2:
+        rgb = debg(rgb, alpha, tuple(int(v) for v in bgc))
+        rgb = tidy(rgb, alpha)
     # pad 1 art px all round, then add the dark outline where the edge isn't already dark
     h, w = alpha.shape
     A = np.zeros((h + 2, w + 2), bool); A[1:-1, 1:-1] = alpha
@@ -213,7 +324,20 @@ def sprite(src, out, colors=48, grid=(72, 63), clean=True, bright=0.0, flatten=5
     ring = neighbours(A) & ~A
     # outer ring gets outline only next to light edge pixels (source art often has its own outline)
     add = ring & ~(neighbours(edge & dark) & ~neighbours(edge & ~dark))
-    C[add] = OUTLINE; A = A | add
+    if style >= 2:
+        # v2: 1-art-px outline (added where the source edge isn't already dark, so it stays 1 art px like
+        # Mosskip), coloured as a dark shade of the local body colour; existing near-black line-work and
+        # edge pixels are re-tinted the same way
+        C = tint_lines(C, A)
+        Cn = C.copy()
+        for y, x in zip(*np.nonzero(add)):
+            nb = [C[yy, xx] for yy in range(y - 2, y + 3) for xx in range(x - 2, x + 3)
+                  if 0 <= yy < A.shape[0] and 0 <= xx < A.shape[1] and A[yy, xx] and C[yy, xx].astype(int).sum() > 170]
+            Cn[y, x] = _dark_of(nb, .28)
+        C = Cn
+    else:
+        C[add] = OUTLINE
+    A = A | add
     art = np.dstack([C, A * 255]).astype(np.uint8)
     big = np.asarray(Image.fromarray(art, "RGBA").resize((art.shape[1] * 2, art.shape[0] * 2), Image.NEAREST)).copy()
     # 1 sprite-px dark magenta fringe outside the outline, like the existing sprites
@@ -258,10 +382,10 @@ def card(src, out, colors=56, focus=(.5, .5), size=(145, 96), bright=0.0):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("kind", choices=["sprite", "card"]); ap.add_argument("src"); ap.add_argument("out")
-    ap.add_argument("--colors", type=int); ap.add_argument("--grid", default="72x63"); ap.add_argument("--focus", default=".5,.5"); ap.add_argument("--no-clean", action="store_true"); ap.add_argument("--bright", type=float, default=0.0); ap.add_argument("--flatten", type=int, default=5)
+    ap.add_argument("--colors", type=int); ap.add_argument("--grid", default="72x63"); ap.add_argument("--focus", default=".5,.5"); ap.add_argument("--no-clean", action="store_true"); ap.add_argument("--bright", type=float, default=0.0); ap.add_argument("--flatten", type=int, default=5); ap.add_argument("--style", type=int, default=2)
     a = ap.parse_args()
     if a.kind == "sprite":
-        sprite(a.src, a.out, a.colors or 48, tuple(int(v) for v in a.grid.split("x")), not a.no_clean, a.bright, a.flatten)
+        sprite(a.src, a.out, a.colors or 48, tuple(int(v) for v in a.grid.split("x")), not a.no_clean, a.bright, a.flatten, a.style)
     else:
         card(a.src, a.out, a.colors or 56, tuple(float(v) for v in a.focus.split(",")), bright=a.bright)
     print("wrote", a.out)

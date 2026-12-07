@@ -9,9 +9,28 @@ Every folder holds finished `tools/storyart/pixelize.py` output, ready for `impo
 
 Print ids: Common = 340 + n and SR = 370 + n, where n is the story index (creature id − 151).
 
-Review sheets: `tools/storyart/review/batch1-bright.png` (brightened #153 and #154), `tools/storyart/review/batch2-v1.png` (Tidewater), `tools/storyart/review/batch3-v1.png` (Emberfall), `tools/storyart/review/batch4-v1.png` (Stonehollow), `tools/storyart/review/fixes-v1.png` (#154 / #159 / #161) and `tools/storyart/review/fixes-v2.png` (#163-166, new vs previous, with Beaconclaw for comparison).
+Review sheets: `tools/storyart/review/batch1-bright.png` (brightened #153 and #154), `tools/storyart/review/batch2-v1.png` (Tidewater), `tools/storyart/review/batch3-v1.png` (Emberfall), `tools/storyart/review/batch4-v1.png` (Stonehollow), `tools/storyart/review/fixes-v1.png` (#154 / #159 / #161) `tools/storyart/review/fixes-v2.png` (#163-166, new vs previous, with Beaconclaw for comparison), **`tools/storyart/review/lineup-v1.png` (all 20 sprites by region, same zoom) and `tools/storyart/review/recolor-v1.png` (palette pass: new sprite | Common | SR, old sprite beside)**.
 
-## Latest drop (fixes v2 + batch 4)
+## Latest drop (palette pass v1 + sprite style v2, Dec 7 2026)
+
+Russ: "make them a little different color-wise". Rule now: every story creature has its **own dominant body colour**; the type shows through an **accent** (glow, eyes, veins, flames, runes), not the whole body. No two creatures in a region share a dominant hue. Full palette table: `tools/storyart/prompts/palette-v1.md`. Sprite look spec: `tools/storyart/prompts/sprite-style-v2.md`.
+
+**Recoloured (sprite + Common + SR replaced, designs kept):** #152 Pebblewell (terracotta), #156 Oakengale (silver birch), #158 Beaconclaw (coral), #159 Surgemare (gold), #160 Conchorus (sea-green), #165 Ashgeist (violet smoke), #166 Glazarch (turquoise + copper).
+**Pending fixes done:** #167 Scythyst is now rose quartz and **faces right (side / three-quarter)**; #168 Terravast is **redesigned** as a walking red-rock mesa titan (layered sandstone, turf plateau back with hoodoos and a waterfall, rock-mask head). It's no longer a long-neck dinosaur. #169 Razorfan is now obsidian with teal veins. The #165 and #166 cards now match their sprites.
+**Sprite-only cleanup (style v2):** #153 Briarbore, #163 Forgemaw (cards unchanged).
+
+**Re-import needed for the batch-1 creatures already in the game:** Pebblewell, Briarbore and Oakengale (commands below). The note further down that says 152/156 need no re-import is out of date. Everything else (157-171) still hasn't been imported, so just use the current `ready/` files. Field-note wording to check: Oakengale's colour is now silver-white birch with green leaves; Beaconclaw is coral; Surgemare is gold; Conchorus is sea-green; Ashgeist is violet smoke; Glazarch is turquoise glaze with copper; Scythyst is rose quartz; Terravast is a red-rock mesa (new field note below); Razorfan is obsidian.
+
+Terravast new field note suggestion: "A mesa that got up and walked. Hoodoos grow on its back, a spring spills from its flank, and canyon birds nest in it for generations without ever noticing it moves."
+
+```
+# palette pass: re-import the batch-1 creatures already in the game
+python3 tools/storyart/import_art.py Pebblewell --raw --sprite tools/storyart/ready/152_Pebblewell/sprite.png --common tools/storyart/ready/152_Pebblewell/common.png --sr tools/storyart/ready/152_Pebblewell/sr.png
+python3 tools/storyart/import_art.py Briarbore  --raw --sprite tools/storyart/ready/153_Briarbore/sprite.png  --common tools/storyart/ready/153_Briarbore/common.png  --sr tools/storyart/ready/153_Briarbore/sr.png
+python3 tools/storyart/import_art.py Oakengale  --raw --sprite tools/storyart/ready/156_Oakengale/sprite.png  --common tools/storyart/ready/156_Oakengale/common.png  --sr tools/storyart/ready/156_Oakengale/sr.png
+```
+
+## Previous drop (fixes v2 + batch 4)
 
 - **#163 Forgemaw:** redesigned as a dark-iron, four-legged furnace beast (it no longer looks like Beaconclaw). Sprite, Common and SR are all new.
 - **#164 Scorchswift:** redesigned as a comet-dart raptor with four flame blade-wings (no longer a classic phoenix). Sprite, Common and SR are all new.
@@ -20,7 +39,7 @@ Review sheets: `tools/storyart/review/batch1-bright.png` (brightened #153 and #1
 - **Batch 4 Stonehollow (#167-171):** all new, and **all five renamed** (see the table). Not imported.
 - Batch 3 hasn't been imported either, so just use the current `ready/` files for 162-166.
 
-## Previous drop (fixes v1 + batch 3)
+## Older drop (fixes v1 + batch 3)
 
 - **#154 Dolmaroth:** new sprite (clean cool blue-grey stone, no beige blotches, thick glowing runes) **and new Common/SR** recoloured to match it. All three files in `ready/154_Dolmaroth/` replace what is in the game. Re-import Dolmaroth (command below).
 - **#159 Surgemare:** redesigned (wave-shaped storm-surf predator, no longer a winged horse). All three files are new. The name and field note stay the same.
@@ -30,7 +49,7 @@ Review sheets: `tools/storyart/review/batch1-bright.png` (brightened #153 and #1
 ## Status
 
 - **Batch 1 is already imported in commit `4a03f7c`.** That covers names, field notes, the "art ready" list, sprites and prints for 152–156. The exception is the **brightened #153 Briarbore and #154 Dolmaroth**: the files in `ready/153_Briarbore/` and `ready/154_Dolmaroth/` replace what is in the game now. Re-import just those two (commands below).
-- `ready/152_Pebblewell`, `155_Thistleroll` and `156_Oakengale` are copies of what is already in the game, pulled from `assets/` and `illustratedPrints`. They are here so the folder is complete. **No need to re-import them.**
+- `ready/152_Pebblewell`, `155_Thistleroll` and `156_Oakengale` are copies of what is already in the game, pulled from `assets/` and `illustratedPrints`. They are here so the folder is complete. *(Superseded: the palette pass recoloured 152 and 156, so re-import them; see Latest drop.)*
 - **Batch 2 is not imported.** Three creatures are renamed, so update `storyCreatures`, `fieldNotes`, the `storyArtReady` entries and the `STORY` list in `tools/storyart/import_art.py` (line ~37, which still says "Pearlpaddle", "Foamare", "Tidecroon") **before** running the imports. `import_art.py` looks the creature id up with `STORY.index(name)`.
 
 ## Import commands (run from the repo root)
@@ -70,11 +89,11 @@ python3 tools/storyart/import_art.py Sphynox   --raw --sprite tools/storyart/rea
 
 | id | name (old) | types | prints C / SR | field note |
 |---|---|---|---|---|
-| 152 | Pebblewell | Grove / Tide | 341 / 371 | (in game, unchanged) |
+| 152 | Pebblewell | Grove / Tide | 341 / 371 | (in game; palette pass: re-import) |
 | 153 | Briarbore | Grove | 342 / 372 | (in game since 4a03f7c) "Charges straight through the thickest thorn walls behind its spiral horn, its bark plates shrugging off every bramble. Foragers follow its tunnels for the berries that ripen in its back-nest." |
 | 154 | Dolmaroth (was Hengehop) | Grove / Stone | 343 / 373 | (in game since 4a03f7c) "Its back carries the standing stones of a forgotten circle. When a flower is about to bloom it goes still, and its runes glow until the petals open." |
-| 155 | Thistleroll | Grove | 344 / 374 | (in game, unchanged) |
-| 156 | Oakengale | Grove / Gale, guardian | 345 / 375 | (in game, unchanged) |
+| 155 | Thistleroll | Grove | 344 / 374 | (in game; palette pass: re-import) |
+| 156 | Oakengale | Grove / Gale, guardian | 345 / 375 | (in game; palette pass: re-import) |
 | 157 | **Pearlward** (was Pearlpaddle) | Tide | 346 / 376 | "Guards the Tidewater pearl beds. When it opens its scallop breastplate, the pearl's light can be seen from the far shore." |
 | 158 | Beaconclaw (kept) | Tide / Ember | 347 / 377 | "A walking sea fortress. On storm nights its lighthouse blazes and its claws glow like forge coals, and no ship it watches over has ever been lost." |
 | 159 | **Surgemare** (was Foamare; redesigned in fixes v1) | Tide / Gale | 348 / 378 | "Born where a storm wave breaks under a full moon. It runs the crests ahead of the weather, and sailors who see it head for harbour." |

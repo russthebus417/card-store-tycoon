@@ -134,3 +134,10 @@ Post: sprite `--bright 0.7 --flatten 7 --colors 56`, cards `--bright 0.3`.
 
 **Fix v2 (sprite only; cards unchanged).** The design is the same, but the sprite is redrawn with a **smooth glossy porcelain hide**: no scale lattice and no gold lines across the body. Gold appears only on the antlers, hooves, collar band and firebox rim. It is now on **green** #00FF00, so no magenta fringe is left between the legs, and the red hoof pixels are gone. (Patching the old sprite one pixel at a time didn't work, because the gold lattice was being picked up as glow.)
 Post: sprite `--bright 0.3`.
+
+## Palette pass v1 (Dec 7 2026)
+
+See `palette-v1.md` for the full dominant/accent table and `sprite-style-v2.md` for the sprite spec now used in every sprite prompt. How the recolours were made: GenerateImage with refs `ref/mosskip6x.png` plus the previous raw sprite, using the prompt "Redraw the SAME creature as the second attached image (same design, pose and shapes, facing right) in the chunky bright pixel rendering of the first attached sprite. RECOLOUR: <dominant> … Accents only: <type accent> …". Cards were redrawn with the new raw sprite plus the previous card as refs ("Redraw the second attached image (same layout/scene) but the creature must match the first attached image exactly …"), then `pixelize.py card --bright 0.4`. Sprites were run through `pixelize.py sprite --colors 40` (style v2).
+- #163 Forgemaw: same `fix2/forgemaw_sprite.jpg` re-run through style v2 (`--bright 0.4 --colors 40`). Cards unchanged.
+- #165 Ashgeist: violet smoke body, black obsidian horned mask, yellow-orange ember cracks. New Common (dusky lilac backdrop) and SR (lava crater) match the sprite. Sprite `--bright 0.3`.
+- #166 Glazarch: smooth turquoise glazed hide, copper antlers/hooves/collar/spines, orange kiln-fire mane. New Common (terracotta backdrop) and SR (dragon kiln) match the sprite. Sprite `--bright 0.2`.

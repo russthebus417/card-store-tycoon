@@ -115,3 +115,10 @@ If a result drifts off-style, reply with: *"Closer to the reference: chunkier pi
 > Same rendering as the attached existing Super Rare cards (#177, #178 at 6x): chunky ~145x96 pixel art, lush full scene, light rays, foreground foliage, lots of detail. The same Oakengale rising in a spiral of wind and oak leaves out of a giant ancient oak in a moonlit forest, a pale moon behind, fireflies in the deep blue night, roots and ferns in the foreground. Only this one creature, no other animals.
 
 **Post-process (required):** `pixelize.py sprite` / `pixelize.py card`, then `import_art.py <Name> --raw ...`.
+
+## Palette pass v1 (Dec 7 2026)
+
+See `palette-v1.md` for the full dominant/accent table and `sprite-style-v2.md` for the sprite spec now used in every sprite prompt. How the recolours were made: GenerateImage with refs `ref/mosskip6x.png` plus the previous raw sprite, using the prompt "Redraw the SAME creature as the second attached image (same design, pose and shapes, facing right) in the chunky bright pixel rendering of the first attached sprite. RECOLOUR: <dominant> … Accents only: <type accent> …". Cards were redrawn with the new raw sprite plus the previous card as refs ("Redraw the second attached image (same layout/scene) but the creature must match the first attached image exactly …"), then `pixelize.py card --bright 0.4`. Sprites were run through `pixelize.py sprite --colors 40` (style v2).
+- #152 Pebblewell: terracotta clay body; moss and aqua water are the accents. Sprite `--bright 0.2`.
+- #153 Briarbore: same `b1v4/briarbore_bright.jpg` source re-run through style v2 (`--bright 1.0 --colors 40`). Cards unchanged.
+- #156 Oakengale: silver-birch body (white with dark birch bands), brown branch antlers, golden-green leaves, gold eyes. The sprite was re-rendered from text plus the Mosskip ref for a cleaner, less textured look (it is now upright and coiled). Sprite `--bright 0.15`.

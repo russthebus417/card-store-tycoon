@@ -109,3 +109,10 @@ Brainstorm: **A (picked)** abyssal sea dragon with fin-wings · B kraken (too cl
 > … Lumiathan … fin-wings spread wide, every bioluminescent spot blazing cyan, organic lure … It rises out of the centre of a HUGE glowing cyan whirlpool spiralling in the dark ocean below it, the spiral of glowing water clearly visible filling the lower half of the image, under a huge full moon. Epic legendary mood. Only this one creature …
 
 Post: sprite `--bright 0.6`, cards `--bright 0.3`.
+
+## Palette pass v1 (Dec 7 2026)
+
+See `palette-v1.md` for the full dominant/accent table and `sprite-style-v2.md` for the sprite spec now used in every sprite prompt. How the recolours were made: GenerateImage with refs `ref/mosskip6x.png` plus the previous raw sprite, using the prompt "Redraw the SAME creature as the second attached image (same design, pose and shapes, facing right) in the chunky bright pixel rendering of the first attached sprite. RECOLOUR: <dominant> … Accents only: <type accent> …". Cards were redrawn with the new raw sprite plus the previous card as refs ("Redraw the second attached image (same layout/scene) but the creature must match the first attached image exactly …"), then `pixelize.py card --bright 0.4`. Sprites were run through `pixelize.py sprite --colors 40` (style v2).
+- #158 Beaconclaw: coral carapace with cream barnacle plates; the lighthouse is white with sea-green stripes and a gold lamp. It is still front-facing (it was in the original design too). Sprite `--bright 0.25`.
+- #159 Surgemare: burnished gold body, white surf crest, aqua webbing, lightning fin-horns. The SR prompt says "runs on the water itself; no surfboard" because the first SR tries invented a board. Sprite `--bright 0.2`.
+- #160 Conchorus: deep sea-green body, cream/coral conch horns, aqua throat crystal. Sprite `--bright 0.2`.
