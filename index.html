@@ -665,7 +665,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.07-r241</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.07-r242</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -58904,6 +58904,9 @@ void main() {
     return Q_KEYS.reduce((t, k) => t + stats[k] / statMean[k], 0);
   }
   function boostsFor(creatureId) {
+    // r242: Crownmorrow has no plain card. Its base card is the Crown print, so copies are mostly Crown
+    // (×1.5), then its Special Illustration Rare (×1.35) and Super Rare (×1.25), at about the real pull mix.
+    if (creatureId === 151) return [[1.5, .7], [1.35, .26], [1.25, .04]];
     const prints = W().printsFor ? W().printsFor(creatureId) : W().prints.filter(p => p.creatureId === creatureId);
     const out = SAMPLE_FINISHES.slice();
     if (prints.some(p => p.tier === "SR")) out.push([1.25, .01]);
