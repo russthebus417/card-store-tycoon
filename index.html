@@ -653,7 +653,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.07-r226</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.07-r227</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -50111,6 +50111,124 @@ void main() {
   const money = v => B.money ? B.money(v) : "$" + v.toFixed(2);
   const sfx = (name, v = 1) => { try { window.cstAudio?.effect?.(name, v); } catch (e) {} };
 
+  // --- Battle sounds: a small Web Audio synth for moves, hits and status (follows the shop's effects setting) ---
+  const BSFX = (() => {
+    let ctx = null, out = null, noiseBuf = null;
+    const on = () => { try { return localStorage.getItem("cstSfx") !== "off" && !document.hidden; } catch (e) { return !document.hidden; } };
+    function init() {
+      if (ctx) { if (ctx.state === "suspended") ctx.resume().catch(() => {}); return true; }
+      const A = window.AudioContext || window.webkitAudioContext;
+      if (!A) return false;
+      try {
+        ctx = new A();
+        out = ctx.createDynamicsCompressor();
+        const g = ctx.createGain();
+        g.gain.value = .85;
+        out.connect(g);
+        g.connect(ctx.destination);
+        noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+        const d = noiseBuf.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      } catch (e) { ctx = null; return false; }
+      return true;
+    }
+    document.addEventListener("pointerdown", () => { if (on()) init(); }, { passive: true });
+    const R = (a, b) => a + Math.random() * (b - a);
+    function env(g, t, dur, vol, attack) {
+      g.gain.setValueAtTime(.0001, t);
+      g.gain.exponentialRampToValueAtTime(Math.max(.0002, vol), t + (attack || .008));
+      g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    }
+    function tone(t, dur, o) {
+      const s = ctx.createOscillator(), g = ctx.createGain();
+      s.type = o.wave || "sine";
+      s.frequency.setValueAtTime(o.f0, t);
+      if (o.f1) s.frequency.exponentialRampToValueAtTime(Math.max(20, o.f1), t + dur);
+      if (o.detune) s.detune.value = o.detune;
+      env(g, t, dur, o.vol || .2, o.attack);
+      s.connect(g); g.connect(out);
+      s.start(t); s.stop(t + dur + .05);
+    }
+    function hiss(t, dur, o) {
+      const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      s.buffer = noiseBuf; s.loop = true;
+      f.type = o.type || "bandpass"; f.Q.value = o.q || 1;
+      f.frequency.setValueAtTime(o.f0, t);
+      if (o.f1) f.frequency.exponentialRampToValueAtTime(o.f1, t + dur);
+      env(g, t, dur, o.vol || .3, o.attack);
+      s.connect(f); f.connect(g); g.connect(out);
+      s.start(t, Math.random() * .5); s.stop(t + dur + .05);
+    }
+    function play(fn) {
+      if (!on() || !init() || !ctx) return;
+      const go = () => { try { fn(ctx.currentTime + .01); } catch (e) {} };
+      if (ctx.state === "running") go(); else ctx.resume().then(go).catch(() => {});
+    }
+    const notes = (t, list, step, o) => list.forEach((f, i) => tone(t + i * step, o.dur || .18, Object.assign({}, o, { f0: f })));
+    return {
+      // The wind-up for a move, by type.
+      cast(family) {
+        play(t => {
+          if (family === "Ember") {
+            hiss(t, .5, { type: "bandpass", f0: 350, f1: 2600, q: .8, vol: .55, attack: .05 });
+            tone(t, .35, { wave: "sawtooth", f0: 90, f1: 220, vol: .06 });
+            for (let i = 0; i < 6; i++) hiss(t + R(.05, .45), .04, { type: "highpass", f0: 3000, vol: .25 });
+          } else if (family === "Tide") {
+            hiss(t, .45, { type: "lowpass", f0: 1600, f1: 350, vol: .45, attack: .04 });
+            for (let i = 0; i < 5; i++) { const s = t + .05 + i * R(.05, .09), f = R(380, 700); tone(s, .08, { f0: f, f1: f * 2.2, vol: .14 }); }
+          } else if (family === "Grove") {
+            for (let i = 0; i < 4; i++) hiss(t + i * .07, .09, { type: "highpass", f0: 2500 + i * 400, vol: .22 });
+            tone(t + .05, .25, { wave: "triangle", f0: 620, f1: 300, vol: .16 });
+          } else if (family === "Stone") {
+            tone(t, .4, { f0: 150, f1: 45, vol: .5 });
+            hiss(t, .3, { type: "lowpass", f0: 700, f1: 200, vol: .45 });
+            tone(t + .12, .2, { wave: "square", f0: 70, f1: 40, vol: .06 });
+          } else if (family === "Gale") {
+            hiss(t, .6, { type: "bandpass", f0: 2400, f1: 450, q: 2.5, vol: .55, attack: .12 });
+            hiss(t + .1, .4, { type: "bandpass", f0: 1400, f1: 3000, q: 4, vol: .25, attack: .1 });
+          } else if (family === "Dusk") {
+            tone(t, .55, { wave: "square", f0: 190, f1: 85, vol: .05 });
+            tone(t, .55, { wave: "square", f0: 197, f1: 88, vol: .05 });
+            hiss(t, .45, { type: "bandpass", f0: 260, f1: 520, q: 3, vol: .35, attack: .08 });
+          } else if (family === "Aurora") {
+            notes(t, [880, 1175, 1568, 2093, 2637], .05, { wave: "sine", vol: .12, dur: .4 });
+            hiss(t, .5, { type: "highpass", f0: 6000, vol: .12, attack: .1 });
+          } else {
+            hiss(t, .2, { type: "bandpass", f0: 1300, f1: 320, q: 1.2, vol: .45 });
+          }
+        });
+      },
+      // The hit landing. Louder and brighter for crits and super effective hits, dull for weak ones.
+      impact(mult, crit) {
+        play(t => {
+          const weak = mult < 1, strong = mult > 1;
+          tone(t, .28, { f0: weak ? 120 : 170, f1: 38, vol: weak ? .35 : .65 });
+          hiss(t, .18, { type: "lowpass", f0: weak ? 900 : 3200, f1: 250, vol: weak ? .3 : .55 });
+          if (crit) { tone(t, .12, { wave: "triangle", f0: 1900, f1: 1400, vol: .2 }); hiss(t + .02, .3, { type: "highpass", f0: 4000, vol: .25 }); }
+          if (strong) notes(t + .08, mult >= 2 ? [660, 990, 1320] : [660, 880], .06, { wave: "triangle", vol: .14, dur: .16 });
+        });
+      },
+      miss() { play(t => { hiss(t, .28, { type: "bandpass", f0: 2600, f1: 700, q: 2, vol: .3 }); tone(t + .05, .2, { wave: "triangle", f0: 500, f1: 300, vol: .06 }); }); },
+      up() { play(t => notes(t, [523, 659, 784, 1047], .07, { wave: "triangle", vol: .15, dur: .2 })); },
+      down() { play(t => notes(t, [784, 622, 523, 392], .07, { wave: "triangle", vol: .13, dur: .2 })); },
+      heal() { play(t => { tone(t, .5, { f0: 520, f1: 1040, vol: .12, attack: .08 }); notes(t + .1, [1047, 1319, 1568], .08, { vol: .1, dur: .35 }); }); },
+      veil() { play(t => { tone(t, .6, { f0: 700, f1: 1400, vol: .1, attack: .1 }); tone(t, .6, { f0: 705, f1: 1410, vol: .1, attack: .1 }); }); },
+      status(kind) {
+        play(t => {
+          if (kind === "burn") { hiss(t, .45, { type: "bandpass", f0: 900, f1: 2000, vol: .4 }); for (let i = 0; i < 5; i++) hiss(t + R(0, .4), .03, { type: "highpass", f0: 3500, vol: .3 }); }
+          else if (kind === "daze") notes(t, [660, 880, 620, 840, 600], .08, { f0: 600, vol: .1, dur: .14 });
+          else if (kind === "hex") { tone(t, .6, { wave: "square", f0: 140, f1: 70, vol: .06 }); tone(t + .1, .5, { f0: 420, f1: 210, vol: .08 }); }
+          else if (kind === "root") { tone(t, .35, { wave: "triangle", f0: 220, f1: 140, vol: .14 }); hiss(t, .3, { type: "lowpass", f0: 600, vol: .25 }); }
+        });
+      },
+      faint() { play(t => { tone(t, .7, { wave: "sawtooth", f0: 420, f1: 55, vol: .07 }); tone(t + .55, .3, { f0: 110, f1: 40, vol: .45 }); }); },
+      pop() { play(t => { tone(t, .1, { f0: 280, f1: 900, vol: .18 }); hiss(t, .12, { type: "bandpass", f0: 1500, vol: .2 }); }); },
+      low() { play(t => { tone(t, .12, { wave: "square", f0: 880, vol: .05 }); tone(t + .18, .12, { wave: "square", f0: 880, vol: .05 }); }); },
+      win() { play(t => notes(t, [523, 659, 784, 1047, 784, 1047, 1319], .11, { wave: "triangle", vol: .16, dur: .26 })); },
+      lose() { play(t => notes(t, [523, 466, 415, 349, 262], .16, { wave: "triangle", vol: .13, dur: .3 })); }
+    };
+  })();
+
   // --- Save state ----------------------------------------------------------------
   function S() {
     const w = B.w;
@@ -50430,6 +50548,43 @@ void main() {
 .wq-fx-burn { background: radial-gradient(#ff7b3a88, transparent 65%); }
 .wq-fx-daze { background: radial-gradient(transparent 45%, #c9b8ffaa 55%, transparent 65%); }
 .wq-fx-hex { background: radial-gradient(#d998df99, transparent 65%); }
+.wq-fxc { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
+.wq-info { z-index: 4; }
+.wq-float { position: absolute; left: 50%; top: 18%; translate: -50% 0; font: 900 30px/1 system-ui, sans-serif; color: #fff; -webkit-text-stroke: 2px #1f1a2c; paint-order: stroke fill;
+  text-shadow: 0 3px 0 #0007; pointer-events: none; white-space: nowrap; z-index: 6; animation: wqFloatUp 1.25s cubic-bezier(.2,.9,.3,1) forwards; }
+.wq-float.dmg { color: #fff; }
+.wq-float.big { font-size: 38px; color: #ffe066; }
+.wq-float.crit { color: #ffd34d; font-size: 22px; top: 2%; }
+.wq-float.super { color: #ff6b4a; font-size: 22px; top: 2%; }
+.wq-float.weak { color: #b8c6d6; font-size: 18px; top: 4%; }
+.wq-float.miss { color: #e3e8ef; font-size: 24px; }
+.wq-float.heal { color: #7dffb0; }
+.wq-float.up { color: #ffd86a; font-size: 20px; }
+.wq-float.down { color: #8fb0ff; font-size: 20px; }
+@keyframes wqFloatUp { 0% { opacity: 0; transform: translateY(14px) scale(.6); } 14% { opacity: 1; transform: translateY(0) scale(1.18); } 26% { transform: scale(1); } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-34px); } }
+.wq-move-banner { position: absolute; top: 33%; left: 50%; transform: translateX(-50%); white-space: nowrap; z-index: 7; display: grid; padding: 7px 16px 8px 12px; background: #1f1a2ce6; color: #fff; border-left: 6px solid var(--c);
+  box-shadow: 0 4px 0 #0005, 0 0 18px color-mix(in srgb, var(--c) 55%, transparent); pointer-events: none; animation: wqBanner 1.5s ease-out forwards; }
+.wq-move-banner.me { border-radius: 12px; --dx: -40px; }
+.wq-move-banner.foe { border-left: none; border-right: 6px solid var(--c); border-radius: 12px; text-align: right; padding: 7px 12px 8px 16px; --dx: 40px; }
+.wq-move-banner small { font: 700 11px system-ui, sans-serif; opacity: .8; text-transform: uppercase; letter-spacing: .06em; }
+.wq-move-banner b { font: 900 21px/1.1 system-ui, sans-serif; color: color-mix(in srgb, var(--c) 45%, #fff); }
+@keyframes wqBanner { 0% { opacity: 0; translate: calc(var(--dx, -40px)) 0; } 12% { opacity: 1; translate: 0 0; } 80% { opacity: 1; } 100% { opacity: 0; } }
+.wq-feed { position: absolute; left: 3%; top: 19%; width: 52%; display: grid; gap: 3px; pointer-events: none; z-index: 5; }
+.wq-feed-row { background: #1f1a2cc4; color: #fff; font: 700 12px/1.25 system-ui, sans-serif; padding: 4px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: 8px; border-left: 3px solid #f6c453; animation: wqFeedIn .25s ease-out; transition: opacity .8s; }
+.wq-feed-row.hurt { border-left-color: #ef4f45; color: #ffd0cc; }
+.wq-feed-row.good { border-left-color: #47d16c; }
+.wq-feed-row.old { opacity: .45; }
+@keyframes wqFeedIn { from { opacity: 0; transform: translateX(-12px); } }
+.wq-log-btn { position: absolute; top: 8px; right: 8px; z-index: 6; border: 2px solid #2b2340; background: #fbf7ec; color: #2b2340; border-radius: 999px; padding: 4px 11px; font: 800 12px system-ui, sans-serif; }
+.wq-log-sheet { position: absolute; inset: 6% 5% auto; max-height: 76%; z-index: 9; background: #fbf7ec; border: 3px solid #2b2340; border-radius: 14px; display: flex; flex-direction: column; box-shadow: 0 10px 30px #0008; }
+.wq-log-sheet h3 { margin: 0; padding: 10px 14px; font: 900 16px system-ui, sans-serif; color: #2b2340; display: flex; justify-content: space-between; align-items: center; }
+.wq-log-list { overflow: auto; padding: 0 14px 12px; font: 600 13px/1.4 system-ui, sans-serif; color: #2b2340; }
+.wq-log-list div { padding: 3px 0; border-bottom: 1px solid #0001; }
+.wq-log-list div.hurt { color: #b3322b; }
+.wq-log-list div.turn { font-weight: 900; color: #7a6a9a; border: none; padding-top: 8px; }
+.wq-field.flash::after { content: ""; position: absolute; inset: 0; background: #fff; z-index: 8; pointer-events: none; animation: wqWhite .35s ease-out forwards; }
+@keyframes wqWhite { from { opacity: .75; } to { opacity: 0; } }
+
 @keyframes wqFx { from { transform: scale(.4); opacity: 1; } to { transform: scale(1.3); opacity: 0; } }
 /* Card finishes show on the battle sprite. */
 .wq-shine { position: absolute; left: 9%; right: 9%; bottom: 9%; height: 82%; pointer-events: none; display: none;
@@ -50511,6 +50666,20 @@ void main() {
 .wq-map-row.landmark { border-left-color: #b49cf0; }
 .wq-map-row.here { outline: 2px solid #f6c453; }
 .wq-map-row.locked { opacity: .45; }
+.wq-mapc-wrap { position: relative; border-radius: 12px; overflow: hidden; background: #15111f; border: 2px solid #3a3150; }
+.wq-mapc-wrap canvas { display: block; width: 100%; }
+.wq-map-legend { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 8px 0; font: 600 12px system-ui, sans-serif; color: #cbbfd8; }
+.wq-map-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
+.wq-mission { background: #ffffff10; border-left: 5px solid #f6c453; border-radius: 10px; padding: 10px 12px; display: grid; gap: 4px; margin-bottom: 8px; }
+.wq-mission b { color: #fff3d6; }
+.wq-step { font: 600 13px system-ui, sans-serif; color: #e6dcf0; }
+.wq-step.done { color: #8fd18f; text-decoration: line-through; text-decoration-color: #8fd18f88; }
+.wq-step.now { color: #ffd76a; font-weight: 800; }
+.wq-sigils { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 0 10px; }
+.wq-sigil { font: 700 11px system-ui, sans-serif; padding: 4px 8px; border-radius: 999px; background: #ffffff12; color: #8a7fa0; }
+.wq-sigil.got { background: #f6c45333; color: #ffd76a; }
+.wq-done-list { font: 600 12px/1.6 system-ui, sans-serif; color: #a99fbd; }
+
 `;
 
   // --- 3D world -------------------------------------------------------------------
@@ -51124,6 +51293,7 @@ void main() {
       }
       return 0;
     };
+    info.pathX = pathX;
     // Tall grass patches: some sit on the path, so you can't always walk around them.
     const patches = route.landmark ? 6 : 5;
     for (let k = 0; k < patches; k++) {
@@ -52065,49 +52235,156 @@ void main() {
   }
 
   // Keeper › Map: every area in order, what it holds and what you've cleared today.
+
+  // --- Explored map: what you've walked near (seen) and the exact trail you took (walk) ---
+  const MAP_CELL = 3, MAP_X0 = -48, MAP_COLS = 32;
+  const MAP_ROWS = Math.ceil((START_Z - SOUTH_LIMIT) / MAP_CELL) + 2;
+  let mapBits = null, mapCell = -1, mapSavedAt = 0;
+  function mapData() {
+    const q = S();
+    if (mapBits && mapBits.q === q) return mapBits;
+    const n = Math.ceil(MAP_ROWS * MAP_COLS / 8);
+    const dec = str => {
+      const u = new Uint8Array(n);
+      if (str) try { const bin = atob(str); for (let i = 0; i < Math.min(n, bin.length); i++) u[i] = bin.charCodeAt(i); } catch (e) {}
+      return u;
+    };
+    mapBits = { q, seen: dec(q.map?.seen), walk: dec(q.map?.walk), dirty: false };
+    return mapBits;
+  }
+  function mapStore() {
+    if (!mapBits || !mapBits.dirty) return;
+    const enc = u => { let str = ""; for (let i = 0; i < u.length; i += 4096) str += String.fromCharCode.apply(null, u.subarray(i, i + 4096)); return btoa(str); };
+    mapBits.q.map = { seen: enc(mapBits.seen), walk: enc(mapBits.walk) };
+    mapBits.dirty = false;
+    mapSavedAt = performance.now();
+  }
+  const bitHas = (u, i) => (u[i >> 3] >> (i & 7)) & 1;
+  const bitPut = (u, i) => { if (bitHas(u, i)) return false; u[i >> 3] |= 1 << (i & 7); return true; };
+  function markExplored(p) {
+    const r = Math.floor((START_Z - p.z) / MAP_CELL), c = Math.floor((p.x - MAP_X0) / MAP_CELL);
+    if (r < 0 || r >= MAP_ROWS || c < 0 || c >= MAP_COLS) return;
+    const idx = r * MAP_COLS + c;
+    if (idx === mapCell) return;
+    mapCell = idx;
+    const m = mapData();
+    let changed = bitPut(m.walk, idx);
+    for (let dr = -3; dr <= 3; dr++) for (let dc = -3; dc <= 3; dc++) {
+      if (dr * dr + dc * dc > 10) continue;
+      const rr = r + dr, cc = c + dc;
+      if (rr < 0 || rr >= MAP_ROWS || cc < 0 || cc >= MAP_COLS) continue;
+      if (bitPut(m.seen, rr * MAP_COLS + cc)) changed = true;
+    }
+    if (changed) m.dirty = true;
+    if (m.dirty && performance.now() - mapSavedAt > 4000) mapStore();
+  }
+  // Draws the explored world: ground you've seen, the road, buildings, places you discovered,
+  // and dots along the exact way you walked. Nothing you haven't been near is shown.
+  function drawMap(wrap, width) {
+    mapStore();
+    const m = mapData(), q = S(), p = B.le.player.position;
+    let last = 0;
+    for (let r = MAP_ROWS - 1; r >= 0 && !last; r--) for (let c = 0; c < MAP_COLS; c++) if (bitHas(m.seen, r * MAP_COLS + c)) { last = r; break; }
+    const hereRow = world.interior ? 0 : Math.floor((START_Z - p.z) / MAP_CELL);
+    const rows = Math.min(MAP_ROWS, Math.max(last, hereRow) + 10);
+    const sc = width / (MAP_COLS * MAP_CELL), W2 = width, H2 = Math.ceil(rows * MAP_CELL * sc);
+    const dpr = W2 * H2 < 2.5e6 ? Math.min(2, window.devicePixelRatio || 1) : 1;
+    const cv = el("canvas");
+    cv.width = Math.round(W2 * dpr);
+    cv.height = Math.round(H2 * dpr);
+    cv.style.height = H2 + "px";
+    const g = cv.getContext("2d");
+    g.scale(dpr, dpr);
+    g.fillStyle = "#15111f";
+    g.fillRect(0, 0, W2, H2);
+    const X = x => (x - MAP_X0) * sc, Z = z => (START_Z - z) * sc, cellPx = MAP_CELL * sc;
+    const seenAt = (x, z) => { const r = Math.floor((START_Z - z) / MAP_CELL), c = Math.floor((x - MAP_X0) / MAP_CELL); return r >= 0 && r < MAP_ROWS && c >= 0 && c < MAP_COLS && bitHas(m.seen, r * MAP_COLS + c); };
+    // Ground.
+    for (let r = 0; r < rows; r++) {
+      const area = areaAt(START_Z - (r + .5) * MAP_CELL);
+      if (!area) continue;
+      for (let c = 0; c < MAP_COLS; c++) {
+        if (!bitHas(m.seen, r * MAP_COLS + c)) continue;
+        g.fillStyle = area.ground;
+        g.fillRect(c * cellPx - .5, r * cellPx - .5, cellPx + 1, cellPx + 1);
+      }
+    }
+    // Road.
+    for (let z = START_Z; z > START_Z - rows * MAP_CELL; z -= 1) {
+      const area = areaAt(z);
+      if (!area) continue;
+      const info = world.areas.find(i => i.area === area);
+      const x = area.kind === "town" ? 0 : info?.pathX ? info.pathX(z) : 0;
+      if (!seenAt(x, z)) continue;
+      g.fillStyle = area.path || "#d8c89a";
+      g.fillRect(X(x - 1.8), Z(z), 3.6 * sc, sc + .5);
+    }
+    // Buildings and Wellsprings.
+    for (const info of world.areas) for (const door of info.doors || []) {
+      const cx = door.x - (door.face || 0) * 3.6;
+      if (!seenAt(cx, door.z) && !seenAt(door.x, door.z)) continue;
+      g.fillStyle = door.house.roof || "#7a5a3a";
+      g.fillRect(X(cx - 2.8), Z(door.z + 2.6), 5.6 * sc, 5.2 * sc);
+      if (door.house.service === "heal") {
+        g.fillStyle = "#fff"; g.font = "900 " + Math.max(10, 4 * sc) + "px system-ui"; g.textAlign = "center"; g.textBaseline = "middle";
+        g.fillText("✚", X(cx), Z(door.z));
+      }
+    }
+    // Places you've discovered.
+    g.textAlign = "left";
+    for (const info of world.areas) for (const pk of info.pocketList || []) {
+      if (!q.flags["found:" + pk.key]) continue;
+      g.strokeStyle = "#ffd76a"; g.lineWidth = 2;
+      g.beginPath(); g.arc(X(pk.cx), Z(pk.cz), 6 * sc, 0, Math.PI * 2); g.stroke();
+      g.fillStyle = "#ffd76a"; g.font = "700 10px system-ui";
+      g.textAlign = pk.cx > 0 ? "right" : "left";
+      g.fillText(pk.name, X(pk.cx) + (pk.cx > 0 ? -8 * sc : 8 * sc), Z(pk.cz) + 3);
+    }
+    // The trail you walked.
+    g.fillStyle = "#ffffffb0";
+    for (let r = 0; r < rows; r++) for (let c = 0; c < MAP_COLS; c++) {
+      if (!bitHas(m.walk, r * MAP_COLS + c)) continue;
+      g.beginPath(); g.arc((c + .5) * cellPx, (r + .5) * cellPx, Math.max(1.4, cellPx * .16), 0, Math.PI * 2); g.fill();
+    }
+    // Area names, on the side, once you've been there.
+    g.textAlign = "left";
+    for (const area of AREAS) {
+      const zc = (area.z0 + area.z1) / 2;
+      if (Z(area.z0) > H2) break;
+      let seen = false;
+      for (let z = area.z0; z > area.z1 && !seen; z -= MAP_CELL) for (let c = 0; c < MAP_COLS && !seen; c++) if (bitHas(m.seen, Math.floor((START_Z - z) / MAP_CELL) * MAP_COLS + c)) seen = true;
+      if (!seen) continue;
+      const star = Object.entries(SIDE).some(([id, d]) => d.area === area.key && q.side[id]?.s === 1 && !q.side[id].got);
+      const label = (area.kind === "town" ? area.name : area.name.replace(" · ", "\n")) + (star ? " ★" : "");
+      g.font = (area.kind === "town" ? "900 13px" : "700 10px") + " system-ui";
+      label.split("\n").forEach((line, i) => {
+        const y = Z(zc) + i * 12;
+        const w = g.measureText(line).width;
+        g.fillStyle = "#15111fcc"; g.fillRect(3, y - 10, w + 8, 14);
+        g.fillStyle = area.kind === "town" ? "#ffd76a" : "#e6dcf0"; g.fillText(line, 7, y + 1);
+      });
+    }
+    // You.
+    if (!world.interior && p.z < START_Z + 2) {
+      g.fillStyle = "#ef4f45"; g.strokeStyle = "#fff"; g.lineWidth = 2.5;
+      g.beginPath(); g.arc(X(p.x), Z(p.z), 6, 0, Math.PI * 2); g.fill(); g.stroke();
+    }
+    wrap.append(cv);
+    return Z(world.interior ? (world.interior.door.area.area.z0 + world.interior.door.area.area.z1) / 2 : p.z);
+  }
   function mapTab(h) {
-    const q = S(), day = today(), here = world.current;
+    const q = S();
     const star = starToday();
     if (star) h.body.append(el("p", "wq-rumor", "★ Rumor: a famous " + B.sports.sportName(star.star.sport) + " player was spotted on " + AREAS.find(a => a.key === star.area).name + " today."));
-    h.body.append(el("p", "wq-muted", "Spots refill every morning. Shards: " + (q.items.wellshard || 0) + " · Rod: " + (q.items.rod ? "yes" : "buy one at a Keeper Mart") + "."));
-    const list = el("div", "wq-map");
-    const spotsBy = new Map(world.areas.map(i => [i.area, i.spots || []]));
-    AREAS.forEach(area => {
-      const reach = area.kind === "town" ? area.index === 0 || q.sigils.includes(area.index - 1) : q.sigils.includes(area.index);
-      const row = el("div", "wq-map-row " + (area.kind === "town" ? "town" : area.route.landmark ? "landmark" : "route") + (area === here ? " here" : "") + (reach ? "" : " locked"));
-      const text = el("div", "wq-row-text");
-      if (!reach) {
-        text.append(el("b", "", area.kind === "town" ? "??? (town)" : "???"), el("small", "", "Beat the Warden to the north to open the way."));
-      } else if (area.kind === "town") {
-        const t = area.town;
-        const todo = Object.entries(SIDE).filter(([id, d]) => GIVERS[id]?.town === t.name && !(q.side[id]?.s === 2) && d.kind !== "trade").length;
-        text.append(el("b", "", t.name + (area === here ? "  ◀ you" : "")), el("small", "", (t.final ? "Aurora shrine" : t.family + " Well · " + (q.sigils.includes(area.index) ? "sigil won" : t.warden.name)) +
-          " · " + (HOUSES[t.key] || []).length + " homes" + (todo ? " · " + todo + " side quest" + (todo > 1 ? "s" : "") + " left" : "")));
-      } else {
-        const r = area.route, spots = spotsBy.get(area) || [];
-        const count = type => { const all = spots.filter(s => s.type === type); return all.length ? all.filter(s => spotOpen(s, q, day)).length + "/" + all.length : ""; };
-        const bits = [["Berries", count("berry")], ["Trees", count("tree")], ["Glints", count("glint")], ["Crystals", count("crystal")]].filter(b => b[1]).map(b => b[0] + " " + b[1]);
-        if (spots.some(s => s.type === "fish")) bits.push("Fishing");
-        const alpha = spots.find(s => s.type === "alpha");
-        if (alpha) bits.push("Alpha " + (spotOpen(alpha, q, day) ? W().roster[alphaFor(alpha).id - 1].name : "beaten today"));
-        if (r.feat?.camp) bits.push("Camp");
-        if (ROUTE_HOUSES[area.key]) bits.push(ROUTE_HOUSES[area.key].name);
-        const info2 = world.areas.find(i => i.area === area), pks = info2?.pocketList || [];
-        if (pks.length) bits.push("Hidden places " + pks.filter(pk => q.flags["found:" + pk.key]).length + "/" + pks.length);
-        const cache = spots.find(s => s.type === "cache");
-        if (cache) bits.push(q.flags["cache:" + cache.key] ? "Cache opened" : "Cache (" + SIGILS[cache.need] + ")");
-        Object.entries(SIDE).forEach(([id, d]) => {
-          const st = q.side[id];
-          if (d.area === area.key && st && st.s === 1 && !st.got) bits.push("★ " + d.title);
-        });
-        const beaten = r.trainers.filter((t, i) => q.beaten[area.key + "-t" + i]).length;
-        text.append(el("b", "", r.name + (area === here ? "  ◀ you" : "")),
-          el("small", "", "Lv " + r.lv[0] + "–" + r.lv[1] + " · Keepers " + beaten + "/" + r.trainers.length + (bits.length ? " · " + bits.join(" · ") : "")));
-      }
-      row.append(text);
-      list.append(row);
-    });
-    h.body.append(list);
+    const next = TOWNS.findIndex((t, i) => !t.final && !q.sigils.includes(i));
+    h.body.append(el("p", "wq-muted", "Only places you've walked near show up. Explore off the path to fill in the map." + (next >= 0 ? " Next: the " + TOWNS[next].family + " Well in " + TOWNS[next].name + "." : "")));
+    const legend = el("div", "wq-map-legend");
+    [["#ef4f45", "You"], ["#ffffffb0", "Your trail"], ["#ffd76a", "Places you found"], ["#2e8a8a", "Wellspring ✚"]].forEach(([c, t]) => { const s2 = el("span"); const dot = el("i"); dot.style.background = c; s2.append(dot, t); legend.append(s2); });
+    h.body.append(legend);
+    const wrap = el("div", "wq-mapc-wrap");
+    h.body.append(wrap);
+    const y = drawMap(wrap, Math.max(240, (h.body.clientWidth || 360) - 4));
+    requestAnimationFrame(() => { h.body.scrollTop = Math.max(0, wrap.offsetTop + y - h.body.clientHeight / 2); });
   }
 
   // Town services are buildings too, and every one can be entered.
@@ -53419,6 +53696,7 @@ void main() {
   }
   let entering = false;
   function leave() {
+    mapStore();
     if (fading) return;
     fade(() => {
       dropInterior();
@@ -53586,7 +53864,7 @@ void main() {
     last.z = p.z;
     const info = areaInfoAt(p.z);
     if (!info || !q.flags.started || !q.party.length) return;
-    if (!world.interior) checkDiscovery(info, p);
+    if (!world.interior) { checkDiscovery(info, p); markExplored(p); }
     if (moved > 0 && moved < 3) {
       if (q.ward > 0) {
         q.ward = Math.max(0, q.ward - moved);
@@ -53908,8 +54186,9 @@ void main() {
         await say(who(b) + "'s " + STAGE_NAMES[key] + (by > 0 ? " rose!" : " fell!"));
       }
     }
-    async function hurt(b, amount) {
+    async function hurt(b, amount, crit) {
       b.hp = Math.max(0, b.hp - amount);
+      ui.damage(b, amount, crit);
       ui.refresh();
       await wait(380);
     }
@@ -53941,15 +54220,18 @@ void main() {
       if (a.daze > 0 && await confuseSelfHit(a)) { a.lastVeil = false; return; }
       if (mv.struggle) await say(who(a) + " has no moves left!");
       else mv.left = Math.max(0, mv.left - (a.hex > 0 ? 2 : 1));
+      if (!mv.struggle) ui.banner(a, mv);
       await say(who(a) + " used " + mv.name + "!", 650);
       if (mv.effect !== "veil") a.lastVeil = false;
       if (!mv.power) {
-        ui.lunge(a, true);
+        await ui.statusFx(a, d, mv);
         if (mv.effect === "heal") {
           if (a.hp >= a.maxHp) return say("But " + who(a) + " is already at full HP!");
           const amount = Math.round(a.maxHp * .4 * (a.hex > 0 ? .5 : 1));
+          const before = a.hp;
           a.hp = Math.min(a.maxHp, a.hp + amount);
           ui.fx(a, "heal");
+          ui.healNum(a, a.hp - before);
           ui.refresh();
           return say(who(a) + " recovered HP!" + (a.hex > 0 ? " The hex dulled it." : ""));
         }
@@ -53960,23 +54242,24 @@ void main() {
           if (a.lastVeil) { a.lastVeil = false; return say("But it failed! A veil can't be raised twice in a row."); }
           a.lastVeil = true;
           a.veiled = true;
-          ui.fx(a, "up");
+          ui.fx(a, "veil");
           return say(who(a) + " raised a protective veil!");
         }
         // Status moves aimed at the foe still have to land.
         const accuracy = mv.accuracy + (a.trait === "sharpEye" ? 10 : 0);
         if (d.veiled) return say(who(d) + "'s veil blocked it!");
-        if (Math.random() * 100 >= accuracy) return say(who(a) + "'s move missed!");
+        if (Math.random() * 100 >= accuracy) { ui.miss(a, d, mv); return say(who(a) + "'s move missed!"); }
         return applySecondary(a, d, mv, 0, true);
       }
       if (d.veiled) {
-        ui.lunge(a);
+        await ui.attack(a, d, mv);
+        ui.fx(d, "veil");
         return say(who(d) + " is protected by its veil!");
       }
       const accuracy = mv.accuracy + (a.trait === "sharpEye" ? 10 : 0);
       const roll = Math.random() * 100;
       if (roll >= accuracy) {
-        ui.lunge(a);
+        await ui.miss(a, d, mv);
         return say(who(a) + "'s attack missed!");
       }
       if (roll >= mv.accuracy) await traitNote(a, who(a) + "'s Sharp Eye found its mark!");
@@ -53995,10 +54278,9 @@ void main() {
           d.tenacity = false;
           held = true;
         }
-        ui.lunge(a);
-        await wait(hits > 1 ? 120 : 180);
+        await ui.attack(a, d, mv, h, hits);
         ui.hit(d, mv.family, crit, mult);
-        await hurt(d, dmg);
+        await hurt(d, dmg, crit);
         total += dmg;
         landed++;
         lastMult = mult;
@@ -54011,8 +54293,10 @@ void main() {
       else if (lastMult < 1) await say("It's not very effective...");
       if (held) { ui.trait(d); await say(who(d) + " held on with 1 HP thanks to Tenacious!"); }
       if (mv.effect === "drain" && a.hp > 0 && a.hp < a.maxHp) {
+        const before = a.hp;
         a.hp = Math.min(a.maxHp, a.hp + Math.max(1, Math.floor(total / 2 * (a.hex > 0 ? .5 : 1))));
         ui.fx(a, "heal");
+        ui.healNum(a, a.hp - before);
         ui.refresh();
         await say(who(a) + " drained some energy!");
       }
@@ -54044,6 +54328,7 @@ void main() {
       else if (e === "root") {
         if (d.root) return status && say(who(d) + " is already rooted.");
         d.root = a;
+        ui.fx(d, "root");
         ui.refresh();
         await say(who(d) + " is rooted in place!");
       } else if (e === "daze") {
@@ -54145,8 +54430,8 @@ void main() {
     }
     // Returns "win", "lose" or null.
     async function checkFaints() {
-      if (foe.hp <= 0 && await foeFainted()) return "win";
-      if (me.hp <= 0 && await meFainted()) return "lose";
+      if (foe.hp <= 0 && await foeFainted()) { BSFX.win(); return "win"; }
+      if (me.hp <= 0 && await meFainted()) { BSFX.lose(); return "lose"; }
       return null;
     }
     async function endOfTurn() {
@@ -54372,7 +54657,242 @@ void main() {
       spot.append(tag);
       setTimeout(() => tag.remove(), 2600);
     }
-    field.append(foeSpot, meSpot, foeCard, meCard);
+
+    // --- Move effects: a particle canvas over the field ---------------------------------
+    const fxCanvas = el("canvas", "wq-fxc");
+    const fxc = fxCanvas.getContext("2d");
+    let parts = [], emitters = [], fxRaf = 0, fxLast = 0, fxW = 0, fxH = 0;
+    const RN = (a, b) => a + Math.random() * (b - a);
+    const FXC = {
+      Ember: ["#ff4d1a", "#ff9a2e", "#ffd34d"], Tide: ["#2f8fe0", "#6fd0ff", "#c8f3ff"], Grove: ["#3f9f45", "#8bd45a", "#2e7d32"],
+      Stone: ["#8d7b68", "#a99682", "#6d5d4d"], Gale: ["#ffffff", "#d6f6ff", "#a8e6ff"], Dusk: ["#6a3fa0", "#b06bff", "#3a1f5a"],
+      Aurora: ["#ff7ad9", "#7afcff", "#fff27a", "#9dff7a"], Neutral: ["#ffffff", "#ffe9a8", "#ffd0a0"]
+    };
+    const cols = f => FXC[f] || FXC.Neutral;
+    function fxSize() {
+      const r = field.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+      if (r.width !== fxW || r.height !== fxH) { fxW = r.width; fxH = r.height; fxCanvas.width = fxW * dpr; fxCanvas.height = fxH * dpr; fxc.setTransform(dpr, 0, 0, dpr, 0, 0); }
+    }
+    function center(b) {
+      const spot = b === foe ? foeSpot : meSpot, r = spot.getBoundingClientRect(), f = field.getBoundingClientRect();
+      return { x: r.left - f.left + r.width / 2, y: r.top - f.top + r.height * .6, s: r.width };
+    }
+    function drawPart(p) {
+      const k = p.life / p.max;
+      fxc.save();
+      fxc.globalCompositeOperation = p.add ? "lighter" : "source-over";
+      fxc.globalAlpha = Math.max(0, Math.min(1, (p.fade === false ? 1 : k) * (p.alpha || 1)));
+      fxc.translate(p.x, p.y);
+      if (p.rot) fxc.rotate(p.rot);
+      const sz = Math.max(.5, p.size * (p.grow ? 1 + (1 - k) * p.grow : 1));
+      fxc.fillStyle = p.color;
+      fxc.strokeStyle = p.color;
+      if (p.shape === "leaf") {
+        fxc.beginPath(); fxc.ellipse(0, 0, sz, sz * .45, 0, 0, Math.PI * 2); fxc.fill();
+        fxc.strokeStyle = "#1a4a1a66"; fxc.lineWidth = 1; fxc.beginPath(); fxc.moveTo(-sz, 0); fxc.lineTo(sz, 0); fxc.stroke();
+      } else if (p.shape === "rock") {
+        fxc.beginPath();
+        for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2, rr = sz * (.72 + (i * 37 % 5) / 12); fxc.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+        fxc.closePath(); fxc.fill(); fxc.strokeStyle = "#0004"; fxc.lineWidth = 2; fxc.stroke();
+      } else if (p.shape === "slash") {
+        fxc.lineWidth = Math.max(2, sz * .2); fxc.lineCap = "round"; fxc.shadowColor = p.color; fxc.shadowBlur = 10;
+        fxc.beginPath(); fxc.arc(0, 0, sz, -1, 1); fxc.stroke();
+      } else if (p.shape === "line") {
+        fxc.lineWidth = p.width || 3; fxc.lineCap = "round"; fxc.shadowColor = p.color; fxc.shadowBlur = 8;
+        fxc.beginPath(); fxc.moveTo(-sz, 0); fxc.lineTo(sz, 0); fxc.stroke();
+      } else if (p.shape === "ring") {
+        fxc.lineWidth = p.width || 4; fxc.beginPath(); fxc.arc(0, 0, sz, 0, Math.PI * 2); fxc.stroke();
+      } else if (p.shape === "star") {
+        fxc.beginPath();
+        for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 - Math.PI / 2, rr = i % 2 ? sz * .42 : sz; fxc.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+        fxc.closePath(); fxc.fill();
+      } else if (p.shape === "arrow") {
+        const d = p.dir || -1;
+        fxc.beginPath(); fxc.moveTo(0, d * sz); fxc.lineTo(sz * .7, 0); fxc.lineTo(sz * .25, 0); fxc.lineTo(sz * .25, -d * sz);
+        fxc.lineTo(-sz * .25, -d * sz); fxc.lineTo(-sz * .25, 0); fxc.lineTo(-sz * .7, 0); fxc.closePath(); fxc.fill();
+        fxc.strokeStyle = "#0005"; fxc.lineWidth = 1.5; fxc.stroke();
+      } else if (p.shape === "drop") {
+        fxc.beginPath(); fxc.arc(0, 0, sz, 0, Math.PI * 2); fxc.fill(); fxc.fillStyle = "#ffffffaa"; fxc.beginPath(); fxc.arc(-sz * .3, -sz * .3, sz * .35, 0, Math.PI * 2); fxc.fill();
+      } else {
+        const g = fxc.createRadialGradient(0, 0, 0, 0, 0, sz);
+        g.addColorStop(0, p.core || "#ffffff"); g.addColorStop(.35, p.color); g.addColorStop(1, "rgba(0,0,0,0)");
+        fxc.fillStyle = g; fxc.beginPath(); fxc.arc(0, 0, sz, 0, Math.PI * 2); fxc.fill();
+      }
+      fxc.restore();
+    }
+    function fxLoop(now) {
+      const dt = Math.min(.05, (now - fxLast) / 1000 || .016);
+      fxLast = now;
+      fxSize();
+      fxc.clearRect(0, 0, fxW, fxH);
+      emitters = emitters.filter(e => e.step(dt) !== false);
+      parts = parts.filter(p => (p.life -= dt) > 0);
+      for (const p of parts) {
+        if (!p.follow) { p.vx += (p.ax || 0) * dt; p.vy += (p.g || 0) * dt; p.vx *= p.drag || 1; p.vy *= p.drag || 1; p.x += p.vx * dt; p.y += p.vy * dt; }
+        p.rot = (p.rot || 0) + (p.spin || 0) * dt;
+        drawPart(p);
+      }
+      if ((parts.length || emitters.length) && root.isConnected) fxRaf = requestAnimationFrame(fxLoop);
+      else { fxRaf = 0; fxc.clearRect(0, 0, fxW, fxH); parts = []; emitters = []; }
+    }
+    const kick = () => { if (!fxRaf) { fxLast = performance.now(); fxRaf = requestAnimationFrame(fxLoop); } };
+    // Effects scale with the field so they read clearly on any screen.
+    const add = p => { p.max = p.life; p.vx = p.vx || 0; p.vy = p.vy || 0; if (!p.abs) p.size *= Math.max(1.5, fxW / 260); parts.push(p); kick(); return p; };
+    // Move something from A to D over dur seconds (arc lifts the middle; ease "in" accelerates). Resolves on arrival.
+    function travel(A, D, dur, arc, step, ease) {
+      if (reduced()) return Promise.resolve();
+      return new Promise(res => {
+        let t = 0;
+        emitters.push({ step(dt) {
+          t += dt / dur;
+          const k = Math.min(1, t), e = ease === "in" ? k * k : k;
+          const x = A.x + (D.x - A.x) * e, y = A.y + (D.y - A.y) * e - arc * Math.sin(Math.PI * e);
+          step(x, y, e, dt);
+          if (k >= 1) { res(); return false; }
+        } });
+        kick();
+      });
+    }
+    // A visible object that flies along a path (leaf, rock, orb, slash).
+    function flyer(A, D, dur, arc, look, ease, trail) {
+      const p = add(Object.assign({ x: A.x, y: A.y, life: dur + .08, fade: false, follow: true }, look));
+      const ang = Math.atan2(D.y - A.y, D.x - A.x);
+      if (look.aim) p.rot = ang;
+      return travel(A, D, dur, arc, (x, y, k, dt) => { p.x = x; p.y = y; trail?.(x, y, k, dt); }, ease);
+    }
+    const burst = (x, y, n, f) => { for (let i = 0; i < n; i++) add(f(i)); };
+    async function projectile(family, A, D, speed, d) {
+      const c = cols(family), dur = .42 * speed;
+      if (family === "Ember") {
+        const go = k => travel(A, D, dur, 30 + k * 12, (x, y) => {
+          for (let i = 0; i < 5; i++) add({ x: x + RN(-6, 6), y: y + RN(-6, 6), vx: RN(-30, 30), vy: RN(-70, -10), life: RN(.25, .5), size: RN(9, 18), color: pick(c), core: "#fff3c4", add: true, grow: -.5 });
+        });
+        go(0); await wait(70 * speed); go(1); await wait(70 * speed); await go(2);
+      } else if (family === "Tide") {
+        await travel(A, D, dur * 1.1, 46, (x, y) => {
+          add({ x, y, life: .12, size: 13, color: c[1], core: "#fff", add: true });
+          for (let i = 0; i < 2; i++) add({ x: x + RN(-6, 6), y: y + RN(-6, 6), vx: RN(-40, 40), vy: RN(-60, 20), g: 420, life: RN(.3, .5), size: RN(2.5, 5), color: pick(c), shape: "drop" });
+        });
+      } else if (family === "Grove") {
+        const all = [];
+        for (let i = 0; i < 7; i++) {
+          all.push(flyer({ x: A.x + RN(-20, 20), y: A.y + RN(-20, 20) }, { x: D.x + RN(-15, 15), y: D.y + RN(-15, 15) }, dur * RN(.9, 1.3), RN(-70, 70), { shape: "leaf", size: RN(7, 11), color: pick(c), spin: RN(-14, 14) }));
+          await wait(35 * speed);
+        }
+        await Promise.all(all);
+      } else if (family === "Stone") {
+        const all = [];
+        for (let i = 0; i < 4; i++) {
+          const T = { x: D.x + RN(-30, 30), y: D.y + RN(-12, 12) };
+          all.push(flyer({ x: T.x + RN(-20, 20), y: -30 }, T, dur * RN(.8, 1.05), 0, { shape: "rock", size: RN(10, 17), color: pick(c), spin: RN(-6, 6) }, "in"));
+          await wait(60 * speed);
+        }
+        await Promise.all(all);
+      } else if (family === "Gale") {
+        const all = [];
+        for (let i = 0; i < 3; i++) {
+          all.push(flyer({ x: A.x, y: A.y + (i - 1) * 18 }, { x: D.x, y: D.y + (i - 1) * 14 }, dur * .75, (i - 1) * 25, { shape: "slash", size: 34, color: "#ffffff", aim: true },
+            null, (x, y) => add({ x, y, life: .18, size: RN(10, 22), color: pick(c), shape: "line", width: 2, rot: Math.atan2(D.y - A.y, D.x - A.x), alpha: .7 })));
+          await wait(55 * speed);
+        }
+        await Promise.all(all);
+      } else if (family === "Dusk") {
+        const all = [];
+        for (let i = 0; i < 3; i++) {
+          all.push(flyer(A, D, dur * 1.1, (i - 1) * 60, { size: 14, color: c[1], core: "#f0dcff", add: true }, null,
+            (x, y) => add({ x: x + RN(-4, 4), y: y + RN(-4, 4), vy: RN(-20, 10), life: .4, size: RN(8, 14), color: c[2], alpha: .7, grow: .6 })));
+          await wait(60 * speed);
+        }
+        await Promise.all(all);
+      } else if (family === "Aurora") {
+        await travel(A, D, dur * 1.2, 0, (x, y, k) => {
+          for (let i = 0; i < 6; i++) { const u = Math.random() * k; add({ x: A.x + (D.x - A.x) * u + RN(-4, 4), y: A.y + (D.y - A.y) * u + RN(-4, 4), life: .3, size: RN(6, 12), color: "hsl(" + ((u * 360 + performance.now() / 4) % 360) + ",100%,65%)", add: true }); }
+        });
+      } else {
+        await flyer(A, D, dur * .8, 10, { shape: "ring", size: 12, color: "#ffffff", width: 4 }, null, (x, y) => add({ x, y, life: .2, size: 8, color: c[1], add: true }));
+      }
+    }
+    function impactFx(family, D, power) {
+      if (reduced()) return;
+      const c = cols(family), n = Math.round(16 * power);
+      add({ x: D.x, y: D.y, life: .35, size: 18, grow: 3.5, shape: "ring", width: 5, color: c[0] });
+      add({ x: D.x, y: D.y, life: .25, size: 34 * power, color: c[1], core: "#fff", add: true });
+      if (family === "Ember") burst(D.x, D.y, n * 2, () => ({ x: D.x + RN(-14, 14), y: D.y + RN(-10, 10), vx: RN(-140, 140), vy: RN(-200, -30), g: -60, drag: .97, life: RN(.3, .6), size: RN(8, 16), color: pick(c), core: "#fff3c4", add: true, grow: -.6 }));
+      else if (family === "Tide") burst(D.x, D.y, n * 2, () => ({ x: D.x, y: D.y, vx: RN(-170, 170), vy: RN(-260, -60), g: 650, life: RN(.4, .7), size: RN(3, 6), color: pick(c), shape: "drop" }));
+      else if (family === "Grove") burst(D.x, D.y, n, () => ({ x: D.x, y: D.y, vx: RN(-160, 160), vy: RN(-180, 40), g: 160, drag: .98, life: RN(.5, .9), size: RN(6, 10), color: pick(c), shape: "leaf", spin: RN(-12, 12), rot: RN(0, 6) }));
+      else if (family === "Stone") {
+        burst(D.x, D.y, n, () => ({ x: D.x + RN(-20, 20), y: D.y + 10, vx: RN(-120, 120), vy: RN(-160, -40), g: 520, life: RN(.4, .7), size: RN(3, 7), color: pick(c), shape: "rock", spin: RN(-8, 8) }));
+        burst(D.x, D.y, 10, () => ({ x: D.x + RN(-30, 30), y: D.y + RN(0, 20), vx: RN(-40, 40), vy: RN(-30, -5), life: RN(.6, 1), size: RN(14, 24), color: "#c8b8a0", alpha: .5, grow: 1 }));
+      } else if (family === "Gale") {
+        for (const r of [-.8, .8]) add({ x: D.x, y: D.y, life: .4, size: 20, grow: 1.6, shape: "line", width: 5, color: "#ffffff", rot: r });
+        burst(D.x, D.y, n, () => ({ x: D.x, y: D.y, vx: RN(-200, 200), vy: RN(-120, 120), drag: .94, life: RN(.3, .5), size: RN(8, 16), color: pick(c), shape: "line", width: 2, rot: RN(0, 6) }));
+      } else if (family === "Dusk") {
+        for (let i = 0; i < 3; i++) add({ x: D.x + (i - 1) * 14, y: D.y, life: .5, size: 24, shape: "line", width: 5, color: "#c48bff", rot: -1.1 });
+        burst(D.x, D.y, n, () => ({ x: D.x + RN(-10, 10), y: D.y + RN(-10, 10), vx: RN(-60, 60), vy: RN(-80, 0), life: RN(.5, .9), size: RN(10, 18), color: pick(c), alpha: .7, grow: .8 }));
+      } else if (family === "Aurora") burst(D.x, D.y, n * 2, i => ({ x: D.x, y: D.y, vx: RN(-220, 220), vy: RN(-220, 220), drag: .95, life: RN(.4, .8), size: RN(6, 12), color: "hsl(" + (i * 37 % 360) + ",100%,65%)", shape: "star", spin: RN(-6, 6), add: true }));
+      else burst(D.x, D.y, n, () => ({ x: D.x, y: D.y, vx: RN(-180, 180), vy: RN(-180, 180), drag: .93, life: RN(.25, .45), size: RN(5, 10), color: pick(c), shape: "star", add: true }));
+    }
+    function auraFx(b, kind) {
+      if (reduced()) return;
+      const C = center(b);
+      const set = { up: ["#ffd86a", "#ffb347"], down: ["#8fb0ff", "#6a7dff"], heal: ["#7dffb0", "#c8ffd8"], burn: ["#ff7b3a", "#ffd34d"], daze: ["#fff27a", "#c9b8ff"],
+        hex: ["#d998df", "#6a3fa0"], veil: ["#bff3ff", "#7fd8ff"], root: ["#91dd82", "#5a8a3a"] }[kind] || ["#ffffff", "#ffe9a8"];
+      if (kind === "up" || kind === "down") {
+        for (let i = 0; i < 9; i++) add({ x: C.x + RN(-C.s * .3, C.s * .3), y: C.y + (kind === "up" ? RN(10, 40) : RN(-60, -30)), vy: kind === "up" ? RN(-110, -70) : RN(70, 110), life: RN(.6, .9), size: RN(8, 12), color: pick(set), shape: "arrow", dir: kind === "up" ? -1 : 1 });
+      } else if (kind === "heal") {
+        for (let i = 0; i < 18; i++) add({ x: C.x + RN(-C.s * .3, C.s * .3), y: C.y + RN(-10, 40), vy: RN(-90, -40), life: RN(.6, 1), size: RN(4, 8), color: pick(set), shape: "star", add: true });
+      } else if (kind === "daze") {
+        for (let i = 0; i < 5; i++) { const a0 = i / 5 * Math.PI * 2; let t = 0; const p = add({ x: C.x, y: C.y - 40, life: .9, size: 7, color: set[0], shape: "star", follow: true });
+          emitters.push({ step(dt) { t += dt; p.x = C.x + Math.cos(a0 + t * 7) * 30; p.y = C.y - 45 + Math.sin(a0 + t * 7) * 9; if (t > .9) return false; } }); }
+      } else if (kind === "veil") {
+        add({ x: C.x, y: C.y - 10, life: .8, size: C.s * .32, grow: .2, shape: "ring", width: 6, color: set[0], abs: true });
+        add({ x: C.x, y: C.y - 10, life: .8, size: C.s * .3, color: "#bff3ff55", core: "#bff3ff22", abs: true });
+      } else {
+        for (let i = 0; i < 14; i++) add({ x: C.x + RN(-C.s * .25, C.s * .25), y: C.y + RN(-10, 30), vy: RN(-80, -30), vx: RN(-20, 20), life: RN(.5, .9), size: RN(8, 14), color: pick(set), add: kind === "burn", alpha: .8, grow: kind === "hex" ? 1 : -.4 });
+      }
+    }
+    function floatText(b, text, cls) {
+      const spot = b === foe ? foeSpot : meSpot;
+      const f = el("span", "wq-float " + (cls || ""), text);
+      f.style.marginLeft = (Math.random() * 30 - 15) + "px";
+      spot.append(f);
+      setTimeout(() => f.remove(), 1300);
+    }
+    // --- Battle log: the last few lines float on the field; "Log" opens the whole battle ---
+    const feed = el("div", "wq-feed");
+    const logBtn = el("button", "wq-log-btn", "📜 Log");
+    logBtn.type = "button";
+    const history = [];
+    function logLine(text, kind) {
+      history.push([text, kind || ""]);
+      const row = el("div", "wq-feed-row " + (kind || ""), text);
+      feed.append(row);
+      while (feed.children.length > 3) feed.firstChild.remove();
+      setTimeout(() => row.classList.add("old"), 3200);
+      setTimeout(() => row.remove(), 6500);
+    }
+    logBtn.onclick = ev => {
+      ev.stopPropagation();
+      const sheet = el("div", "wq-log-sheet");
+      const h3 = el("h3", "", "Battle log");
+      const x = el("button", "wq-back", "Close");
+      x.type = "button";
+      h3.append(x);
+      const list = el("div", "wq-log-list");
+      history.forEach(([t, k]) => list.append(el("div", k, t)));
+      sheet.append(h3, list);
+      root.append(sheet);
+      list.scrollTop = list.scrollHeight;
+      x.onclick = e => { e.stopPropagation(); sheet.remove(); };
+    };
+    function flashField() {
+      if (reduced()) return;
+      field.classList.remove("flash");
+      void field.offsetWidth;
+      field.classList.add("flash");
+      setTimeout(() => field.classList.remove("flash"), 400);
+    }
+    field.append(foeSpot, meSpot, fxCanvas, foeCard, meCard, feed, logBtn);
     const box = el("div", "wq-box");
     const msg = el("div", "wq-msg");
     const cmds = el("div", "wq-cmds");
@@ -54419,6 +54939,8 @@ void main() {
       if (fill) { fill.style.width = Math.max(0, f * 100) + "%"; fill.style.background = hpColor(f); }
       const num = card.querySelector(".wq-hp-num");
       if (num) num.textContent = b.hp + " / " + b.maxHp;
+      if (mine && b.hp > 0 && f <= .2 && !b.lowWarned) { b.lowWarned = true; BSFX.low(); }
+      if (f > .2) b.lowWarned = false;
       const lv = card.querySelector(".wq-lv");
       if (lv) lv.textContent = "Lv " + b.lv + (b.trueLv > b.lv ? "*" : "");
       const tags = card.querySelector(".wq-tags");
@@ -54463,6 +54985,8 @@ void main() {
         animate(root, [{ opacity: 0, filter: "brightness(3)" }, { opacity: 1, filter: "brightness(1)" }], { duration: 450 });
         animate(foeSpot, [{ transform: "translateX(60vw)" }, { transform: "none" }], { duration: 650, easing: "ease-out" });
         animate(meSpot, [{ transform: "translateX(-60vw)" }, { transform: "none" }], { duration: 650, easing: "ease-out" });
+        BSFX.pop();
+        try { window.cstAudio?.creatureCall?.({ id: f.id, family: f.family }, false, .35); } catch (e) {}
         await wait(reduced() ? 50 : 600);
       },
       setFoe(f) {
@@ -54473,6 +54997,8 @@ void main() {
         infoHtml(foeCard, f, false);
         applyFinish(f);
         animate(foeSpot, [{ transform: "translateX(40vw)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 500, easing: "ease-out" });
+        BSFX.pop();
+        try { window.cstAudio?.creatureCall?.({ id: f.id, family: f.family }, false, .2); } catch (e) {}
       },
       setMe(m) {
         me = m;
@@ -54482,10 +55008,13 @@ void main() {
         infoHtml(meCard, m, true);
         applyFinish(m);
         animate(meSpot, [{ transform: "translateX(-40vw)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 500, easing: "ease-out" });
+        BSFX.pop();
+        try { window.cstAudio?.creatureCall?.({ id: m.id, family: m.family }, false, .2); } catch (e) {}
       },
       refresh,
       say(text, ms) {
         msg.textContent = text;
+        logLine(text, /fainted|hurt|missed|recoil|sapped/.test(text) ? "hurt" : /recovered|rose|grew|gained|healed/.test(text) ? "good" : "");
         cmds.innerHTML = "";
         return new Promise(resolve => {
           const t = setTimeout(done, ms || Math.max(900, 600 + text.length * 22));
@@ -54507,10 +55036,56 @@ void main() {
         burst.style.setProperty("--c", familyColor(family));
         spot.append(burst);
         setTimeout(() => burst.remove(), 600);
-        sfx(mult >= 2 || crit ? "rare" : "hit", .6);
+        BSFX.impact(mult, crit);
+        impactFx(family, center(b), crit || mult > 1 ? 1.6 : mult < 1 ? .6 : 1);
+        if (crit) floatText(b, "CRITICAL!", "crit");
+        else if (mult >= 2) floatText(b, "SUPER EFFECTIVE!", "super");
+        else if (mult > 1) floatText(b, "EFFECTIVE!", "super");
+        else if (mult < 1) floatText(b, "not very effective", "weak");
+        if (crit || mult >= 2) flashField();
         animate(img, [{ opacity: 1 }, { opacity: .2 }, { opacity: 1 }, { opacity: .2 }, { opacity: 1 }], { duration: 420 });
         animate(img, [{ translate: "0 0" }, { translate: "-8px 0" }, { translate: "8px 0" }, { translate: "0 0" }], { duration: 260 });
         if (crit || mult >= 2) animate(field, [{ transform: "none" }, { transform: "translate(-6px,3px)" }, { transform: "translate(6px,-3px)" }, { transform: "none" }], { duration: 300 });
+      },
+      // The move's name in a banner, in its type colour.
+      banner(a, mv) {
+        const bn = el("div", "wq-move-banner " + (a === foe ? "foe" : "me"));
+        bn.style.setProperty("--c", familyColor(mv.family));
+        bn.append(el("small", "", (a === foe ? (opts.kind === "wild" ? "Wild " : "Foe ") : "") + a.name + " · " + mv.family), el("b", "", mv.name));
+        field.append(bn);
+        setTimeout(() => bn.remove(), 1500);
+      },
+      // Wind-up, lunge and the move's effect flying across. Resolves when it lands.
+      async attack(a, d, mv, h = 0, hits = 1) {
+        if (h === 0) BSFX.cast(mv.family);
+        api.lunge(a);
+        await projectile(mv.family, center(a), center(d), hits > 1 ? .5 : 1, d);
+      },
+      async miss(a, d, mv) {
+        BSFX.cast(mv.family);
+        api.lunge(a);
+        const A = center(a), D = center(d), past = { x: D.x + (D.x - A.x) * .35, y: D.y - 60 };
+        await projectile(mv.family, A, past, .8, d);
+        BSFX.miss();
+        floatText(d, "MISS", "miss");
+        logLine(a.name + "'s " + mv.name + " missed", "hurt");
+      },
+      async statusFx(a, d, mv) {
+        const self = ["heal", "guard", "boost", "haste", "veil"].includes(mv.effect);
+        if (self) { api.lunge(a, true); BSFX.cast(mv.family); auraFx(a, mv.effect === "heal" ? "heal" : mv.effect === "veil" ? "veil" : "up"); await wait(reduced() ? 0 : 420); return; }
+        BSFX.cast(mv.family);
+        api.lunge(a);
+        await projectile(mv.family, center(a), center(d), 1, d);
+        impactFx(mv.family, center(d), .6);
+      },
+      // Any HP loss: a big number over the creature and a log line.
+      damage(b, amount, crit) {
+        if (!(amount > 0)) return;
+        floatText(b, "−" + amount, crit ? "dmg big" : "dmg");
+        logLine((b === foe && opts.kind === "wild" ? "Wild " : b === foe ? "Foe " : "") + b.name + " −" + amount + " HP (" + Math.max(0, b.hp) + "/" + b.maxHp + ")", "hurt");
+      },
+      healNum(b, amount) {
+        if (amount > 0) floatText(b, "+" + amount, "heal");
       },
       trait(b) {
         const spot = b === foe ? foeSpot : meSpot;
@@ -54520,11 +55095,17 @@ void main() {
       },
       fx(b, kind) {
         const spot = b === foe ? foeSpot : meSpot;
+        auraFx(b, kind);
+        if (kind === "up") { BSFX.up(); floatText(b, "▲", "up"); }
+        else if (kind === "down") { BSFX.down(); floatText(b, "▼", "down"); }
+        else if (kind === "heal") BSFX.heal();
+        else BSFX.status(kind);
         const ring = el("i", "wq-fx wq-fx-" + kind);
         spot.append(ring);
         setTimeout(() => ring.remove(), 900);
       },
       faint(b) {
+        BSFX.faint();
         const img = b === foe ? foeImg : meImg;
         const spot = b === foe ? foeSpot : meSpot;
         spot.className = "wq-spot " + (b === foe ? "wq-spot-foe" : "wq-spot-me");
@@ -55259,7 +55840,7 @@ void main() {
     const h = panel("Keeper");
     const tabs = el("div", "wq-tabs");
     h.body.before(tabs);
-    const tabNames = [["team", "Team"], ["bag", "Bag"], ["quests", "Quests"], ["map", "Map"], ["journey", "Journey"]];
+    const tabNames = [["team", "Team"], ["bag", "Bag"], ["quests", "Missions"], ["map", "Map"], ["journey", "Journey"]];
     const show = name => {
       tab = name;
       tabs.innerHTML = "";
@@ -55442,7 +56023,38 @@ void main() {
     });
   }
 
+  // Mission log: the main goal with its steps, sigils, side quests (active and finished) and today's Ranger quests.
   function questsTab(h, show) {
+    const q = S();
+    h.body.append(el("h3", "", "Main mission"));
+    const box = el("div", "wq-mission");
+    const next = TOWNS.findIndex((t, i) => !t.final && !q.sigils.includes(i));
+    if (!q.flags.started) box.append(el("b", "", "Talk to Warden Ilse at the gate to choose your first creature."));
+    else if (next >= 0) {
+      const t = TOWNS[next];
+      box.append(el("b", "", "Win the " + SIGILS[next] + " at the " + t.family + " Well in " + t.name));
+      const steps = t.keepers.map((k, i) => [k.name + " in " + t.name, !!q.beaten[t.key + "-k" + i]]);
+      steps.push(["Challenge Warden " + t.warden.name.replace(/^Warden /, ""), false]);
+      const away = next > 0 && !q.visited?.includes?.(t.key);
+      if (away) box.append(el("div", "wq-step now", "▶ Travel south to " + t.name));
+      let marked = away;
+      steps.forEach(([text, done]) => {
+        const now = !done && !marked;
+        if (now) marked = true;
+        box.append(el("div", "wq-step" + (done ? " done" : now ? " now" : ""), (done ? "✓ " : now ? "▶ " : "○ ") + "Beat " + text.replace(/^Challenge /, "")));
+      });
+    } else if (!q.flags.crown) {
+      box.append(el("b", "", "Climb to the Aurora Summit and wake Crownmorrow at the shrine."));
+      box.append(el("div", "wq-step now", "▶ Head south past the Mirrorfen with all six sigils"));
+    } else {
+      box.append(el("b", "", "Push deeper into the Rift Gate at the Aurora Summit."));
+      box.append(el("div", "wq-step", "Best floor so far: " + (q.rift?.best || 0)));
+    }
+    h.body.append(box);
+    const sig = el("div", "wq-sigils");
+    SIGILS.forEach((n, i) => sig.append(el("span", "wq-sigil" + (q.sigils.includes(i) ? " got" : ""), q.sigils.includes(i) ? "✦ " + n : "? Sigil " + (i + 1))));
+    h.body.append(sig);
+    h.body.append(el("h3", "", "Today's Ranger quests"));
     h.body.append(el("p", "wq-muted", "Ranger quests reset every day. Claim them here or at any Ranger Lodge. All three earn a bonus Booster."));
     questList().forEach(qd => {
       const row = el("div", "wq-row");
@@ -55471,6 +56083,15 @@ void main() {
       row.append(text);
       h.body.append(row);
     });
+    const finished = Object.entries(SIDE).filter(([id, d]) => S().side[id]?.s === 2 && d.kind !== "trade");
+    if (finished.length) {
+      const det = el("details");
+      det.append(el("summary", "wq-muted", "Finished side quests (" + finished.length + ")"));
+      const list = el("div", "wq-done-list");
+      finished.forEach(([id, d]) => list.append(el("div", "", "✓ " + d.title + " · " + (GIVERS[id]?.town || ""))));
+      det.append(list);
+      h.body.append(det);
+    }
     const day = today();
     h.body.append(el("p", "wq-muted", "Today: " + day.cards + " / " + WILD_CARD_CAP + " wild cards earned · Training sessions " + (day.trained || 0) + " / 3 · Day pass " + (day.pass ? "active" : "not bought") + "."));
     if (S().sigils.length >= 6) h.body.append(el("p", "wq-muted", "Rift best floor: " + (S().rift.best || 0) + ". The Rift Gate is at the Aurora Summit."));

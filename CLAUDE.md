@@ -135,6 +135,30 @@ The shop's sports world turns up now and then in the Wilds. All names, finals an
   - otherwise nothing extra
 - **Street conversations:** each town has a pair of chatting townsfolk (`kind: "chat"`, `CHAT_PAIRS`) with a speech bubble overhead. "Listen in" plays a short two-person exchange (`streetChat`), with a new topic each day: a creature sighting, favourite creatures, the TV game, arguing over the best final, or a nephew's card pull at "that card shop up past the gate".
 
+#### Wilds round 8: battle effects, battle log, explored map, mission log (r227)
+
+- **Battle sounds** (`BSFX`, a Web Audio synth in wilds-quest that follows the shop's `cstSfx` setting):
+  - a wind-up per type (fire whoosh and crackle, splash and bubbles, leaf rustle, rock thud, wind, eerie Dusk warble, Aurora chimes)
+  - impacts that get louder and brighter for crits and super-effective hits, and duller for weak ones
+  - miss, stat up/down, heal, veil, burn, confuse, hex, root, faint, send-out pop, low-HP beep, win and lose jingles
+  - Creature cries on send-out use `cstAudio.creatureCall`.
+- **Move effects:** a particle canvas over the battle field (`.wq-fxc`, in `battleScreen`):
+  - flying effects by type: fireballs, water arc, leaves, falling rocks, wind slashes, shadow orbs, rainbow beam, shockwave ring
+  - impact bursts and auras for status (arrows, sparkles, orbiting stars, veil bubble)
+  - Effect size scales with the field.
+- **Making the action obvious:**
+  - a move-name banner in the type's colour
+  - big floating damage numbers on every HP loss (`ui.damage`, called from `hurt`), heal numbers
+  - CRITICAL! / SUPER EFFECTIVE! / not very effective / MISS pop-ups
+  - a white flash on crits and super-effective hits
+  - Engine hooks are `ui.banner`, `ui.attack` (resolves on impact), `ui.miss` and `ui.statusFx`.
+- **Battle log:** the last 3 events float on the field, top left, and "📜 Log" opens the whole battle's history. Every `say` line and every damage line is logged.
+- **Explored map** (Keeper › Map):
+  - Two bitsets on a 3-unit grid (32 columns, x −48..48, rows from `START_Z`) are saved base64 in `q.map` (`seen`, `walk`) by `markExplored` / `mapStore`.
+  - The map is drawn on a canvas: seen ground in area colours, the road, buildings, Wellspring ✚, discovered hidden places, a dotted trail of exactly where you walked, area names (★ for side-quest targets), and you.
+  - Unvisited ground stays dark. There are no counts of things to find.
+- **Mission log** (the Keeper tab is now "Missions"): the main mission with step checklist (travel, each keeper, the Warden; then Crownmorrow; then the Rift), sigils won, today's Ranger quests, active side quests, and a list of finished side quests.
+
 ### Story creatures (Wellspring storyline)
 
 - **30 creatures**, ids 152–181, defined in `storyCreatures` in `<script id="wildbound">`: 5 per region (Mossgate Grove … Duskmere Dusk); the 5th of each is the region's guardian (high HP, bigger base-stat lift). Append only, never reorder.
