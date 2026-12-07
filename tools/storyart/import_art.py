@@ -151,7 +151,7 @@ def main():
     ap.add_argument("--raw", action="store_true",
                     help="images are finished pixelize.py output: copy them unchanged (lossless WebP, no cut/crop/resize/sharpen)")
     ap.add_argument("--no-touchup", action="store_true",
-                    help="skip rostermatch.py (the touch-up that matches story sprites to the roster's outline, line work and pixel texture)")
+                    help="skip chunkycrisp.py (the standard sprite look: 2x pixels, crisp texture, dark outline)")
     a = ap.parse_args()
     idx = STORY.index(a.name) + 1
     cid = 151 + idx
@@ -163,8 +163,8 @@ def main():
         assert sp.width <= SPRITE_W and sp.height <= SPRITE_H, "raw sprite must fit 144x126"
         if not a.no_touchup:
             sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-            import rostermatch
-            sp = rostermatch.match(sp)
+            import chunkycrisp
+            sp = chunkycrisp.chunky_crisp(sp)
         sp.save(os.path.join(a.assets, "%d.webp" % cid), "WEBP", lossless=True, quality=100, method=6)
         if a.preview: sp.save(os.path.join(a.preview, a.name + "_sprite.png"))
         print("sprite (raw)", sp.size)
