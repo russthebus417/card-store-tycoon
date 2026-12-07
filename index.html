@@ -665,7 +665,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.07-r240</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.07-r241</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -46689,22 +46689,51 @@ void main() {
       let art = document.createElement("div");
       art.style.cssText = "display:flex;justify-content:center;align-items:center;min-height:180px;gap:5px";
       panel.append(art);
-      let cards = [];
+      // Title cards (r241): three random rare cards, a mix of rare sports parallels (star and chase
+      // players, sometimes signed) and Wildbound Rares, Super Rares, SIRs and Crown prints.
+      let usedPlayers = new Set(), usedCreatures = new Set();
+      const rareSports = () => {
+        const pool = Ri.filter(p => !p.legacyOnly && m0(p) !== "starter" && !usedPlayers.has(p.id));
+        const pl = (pool.length ? pool : Ri)[Math.floor(Math.random() * (pool.length || Ri.length))];
+        usedPlayers.add(pl.id);
+        const pars = ["Gold", "Orange", "Prism", "Red", "Black", "Superfractor"].filter(x => Bn(x));
+        const brands = ["fleetwood", "topline", "donmore", "neon", "sandlot"];
+        return dp(pl, { parallel: pars[Math.floor(Math.random() * pars.length)] || "Gold",
+          brand: brands[Math.floor(Math.random() * brands.length)], auto: Math.random() < .4 }, Math.random);
+      };
+      const rareWildbound = () => {
+        const W = window.Wildbound;
+        if (!W || !W.prints) return null;
+        const list = W.prints.concat(W.readyStoryPrints ? W.readyStoryPrints() : [])
+          .filter(x => ["R", "SR", "SIR", "CR"].includes(x.tier) && !usedCreatures.has(x.creatureId) && W.printsById?.[x.id]);
+        if (!list.length) return null;
+        const pr = list[Math.floor(Math.random() * list.length)];
+        usedCreatures.add(pr.creatureId);
+        const finish = pr.tier === "SIR" ? (Math.random() < .4 ? "holo" : "standard") : ["standard", "reverse", "holo"][Math.floor(Math.random() * 3)];
+        return { wildboundPrintId: pr.id, finish };
+      };
       for (let j = 0; j < 3; j++) {
-        let c = Dn(Math.random);
-        for (let tries = 0; tries < 80 && cards.some(old => Fo.get(old.playerId)?.last === Fo.get(c.playerId)
-            ?.last); tries++) c = Dn(Math.random);
-        cards.push(c);
         let img = document.createElement("img");
         img.style.cssText =
           "width:28%;max-width:125px;border-radius:6px;box-shadow:0 8px 20px #0009;transform:rotate(" + ((j - 1) *
             12) + "deg)";
         art.append(img);
-        if (j === 1) {
-          img.dataset.wildboundTitleCard = "WB-330";
-          img.alt = "Wildbound Crownmorrow Special Illustration Rare";
+        let wantWb = Math.random() < .5, wb = wantWb ? rareWildbound() : null;
+        if (wantWb && !wb && !window.Wildbound?.prints) {
+          // The Wildbound script loads after this screen is built; it fills the card in then.
+          img.dataset.wildboundTitlePick = "1";
+          img.alt = "Rare Wildbound card";
           continue;
         }
+        if (wb) {
+          img.dataset.wildboundTitleCard = wb.wildboundPrintId;
+          img.dataset.wildboundTitleFinish = wb.finish;
+          img.alt = "Rare Wildbound card";
+          try { img.src = window.Wildbound.cardImage(wb); } catch {}
+          continue;
+        }
+        let c = rareSports();
+        img.alt = "Rare sports card";
         let paint = () => {
           if (root.isConnected) try {
             img.src = Ji(c, 180, 252)
@@ -50653,8 +50682,22 @@ void main() {
       <defs><clipPath id="fullArt"><rect x="4" y="4" width="292" height="412" rx="15"/></clipPath><clipPath id="art"><rect x="14" y="${artY}" width="272" height="${artH}" rx="7"/></clipPath>${dualGradients}${foilDefs}${rarityDefs}</defs>
       ${body}</svg>`);
   };
-  const titleCard = document.querySelector("[data-wildbound-title-card]");
-  if (titleCard) titleCard.src = window.Wildbound.cardImage({ wildboundPrintId: titleCard.dataset.wildboundTitleCard });
+  {
+    const used = new Set();
+    const rare = window.Wildbound.prints.concat(window.Wildbound.readyStoryPrints ? window.Wildbound.readyStoryPrints() : [])
+      .filter(x => ["R", "SR", "SIR", "CR"].includes(x.tier) && window.Wildbound.printsById[x.id]);
+    document.querySelectorAll("[data-wildbound-title-pick]").forEach(img => {
+      let pr = null;
+      for (let tries = 0; tries < 20 && (!pr || used.has(pr.creatureId)); tries++) pr = rare[Math.floor(Math.random() * rare.length)];
+      if (!pr) return;
+      used.add(pr.creatureId);
+      img.dataset.wildboundTitleCard = pr.id;
+      img.dataset.wildboundTitleFinish = pr.tier === "SIR" ? (Math.random() < .4 ? "holo" : "standard") : ["standard", "reverse", "holo"][Math.floor(Math.random() * 3)];
+    });
+  }
+  document.querySelectorAll("[data-wildbound-title-card]").forEach(titleCard => {
+    if (!titleCard.src) titleCard.src = window.Wildbound.cardImage({ wildboundPrintId: titleCard.dataset.wildboundTitleCard, finish: titleCard.dataset.wildboundTitleFinish || "standard" });
+  });
   window.Wildbound.openLobby = launch.onclick;   // opened from the battle table; no HUD button any more
 })();
 </script>
