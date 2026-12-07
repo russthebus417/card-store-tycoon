@@ -85,10 +85,13 @@ Lives in `<script id="wilds-quest">` (`window.WildsQuest`). The main script hand
 
 #### Wilds round 4: homes, residents and side quests (r222)
 
-- **Homes:** 3 per town (2 at Aurora), `HOUSES[townKey]` in wilds-quest, placed at `HOUSE_SLOTS` (west side and north-east corner), with a name plate over the door. Walk to the door: "Enter <name>".
+- **Homes:** 3 per town (2 at Aurora), `HOUSES[townKey]` in wilds-quest. Walk to the door: "Enter <name>".
+- **Town layout (r223):** every building lines the main street and faces it (`placeBuilding`: cobbled path to the street, flower boxes, door lantern, name plate), with street lamps. West side north→south: Wellspring, home, Ranger Lodge, Training Hall, home; east: Keeper Mart, home, then the Well arena. Aurora: Wellspring and a home west, a home east.
+- **Every building is enterable.** Services are buildings too (`serviceHouses(i)`, `hd.service`): the Wellspring (healing pool; keeper heals, kite-post travel, back to shop), Keeper Mart (counter and shelves), Ranger Lodge (quests) and Training Hall (mats and dummies). There are no outdoor heal/mart spots any more; `info.heal` is the Wellspring door, used by `healSpot`. `dropInterior()` runs before kite travel or going back to the shop.
+- **Route cabins** (`ROUTE_HOUSES`, keyed by area): Woodcutter's Cabin (Route 1), Ferry House (2), Bluff Lighthouse (4, with a tower), Pilgrim Shelter (6), Mountain Hut (8), Courier Waystation (10), Stargazer's Observatory (12, tower). Residents with `service: "rest"` heal your team for free. New quests there: `hollin` (fetch), `merrow` (show), `ingrid` (trade).
 - **Interiors** are built when you walk in and thrown away when you leave (`buildInterior` / `exitHouse`), at x = 420 beside the town's z (so the town stays the current area). While inside, `world.interior` switches collision, labels and area drawing; the camera moves closer. Each room has a bed, hearth, table, rug and a bookshelf you can read (`read` lines).
 - **Residents** (~30): chat (`lines`), tips, a daily fortune (Seer Velka), and quest givers. A resident with `after: questId` only appears once that quest is solved (e.g. the found person is back home).
-- **Side quests** (`SIDE`, 18; state in `q.side[id]`: `{s:1}` active, `got` once found/delivered, `{s:2}` done):
+- **Side quests** (`SIDE`, 21; state in `q.side[id]`: `{s:1}` active, `got` once found/delivered, `{s:2}` done):
   - fetch (bring items), show (a creature on your team: family + level, or Super Rare+), find (an object placed on a route or landmark: spot type `find`), lost (a person on a route or landmark who goes home when you talk to them), deliver (talk to the target resident in another town), trade (a daily swap).
   - Rewards scale with the town: cash, items, shards, Boosters, Rare Packs (Duskmere/Aurora), and a Keeper's Rod from Old Gil. Granny Fern gives a daily Tonic after her quest.
 - Keeper › Quests lists active side quests with hints and a done count; Keeper › Map shows ★ markers on target areas and side quests left per town. Warden Ilse mentions the homes.

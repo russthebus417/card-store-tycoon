@@ -653,7 +653,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.06-r222</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.07-r223</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -50929,45 +50929,28 @@ void main() {
     const z0 = area.z0, z1 = area.z1;
     const fam = familyColor(town.family);
 
-    // Wellspring (heals) and mart, facing the road.
-    const hx = -12, hz = zc + (town.final ? 8 : 11);
-    house(lit, glow, hx, hz, 7, 6, "#f4f1ea", "#2e8a8a", 1, solid);
-    put(glow, G.cyl16, hx + 4.4, .5, hz + 2.2, .8, .06, .8, "#7fe7e0");
-    put(lit, G.cyl16, hx + 4.4, .25, hz + 2.2, 1, .5, 1, "#a7a39a");
-    solid(hx + 4.4, hz + 2.2, .95, .95);
-    const wsSign = textPlane("WELLSPRING", { pw: 3.2, ph: .62, size: 54, bg: "#1d6e6e", edge: "#0e3c3c", color: "#e6fffb" });
-    wsSign.position.set(hx + 3.56, 3.0, hz);
-    wsSign.rotation.y = Math.PI / 2;
-    info.group.add(wsSign);
-    keepClear.push([hx + 2, hz, 6, 4.5]);
-    info.heal = { x: hx + 4.6, z: hz };
-    world.heals.push({ ...info.heal, area: info });
+    // Buildings line both sides of the main street and face it. Every one can be entered.
+    const svc = serviceHouses(area.index);
+    const plan = town.final ? [[svc.heal, -1, 14], [0, -1, 4], [1, 1, 14]]
+      : [[svc.heal, -1, 17], [0, -1, 8.5], [svc.ranger, -1, 0], [svc.coach, -1, -8], [1, -1, -16.5], [svc.mart, 1, 17], [2, 1, 8.5]];
+    plan.forEach(([what, side, dz], i) => {
+      const hd = typeof what === "number" ? (HOUSES[town.key] || [])[what] : what;
+      if (!hd) return;
+      const door = placeBuilding(info, lit, glow, solid, keepClear, side * 9.5, zc + dz, -side, hd, town, i, side * 2.1);
+      if (hd.service === "heal") { info.heal = { x: door.x, z: door.z }; world.heals.push({ ...info.heal, area: info }); }
+    });
+    // Street lamps.
+    const townLen = area.z0 - area.z1;
+    for (const dz of [21, 12.5, 4, -4, -12.5, -21]) for (const side of [-1, 1]) {
+      if (Math.abs(dz) > townLen / 2 - 3 || (area.index === 0 && dz > 18) || (town.final && Math.abs(dz + 6) < 9)) continue;
+      const x = side * 3, z = zc + dz;
+      put(lit, G.cyl6, x, 1.3, z, .07, 2.6, .07, "#3a3530");
+      put(lit, G.box, x, 2.65, z, .32, .12, .32, "#3a3530");
+      put(glow, G.ball, x, 2.45, z, .16, .2, .16, "#ffe7a8");
+      solid(x, z, .15, .15);
+    }
 
     if (!town.final) {
-      const mx = 12, mz = zc + 11;
-      house(lit, glow, mx, mz, 7, 6, "#eef2f6", "#2f5d9a", -1, solid);
-      const mSign = textPlane("KEEPER MART", { pw: 3.2, ph: .62, size: 50, bg: "#2f5d9a", edge: "#173257", color: "#ffffff" });
-      mSign.position.set(mx - 3.56, 3.0, mz);
-      mSign.rotation.y = -Math.PI / 2;
-      info.group.add(mSign);
-      keepClear.push([mx - 2, mz, 6, 4.5]);
-      info.mart = { x: mx - 4.6, z: mz };
-
-      // West side: the Ranger Lodge (daily quests) and the Training Hall.
-      house(lit, glow, -14, zc - 4, 6, 5, "#c9b08a", "#6b4a2b", 1, solid);
-      house(lit, glow, -14, zc - 15, 6, 5, "#d9d2c4", "#8a3b3b", 1, solid);
-      keepClear.push([-13, zc - 9.5, 5, 9]);
-      for (const [text, z, bg] of [["RANGER LODGE", zc - 4, "#5a3d22"], ["TRAINING HALL", zc - 15, "#7a2f2f"]]) {
-        const sg = textPlane(text, { pw: 3.1, ph: .6, size: 48, bg, edge: "#1b1820", color: "#fff6dc" });
-        sg.position.set(-10.9, 3.0, z);
-        sg.rotation.y = Math.PI / 2;
-        info.group.add(sg);
-      }
-      addNpc(info, { kind: "ranger", name: "Ranger " + ["Hazel", "Marlo", "Cinder", "Brock", "Wren", "Nyx"][area.index % 6], x: -9.7, z: zc - 2.6, yaw: Math.PI / 2,
-        look: { coat: "#4f6b3a", cape: "#3b5229", hat: "wide", hatColor: "#6b4a2b", hair: "#3a2a1a" } });
-      addNpc(info, { kind: "coach", name: "Coach " + ["Alder", "Pike", "Ember", "Flint", "Skye", "Vesper"][area.index % 6], x: -9.7, z: zc - 13.6, yaw: Math.PI / 2,
-        look: { coat: "#8a3b3b", cape: "#5c2424", hat: "cap", hatColor: "#f6c453", hair: "#1e1a18" } });
-
       // The Well arena.
       const ax = 13, az = zc - 10;
       put(lit, G.cyl16, ax, .12, az, 8, .24, 8, "#a49d8c");
@@ -51054,21 +51037,8 @@ void main() {
     // Town sign, townsfolk and the hedges that close the town's ends.
     sign(info, town.name, 4, z0 - (area.index === 0 ? 11 : 3), Math.PI);
     (FOLK[town.key] || []).forEach(([name, line], i) => {
-      const spot = [[-5, zc + 3], [5.5, zc - 21], [-6, zc - 22]][i];
+      const spot = [[-4.6, zc + 12.6], [5.5, zc - 21], [-5, zc - 22]][i];
       addNpc(info, { kind: "talk", name, x: spot[0], z: spot[1], yaw: i ? Math.PI : Math.PI / 2, lines: [line], look: LOOKS[(area.index * 3 + i) % LOOKS.length] });
-    });
-    // Homes you can walk into.
-    (HOUSES[town.key] || []).forEach((hd, i) => {
-      const [x, dz, face] = (town.final ? HOUSE_SLOTS_FINAL : HOUSE_SLOTS)[i];
-      const z = zc + dz;
-      house(lit, glow, x, z, 6, 5, hd.wall, hd.roof, face, solid);
-      cube(lit, x + face * 3.4, .06, z, .8, .12, 1.4, "#9a8a6a");
-      const plate = textPlane(hd.name, { pw: 2.3, ph: .42, w: 512, h: 96, size: hd.name.length > 16 ? 34 : 40 });
-      plate.position.set(x + face * 3.05, 2.75, z);
-      plate.rotation.y = face * Math.PI / 2;
-      info.group.add(plate);
-      keepClear.push([x, z, 4.2, 3.2], [x + face * 5, z, 2.2, 1.6]);
-      info.doors.push({ x: x + face * 3.9, z, face, house: hd, town, area: info, index: i });
     });
     const hedgeColor = "#3b6e3a";
     if (area.index > 0) for (const s of [-1, 1]) hedge(lit, s * 3.2, s * half, z0 - .6, hedgeColor, solid);
@@ -51316,6 +51286,19 @@ void main() {
         addSpot("fish", sx, sz, { mesh: dyn(sg.bobber, G.lit, bx, .06, bz), reach: 2.2 });
       }
     };
+
+    // A cabin beside the path on some routes.
+    const cab = ROUTE_HOUSES[area.key];
+    if (cab) {
+      for (let t = 0; t < 60; t++) {
+        const z = area.z1 + len * (.28 + rand() * .44), side = rand() < .5 ? -1 : 1, px = pathX(z);
+        const x = px + side * (8 + rand() * 2.5);
+        if (Math.abs(x) > half - 4.6) continue;
+        if (keepClear.some(c => Math.abs(x - c[0]) < c[2] + 3.4 && Math.abs(z - c[1]) < c[3] + (cab.tower ? 5.4 : 3)) && t < 50) continue;
+        placeBuilding(info, lit, glow, solid, keepClear, x, z, -side, cab, TOWNS[area.index], 0, px + side * 1.8);
+        break;
+      }
+    }
 
     // --- Landmark scenery ---
     const lm = route.landmark;
@@ -51905,6 +51888,7 @@ void main() {
         const alpha = spots.find(s => s.type === "alpha");
         if (alpha) bits.push("Alpha " + (spotOpen(alpha, q, day) ? W().roster[alphaFor(alpha).id - 1].name : "beaten today"));
         if (r.feat?.camp) bits.push("Camp");
+        if (ROUTE_HOUSES[area.key]) bits.push(ROUTE_HOUSES[area.key].name);
         const cache = spots.find(s => s.type === "cache");
         if (cache) bits.push(q.flags["cache:" + cache.key] ? "Cache opened" : "Cache (" + SIGILS[cache.need] + ")");
         Object.entries(SIDE).forEach(([id, d]) => {
@@ -51921,13 +51905,88 @@ void main() {
     h.body.append(list);
   }
 
+  // Town services are buildings too, and every one can be entered.
+  function serviceHouses(i) {
+    return {
+      heal: { name: "Wellspring", service: "heal", big: true, wall: "#f4f1ea", roof: "#2e8a8a", plate: { bg: "#1d6e6e", edge: "#0e3c3c", color: "#e6fffb" },
+        read: ["A plaque by the pool: 'The wells remember every keeper who rests here.'", "Underneath, smaller: 'Please don't drink the healing water. It's for creatures.'"],
+        residents: [{ name: "Wellspring keeper", service: "heal", at: [3, -2.2], look: { coat: "#2e8a8a", cape: "#1d6e6e", hat: "hood", hatColor: "#1d6e6e" } }] },
+      mart: { name: "Keeper Mart", service: "mart", big: true, wall: "#eef2f6", roof: "#2f5d9a", plate: { bg: "#2f5d9a", edge: "#173257", color: "#ffffff" },
+        read: ["A stack of catalogues. 'New this season: the Keeper's Rod! Fish where the wild ones swim.'"],
+        residents: [{ name: "Mart clerk", service: "mart", at: [0, -3.3], look: { coat: "#2f5d9a", hat: "cap", hatColor: "#f6c453" } }] },
+      ranger: { name: "Ranger Lodge", service: "ranger", wall: "#c9b08a", roof: "#6b4a2b", plate: { bg: "#5a3d22", edge: "#1b1820", color: "#fff6dc" },
+        read: ["The quest board. Three fresh notices are pinned up every morning.", "A faded one at the bottom just says: 'LOST: one hat. Answers to Hat.'"],
+        residents: [{ name: "Ranger " + ["Hazel", "Marlo", "Cinder", "Brock", "Wren", "Nyx"][i % 6], service: "ranger", at: [-1.4, -1.4],
+          look: { coat: "#4f6b3a", cape: "#3b5229", hat: "wide", hatColor: "#6b4a2b", hair: "#3a2a1a" } }] },
+      coach: { name: "Training Hall", service: "coach", wall: "#d9d2c4", roof: "#8a3b3b", plate: { bg: "#7a2f2f", edge: "#1b1820", color: "#fff6dc" },
+        read: ["A training log. Every page ends with 'MORE PRACTICE' underlined three times."],
+        residents: [{ name: "Coach " + ["Alder", "Pike", "Ember", "Flint", "Skye", "Vesper"][i % 6], service: "coach", at: [0, -.6],
+          look: { coat: "#8a3b3b", cape: "#5c2424", hat: "cap", hatColor: "#f6c453", hair: "#1e1a18" } }] }
+    };
+  }
+  // Cabins on some routes: a place to rest, a tip, sometimes a quest.
+  const ROUTE_HOUSES = {
+    route1: { name: "Woodcutter's Cabin", wall: "#c9a77a", roof: "#5b4330", read: ["An axe-sharpening schedule, and a drawing of every tree on Route 1. They all have names."],
+      residents: [{ name: "Woodcutter Hollin", quest: "hollin", look: { coat: "#8a3b2b", hat: "cap", hatColor: "#5b4330", hair: "#3a2a20" } },
+        { name: "Ada", service: "rest", lines: ["You look worn out, keeper. Sit by the fire a while."], look: { coat: "#5a7a3f", hair: "#c9a36a" } }] },
+    route2b: { name: "Ferry House", wall: "#d8d0bc", roof: "#3f6e8a", read: ["A ferry timetable. Every crossing is listed as 'whenever Osk wakes up'."],
+      residents: [{ name: "Ferryman Osk", service: "rest", lines: ["Long day? Have a lie down, the river's not going anywhere.", "Tip: fords like this one are great for fishing. Creatures hide in the shallows."],
+        look: { coat: "#3f5f7a", hat: "wide", hatColor: "#2b3a4a", hair: "#9a948a" } }] },
+    route4b: { name: "Bluff Lighthouse", tower: true, wall: "#f4f1ea", roof: "#b5523b", read: ["The lighthouse log. 'Night 3,012: all ships safe. One Gale creature tried to steal the lamp.'"],
+      residents: [{ name: "Lightkeeper Merrow", quest: "merrow", look: { coat: "#2b3a4a", hat: "cap", hatColor: "#f4f1ea", hair: "#e0dcd2" } }] },
+    route6b: { name: "Pilgrim Shelter", wall: "#d2bfa8", roof: "#4e3a5a", read: ["A guestbook full of pilgrims' names. Most were headed south, 'toward the light'."],
+      residents: [{ name: "Sister Petra", service: "rest", lines: ["All travellers may rest here. Even ones covered in ash.", "Your team is welcome by the hearth."], look: { coat: "#4e3a5a", cape: "#3a2a44", hat: "hood", hatColor: "#3a2a44" } }] },
+    route8b: { name: "Mountain Hut", wall: "#b8a890", roof: "#3a4a3a", read: ["A trail map marked with crystal seams and the words 'too windy' in several places."],
+      residents: [{ name: "Hutkeeper Ingrid", quest: "ingrid", look: { coat: "#5a6a4a", hat: "hood", hatColor: "#3a4a3a", hair: "#e8e2da" } },
+        { name: "Climber Bo", service: "rest", lines: ["The wind up here takes it out of you. Rest a bit."], look: { coat: "#c0763a", hat: "cap", hatColor: "#3a4a3a" } }] },
+    route10b: { name: "Courier Waystation", wall: "#efe6d6", roof: "#b0603a", read: ["Sacks of mail waiting for the wind to change. One is addressed to you. It's a bill. (Just kidding.)"],
+      residents: [{ name: "Courier Tess", service: "rest", lines: ["Couriers rest here between Galecrest and Duskmere. You can too.", "Tip: the fog past Duskmere hides the Mirrorfen. Bring a strong team."], look: { coat: "#b0603a", hat: "cap", hatColor: "#2f5d8a" } }] },
+    route12b: { name: "Stargazer's Observatory", tower: true, wall: "#cfc4d8", roof: "#2b2340", read: ["Star charts. Six stars are circled, and a seventh is drawn in gold above them."],
+      residents: [{ name: "Astronomer Lio", lines: ["Six stars for six wells, and one above them all. That's the Aurora.", "On the clearest nights, the causeway shines like a river of stars. Hence the name."],
+        look: { coat: "#2b2340", cape: "#3a3448", hat: "wide", hatColor: "#1b1626", staff: "#ffe28a" } },
+        { name: "Apprentice Nim", service: "rest", lines: ["You came all this way? Rest here, it's the last roof before the summit."], look: { coat: "#5f7a9a", hair: "#2a2020" } }] }
+  };
+
+  // A building facing a street or path, with a cobbled path to its door and a name plate.
+  function placeBuilding(info, lit, glow, solid, keepClear, x, z, face, hd, town, index, toX) {
+    const w = hd.big ? 7 : 6, d = hd.big ? 6 : 5;
+    house(lit, glow, x, z, w, d, hd.wall, hd.roof, face, solid);
+    const doorX = x + face * (w / 2 + .03);
+    const len = Math.abs(toX - doorX);
+    if (len > .2) cube(lit, (doorX + toX) / 2, .025, z, len, .05, 1.3, "#b9ae96");
+    for (let k = .6; k < len; k += 1.1) cube(lit, doorX + face * k, .055, z + (k % 2.2 < 1.1 ? .3 : -.3), .5, .02, .4, "#a39882");
+    // Flower boxes either side of the door, and a little lantern.
+    for (const s of [-1, 1]) {
+      cube(lit, doorX + face * .35, .25, z + s * 1.2, .6, .5, .9, "#6b4a2e");
+      for (let f = 0; f < 3; f++) put(lit, G.ball, doorX + face * .35, .55, z + s * 1.2 + (f - 1) * .26, .13, .12, .13, pick(["#f2d36b", "#e98ab0", "#fff", "#b49cf0"], seeded(index * 7 + f + s)));
+      solid(doorX + face * .35, z + s * 1.2, .3, .45);
+    }
+    put(glow, G.ball, doorX + face * .08, 2.35, z + .85, .1, .13, .1, "#ffe7a8");
+    if (hd.tower) {
+      const tz = z - d / 2 - 1.9;
+      for (let k = 0; k < 4; k++) put(lit, G.cyl10, x, 1 + k * 2, tz, 1.25 - k * .08, 2, 1.25 - k * .08, k % 2 ? "#c0392b" : "#f4f1ea");
+      put(lit, G.cyl10, x, 8.25, tz, 1.1, .3, 1.1, "#2b2420");
+      put(glow, G.cyl10, x, 8.9, tz, .7, 1, .7, "#ffe7a8");
+      put(lit, G.cone8, x, 9.8, tz, 1, .9, 1, hd.roof);
+      solid(x, tz, 1.3, 1.3);
+      keepClear.push([x, tz, 2, 2]);
+    }
+    const p = hd.plate || {};
+    const plate = textPlane(hd.name, { pw: 2.3, ph: .42, w: 512, h: 96, size: hd.name.length > 16 ? 32 : 40, bg: p.bg, edge: p.edge, color: p.color });
+    plate.position.set(x + face * (w / 2 + .06), hd.big ? 2.85 : 2.75, z);
+    plate.rotation.y = face * Math.PI / 2;
+    info.group.add(plate);
+    keepClear.push([x, z, w / 2 + 1.3, d / 2 + 1.2], [(doorX + toX) / 2, z, len / 2 + .6, 1.6]);
+    const door = { x: doorX + face * .9, z, face, house: hd, town, area: info, index };
+    info.doors.push(door);
+    return door;
+  }
+
   // --- Houses, residents and side quests ----------------------------------------------------
   // Each town has homes you can walk into. Residents chat, give tips, trade, or hand out side quests:
   // fetch (bring items), show (bring a creature), find (an object out on a route), lost (a person out on a route),
   // deliver (take a parcel to someone in another town) and trade (a daily swap).
   // Quest state lives in q.side[id]: { s: 1 } active (got: true once found/delivered), { s: 2 } done.
-  const HOUSE_SLOTS = [[-23, 10, 1], [-23, -12, 1], [23, 20, -1]];
-  const HOUSE_SLOTS_FINAL = [[-23, 9, 1], [-23, -9, 1]];
   const HOUSES = {
     mossgate: [
       { name: "Fern's Cottage", wall: "#efe2c4", roof: "#8a4b3a", read: ["A well-loved recipe book. Every recipe starts with 'a handful of Sunberries'.", "A pressed clover falls out from between the pages."],
@@ -52093,6 +52152,21 @@ void main() {
       done: ["Six. All six. The shelf is complete. Can you hear the hum?", "Take these, keeper. You've earned them more than anyone."], reward: { cash: 200, rare: 1, items: { goldberry: 3 } },
       after: ["The six tokens hum together at night. Like the wells, before the Long Still."] }
   };
+  Object.assign(SIDE, {
+    hollin: { kind: "fetch", title: "Hollin's sore throat", need: { mintberry: 2 }, hint: "Bring 2 Mintberries to Woodcutter Hollin's cabin on Route 1.",
+      intro: ["*cough* Sawdust, keeper. Gets in your throat.", "A couple of Mintberries would clear it right up. The bushes along the routes have them."],
+      remind: "2 Mintberries, if you find them. *cough*",
+      done: ["Ahh, that's better. Cool as a mountain stream.", "Here. Wardsmoke keeps the wild ones off while you work."], reward: { cash: 20, items: { clear: 3, ward: 2 } },
+      after: ["Throat's fine now. I've started wearing a scarf when I chop. Ada knitted it."] },
+    merrow: { kind: "show", title: "A Gale creature for Merrow", family: "Gale", minLv: 15, hint: "Show Lightkeeper Merrow (Bluff Lighthouse, Route 4) a Gale creature at Lv 15 or higher.",
+      intro: ["Gale creatures keep trying to steal my lamp. I want to understand them.", "Show me one on your team, Lv 15 or higher, and I'll make it worth your while."],
+      remind: "A Gale creature, Lv 15 or higher. Galecrest's routes are full of them, but you'll find a few around here too.",
+      done: ["So that's what they look like up close. Less scary. Still a thief, probably.", "Take these. Thank you, keeper."], reward: { cash: 50, items: { flask: 1 }, shards: 5 },
+      after: ["The lamp's been safe all week. I think word got around."] },
+    ingrid: { kind: "trade", title: "Ingrid's swap", give: { mintberry: 4 }, get: { items: { flask: 1 } },
+      intro: ["Mintberries are worth their weight in gold up here. Helps with the thin air.", "4 Mintberries for a Wellwater Flask. Once a day."],
+      doneToday: "That's today's trade. Come back tomorrow." }
+  });
   const FORTUNES = ["The glints will be generous today. Search every one.", "A creature you underestimate will surprise you.", "Water hides more than it shows. Cast a line.",
     "The Alpha you face today will remember you.", "Someone in a nearby town needs your help. Knock on doors.", "A Goldberry is closer than you think.",
     "Today, patience beats power. Use your items.", "The wind changes. So will your luck."];
@@ -52101,6 +52175,9 @@ void main() {
   Object.entries(HOUSES).forEach(([townKey, houses]) => houses.forEach(hd => hd.residents.forEach(r => {
     if (r.quest) GIVERS[r.quest] = { name: r.name, town: TOWNS.find(t => t.key === townKey).name, house: hd.name };
   })));
+  Object.entries(ROUTE_HOUSES).forEach(([key, hd]) => hd.residents.forEach(r => {
+    if (r.quest) GIVERS[r.quest] = { name: r.name, town: AREAS.find(a => a.key === key).name, house: hd.name };
+  }));
 
   function sideState(id) {
     return S().side[id] || null;
@@ -52155,11 +52232,27 @@ void main() {
     const r = npc.res, p = B.le.player.position;
     npc.mesh.rotation.y = Math.atan2(p.x - npc.mesh.position.x, p.z - npc.mesh.position.z);
     try {
-      if (r.deliver) await deliverTalk(r);
+      if (r.service) await serviceTalk(npc);
+      else if (r.deliver) await deliverTalk(r);
       else if (r.fortune) await talk(r.name, ["Sit, sit. Let me look at you...", FORTUNES[(B.day() * 7 + 3) % FORTUNES.length], "That will be nothing. The spirits insist."]);
       else if (r.quest) await giverTalk(r);
       else await talk(r.name, r.lines);
     } finally { npc.mesh.rotation.y = npc.yaw; }
+  }
+  async function serviceTalk(npc) {
+    const r = npc.res;
+    if (r.service === "heal") return wellspring(npc.door.area);
+    if (r.service === "mart") return mart();
+    if (r.service === "ranger") return rangerTalk({ name: r.name });
+    if (r.service === "coach") return coachTalk({ name: r.name });
+    if (r.service === "rest") {
+      await talk(r.name, r.lines);
+      const ok = await choose(r.name, "Rest here a while?", [{ label: "Rest my team", value: 1 }, { label: "No thanks", value: 0 }]);
+      if (!ok) return;
+      healAll();
+      sfx("rare", .6);
+      await talk("", "Your team rested by the fire. Everyone is fully healed.");
+    }
   }
   async function giverTalk(r) {
     const q = S(), id = r.quest, d = SIDE[id], st = sideState(id);
@@ -52235,16 +52328,18 @@ void main() {
   // --- House interiors: built when you walk in, thrown away when you leave ---
   const INTERIOR_X = 420;
   function buildInterior(door) {
-    const hd = door.house, x0 = INTERIOR_X, z0 = (door.area.area.z0 + door.area.area.z1) / 2;
-    const rand = seeded(5000 + TOWNS.indexOf(door.town) * 17 + door.index * 5);
+    const hd = door.house, kind = hd.service || "home", x0 = INTERIOR_X, z0 = (door.area.area.z0 + door.area.area.z1) / 2;
+    const rand = seeded(5000 + TOWNS.indexOf(door.town) * 17 + door.index * 5 + (door.area.area.kind === "route" ? 900 : 0));
     const group = new T.Group();
     world.root.add(group);
     const lit = batch(), glow = batch(), solids = [];
     const solid = (x, z, hx, hz) => solids.push([x - hx, x + hx, z - hz, z + hz]);
     const wall = shade(hd.wall, -.04), trim = shade(hd.roof, -.05), fam = familyColor(door.town.family);
+    const colors = ["#c0392b", "#2f5d8a", "#5a7a3f", "#f6c453", "#7a3f5a", "#e8dcc8", "#3fb4cf"];
     // Floor, walls (the front is open so the camera can look in), baseboard and windows.
-    cube(lit, x0, -.05, z0, 11.4, .1, 9.4, "#8a6646");
-    for (let k = -4; k <= 4; k++) cube(lit, x0, .004, z0 + k, 11.4, .01, .04, "#6e5034");
+    cube(lit, x0, -.05, z0, 11.4, .1, 9.4, kind === "heal" ? "#b9b3a6" : kind === "mart" ? "#c9c2b4" : "#8a6646");
+    if (kind !== "heal" && kind !== "mart") for (let k = -4; k <= 4; k++) cube(lit, x0, .004, z0 + k, 11.4, .01, .04, "#6e5034");
+    else for (let a = -5; a <= 5; a++) for (let b = -4; b <= 4; b++) if ((a + b) % 2 === 0) cube(lit, x0 + a, .003, z0 + b, .96, .01, .96, shade(kind === "heal" ? "#b9b3a6" : "#c9c2b4", -.05));
     cube(lit, x0, 1.6, z0 - 4.6, 11.4, 3.2, .2, wall);
     for (const s of [-1, 1]) cube(lit, x0 + s * 5.6, 1.6, z0, .2, 3.2, 9.4, shade(wall, -.03));
     cube(lit, x0, .2, z0 - 4.47, 11.2, .4, .06, trim);
@@ -52252,56 +52347,109 @@ void main() {
     for (const s of [-1, 1]) cube(lit, x0 + s * 3.9, .15, z0 + 4.6, 3.4, .3, .2, wall);
     cube(lit, x0, .02, z0 + 4.1, 1.6, .03, .9, "#7a3f3a");
     for (const s of [-1, 1]) {
-      cube(lit, x0 + s * 3.2, 1.9, z0 - 4.48, 1.3, 1.1, .05, trim);
-      put(glow, G.box, x0 + s * 3.2, 1.9, z0 - 4.45, 1.1, .9, .04, "#bfe4ff");
+      cube(lit, x0 + s * 3.4, 1.9, z0 - 4.48, 1.3, 1.1, .05, trim);
+      put(glow, G.box, x0 + s * 3.4, 1.9, z0 - 4.45, 1.1, .9, .04, "#bfe4ff");
     }
-    // Hearth on the back wall.
-    cube(lit, x0, .9, z0 - 4.2, 1.8, 1.8, .6, "#8d8b84");
-    cube(lit, x0, .55, z0 - 3.92, 1, .8, .06, "#1b130d");
-    put(glow, G.cone6, x0, .45, z0 - 3.98, .26, .5, .14, "#ffb03a");
-    put(glow, G.cone6, x0, .4, z0 - 3.95, .14, .6, .08, "#ffe28a");
-    cube(lit, x0, 1.85, z0 - 4.05, 2, .12, .9, "#6b4a2e");
-    solid(x0, z0 - 4.2, 1, .5);
-    // Bed in the back-left corner.
-    const bx = x0 - 4, bz = z0 - 3;
-    cube(lit, bx, .3, bz, 2.2, .6, 2.8, "#6b4a2e");
-    cube(lit, bx, .68, bz + .2, 2, .18, 2.3, hd.roof);
-    cube(lit, bx, .74, bz - 1, 1.6, .2, .6, "#f4f1ea");
-    cube(lit, bx, .8, bz - 1.38, 2.2, 1.6, .12, "#5b4330");
-    solid(bx, bz, 1.15, 1.45);
-    // Table and stools, right of centre.
-    const tx = x0 + 2.6, tz = z0 - 2;
-    cube(lit, tx, .78, tz, 1.8, .1, 1.1, "#9a7550");
-    for (const [dx, dz] of [[-.75, -.4], [.75, -.4], [-.75, .4], [.75, .4]]) cube(lit, tx + dx, .38, tz + dz, .1, .76, .1, "#6b4a2e");
-    for (const s of [-1, 1]) { put(lit, G.cyl10, tx + s * 1.3, .3, tz, .3, .6, .3, "#7a5a3a"); solid(tx + s * 1.3, tz, .3, .3); }
-    put(lit, G.cyl10, tx, .95, tz, .15, .25, .15, pick(["#e98ab0", "#7fd3e0", "#f6c453"], rand));
-    put(lit, G.ball, tx, 1.15, tz, .2, .15, .2, "#4a8640");
-    solid(tx, tz, .95, .6);
+    const hearth = () => {
+      cube(lit, x0, .9, z0 - 4.2, 1.8, 1.8, .6, "#8d8b84");
+      cube(lit, x0, .55, z0 - 3.92, 1, .8, .06, "#1b130d");
+      put(glow, G.cone6, x0, .45, z0 - 3.98, .26, .5, .14, "#ffb03a");
+      put(glow, G.cone6, x0, .4, z0 - 3.95, .14, .6, .08, "#ffe28a");
+      cube(lit, x0, 1.85, z0 - 4.05, 2, .12, .9, "#6b4a2e");
+      solid(x0, z0 - 4.2, 1, .5);
+    };
+    const bed = (bx, bz, blanket) => {
+      cube(lit, bx, .3, bz, 2.2, .6, 2.8, "#6b4a2e");
+      cube(lit, bx, .68, bz + .2, 2, .18, 2.3, blanket);
+      cube(lit, bx, .74, bz - 1, 1.6, .2, .6, "#f4f1ea");
+      cube(lit, bx, .8, bz - 1.38, 2.2, 1.6, .12, "#5b4330");
+      solid(bx, bz, 1.15, 1.45);
+    };
+    const table = (tx, tz, top) => {
+      cube(lit, tx, .78, tz, 1.8, .1, 1.1, "#9a7550");
+      for (const [dx, dz] of [[-.75, -.4], [.75, -.4], [-.75, .4], [.75, .4]]) cube(lit, tx + dx, .38, tz + dz, .1, .76, .1, "#6b4a2e");
+      for (const s of [-1, 1]) { put(lit, G.cyl10, tx + s * 1.3, .3, tz, .3, .6, .3, "#7a5a3a"); solid(tx + s * 1.3, tz, .3, .3); }
+      top(tx, tz);
+      solid(tx, tz, .95, .6);
+    };
+    const vase = (tx, tz) => { put(lit, G.cyl10, tx, .95, tz, .15, .25, .15, pick(["#e98ab0", "#7fd3e0", "#f6c453"], rand)); put(lit, G.ball, tx, 1.15, tz, .2, .15, .2, "#4a8640"); };
+    const rug = () => { put(lit, G.cyl16, x0 - .6, .02, z0 + .6, 2.4, .02, 1.7, shade(fam, -.12)); put(lit, G.cyl16, x0 - .6, .03, z0 + .6, 1.8, .02, 1.2, shade(fam, .08)); };
     // Bookshelf on the right wall (you can read it).
     const sx = x0 + 5.1, sz = z0 + 1.2;
     cube(lit, sx, 1.2, sz, .7, 2.4, 2.2, "#5b4330");
     for (let row = 0; row < 3; row++) for (let k = 0; k < 7; k++)
-      cube(lit, sx - .32, .55 + row * .7, sz - .9 + k * .28 + rand() * .04, .12, .4 + rand() * .15, .2, pick(["#c0392b", "#2f5d8a", "#5a7a3f", "#f6c453", "#7a3f5a", "#e8dcc8"], rand));
+      cube(lit, sx - .32, .55 + row * .7, sz - .9 + k * .28 + rand() * .04, .12, .4 + rand() * .15, .2, pick(colors, rand));
     solid(sx, sz, .45, 1.15);
-    // Rug, plant and a picture.
-    put(lit, G.cyl16, x0 - .6, .02, z0 + .6, 2.4, .02, 1.7, shade(fam, -.12));
-    put(lit, G.cyl16, x0 - .6, .03, z0 + .6, 1.8, .02, 1.2, shade(fam, .08));
+    // A plant by the door.
     put(lit, G.cyl10, x0 - 4.8, .3, z0 + 3, .35, .6, .35, "#b5523b");
     put(lit, G.leaf, x0 - 4.8, .95, z0 + 3, .55, .7, .55, "#3f8a3a");
     solid(x0 - 4.8, z0 + 3, .4, .4);
-    cube(lit, x0 - 5.47, 1.9, z0 + .4, .05, 1, 1.4, "#6b4a2e");
-    cube(lit, x0 - 5.44, 1.9, z0 + .4, .04, .8, 1.2, shade(fam, .1));
+
+    if (kind === "home") {
+      hearth();
+      bed(x0 - 4, z0 - 3, hd.roof);
+      table(x0 + 2.6, z0 - 2, vase);
+      rug();
+      cube(lit, x0 - 5.47, 1.9, z0 + .4, .05, 1, 1.4, "#6b4a2e");
+      cube(lit, x0 - 5.44, 1.9, z0 + .4, .04, .8, 1.2, shade(fam, .1));
+    } else if (kind === "heal") {
+      // The healing pool and benches.
+      put(lit, G.cyl16, x0, .25, z0 - 2.4, 2.4, .5, 1.8, "#a7a39a");
+      put(glow, G.cyl16, x0, .51, z0 - 2.4, 2, .04, 1.5, "#7fe7e0");
+      put(glow, G.cyl16, x0, .52, z0 - 2.4, 1.1, .04, .8, "#c8fff8");
+      put(lit, G.cyl10, x0, 1, z0 - 3.9, .35, 2, .35, "#a7a39a");
+      put(glow, G.ball, x0, 2.15, z0 - 3.9, .3, .3, .3, "#9ff2e6");
+      solid(x0, z0 - 2.4, 2.2, 1.7);
+      solid(x0, z0 - 3.9, .4, .4);
+      for (const s of [-1, 1]) { cube(lit, x0 + s * 4.2, .35, z0 - 1.2, .8, .3, 2.4, "#8a6646"); for (const e of [-1, 1]) cube(lit, x0 + s * 4.2, .17, z0 - 1.2 + e * 1, .7, .34, .15, "#6b4a2e"); solid(x0 + s * 4.2, z0 - 1.2, .45, 1.2); }
+      rug();
+    } else if (kind === "mart") {
+      // Counter with a register, shelves of supplies.
+      cube(lit, x0, .5, z0 - 2.4, 6.4, 1, .9, "#9a7550");
+      cube(lit, x0, 1.03, z0 - 2.4, 6.6, .06, 1.05, "#c9a36a");
+      cube(lit, x0 + 2.2, 1.25, z0 - 2.4, .6, .4, .5, "#3a3a44");
+      cube(lit, x0 + 2.2, 1.35, z0 - 2.15, .45, .12, .05, "#7fe7a0");
+      solid(x0, z0 - 2.4, 3.3, .5);
+      for (const s of [-1, 1]) cube(lit, x0 + s * 3.5, .5, z0 - 3.4, .9, 1, 1.2, "#9a7550");
+      solid(x0 - 3.5, z0 - 3.4, .5, .65);
+      solid(x0 + 3.5, z0 - 3.4, .5, .65);
+      cube(lit, x0, 1.7, z0 - 4.3, 6, 2.2, .4, "#6b4a2e");
+      for (let row = 0; row < 3; row++) for (let k = 0; k < 14; k++) cube(lit, x0 - 2.8 + k * .43, 1 + row * .7, z0 - 4.05, .3, .32, .2, pick(colors, rand));
+      cube(lit, x0 - 5.1, 1.2, z0 + 1, .7, 2.4, 3.4, "#6b4a2e");
+      for (let row = 0; row < 3; row++) for (let k = 0; k < 9; k++) cube(lit, x0 - 4.75, .5 + row * .7, z0 - .4 + k * .34, .2, .3, .26, pick(colors, rand));
+      solid(x0 - 5.1, z0 + 1, .45, 1.75);
+    } else if (kind === "ranger") {
+      hearth();
+      bed(x0 - 4, z0 - 3, "#4f6b3a");
+      table(x0 + 2.6, z0 - 1.8, (tx, tz) => { cube(lit, tx, .84, tz, 1.4, .02, .9, "#e8dcb8"); cube(lit, tx - .2, .86, tz, .5, .01, .3, "#5a7a3f"); cube(lit, tx + .3, .86, tz + .2, .3, .01, .2, "#3f9fbf"); });
+      cube(lit, x0 - 5.46, 1.8, z0 + .6, .06, 1.4, 2.2, "#6b4a2e");
+      for (let k = 0; k < 3; k++) cube(lit, x0 - 5.42, 1.8 + (k - 1) * .35, z0 + .1 + k * .5, .03, .3, .4, "#f4f1ea");
+      rug();
+    } else if (kind === "coach") {
+      for (let a = -2; a <= 2; a++) for (let b = -1; b <= 1; b++) cube(lit, x0 + a * 1.6, .015, z0 - 1 + b * 1.6, 1.55, .03, 1.55, (a + b) % 2 ? "#3f5f9a" : "#4f6faa");
+      for (const s of [-1, 1]) {
+        const dx = x0 + s * 3.6, dz = z0 - 3.2;
+        put(lit, G.cyl6, dx, .8, dz, .08, 1.6, .08, "#6b4a2e");
+        put(lit, G.cyl10, dx, 1.3, dz, .35, .8, .35, "#c9a36a");
+        put(lit, G.ball, dx, 1.95, dz, .26, .26, .26, "#c9a36a");
+        cube(lit, dx, .05, dz, .8, .1, .8, "#5b4330");
+        solid(dx, dz, .4, .4);
+      }
+      cube(lit, x0, .5, z0 - 4.2, 3, 1, .5, "#5b4330");
+      for (let k = 0; k < 5; k++) put(lit, G.cyl10, x0 - 1.2 + k * .6, 1.1, z0 - 4.2, .2, .2, .2, "#3a3a44", 0, Math.PI / 2);
+      solid(x0, z0 - 4.2, 1.5, .3);
+    }
     group.add(bake(lit, G.lit));
     group.add(bake(glow, G.glow));
     // Residents.
     const spots = [[x0 - 1.8, z0 - 1.2], [x0 + 2.2, z0 + .6]];
     const npcs = [];
     hd.residents.filter(residentShown).forEach((r, i) => {
-      const [x, z] = spots[i] || spots[0];
+      const [x, z] = r.at ? [x0 + r.at[0], z0 + r.at[1]] : spots[i] || spots[0];
       const mesh = person(r.look || LOOKS[i % LOOKS.length]);
       mesh.position.set(x, 0, z);
       group.add(mesh);
-      npcs.push({ kind: "resident", name: r.name, res: r, mesh, yaw: 0, homeX: x, homeZ: z });
+      npcs.push({ kind: "resident", name: r.name, res: r, door, mesh, yaw: 0, homeX: x, homeZ: z });
       solid(x, z, .45, .45);
     });
     world.interior = { group, x: x0, z: z0, solids, npcs, door, shelf: { x: sx - .9, z: sz } };
@@ -52343,22 +52491,28 @@ void main() {
     });
     sfx("coin", .4);
   }
-  async function exitHouse() {
+  // Throws the interior away and puts the outdoor look back (the caller places the player).
+  function dropInterior() {
     const r = world.interior;
-    if (!r) return;
+    if (!r) return null;
+    const le = B.le, sc = le.scene, area = r.door.area.area;
+    world.interior = null;
+    r.group.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+    world.root.remove(r.group);
+    sc.fog.color.set(area.fog);
+    if (sc.background?.set) sc.background.set(area.sky);
+    le.camSph.pitch = r.saved.pitch;
+    le.camSph.dist = r.saved.dist;
+    return r;
+  }
+  async function exitHouse() {
+    if (!world.interior) return;
     await fade(() => {
-      const le = B.le, sc = le.scene, area = r.door.area.area;
-      world.interior = null;
-      r.group.traverse(o => { if (o.geometry) o.geometry.dispose(); });
-      world.root.remove(r.group);
-      sc.fog.color.set(area.fog);
-      if (sc.background?.set) sc.background.set(area.sky);
+      const r = dropInterior(), le = B.le;
       const x = r.door.x + r.door.face * .4, z = r.door.z - 1.2;
       le.placePlayer(x, z);
       le.player.rotation.y = Math.PI;
       le.camSph.yaw = Math.PI;
-      le.camSph.pitch = r.saved.pitch;
-      le.camSph.dist = r.saved.dist;
       le.snapCamera();
       world.step = { x, z };
       showAreasNear(z);
@@ -52558,7 +52712,7 @@ void main() {
     const i = TOWNS.findIndex(t => t.key === key);
     const info = world.areas.find(a => a.area.kind === "town" && a.area.index === i);
     if (!info || !info.heal) return { x: 0, z: RETURN_GATE_Z - 11, yaw: Math.PI };
-    return { x: info.heal.x + 1.2, z: info.heal.z, yaw: Math.PI / 2 };
+    return { x: info.heal.x + .4, z: info.heal.z - 1.4, yaw: Math.PI };
   }
   async function enter() {
     if (world.saved || fading || entering) return;
@@ -52599,6 +52753,7 @@ void main() {
   function leave() {
     if (fading) return;
     fade(() => {
+      dropInterior();
       const sc = B.le.scene, saved = world.saved;
       if (saved) {
         if (saved.background != null && sc.background?.setHex) sc.background.setHex(saved.background);
@@ -52826,8 +52981,6 @@ void main() {
     for (const info of infos) for (const door of info.doors)
       if (Math.hypot(p.x - door.x, p.z - door.z) < 1.6) return { label: "Enter " + door.house.name, type: "enter", door };
     for (const info of infos) {
-      if (info.heal && Math.hypot(p.x - info.heal.x, p.z - info.heal.z) < 2.6) return { label: "Rest at the Wellspring", type: "heal", info };
-      if (info.mart && Math.hypot(p.x - info.mart.x, p.z - info.mart.z) < 2.6) return { label: "Keeper Mart", type: "mart", info };
     }
     let best = null, bestD = 2.4;
     for (const info of infos) for (const npc of info.npcs) {
@@ -52923,7 +53076,7 @@ void main() {
       const to = await choose("Kite post", "Where should the kites carry you?", opts);
       if (to) {
         q.lastHeal = to;
-        await fade(() => { const s = healSpot(to); placeAt(s.x, s.z, s.yaw); });
+        await fade(() => { dropInterior(); const s = healSpot(to); placeAt(s.x, s.z, s.yaw); });
       }
     } else if (v === "shop") leave();
   }
