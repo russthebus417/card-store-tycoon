@@ -1,6 +1,9 @@
 """Import AI-generated art for a story creature into the game.
 
-usage: python3 tools/storyart/import_art.py <Name> --sprite S.png --common C.png --sr R.png [--html index.html]
+usage: python3 tools/storyart/import_art.py <Name> --sprite S.png --common C.png --sr R.png [--html index.html] [--raw]
+
+--raw: the images are finished output of tools/storyart/pixelize.py and are copied unchanged (lossless).
+       This is the approved pipeline for story art; the non-raw path is the old auto-crop/resize.
                                             [--crop-common x0,y0,x1,y1] [--crop-sr ...] [--focus-common 0.5,0.5]
 
 - Battle sprite: magenta (or any flat) background removed, edges cleaned, cropped,
@@ -20,12 +23,17 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-STORY = ["Wellsprout", "Bramblebore", "Mosshell", "Thistlequill", "Oakwarden",
-         "Pearlotter", "Beaconcrab", "Foamare", "Tidepup", "Leviafin",
-         "Candlemander", "Forgebear", "Ashling", "Sizzlebat", "Kilnram",
-         "Quartzfox", "Cairnback", "Scaleplate", "Amberbeetle", "Obelith",
-         "Breezeling", "Stormstag", "Fluffseed", "Skytalon", "Cloudbaleen",
-         "Lunacat", "Wispfox", "Omenrook", "Gloomjelly", "Eclipsion"]
+def _story1_name():
+    """Story creature #1's name comes from the single STORY1_NAME constant in index.html."""
+    try:
+        html = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
+        return re.search(r'const STORY1_NAME = "([^"]+)";', html).group(1)
+    except Exception:
+        return "Pebblewell"
+
+
+STORY1 = _story1_name()
+STORY = [STORY1, "Briarbore", "Dolmaroth", "Thistleroll", "Oakengale", "Pearlward", "Beaconclaw", "Surgemare", "Conchorus", "Lumiathan", "Tallowyn", "Forgemaw", "Scorchswift", "Ashgeist", "Glazarch", "Scythyst", "Terravast", "Razorfan", "Ambryx", "Sphynox", "Spindrel", "Tempestrum", "Dandeleon", "Origash", "Cirrobaleen", "Crescendrake", "Fenwraith", "Augurion", "Somnelle", "Coronath"]
 CARD_W, CARD_H = 145, 96
 SPRITE_W, SPRITE_H = 144, 126
 
@@ -119,11 +127,15 @@ def set_art(html, number, uri):
 
 def mark_ready(html, name):
     m = re.search(r"const storyArtReady = new Set\(\[(.*?)\]\);", html)
-    names = re.findall(r'"([^"]+)"', m.group(1))
+    names = [n for n in re.findall(r'"([^"]+)"', m.group(1)) if n in STORY]
+    if "STORY1_NAME" in m.group(1):
+        names.append(STORY1)
     if name not in names:
         names.append(name)
-    names.sort(key=STORY.index)
-    return html[:m.start()] + "const storyArtReady = new Set([" + ", ".join('"%s"' % n for n in names) + "]);" + html[m.end():]
+    names = sorted(set(names), key=STORY.index)
+    # story creature #1 is written as the STORY1_NAME constant so its name lives in one place
+    items = ["STORY1_NAME" if n == STORY1 else '"%s"' % n for n in names]
+    return html[:m.start()] + "const storyArtReady = new Set([" + ", ".join(items) + "]);" + html[m.end():]
 
 
 def main():
@@ -136,13 +148,27 @@ def main():
     ap.add_argument("--focus-common", default=".5,.5"); ap.add_argument("--focus-sr", default=".5,.5")
     ap.add_argument("--preview", help="folder to write the processed images for checking")
     ap.add_argument("--no-ready", action="store_true", help="don't mark the creature as ready")
+    ap.add_argument("--raw", action="store_true",
+                    help="images are finished pixelize.py output: copy them unchanged (lossless WebP, no cut/crop/resize/sharpen)")
+    ap.add_argument("--no-touchup", action="store_true",
+                    help="skip chunkycrisp.py (the standard sprite look: 2x pixels, crisp texture, dark outline)")
     a = ap.parse_args()
     idx = STORY.index(a.name) + 1
     cid = 151 + idx
     html = open(a.html, encoding="utf-8").read()
     box = lambda v: tuple(int(x) for x in v.split(",")) if v else None
     foc = lambda v: tuple(float(x) for x in v.split(","))
-    if a.sprite:
+    if a.sprite and a.raw:
+        sp = Image.open(a.sprite).convert("RGBA")
+        assert sp.width <= SPRITE_W and sp.height <= SPRITE_H, "raw sprite must fit 144x126"
+        if not a.no_touchup:
+            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+            import chunkycrisp
+            sp = chunkycrisp.chunky_crisp(sp)
+        sp.save(os.path.join(a.assets, "%d.webp" % cid), "WEBP", lossless=True, quality=100, method=6)
+        if a.preview: sp.save(os.path.join(a.preview, a.name + "_sprite.png"))
+        print("sprite (raw)", sp.size)
+    elif a.sprite:
         cut, bg = cut_background(Image.open(a.sprite))
         sp = finish_sprite(cut)
         sp.save(os.path.join(a.assets, "%d.webp" % cid), "WEBP", quality=92, method=6)
@@ -152,8 +178,14 @@ def main():
                                              ("sr", a.sr, a.crop_sr, a.focus_sr, 370 + idx)):
         if not path:
             continue
-        art = card_crop(Image.open(path), box(crop), foc(focus))
-        html = set_art(html, number, webp_b64(art))
+        if a.raw:
+            art = Image.open(path).convert("RGB")
+            assert art.size == (CARD_W, CARD_H), "raw card art must be 145x96"
+            buf = io.BytesIO(); art.save(buf, "WEBP", lossless=True, quality=100, method=6)
+            html = set_art(html, number, "data:image/webp;base64," + base64.b64encode(buf.getvalue()).decode())
+        else:
+            art = card_crop(Image.open(path), box(crop), foc(focus))
+            html = set_art(html, number, webp_b64(art))
         if a.preview: art.save(os.path.join(a.preview, a.name + "_" + kind + ".png"))
         print(kind, "-> print", number)
     if not a.no_ready:
