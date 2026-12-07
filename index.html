@@ -665,7 +665,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.07-r238</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.07-r239</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -51304,14 +51304,15 @@ void main() {
     box(g, 0, 4.3, 0, EW * 2 + .3, .22, ED * 2 + .3, "#3a2a24");
     for (let k = 0; k < 5; k++) box(g, EW + .01, .4 + k * .82, 0, .02, .04, ED * 2 - .2, "#7a3e2c");    // mortar lines
     const fx = EW + .02;
-    box(g, fx, 1.05, 0, .06, 2.1, 1.2, "#2b2f36");                   // door
-    box(g, fx + .01, 1.35, 0, .04, 1.1, .8, "#9fd0e0", true);         // door glass
-    box(g, fx + .04, 1.0, .42, .04, .08, .14, "#d8b45a");             // handle
+    // Layers stand clear of each other (no shared faces), so they don't flicker from a distance.
+    box(g, EW + .05, 1.05, 0, .1, 2.1, 1.2, "#2b2f36");               // door
+    box(g, EW + .13, 1.35, 0, .04, 1.1, .8, "#9fd0e0", true);          // door glass
+    box(g, EW + .19, 1.0, .42, .06, .08, .14, "#d8b45a");              // handle
     for (const s of [-1, 1]) {
-      box(g, fx, 1.5, s * 2.5, .06, 1.6, 2.2, "#22262c");             // display windows
-      box(g, fx + .01, 1.5, s * 2.5, .04, 1.4, 2.0, "#ffe7b0", true);
+      box(g, EW + .05, 1.5, s * 2.5, .1, 1.6, 2.2, "#22262c");         // display windows
+      box(g, EW + .13, 1.5, s * 2.5, .04, 1.4, 2.0, "#ffe7b0", true);
       ["#c0392b", "#2f5d8a", "#f6c453", "#5a7a3f", "#7a3f5a"].forEach((col, i) => {
-        const sl = box(g, fx + .03, 1.2 + (i % 2) * .5, s * 2.5 - .75 + i * .38, .02, .42, .42, col);
+        const sl = box(g, EW + .18, 1.2 + (i % 2) * .5, s * 2.5 - .75 + i * .38, .02, .42, .42, col);
         sl.rotation.x = (i - 2) * .06;
       });
     }
@@ -51322,7 +51323,7 @@ void main() {
     disc.rotation.z = Math.PI / 2;
     const lab = cyl(g, fx + .13, 3.35, -3.6, .15, .05, "#ff7ab8", 14);
     lab.rotation.z = Math.PI / 2;
-    const paw = textPlane(g, "CHISPA ON DUTY", fx + .05, .78, 2.5, 1.6, .26, { bg: "#ffe7b0", color: "#6e4526", size: .6 });
+    const paw = textPlane(g, "CHISPA ON DUTY", EW + .23, .78, 2.5, 1.6, .26, { bg: "#ffe7b0", color: "#6e4526", size: .6 });
     paw.rotation.y = Math.PI / 2;
     // Sandwich board on the pavement.
     const sb = new T.Group();
