@@ -8,7 +8,8 @@ Measured from the existing art (assets/wildbound/battle/*.webp and illustratedPr
 
 usage:
   python3 pixelize.py sprite IN.png OUT.png [--colors 40] [--grid 72x63]
-  python3 pixelize.py card   IN.png OUT.png [--colors 56] [--focus 0.5,0.5]
+  python3 pixelize.py card   IN.png OUT.png [--colors 56] [--focus 0.5,0.5] [--bright 0.6]
+  (--bright lifts darks + saturation toward Mosskip's bright clean look; also on sprite)
 OUT for a sprite is the final 2x sprite (<=144x126); for a card it's the final 145x96 image.
 """
 import argparse, os, sys
@@ -93,6 +94,20 @@ def punch(img, sat=1.15, con=1.08):
     return ImageEnhance.Contrast(ImageEnhance.Color(img).enhance(sat)).enhance(con)
 
 
+def brighten(img, amount):
+    """Lift mids/darks and saturation toward the bright, clean Mosskip look. amount 0 = off, ~1 = strong.
+    Value gets a gamma lift (darks rise most), saturation scales up, near-black outline pixels stay dark."""
+    if not amount:
+        return img
+    hsv = np.asarray(img.convert("HSV")).astype(float) / 255
+    v = hsv[..., 2]
+    lifted = v ** (1 - .35 * amount)
+    hsv[..., 2] = np.where(v < .12, v, lifted)
+    sat = hsv[..., 1]
+    hsv[..., 1] = np.clip(sat * (1 + .3 * amount * np.clip((sat - .2) / .25, 0, 1)), 0, 1)   # greys stay grey
+    return Image.fromarray((hsv * 255).astype(np.uint8), "HSV").convert("RGB")
+
+
 def neighbours(mask):
     m = np.zeros_like(mask)
     m[1:] |= mask[:-1]; m[:-1] |= mask[1:]; m[:, 1:] |= mask[:, :-1]; m[:, :-1] |= mask[:, 1:]
@@ -165,7 +180,7 @@ def despill(rgb, alpha, bg=(255, 0, 255)):
     return out
 
 
-def sprite(src, out, colors=48, grid=(72, 63), clean=True):
+def sprite(src, out, colors=48, grid=(72, 63), clean=True, bright=0.0):
     cut, bgc = cut_background(Image.open(src))
     a = np.asarray(cut)[..., 3]
     ys, xs = np.nonzero(a > 40)
@@ -180,7 +195,7 @@ def sprite(src, out, colors=48, grid=(72, 63), clean=True):
     alpha, fixed = fill_small_holes(alpha.copy(), s[..., :3].copy())
     alpha = drop_specks(alpha)
     s = s.copy(); s[..., :3] = despill(fixed, alpha, tuple(bgc))
-    rgb = np.asarray(quantize(punch(Image.fromarray(s[..., :3]), 1.2, 1.12), colors))
+    rgb = np.asarray(quantize(brighten(punch(Image.fromarray(s[..., :3]), 1.2, 1.12), bright), colors))
     if clean:
         # tidy texture into cleaner clumps: majority filter, but keep very dark/bright pixels (lines, eye shine)
         moded = np.asarray(Image.fromarray(rgb).filter(ImageFilter.ModeFilter(3)))
@@ -224,7 +239,7 @@ def sprite(src, out, colors=48, grid=(72, 63), clean=True):
     return img
 
 
-def card(src, out, colors=56, focus=(.5, .5), size=(145, 96)):
+def card(src, out, colors=56, focus=(.5, .5), size=(145, 96), bright=0.0):
     img = Image.open(src).convert("RGB")
     w, h = img.size
     t = size[0] / size[1]
@@ -234,7 +249,7 @@ def card(src, out, colors=56, focus=(.5, .5), size=(145, 96)):
         nh = round(w / t); y0 = round(min(max(focus[1] * h - nh / 2, 0), h - nh)); img = img.crop((0, y0, w, y0 + nh))
     mid = np.asarray(img.resize((size[0] * 3, size[1] * 3), Image.BOX))
     small = Image.fromarray(glow_sample(mid, flatten=3).astype(np.uint8))   # crisp centre sample, keeps glow details
-    small = quantize(punch(small, 1.12, 1.06), colors)
+    small = quantize(brighten(punch(small, 1.12, 1.06), bright), colors)
     small.save(out)
     return small
 
@@ -242,10 +257,10 @@ def card(src, out, colors=56, focus=(.5, .5), size=(145, 96)):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("kind", choices=["sprite", "card"]); ap.add_argument("src"); ap.add_argument("out")
-    ap.add_argument("--colors", type=int); ap.add_argument("--grid", default="72x63"); ap.add_argument("--focus", default=".5,.5"); ap.add_argument("--no-clean", action="store_true")
+    ap.add_argument("--colors", type=int); ap.add_argument("--grid", default="72x63"); ap.add_argument("--focus", default=".5,.5"); ap.add_argument("--no-clean", action="store_true"); ap.add_argument("--bright", type=float, default=0.0)
     a = ap.parse_args()
     if a.kind == "sprite":
-        sprite(a.src, a.out, a.colors or 48, tuple(int(v) for v in a.grid.split("x")), not a.no_clean)
+        sprite(a.src, a.out, a.colors or 48, tuple(int(v) for v in a.grid.split("x")), not a.no_clean, a.bright)
     else:
-        card(a.src, a.out, a.colors or 56, tuple(float(v) for v in a.focus.split(",")))
+        card(a.src, a.out, a.colors or 56, tuple(float(v) for v in a.focus.split(",")), bright=a.bright)
     print("wrote", a.out)

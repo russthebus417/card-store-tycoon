@@ -54,6 +54,8 @@ If a result drifts off-style, reply with: *"Closer to the reference: chunkier pi
 **Super Rare**
 > Same rendering as the attached SR cards (`ref/p177_6x.png`, `ref/p178_6x.png`) + the raw sprite. The same Briarbore, exactly one horn on its snout (no other horns, no drills on its legs), bursting head-first through a wall of giant thorny brambles, its horn glowing green with a spiral of energy, splinters and leaves flying, purple dusk sky. Only this one creature, no other animals.
 
+**Brightened (Dec 2026, final in `ready/153_Briarbore/`):** re-ran the sprite through GenerateImage with refs `ref/mosskip6x.png` + the v4 raw sprite and the prompt "Redraw the SAME creature as the second attached image (same design, same pose, same silhouette, facing right) but recoloured and relit to match the first attached sprite (Mosskip): bright even lighting, light clean colours, high-key, big simple cel-shade bands, much less fine texture … warm medium-brown bark armour plates with bright tan highlights, vivid bright yellow-green bramble cables and head armour, pale cream thorn spines and claws, a bright green spiral horn, three big glossy bright purple blackberries". Then `pixelize.py sprite … --bright 1.0`. Cards are the v4 cards re-pixelized with `--bright 0.9`.
+
 **Post-process (required):** `pixelize.py sprite` / `pixelize.py card`, then `import_art.py Briarbore --raw ...`.
 
 ---
@@ -71,6 +73,8 @@ If a result drifts off-style, reply with: *"Closer to the reference: chunkier pi
 
 **Super Rare**
 > Same rendering as the attached SR cards (`ref/p177_6x.png`, `ref/p178_6x.png`) + the raw sprite. Dolmaroth rearing its head and roaring at night inside a ring of ancient standing stones, green rune light erupting upward, swirling glowing leaves and sparks, epic legendary mood. Only this one creature, no other animals.
+
+**Brightened (Dec 2026, final in `ready/154_Dolmaroth/`):** same recolour pass ("Redraw the SAME creature … recoloured and relit to match Mosskip … light warm-grey stone body in big smooth slabs with pale highlights, vivid bright yellow-green moss mane in big clean clumps, three pale grey standing stones with big bright glowing green runes, pale cream horns and claws, big bright glowing green eyes"), then `pixelize.py sprite … --bright 0.6`. Cards are the v4 cards re-pixelized with `--bright 0.9`.
 
 **Post-process (required):** `pixelize.py sprite` / `pixelize.py card`, then `import_art.py Dolmaroth --raw ...`.
 
