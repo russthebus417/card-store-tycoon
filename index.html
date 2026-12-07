@@ -665,7 +665,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.07-r252</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.07-r253</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -38950,12 +38950,16 @@ void main() {
         t.title + '</h2><p class="hint">' + t.body + '</p><div class="tips-dots">' + i +
         '</div><button class="primary" id="btnHelpNext">' + (e ? "Let\u2019s play" : "Next") + "</button>" + (bs >
           0 ? '<button class="ghost-btn" id="btnHelpBack">Back</button>' : "") +
-        (window.CSTCoach ? '<button class="ghost-btn" id="btnHelpTour">Show me around (guided tour)</button>' : ""), z("btnHelpNext").onclick = () => {
+        (window.CSTCoach ? '<button class="ghost-btn" id="btnHelpTour">Show me around (guided tour)</button>' : "") + (window.WildsQuest && window.WildsQuest.guide ? '<button class="ghost-btn" id="btnHelpWild">\u{1F4D6} Wildbound & the Wilds guide</button>' : ""), z("btnHelpNext").onclick = () => {
           e ? (w.seenHelp = !0, ct(z("helpOverlay"), !1), Rt()) : (bs++, ou())
         };
       let n = z("btnHelpBack");
       n && (n.onclick = () => {
         bs--, ou()
+      });
+      let wild = z("btnHelpWild");
+      wild && (wild.onclick = () => {
+        ct(z("helpOverlay"), !1), w.seenHelp = !0, window.WildsQuest.guide("wildbound")
       });
       let tour = z("btnHelpTour");
       tour && (tour.onclick = () => {
@@ -54078,6 +54082,22 @@ void main() {
 .wq-map-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
 .wq-mission { background: #ffffff10; border-left: 5px solid #f6c453; border-radius: 10px; padding: 10px 12px; display: grid; gap: 4px; margin-bottom: 8px; }
 .wq-mission b { color: #fff3d6; }
+.wq-guide-toc { display: grid; gap: 8px; margin: 8px 0 4px; }
+.wq-guide-ch { display: flex; align-items: center; gap: 12px; text-align: left; padding: 10px 12px; border: 0; border-radius: 14px; background: #ffffff12; color: #fff; cursor: pointer; font: inherit; }
+.wq-guide-ch:active { background: #ffffff22; }
+.wq-guide-ico { font-size: 26px; width: 34px; text-align: center; flex: none; }
+.wq-guide-cht { display: grid; gap: 2px; }
+.wq-guide-cht b { font-size: 15px; }
+.wq-guide-cht small { color: #cbbfd8; font-size: 12.5px; }
+.wq-guide-top { display: flex; align-items: center; gap: 10px; margin: 2px 0 8px; }
+.wq-guide-page { background: #ffffff0f; border-radius: 14px; padding: 12px 14px; }
+.wq-guide-page h3 { margin: 0 0 8px; font-size: 18px; color: #fff3d6; }
+.wq-guide-page p { margin: 0 0 9px; font-size: 14.5px; line-height: 1.45; color: #f1ebf7; }
+.wq-guide-page p i { color: #f6c453; font-style: normal; font-weight: 800; }
+.wq-guide-img { float: right; width: 84px; height: 84px; object-fit: contain; image-rendering: pixelated; margin: 0 0 6px 8px; }
+.wq-guide-jump { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.wq-guide-nav { display: flex; gap: 8px; margin-top: 12px; }
+.wq-guide-nav .wq-btn { flex: 1; }
 .wq-step { font: 600 13px system-ui, sans-serif; color: #e6dcf0; }
 .wq-step.done { color: #8fd18f; text-decoration: line-through; text-decoration-color: #8fd18f88; }
 .wq-step.now { color: #ffd76a; font-weight: 800; }
@@ -54951,7 +54971,7 @@ void main() {
     if (L.sigils && q.sigils.length < L.sigils) return { open: false, need: L.sigils + " sigils" + (L.sigils === 6 ? " (all six)" : "") };
     if (L.keepers != null && !q.sigils.includes(L.keepers)) {
       const t = TOWNS[L.keepers];
-      if (!t.keepers.every((k, i) => q.beaten[t.key + "-k" + i])) return { open: false, need: "beat " + t.keepers.map(k => k.name).join(" and ") + " in " + t.name };
+      if (!t.keepers.every((k, i) => q.beaten[t.key + "-k" + i])) return { open: false, need: t.keepers.map(k => k.name).join(" and ") + " beaten in " + t.name };
     }
     if (L.level && topTeamLevel() < L.level) return { open: false, need: "a team creature at Lv " + L.level };
     return { open: true, need: "" };
@@ -57734,9 +57754,11 @@ void main() {
     const q = S();
     if (area.kind === "town") {
       if (!q.visited.includes(area.key)) { q.visited.push(area.key); save(); }
+      if (area.side) queueTip("sidetown"); else if (area.index > 0) queueTip("town");
       const town = area.town;
       banner(town.name, (town.side ? (town.side.dir < 0 ? "West" : "East") + " of " + TOWNS[town.side.from].name + " · " + TRIALS[town.trial || town.key].name : town.final ? "The Aurora shrine" : town.family + " Well · " + town.warden.name) + " · " + weatherLabel(area.family));
     } else {
+      queueTip(area.route.landmark ? "landmark" : "route");
       const parts = area.route.name.split(" · "), lv = "Lv " + area.route.lv[0] + "–" + area.route.lv[1];
       banner(parts[1] || parts[0], (parts[1] ? parts[0] + " · " + lv : "Landmark · " + lv) + " · " + weatherLabel(area.family));
     }
@@ -57920,6 +57942,7 @@ void main() {
     last.z = p.z;
     if (world.interior?.trial) { if (q.flags.started && q.party.length) trialSight(p); return; }
     if (!world.interior && storyArrival(p)) return;
+    if (firstTips(p)) return;
     const info = areaInfoAt(p.z);
     if (!info || !q.flags.started || !q.party.length) return;
     if (!world.interior) { checkDiscovery(info, p); markExplored(p); }
@@ -59905,7 +59928,8 @@ void main() {
       const topic = await choose(npc.name, "What would you like to know, keeper?", [
         { label: "Where should I go next?", value: "next" }, { label: "Type matchups", value: "types" },
         { label: "Moves and status effects", value: "moves" }, { label: "Rules of the Wilds", value: "rules" }, { label: "Things to do on the routes", value: "routes" },
-        { label: "Weather and night", value: "weather" }, { label: "The story so far", value: "story" }, { label: "Nothing, thanks", value: "" }]);
+        { label: "Weather and night", value: "weather" }, { label: "The story so far", value: "story" }, { label: "📖 Open the Field Guide", value: "guide" }, { label: "Nothing, thanks", value: "" }]);
+      if (topic === "guide") return guideMenu();
       if (topic === "next") await talk(npc.name, next < 0 ? ["All six sigils! Go to the Aurora Summit, keeper. Crownmorrow and the Rift Gate are waiting."] :
         ["Your next challenge is the " + TOWNS[next].family + " Well in " + TOWNS[next].name + ".",
           ...(TRIALS[TOWNS[next].key] && !trialDone(TOWNS[next].key) ? ["Warden " + TOWNS[next].warden.name.replace(/^Warden /, "") + " only battles keepers who've cleared the " + TRIALS[TOWNS[next].key].name + " " + trialWhere(TOWNS[next].key) + " first." + (TRIALS[TOWNS[next].key].pass ? " It's a ship, so you'll need a boarding pass from Ferryman Osk on Route 2." : "")] : []),
@@ -59984,6 +60008,9 @@ void main() {
       "Tap Keeper any time to see your team, use items and add more creatures from your collection.",
       "Walk south through Mossgate to find the Grove Well. Its Warden, Bryony, is waiting.",
       "Rest at any Wellspring. If your team faints, that's where you'll wake up."]);
+    const read = await choose("Warden Ilse", "One more thing: every keeper gets a copy of the Keeper's Field Guide. It explains the cards, battles and the whole map, a page at a time.", [
+      { label: "Read it now", value: 1, sub: "You can open it any time from Keeper › Guide" }, { label: "Later", value: 0 }]);
+    if (read) guideMenu("wildbound");
   }
 
   // --- Ranger quests (3 a day), Training Hall and the Rift --------------------------------------
@@ -60206,12 +60233,252 @@ void main() {
   }
 
   // --- Keeper menu: team, bag and journey -------------------------------------------------
+  // --- Keeper's Field Guide (r253) ------------------------------------------------------------------
+  // A tutorial book: what Wildbound is, Wild DNA, battles, catching cards, money and daily things, how the
+  // map fits together, a page for every town (and its side road), and what comes after the story. Opens from
+  // Keeper › Guide, from Warden Ilse, and from the shop's ❓ help. Short tips also pop up the first time you
+  // reach a new kind of place (firstTips); they can be turned off at the bottom of the contents.
+  const T_FAMS = ["Grove", "Ember", "Tide", "Stone", "Gale", "Dusk"];
+  function guideTypeLines() {
+    return T_FAMS.map(a => {
+      const strong = T_FAMS.filter(d => W().typeMultiplier(a, d) > 1), weak = T_FAMS.filter(d => W().typeMultiplier(a, d) < 1);
+      return "<b style='color:" + familyColor(a) + "'>" + a + "</b> hits " + (strong.join(" & ") || "nothing") + " hard" + (weak.length ? "; " + weak.join(" & ") + " resist it." : ".");
+    });
+  }
+  function routeChain(i) {
+    return [ROUTES[i], ...(LEGS[i] || [])].filter(Boolean).map(r => {
+      const parts = r.name.split(" · ");
+      return (parts[1] ? parts[1] + " (" + parts[0] + ")" : r.name + " (landmark)") + ", Lv " + r.lv[0] + "–" + r.lv[1];
+    });
+  }
+  function townGuidePage(i) {
+    const q = S(), t = TOWNS[i], here = q.visited.includes(t.key), won = q.sigils.includes(i);
+    const p = [];
+    const status = t.final ? (q.flags.crown ? "✓ Crownmorrow beaten" : here ? "Visited" : "Not reached yet") : won ? "✓ " + SIGILS[i] + " won" : here ? "Visited · sigil not won yet" : "Not reached yet";
+    p.push("<i>" + status + "</i>");
+    p.push(t.blurb);
+    if (!t.final) {
+      const tr = TRIALS[t.key];
+      p.push("<b>The " + t.family + " Well.</b> Beat Keepers " + t.keepers.map(k => k.name.replace(/^Keeper /, "")).join(" and ") + ", then clear the " + tr.name + " " + trialWhere(t.key) +
+        ", then challenge " + t.warden.name + " (" + t.family + " type, Lv " + Math.min(...t.warden.levels) + "–" + Math.max(...t.warden.levels) + "). Winning gives the " + SIGILS[i] + " and opens the road south.");
+      p.push("<b>In town:</b> Wellspring (heal, kite posts), Keeper Mart, Ranger Lodge (3 daily quests), Training Hall (coach and Move Tutor) and homes where people have tips and side quests.");
+      p.push("<b>Road south:</b> " + routeChain(i).join(" → ") + ".");
+    } else {
+      p.push("<b>The Aurora shrine.</b> With all six sigils, the road opens here. Silas Mourne waits before the shrine, and beyond him Crownmorrow, the seventh light.");
+      p.push("<b>Rift Gate:</b> endless floors of echoes for keepers with six sigils. Wounds carry over between floors; every 5th floor heals.");
+    }
+    SIDE_ROADS.filter(r => r.from === i).forEach(r => {
+      const st = sideLock(r), what = TRIALS[r.town.trial || r.town.key];
+      p.push("<b>Side road " + dirWord(r) + ": " + r.town.name + ".</b> " + r.route.name.split(" · ")[1] + " (Lv " + r.route.lv[0] + "–" + r.route.lv[1] + ") leads to " + r.town.name +
+        (what ? ", home of " + (r.town.trial ? "the " + what.name + " (this Well's trial)" : "the " + what.name + ", a trainer tower") : "") + ". " +
+        "It's barred by " + (r.lock.kind === "wall" ? "a plasma wall" : r.lock.guard) + ": " + (st.open ? "✓ open to you now." : "🔒 needs " + st.need + "."));
+    });
+    return { icon: t.final ? "✨" : "📍", h: t.name + (t.final ? "" : " · " + t.family + " Well"), p, img: t.final ? sprite(151) : null };
+  }
+  function guideChapters() {
+    const q = S(), cap = levelCap(), odds = W().hitOdds || {};
+    return [
+      { id: "wildbound", icon: "🃏", title: "What is Wildbound?", sub: "The cards, packs and three ways to play", pages: [
+        { h: "A creature card game", img: sprite(1), p: [
+          "Wildbound is the creature card line you sell in your shop. There are 150 creatures in six types (Grove, Ember, Tide, Stone, Gale and Dusk), Crownmorrow the legendary seventh light, and 30 story creatures from the Wellspring.",
+          "Every creature is <b>Common</b>, <b>Uncommon</b> or <b>Rare</b>. The biggest, fiercest-looking creatures of each type are the Rares.",
+          "There are three ways to enjoy them: collect them in your binder, battle at the card table in your shop, and take them on an adventure in the Wilds."] },
+        { h: "Packs and finishes", p: [
+          "<b>Wildbound Boosters</b> are sold in the shop. Each card can come as a <b>reverse holo</b> (rainbow edge) or a <b>holo</b> (shiny art), and every pack has a hit slot that sometimes holds a <b>Super Rare</b> print.",
+          "Rarer still: <b>Special Illustration Rares</b> (full scene art) and the golden <b>Crown</b> print of Crownmorrow, about 1 pack in 500.",
+          "<b>Wellspring Rare Packs</b> are never sold. You earn them in the Wilds, and their hit slot is always Super Rare or better. They also hold the story creatures.",
+          "Rarer finishes are worth more to collectors, and they make a creature stronger in the Wilds."] },
+        { h: "Collect, battle, explore", p: [
+          "<b>Binder:</b> one pocket per creature. Completing sets (a whole type, all the Rares, ten Super Rares...) pays cash and packs. Tap a card to inspect it, and flip it to see its Wild DNA.",
+          "<b>Card table:</b> the Wildbound battle table in the front corner of your shop. It's a card game with its own rules: decks, support cards and rivals. It doesn't use Wild DNA.",
+          "<b>The Wilds:</b> through the gate at the south end of the road. Your creature cards become a real team, every copy fighting with its own DNA. Beating wild creatures earns their cards."] }
+      ] },
+      { id: "dna", icon: "🧬", title: "Wild DNA and your team", sub: "Why no two copies are the same", pages: [
+        { h: "Every copy is unique", p: [
+          "Two cards of the same creature can play completely differently. Every copy has its own <b>Wild DNA</b>:",
+          "• <b>DNA points</b> from 0 to 20 in HP, Power, Defense and Speed (80 is perfect).<br>• <b>4 moves:</b> two of its main type, one of its second type (or neutral) and one wild slot from any type.<br>• <b>1 trait</b> out of 12, such as Pack Leader or Focused.",
+          "DNA never changes, and condition or grading doesn't affect it. Flip a card in the binder to watch its back shatter and show the DNA."] },
+        { h: "Stats and grades", p: [
+          "Final stat = the creature's base stat × its finish boost + its DNA points.",
+          "Finish boosts (the highest applies): Reverse Holo ×1.1, Holo ×1.2, Super Rare ×1.25, Special Illustration Rare ×1.35, Crown ×1.5.",
+          "Each copy gets a grade from <b>S</b> to <b>D</b>, showing how it compares with other copies of the same creature. Stats are coloured blue (top), green, yellow or red. Keeper › Team shows it all."] },
+        { h: "Building a team", p: [
+          "Your team is up to 6 creature cards from your <b>collection</b> (not shop stock). Add them in Keeper › Team. They stay in your collection while they battle.",
+          "Levels, XP and moves are saved per card. Your first creature is your <b>partner</b> and can never be lost.",
+          "Mix types so you always have an answer. A creature with a high grade but the wrong type will still struggle."] }
+      ] },
+      { id: "battle", icon: "⚔️", title: "Battles", sub: "Moves, types, levels and losing", pages: [
+        { h: "Taking a turn", p: [
+          "Tap <b>Fight</b> and pick a move. <b>Press and hold</b> any move to see exactly what it does. You can also switch creatures, use an item, or run from wild battles (never from keepers).",
+          "Faster creatures act first. Every move has limited uses; a Wellspring or an Ether Drop refills them.",
+          "Watch the log at the top left, or tap 📜 Log to read the whole battle."] },
+        { h: "Types", p: [...guideTypeLines(), "A move that matches its user's type hits 25% harder."] },
+        { h: "Status effects", p: [
+          "<b>Burn</b> hurts every turn. <b>Soak</b>, <b>Crack</b> and <b>Weaken</b> lower Speed, Defense and Power. <b>Root</b> traps a creature and saps its HP. <b>Daze</b> confuses (it may hit itself). <b>Hex</b> doubles move costs and halves healing.",
+          "Some moves strike several times, land critical hits more often, guard, heal, drain or raise stats. A Clear Leaf cures most status effects."] },
+        { h: "Levels, moves and losing", p: [
+          "Creatures level up from battles; benched team members share a quarter of the XP.",
+          "Your level cap is <b>Lv " + cap + "</b> right now: 14 + 8 per sigil, up to 60, and up to 100 through the Warden circuit after Crownmorrow. Creatures above the cap fight at the cap and earn no XP.",
+          "At certain levels a creature offers to learn a new move. The Move Tutor in any Training Hall can teach back forgotten ones.",
+          "If your whole team faints you wake at the last Wellspring you rested at. After your first sigil, a full wipe also loses one random team card (never your partner) unless you carry a Binding Charm."] }
+      ] },
+      { id: "catch", icon: "🌿", title: "Catching creatures", sub: "Earn cards from wild battles", pages: [
+        { h: "Echoes become cards", p: [
+          "Wild creatures hide in tall grass, and some wander in the open. Beat one and its echo settles into a card: that exact creature, with the same DNA and level.",
+          "It can be a rarer finish, at the same odds as a Booster: reverse holo 8%, holo 2%, sometimes a Super Rare or a Special Illustration Rare. \"A shimmering wild...\" means it already rolled one.",
+          "After a win, choose where the card goes: your battle team, your collection, or your shop's stock to sell."] },
+        { h: "Where to look", p: [
+          "Each route has its own creatures and level range (read the sign at its start). Some only come out <b>at night</b> (after about 4 PM), in <b>rain</b> or in <b>mist</b>, and weather makes some types more common.",
+          "Landmarks have an <b>Alpha</b> once a day: a big, tough creature whose card is always a holo. Hidden <b>dens</b> hold a creature from far away. Shaking fruit trees can drop one, and fishing docks need a Keeper's Rod.",
+          "You can earn " + cardCap() + " wild cards a day. Keeper Rank raises the limit."] }
+      ] },
+      { id: "daily", icon: "🪙", title: "Money, items and daily things", sub: "Day pass, Wellcoins, shops and quests", pages: [
+        { h: "Two kinds of money", p: [
+          "The <b>day pass</b> into the Wilds costs shop cash (" + cashStr(passCost()) + " for you now; it rises with each sigil and lasts until the shop closes).",
+          "Inside the Wilds you earn <b>🪙 Wellcoins</b> from battles, quests and finds. They buy items at Keeper Marts, training and the Move Tutor. Big wins also send some shop cash home.",
+          "The Mart's <b>trading counter</b> swaps Wellcoins for Wildbound Boosters, a Wellspring Rare Pack, and a creature card of the town's type each day."] },
+        { h: "Places in every town", p: [
+          "<b>Wellspring:</b> heals your team for free, sets where you wake if you lose, and has kite posts to fly to any town you've visited.",
+          "<b>Keeper Mart:</b> Tonics, Clear Leaves, Revive Seeds and more, plus buying back things you find.",
+          "<b>Ranger Lodge:</b> three daily quests. Finish all three for a bonus Booster.",
+          "<b>Training Hall:</b> a coach who trains creatures for Wellcoins, and the Move Tutor."] },
+        { h: "Things that keep going", p: [
+          "<b>Keeper Rank</b> (1–100) rises with almost everything you do and pays Wellcoins, packs and perks.",
+          "<b>Field research</b> (Keeper › Research) has 8 tasks per creature: see it, catch it, beat it 25 times, catch one at night...",
+          "Berry bushes, fruit trees, glints, crystals, Alphas and fishing docks refill every day. Keepers you've beaten rematch once a day.",
+          "Keeper › Missions always shows your next goal."] }
+      ] },
+      { id: "map", icon: "🗺️", title: "How the Wilds fit together", sub: "The main road, side roads and secrets", pages: [
+        { h: "The main road", p: [
+          "The gate at the south end of your shop's road leads to <b>Mossgate</b>. From there the main road runs south through seven towns: " + TOWNS.map(t => t.name).join(", ") + ".",
+          "Between each pair of towns there are three areas: a route, a <b>landmark</b> (bigger, with an Alpha and a camp), and a second route. Levels rise as you go south.",
+          "Each town's south exit is barred until you beat its Warden. The order is always: the town's two keepers, then its trial, then the Warden."] },
+        { h: "Side roads east and west", p: [
+          "Six towns also have a road running <b>east or west</b> to a small town of its own, with a route on the way.",
+          "Each one is barred at the town's edge by a <b>guard</b> or a <b>plasma wall</b> until you've earned the way through: enough sigils, the town's keepers beaten, or a creature strong enough.",
+          "Three Wells' trials (the Cinderdeep Mine, the Keeper's Spire and Gloamhaven Manor) are out on side roads, and three trainer towers reward strong keepers.",
+          ...SIDE_ROADS.map(r => { const st = sideLock(r); return (st.open ? "✓ " : "🔒 ") + r.town.name + ", " + dirWord(r) + " of " + TOWNS[r.from].name + (st.open ? "" : " (needs " + st.need + ")"); })] },
+        { h: "Off the path", p: [
+          "Look for <b>gaps in the tree lines</b>: short trails lead to hidden places (a quiet pool, old ruins, an overlook, a den or a hollow of rare grass). Finding one pays Wellshards.",
+          "Some routes have <b>sealed caches</b> behind brambles, boulders and stranger things. Each one opens once you hold the right sigil.",
+          "Route cabins along the way let you rest for free. Every house can be entered, and plenty of people have a side quest.",
+          "Keeper › Map fills in as you walk. Only places you've been near show up."] }
+      ] },
+      { id: "places", icon: "📍", title: "Places", sub: "Every town, its Well and its roads", pages: TOWNS.map((t, i) => townGuidePage(i)) },
+      { id: "after", icon: "✨", title: "The story and after", sub: "The Stillhands, Crownmorrow and beyond", pages: [
+        { h: "The Long Still", p: [
+          "Long ago the six wells fell silent in the Long Still. Now they're waking, and each has a Warden who tests passing keepers.",
+          "Someone doesn't want them to wake. Grey-cloaked strangers have been seen at every Well. The trial masters will tell you more as you go.",
+          "Keeper › Missions › Story so far keeps track of what you've learned."] },
+        { h: "After the sixth sigil", p: [
+          "With all six sigils, head for the Aurora Summit. Confront who waits there, then face <b>Crownmorrow</b> at the shrine.",
+          "After that: the <b>Warden circuit</b> (Silver, Gold and Crown challenges at every Well) lifts the level cap to 100, the <b>Rift Gate</b> has endless floors, the Skyward Aerie waits east of Galecrest, and Keeper Rank goes all the way to 100."] }
+      ] }
+    ];
+  }
+  // Renders the guide into a panel body. state: { ch: chapter index or -1 for contents, pg: page }.
+  function renderGuide(body, state) {
+    const q = S(), chs = guideChapters();
+    body.innerHTML = "";
+    body.scrollTop = 0;
+    if (state.ch < 0) {
+      body.append(el("p", "wq-muted", "Everything about Wildbound cards and the Wilds, one short page at a time."));
+      const grid = el("div", "wq-guide-toc");
+      chs.forEach((c, i) => {
+        const b = el("button", "wq-guide-ch");
+        b.type = "button";
+        b.append(el("span", "wq-guide-ico", c.icon));
+        const t = el("span", "wq-guide-cht");
+        t.append(el("b", "", c.title), el("small", "", c.sub));
+        b.append(t);
+        b.onclick = () => { state.ch = i; state.pg = 0; renderGuide(body, state); };
+        grid.append(b);
+      });
+      body.append(grid);
+      const tips = button(body, q.flags.noTips ? "💡 Tips at new places: Off" : "💡 Tips at new places: On", () => {
+        q.flags.noTips = !q.flags.noTips; save(); renderGuide(body, state);
+      }, "wide small");
+      tips.title = "Short tips the first time you reach a new kind of place";
+      return;
+    }
+    const c = chs[state.ch], pages = c.pages, pg = clamp(state.pg, 0, pages.length - 1), page = pages[pg];
+    const top = el("div", "wq-guide-top");
+    button(top, "‹ Contents", () => { state.ch = -1; renderGuide(body, state); }, "small");
+    top.append(el("span", "wq-muted", c.icon + " " + c.title + " · " + (pg + 1) + " / " + pages.length));
+    body.append(top);
+    const card = el("div", "wq-guide-page");
+    if (page.img) { const im = el("img", "wq-guide-img"); im.src = page.img; im.alt = ""; card.append(im); }
+    card.append(el("h3", "", (page.icon ? page.icon + " " : "") + page.h));
+    page.p.forEach(text => { const para = el("p"); para.innerHTML = text; card.append(para); });
+    body.append(card);
+    if (c.id === "places") {
+      const jump = el("div", "wq-guide-jump");
+      TOWNS.forEach((t, i) => button(jump, t.name, () => { state.pg = i; renderGuide(body, state); }, "small" + (i === pg ? " on" : "")));
+      body.append(jump);
+    }
+    const nav = el("div", "wq-guide-nav");
+    const prev = button(nav, "‹ Back", () => { if (pg > 0) state.pg = pg - 1; else { state.ch = state.ch > 0 ? state.ch - 1 : -1; state.pg = 99; } renderGuide(body, state); });
+    prev.disabled = pg === 0 && state.ch === 0;
+    const last = pg === pages.length - 1, lastCh = state.ch === chs.length - 1;
+    button(nav, last ? (lastCh ? "Contents" : "Next: " + chs[state.ch + 1].title + " ›") : "Next ›", () => {
+      if (!last) state.pg = pg + 1; else if (lastCh) state.ch = -1; else { state.ch++; state.pg = 0; }
+      renderGuide(body, state);
+    }, "gold");
+    body.append(nav);
+  }
+  // The guide on its own (from Warden Ilse or the shop's help).
+  function guideMenu(chapterId) {
+    if (busy()) return;
+    ensureUi();
+    const h = panel("📖 Keeper's Field Guide");
+    const chs = guideChapters(), i = chs.findIndex(c => c.id === chapterId);
+    renderGuide(h.body, { ch: i, pg: 0 });
+  }
+
+  // First-time tips: queued when you reach a new kind of place, shown once you're free to move.
+  const TIPS = {
+    route: ["Field guide: routes", "Tall grass hides wild creatures. Walk through it to find them, and beat one to earn its card.",
+      "Keepers standing by the path battle you on sight. The sign at the start of each route lists its creatures and level range."],
+    landmark: ["Field guide: landmarks", "Landmarks are bigger places with lots to do: berry bushes, fruit trees to shake, glints and crystals, fishing docks, a camp and an Alpha creature once a day.",
+      "Look for gaps in the trees here too. Hidden places sit just off the path."],
+    town: ["Field guide: towns", "Every town has a Wellspring (free healing and kite posts), a Keeper Mart, a Ranger Lodge with three daily quests and a Training Hall.",
+      "The town's Well is where its Warden waits. Beat the two keepers there and clear the town's trial first."],
+    sidegate: ["Field guide: side roads", "This road leads off the main road to a town of its own. Side roads are barred by a guard or a plasma wall until you've earned the way through.",
+      "Keeper › Map lists every side road you've found and what it still needs."],
+    sidetown: ["Field guide: side towns", "You made it off the main road! Side towns have a Wellspring and a Keeper Mart of their own, and a trial or a trainer tower.",
+      "Kite posts can bring you back here any time."],
+    trial: ["Field guide: trials", "Each Well has a trial: a cave, a ship, a mine, a tower, a windmill or a manor, with keepers in every room and a master at the end.",
+      "Clear it and the Warden will accept your challenge. Trainer towers on the side roads work the same way, with bigger rewards."],
+    night: ["Field guide: night", "Night has fallen in the Wilds. Some creatures only come out now, and Dusk creatures are much more common.",
+      "Keeper › Map shows today's weather for every region you've visited."]
+  };
+  function queueTip(key) {
+    const q = S();
+    if (!q.flags.started || q.flags.noTips || q.flags["tip:" + key]) return;
+    q.flags["tip:" + key] = true;
+    (world.tipQueue || (world.tipQueue = [])).push(key);
+  }
+  function firstTips(p) {
+    const q = S();
+    if (!q.flags.started || q.flags.noTips) return false;
+    if (!world.interior) {
+      for (const g of world.sideGates || []) if (Math.hypot(p.x - g.x, p.z - g.z) < 9) { queueTip("sidegate"); break; }
+      for (const d of world.trialDoors || []) if (Math.hypot(p.x - d.x, p.z - d.z) < 8) { queueTip("trial"); break; }
+      if (isNight()) queueTip("night");
+    }
+    const key = world.tipQueue && world.tipQueue.shift();
+    if (!key) return false;
+    const [title, ...lines] = TIPS[key];
+    (async () => { await talk(title, [...lines, "(The full Field Guide is under Keeper › Guide. Turn these tips off there.)"]); })();
+    return true;
+  }
+
   function keeperMenu(tab = "team") {
     if (busy() || world.lock) return;
     const h = panel("Keeper");
     const tabs = el("div", "wq-tabs");
     h.body.before(tabs);
-    const tabNames = [["team", "Team"], ["bag", "Bag"], ["quests", "Missions"], ["research", "Research"], ["map", "Map"], ["journey", "Journey"]];
+    const tabNames = [["team", "Team"], ["bag", "Bag"], ["quests", "Missions"], ["research", "Research"], ["map", "Map"], ["journey", "Journey"], ["guide", "📖 Guide"]];
     const show = name => {
       tab = name;
       tabs.innerHTML = "";
@@ -60223,6 +60490,7 @@ void main() {
       else if (tab === "quests") questsTab(h, show);
       else if (tab === "map") mapTab(h);
       else if (tab === "research") researchTab(h);
+      else if (tab === "guide") renderGuide(h.body, { ch: -1, pg: 0 });
       else journeyTab(h);
     };
     show(tab);
@@ -61676,7 +61944,7 @@ void main() {
     return true;
   }
   window.WildsQuest = {
-    attach, frame, label, action, where: whereNow, resume: resumeAt,
+    attach, frame, label, action, where: whereNow, resume: resumeAt, guide: chapter => B && guideMenu(chapter),
     music: BSFX,
     busy: () => !!B && busy(),
     get state() { return B ? S() : null; },
