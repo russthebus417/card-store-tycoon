@@ -665,7 +665,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.07-r241</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.07-r242</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -58911,8 +58911,8 @@ void main() {
     if (prints.some(p => p.tier === "CR" || p.tier === "Crown")) out.push([1.5, .002]);
     return out;
   }
-  function sampleCopies(base, creatureId, n, rand, into) {
-    const boosts = boostsFor(creatureId), wsum = boosts.reduce((t, x) => t + x[1], 0);
+  function sampleCopies(base, creatureId, n, rand, into, fixedMult) {
+    const boosts = fixedMult ? [[fixedMult, 1]] : boostsFor(creatureId), wsum = boosts.reduce((t, x) => t + x[1], 0);
     for (let i = 0; i < n; i++) {
       let r = rand() * wsum, mult = 1;
       for (const [m, wt] of boosts) { if ((r -= wt) <= 0) { mult = m; break; } }
@@ -58923,13 +58923,16 @@ void main() {
     }
   }
   const speciesRef = new Map();
+  // r242: the species percentile compares copies of the same creature with the same finish boost, so it
+  // rates this copy's DNA. (A Crown copy used to beat nearly every sample just from its ×1.5 boost.)
   function speciesSamples(info) {
-    if (speciesRef.has(info.creatureId)) return speciesRef.get(info.creatureId);
+    const mult = info.boost && info.boost.mult || 1, key = info.creatureId + "|" + mult;
+    if (speciesRef.has(key)) return speciesRef.get(key);
     const ref = { score: [], stat: { hp: [], power: [], defense: [], speed: [] } };
-    sampleCopies(info.base, info.creatureId, 1500, sampleRand(9173 + info.creatureId * 7919), ref);
+    sampleCopies(info.base, info.creatureId, 1500, sampleRand(9173 + info.creatureId * 7919 + Math.round(mult * 100)), ref, mult);
     ref.score.sort((x, y) => x - y);
     Q_KEYS.forEach(k => ref.stat[k].sort((x, y) => x - y));
-    speciesRef.set(info.creatureId, ref);
+    speciesRef.set(key, ref);
     return ref;
   }
   let allRef = null;
@@ -58961,7 +58964,7 @@ void main() {
     return { stat, base, score: species, species, all, grade, word: { S: "Elite", A: "Great", B: "Good", C: "Okay", D: "Weak" }[grade] };
   }
   function qualityLine(qq, name) {
-    return "Grade " + qq.grade + " \u00b7 " + qq.word + ": better than " + qq.species + "% of " + name + " copies and " + qq.all + "% of all creatures.";
+    return "Grade " + qq.grade + " \u00b7 " + qq.word + ": DNA better than " + qq.species + "% of " + name + " copies like it. Stronger than " + qq.all + "% of all creatures.";
   }
   const GRADE_COLOR = { S: "#d58cff", A: "#3ddc97", B: "#b5e35f", C: "#f6c453", D: "#ff6b6b" };
   const statColor = p => p >= 90 ? "#7cc8ff" : p >= 66 ? "#3ddc97" : p >= 33 ? "#f6c453" : "#ff6b6b";
@@ -59002,7 +59005,7 @@ void main() {
     });
     return row;
   }
-  const QUALITY_NOTE = "Grades compare this card with other copies of the same creature (its DNA and finish): S elite, A great, B good, C okay, D weak. Stat colours do the same per stat: red low, yellow average, green high, blue top 10%.";
+  const QUALITY_NOTE = "Grades compare this card's Wild DNA with other copies of the same creature and finish: S elite, A great, B good, C okay, D weak. Stat colours do the same per stat: red low, yellow average, green high, blue top 10%. \"All creatures\" compares its final stats, finish boost included, with every creature.";
 
   function monRow(card, onClick, extra) {
     const b = partyBattler(card);
