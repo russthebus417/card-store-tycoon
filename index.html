@@ -665,7 +665,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.07-r245</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.07-r246</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -697,8 +697,9 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
   <div class="overlay center" id="resetOverlay">
     <div class="sheet">
       <h2>Reset everything?</h2>
-      <p class="hint">This erases cash, cards, upgrades, and locations on this phone.</p>
+      <p class="hint">This erases cash, cards, upgrades, and locations in this save slot. Your other save slots are kept.</p>
       <button class="danger-btn" id="btnConfirmReset">Yes, start over</button>
+      <button class="primary" id="btnSaveTitle">💾 Save &amp; go to save slots</button>
       <button class="ghost-btn" id="btnCancelReset">Cancel</button>
     </div>
   </div>
@@ -896,6 +897,32 @@ window.CSTCoach = (() => {
 })();
 </script>
 <script>
+// Save slots (r246): slot 1 keeps the original keys, slots 2-5 get their own. The active slot is
+// remembered in "cst-slot"; switching slots reloads the page so everything starts clean.
+window.CSTSlots = (() => {
+  const COUNT = 5, BASE = "cardStoreTycoon3d_v2";
+  const saveKey = n => n === 1 ? BASE : BASE + "_s" + n;
+  const signKey = n => n === 1 ? "cst-sign" : "cst-sign-s" + n;
+  let cur = 1;
+  try { cur = Math.min(COUNT, Math.max(1, parseInt(localStorage.getItem("cst-slot")) || 1)); } catch {}
+  const info = n => {
+    let raw = null;
+    try { raw = localStorage.getItem(saveKey(n)); } catch {}
+    if (!raw) return { slot: n, empty: true };
+    let d = {};
+    try { d = JSON.parse(raw); } catch {}
+    let name = "CARD SHOP";
+    try { name = localStorage.getItem(signKey(n)) || name; } catch {}
+    return { slot: n, empty: false, name, day: (d.market?.day || 0) + (d.dayClosed ? 0 : 1), cash: d.cash || 0,
+      cards: (d.collection || []).length, sigils: (d.wildsQuest?.sigils || []).length, size: raw.length };
+  };
+  return {
+    COUNT, current: () => cur, saveKey: () => saveKey(cur), signKey: () => signKey(cur), info,
+    all: () => Array.from({ length: COUNT }, (_, i) => info(i + 1)),
+    use(n) { try { localStorage.setItem("cst-slot", String(n)); } catch {} location.reload(); },
+    erase(n) { try { localStorage.removeItem(saveKey(n)); localStorage.removeItem(signKey(n)); } catch {} }
+  };
+})();
 (() => {
   var Ei = (t, e, i) => () => {
     if (i) throw i[0];
@@ -932,7 +959,7 @@ window.CSTCoach = (() => {
   }
   var B, jr, ts, zf, Gf, Vf, Zr, Bu, _r, Lg, Ts = Ei(() => {
     B = {
-      saveKey: "cardStoreTycoon3d_v2",
+      saveKey: window.CSTSlots.saveKey(),
       startingCash: 250,
       startingPacks: {
         "fleetwood-wax": 1
@@ -35435,7 +35462,7 @@ void main() {
       pe.WaxCase.position.set(S / 2 - 2.5, 0, p - 1.1);
       if (pe.RegisterCase) pe.RegisterCase.position.set(0, 0, p - 2.55);
       let ue = !!(ae.Sign || ae.Remodel || ae.Ads);
-      we.dispose(), we = zm(localStorage.getItem("cst-sign") || "CARD SHOP", ue), Ye.map = we, Ye.emissiveMap = we,
+      we.dispose(), we = zm(localStorage.getItem(window.CSTSlots.signKey()) || "CARD SHOP", ue), Ye.map = we, Ye.emissiveMap = we,
         Ye.emissiveIntensity = ue ? 1 : .35, shopBulbs.userData.pattern = ue ? "chase" : "pulse", Ye.needsUpdate = !0;
 
       function Ce(Bt, Tt, rt, ln, Hi, cn) {
@@ -41178,9 +41205,9 @@ void main() {
         Gr()
       });
       if (z("shopSignName")) {
-        z("shopSignName").value = localStorage.getItem("cst-sign") || "CARD SHOP";
+        z("shopSignName").value = localStorage.getItem(window.CSTSlots.signKey()) || "CARD SHOP";
         z("saveShopSign").onclick = () => {
-          localStorage.setItem("cst-sign", z("shopSignName").value.trim() || "CARD SHOP");
+          localStorage.setItem(window.CSTSlots.signKey(), z("shopSignName").value.trim() || "CARD SHOP");
           Et();
           Ue("Sign updated!")
         }
@@ -42570,6 +42597,7 @@ void main() {
     };
     z("btnReset").onclick = () => ct(z("resetOverlay"), !0);
     z("btnCancelReset").onclick = () => ct(z("resetOverlay"), !1);
+    z("btnSaveTitle").onclick = () => { if (df() !== false) location.reload() };
     z("btnConfirmReset").onclick = () => {
       resetInProgress = true;
       clearTimeout(Xm);
@@ -46770,8 +46798,55 @@ void main() {
         if (!resumed && !w.dayClosed && life82().morning !== If()) morning82();
         setTimeout(welcomeBack219, 1200)
       };
+      // Save slots (r246): pick, start or delete one of five saves.
+      const S = window.CSTSlots;
+      const slotsScreen = () => {
+        panel.replaceChildren(title);
+        const head = document.createElement("div");
+        head.style.cssText = "font-weight:800;font-size:20px";
+        head.textContent = "Save slots";
+        panel.append(head);
+        for (const it of S.all()) {
+          const row = document.createElement("div");
+          const here = it.slot === S.current();
+          row.style.cssText = "display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;text-align:left;padding:12px;border-radius:12px;background:" + (here ? "#3b2f52" : "#241d31") + ";border:2px solid " + (here ? "#ffd45e" : "#4a3d5e");
+          const txt = document.createElement("div");
+          txt.innerHTML = it.empty
+            ? '<b>Save ' + it.slot + '</b><div style="opacity:.7;font-size:14px">Empty</div>'
+            : '<b>Save ' + it.slot + ' · ' + String(it.name).replace(/[<&]/g, "") + '</b><div style="opacity:.8;font-size:14px">Day ' + it.day + ' · $' + Math.floor(it.cash).toLocaleString() + ' · ' + it.cards + ' cards' + (it.sigils ? ' · ' + it.sigils + ' sigils' : '') + '</div>';
+          row.append(txt);
+          const bx = document.createElement("div");
+          bx.style.cssText = "display:flex;gap:6px";
+          const mk = (label, bg, fn) => { const b = document.createElement("button"); b.textContent = label; b.style.cssText = "padding:10px 12px;border-radius:10px;font-weight:800;font-size:15px;background:" + bg + ";color:#24182c"; b.onclick = fn; bx.append(b); return b; };
+          if (it.empty) mk("New game", "#9fe0a0", () => S.use(it.slot));
+          else {
+            mk(here ? "Play" : "Load", "#ffd45e", () => here ? (root.remove(), showTitle70()) : S.use(it.slot));
+            mk("🗑", "#e48a8a", () => {
+              if (!confirm("Delete Save " + it.slot + " (" + it.name + ", day " + it.day + ")? This can't be undone.")) return;
+              S.erase(it.slot);
+              if (here) location.reload(); else slotsScreen();
+            });
+          }
+          row.append(bx);
+          panel.append(row);
+        }
+        const back = btn("Back", () => { root.remove(); showTitle70(); });
+        back.style.background = "#5d4f73"; back.style.color = "#fff";
+      };
+      const slotLine = () => {
+        const d = document.createElement("div");
+        d.style.cssText = "opacity:.75;font-size:14px;margin-top:-6px";
+        d.textContent = "Save " + S.current() + " of " + S.COUNT;
+        panel.append(d);
+      };
+      const slotsBtn = () => {
+        const b = btn("💾 Save slots / new game", slotsScreen);
+        b.style.background = "#5d4f73"; b.style.color = "#fff"; b.style.fontSize = "16px";
+      };
       if (titleHasSave) {
         btn("Continue shop", finish);
+        slotLine();
+        slotsBtn();
         return
       }
       btn("Create your shop", () => {
@@ -46850,7 +46925,7 @@ void main() {
         btn("Open my store", () => {
           let name = fields.name.value.trim() || "CARD SHOP";
           try {
-            localStorage.setItem("cst-sign", name)
+            localStorage.setItem(window.CSTSlots.signKey(), name)
           } catch {}
           w.avatar = {
             skin: fields.skin.value,
@@ -46867,7 +46942,8 @@ void main() {
           }
           finish()
         })
-      })
+      });
+      if (S.all().some(x => !x.empty)) { slotLine(); slotsBtn(); }
     }
     initLife84();
     showTitle70();
