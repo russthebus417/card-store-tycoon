@@ -14,6 +14,8 @@ usage:
     stray single-pixel removal (line-work + eye shine kept), near-black line-work re-tinted to a dark
     shade of the local colour, and a full 1-art-px outline in a dark shade of the neighbouring body colour
     (magenta fringe kept, matches Mosskip). --style 1 = previous behaviour. Use --colors 32 for 3-4 tones per colour.
+  sprite --style 3: roster-matched mode (see prompts/sprite-style-v3.md): native-res LANCZOS downscale, no quantize,
+    no 2x doubling, binary alpha, 1-px dark-magenta fringe + 1-px local-tinted dark outline. Use for all new sprites.
   sprite --flatten N: median size used to flatten fine texture before sampling (default 5; 7 for very busy scales/seams)
 OUT for a sprite is the final 2x sprite (<=144x126); for a card it's the final 145x96 image.
 """
@@ -364,6 +366,80 @@ def sprite(src, out, colors=48, grid=(72, 63), clean=True, bright=0.0, flatten=5
     return img
 
 
+ROSTER_FRINGE = (80, 10, 84)   # measured: outermost opaque ring of roster sprites averages ~(68-88, 8-16, 75-95)
+
+
+def sprite_v3(src, out, box=(144, 126), sat=1.1, con=1.05, outline=.75, fringe=True, smooth=3, chunk=2.3):
+    """Style 3 (Dec 2026): match the measured house style of the 151 roster sprites.
+    Measured on 8 roster sprites: native 1:1 resolution (NO 2x pixel doubling, no fixed pixel grid),
+    6-10k colours (smooth resampled shading, no palette quantization), binary alpha, a 1-px opaque
+    dark-magenta fringe as the outermost ring, then a 1-px dark outline tinted with the local body colour.
+    Pipeline = what import_art.finish_sprite did for the original roster: flood-fill background cut,
+    premultiplied LANCZOS downscale straight to native size, alpha threshold 110, then fringe + outline."""
+    cut, bgc = cut_background(Image.open(src))
+    if smooth:   # roster sprites are a bit smoother (more near-equal neighbours) than raw renders: flatten specks first
+        c = np.asarray(cut).copy()
+        c[..., :3] = np.asarray(Image.fromarray(c[..., :3]).filter(ImageFilter.MedianFilter(smooth)))
+        cut = Image.fromarray(c, "RGBA")
+    a = np.asarray(cut)[..., 3]
+    ys, xs = np.nonzero(a > 40)
+    cut = cut.crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))
+    k = min(box[0] / cut.width, box[1] / cut.height)
+    size = (max(1, round(cut.width * k)), max(1, round(cut.height * k)))
+    if chunk and chunk > 1:
+        # roster sprites show soft, off-grid ~2-2.5 px pixel clumps (measured edge period 2.1-4, no fixed grid):
+        # pixelate the source on a coarse grid (chunk sprite-px per cell), blow back up with NEAREST, and let the
+        # final LANCZOS downscale land those cells off-grid so they read as soft chunky pixels, not a hard 2x grid.
+        gw, gh = max(1, round(size[0] / chunk)), max(1, round(size[1] / chunk))
+        # centre-sample (crisp cells, like hand pixel art) rather than averaging, which went soft/blurry
+        mid = np.asarray(box_down(cut, (gw * 3, gh * 3)))
+        ca = glow_sample(mid, 3).astype(np.uint8).copy()
+        ca[..., 3] = np.where(np.asarray(box_down(cut, (gw, gh)))[..., 3] > 100, 255, 0)
+        cut = Image.fromarray(ca, "RGBA").resize((gw * 7, gh * 7), Image.NEAREST)
+    arr = np.asarray(cut).astype(float)
+    arr[..., :3] *= arr[..., 3:4] / 255
+    small = np.asarray(Image.fromarray(arr.astype(np.uint8), "RGBA").resize(size, Image.LANCZOS)).astype(float)
+    al = small[..., 3:4]
+    small[..., :3] = np.where(al > 0, small[..., :3] * 255 / np.maximum(al, 1), 0)
+    cover = small[..., 3].copy()
+    A = small[..., 3] > 110
+    A = drop_specks(A)
+    rgb = np.clip(small[..., :3], 0, 255).astype(np.uint8)
+    rgb = debg(rgb, A, tuple(int(v) for v in bgc))
+    rgb = np.asarray(punch(Image.fromarray(rgb), sat, con)).copy()
+    H, W = A.shape
+    ring1 = A & ~erode(A)                     # outermost opaque ring -> fringe
+    inner = A & ~ring1
+    ring2 = inner & ~erode(inner)             # next ring -> local-tinted dark outline
+    lum = rgb.astype(int).sum(-1)
+    out_rgb = rgb.copy()
+    deep = erode(inner)
+    for y, x in zip(*np.nonzero(ring2)):
+        nb = [rgb[yy, xx] for yy in range(y - 2, y + 3) for xx in range(x - 2, x + 3)
+              if 0 <= yy < H and 0 <= xx < W and deep[yy, xx]]
+        dk = _dark_of(nb, .30)
+        if lum[y, x] > dk.sum():               # only darken, never lighten existing line-work
+            out_rgb[y, x] = np.round(rgb[y, x] * (1 - outline) + dk * outline).astype(np.uint8)
+    if fringe:
+        # measured: outer ring is ~50-65% magenta-tinted with large spread (it's background spill, not a flat line):
+        # blend the edge colour toward magenta by how little of the pixel the creature covered
+        # roster ring1: ~55% magenta-tinted (~(145,14,150)) and the rest near-black, mean ~(80,10,84), std ~65
+        ys1, xs1 = np.nonzero(ring1)
+        cv = cover[ys1, xs1]
+        thr = np.percentile(cv, 55)
+        for y, x, c in zip(ys1, xs1, cv):
+            e = out_rgb[y, x].astype(float)
+            out_rgb[y, x] = (np.array([128, 10, 134]) * .8 + e * .2) if c <= thr else (e * .18 + np.array([14, 6, 16]) * .82)
+    img = Image.fromarray(np.dstack([out_rgb, A * 255]).astype(np.uint8), "RGBA")
+    img.save(out)
+    return img
+
+
+def erode(m):
+    o = m.copy(); o[1:] &= m[:-1]; o[:-1] &= m[1:]; o[:, 1:] &= m[:, :-1]; o[:, :-1] &= m[:, 1:]
+    return o
+
+
 def card(src, out, colors=56, focus=(.5, .5), size=(145, 96), bright=0.0):
     img = Image.open(src).convert("RGB")
     w, h = img.size
@@ -384,7 +460,9 @@ if __name__ == "__main__":
     ap.add_argument("kind", choices=["sprite", "card"]); ap.add_argument("src"); ap.add_argument("out")
     ap.add_argument("--colors", type=int); ap.add_argument("--grid", default="72x63"); ap.add_argument("--focus", default=".5,.5"); ap.add_argument("--no-clean", action="store_true"); ap.add_argument("--bright", type=float, default=0.0); ap.add_argument("--flatten", type=int, default=5); ap.add_argument("--style", type=int, default=2)
     a = ap.parse_args()
-    if a.kind == "sprite":
+    if a.kind == "sprite" and a.style == 3:
+        sprite_v3(a.src, a.out)
+    elif a.kind == "sprite":
         sprite(a.src, a.out, a.colors or 48, tuple(int(v) for v in a.grid.split("x")), not a.no_clean, a.bright, a.flatten, a.style)
     else:
         card(a.src, a.out, a.colors or 56, tuple(float(v) for v in a.focus.split(",")), bright=a.bright)

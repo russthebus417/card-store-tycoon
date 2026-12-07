@@ -11,7 +11,15 @@ Print ids: Common = 340 + n and SR = 370 + n, where n is the story index (creatu
 
 Review sheets: `tools/storyart/review/batch1-bright.png` (brightened #153 and #154), `tools/storyart/review/batch2-v1.png` (Tidewater), `tools/storyart/review/batch3-v1.png` (Emberfall), `tools/storyart/review/batch4-v1.png` (Stonehollow), `tools/storyart/review/fixes-v1.png` (#154 / #159 / #161) `tools/storyart/review/fixes-v2.png` (#163-166, new vs previous, with Beaconclaw for comparison), **`tools/storyart/review/lineup-v1.png` (all 20 sprites by region, same zoom), `tools/storyart/review/recolor-v1.png` (palette pass: new sprite | Common | SR, old sprite beside), `tools/storyart/review/pebblewell-restore.png` (restored #152 sprite) and `tools/storyart/review/batch6-v1.png` (Duskmere).
 
-## Latest drop (Pebblewell restore + Duskmere batch 6, Dec 7 2026)
+## Latest drop: all story sprites are now style 3 (Dec 7 2026)
+
+Russ approved the style-3 test. **Every story battle sprite (#152-181) is now redrawn in style 3**, so they match the roster (Mosskip etc.). Only the sprites changed. `common.png` and `sr.png` are untouched.
+
+- Each creature got a new source render, made with roster refs (#1 Mosskip, #86, #131, plus #41/#106 where they fit) and its previous render as the design reference. Each render then went through `pixelize.py sprite --style 3` (sat 1.18). The spec and measurements are in `tools/storyart/prompts/sprite-style-v3.md`, the test is in `review/style-v3-test.png` and the full lineup is in `review/lineup-v3.png`.
+- Fixes in this pass: #158 Beaconclaw is now a side-on three-quarter view facing right (a coral hermit-crab body with the lighthouse on its back), #165 Ashgeist is turned three-quarter right, #179 Augurion is a less cartoony, fierce griffin-owl, and #153 Briarbore and #163 Forgemaw come from fresh renders.
+- **Import: re-import ALL story sprites with `import_art.py --raw`, including ones already in the game (#152 Pebblewell, #153 Briarbore, #156 Oakengale).** Style-3 sprites already have binary alpha and native size, so `--raw` keeps them pixel-exact.
+
+## Earlier drop (Pebblewell restore + Duskmere batch 6, Dec 7 2026)
 
 Russ approved the palette-pass lineup except #152: "Change Pebblewell colors, the rest looks good." (He typed pebblepot; he means #152.) The terracotta recolour read like a jack-o'-lantern, so **#152 Pebblewell is restored** to the approved v3 mossy pale-grey river-stone palette (`tools/storyart/review/creature1-v3/` copied into `ready/152_Pebblewell/`: grey stone body, green moss, aqua water, warmer pale grey so it stays distinct from Dolmaroth's cool blue-grey). Sprite check: `tools/storyart/review/pebblewell-restore.png`. Palette table updated in `prompts/palette-v1.md`. Re-import Pebblewell if the terracotta files were already imported; otherwise this is the approved v3 art again.
 
