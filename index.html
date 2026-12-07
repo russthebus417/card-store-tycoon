@@ -11615,6 +11615,42 @@ window.CSTCoach = (() => {
         p.first = first;
         p.last = last
       }
+      // r238: cap repeated first names (distinctive names at most 3 times, everyday names 5) and very common
+      // last names (5). Stars, chase players and legends keep their names; ids never change.
+      (() => {
+        const everyday = new Set((firsts.join(" ") + " John Mike Chris Matt Ryan Josh Tyler Brandon Kevin Brian Eric Jason Justin Mark Paul Steve Tony Joe Jake Luke Sam Ben Nick Tom Will Dan Adam Eli Owen Jack Henry").split(" "));
+        const fresh = ("Abel Ahmed Alden Alonzo Amos Anders Arlo Arturo Asher August Axel Barrett Beau Bennett Bjorn Blaise Brody Bruno Callum Casey Cedric Cesar Chance Clay Conrad Corey Cyrus Dalton Damon Dante Darius Darnell Declan Desmond Dev Dexter Dimitri Dorian Duncan Edgar Elijah Emeka Emil Emmett Enzo Ernesto Evan Fabian Faris Fergus Finn Floyd Garrett Gavin Gino Grady Grant Gus Hamza Harlan Hector Idris Imran Ira Isaiah Jalen Jamal Jasper Joaquin Jonah Jorge Joss Kaden Kai Karim Keaton Kenji Kieran Kofi Lamar Lars Lennox Levi Lorenzo Lowell Magnus Malik Marcel Marlon Milo Mohammed Monty Nate Nils Nolan Omar Orlando Pablo Percy Quinn Rafa Rashad Reggie Remy Rhys Rico Roland Roman Rory Rowan Ruben Rufus Russ Sami Santiago Saul Sergio Silas Sol Soren Stellan Tariq Teo Thaddeus Tobias Trent Tristan Tucker Tyrone Vance Vaughn Wade Warren Wes Wyatt Yannick Yosef Zane Zeb").split(" ");
+        const cands = [...new Set(fresh.concat(zf, [...everyday]))];
+        const lastCands = pool.concat(("Abernathy Ackerman Aldana Alcott Ambrose Ashby Avila Ayala Bachman Bailey Bancroft Barlow Bascom Beasley Bellamy Benning Bergstrom Birch Blackwood Blair Boateng Bolton Bramwell Brennan Bristow Bronson Buckley Burgess Cabrera Caldwell Callahan Calloway Carver Castro Chadwick Chalmers Chen Cisneros Clayborne Cobb Colbert Conroy Corbin Cormier Costa Crane Crawley Cruz Dalby Danvers Darrow Delacroix Delgado Dempsey Dorsey Draper Driscoll Dubois Dunleavy Eastman Ellery Ellison Emerson Espinoza Falk Farrow Fenwick Ferraro Fielding Finch Fitzroy Fleming Fonseca Forsythe Frost Fuentes Galloway Garland Gentry Gibbons Gilmore Goddard Gonzaga Gore Gough Granger Greer Guerrero Hadley Halloran Hampton Harker Hastings Hawthorne Hayward Holloway Hopper Horvat Huang Ingram Iverson Jarrett Jennings Juarez Keane Kendrick Kessler Kimura Kincaid Lachance Lambert Landry Langston Larkin Leclerc Lindqvist Lockhart Loomis Lowry Lundgren Macias Maddox Malone Marsh Mayfield McAllister Medina Mercer Merritt Molina Montague Moran Morrow Nakamura Navarro Newcombe Norwood Novak Oakley Okafor Okoro Orozco Osei Pacheco Padilla Palmer Pace Pruitt Quiroga Radcliffe Ramsey Redding Reinholt Ridley Rios Rocha Rourke Rowland Salazar Sandoval Sato Sawyer Schaefer Selby Serrano Shaw Sheridan Sinclair Slade Sorensen Spalding Stanton Starling Sterne Stroud Sutton Tanaka Tate Thorne Tolliver Townsend Trujillo Underhill Upton Valdez Vasquez Vickers Voss Wakefield Walsh Ward Whitaker Whitlock Wilder Winslow Wolfe Yates Yoder Zeller").split(" "));
+        const keep = p => p.isChase || p.isStar || _g.has(p.first + "|" + p.last) || String(p.id).startsWith("star-");
+        const firstN = new Map(), lastN = new Map(), names = new Set();
+        const order = [...js].sort((a, b) => Number(keep(b)) - Number(keep(a)) || a.id.localeCompare(b.id));
+        const hashOf = id => { let h = 7; for (const c of id) h = (Math.imul(h, 33) + c.charCodeAt(0)) >>> 0; return h; };
+        for (const p of order) {
+          let first = p.first, last = p.last;
+          if (!keep(p)) {
+            const cap = everyday.has(first) ? 5 : 3;
+            if ((firstN.get(first) || 0) >= cap || names.has(first + "|" + last)) {
+              const h = hashOf(p.id);
+              for (let i = 0; i < cands.length; i++) {
+                const f = cands[(h + i) % cands.length];
+                if ((firstN.get(f) || 0) < (everyday.has(f) ? 5 : 3) && !names.has(f + "|" + last)) { first = f; break; }
+              }
+            }
+            if ((lastN.get(last) || 0) >= 5) {
+              const h = hashOf(p.id + "~");
+              for (let i = 0; i < lastCands.length; i++) {
+                const v = lastCands[(h + i) % lastCands.length];
+                if (!lastN.has(v) && !reserved.has(v) && !names.has(first + "|" + v)) { last = v; break; }
+              }
+            }
+          }
+          firstN.set(first, (firstN.get(first) || 0) + 1);
+          lastN.set(last, (lastN.get(last) || 0) + 1);
+          names.add(first + "|" + last);
+          p.first = first, p.last = last;
+        }
+      })();
       Ri = js.map($g)
     })(), Fo = new Map(Ri.map(t => [t.id, t])), np = new Map(t0.map(t => [t.id, t])), Zu = new Map;
     Ri.forEach(t => {
