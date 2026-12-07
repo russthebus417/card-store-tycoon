@@ -85,13 +85,55 @@ Lives in `<script id="wilds-quest">` (`window.WildsQuest`). The main script hand
 
 #### Wilds round 4: homes, residents and side quests (r222)
 
-- **Homes:** 3 per town (2 at Aurora), `HOUSES[townKey]` in wilds-quest, placed at `HOUSE_SLOTS` (west side and north-east corner), with a name plate over the door. Walk to the door: "Enter <name>".
+- **Homes:** 3 per town (2 at Aurora), `HOUSES[townKey]` in wilds-quest. Walk to the door: "Enter <name>".
+- **Town layout (r223):** every building lines the main street and faces it (`placeBuilding`: cobbled path to the street, flower boxes, door lantern, name plate), with street lamps. West side north→south: Wellspring, home, Ranger Lodge, Training Hall, home; east: Keeper Mart, home, then the Well arena. Aurora: Wellspring and a home west, a home east.
+- **Every building is enterable.** Services are buildings too (`serviceHouses(i)`, `hd.service`): the Wellspring (healing pool; keeper heals, kite-post travel, back to shop), Keeper Mart (counter and shelves), Ranger Lodge (quests) and Training Hall (mats and dummies). There are no outdoor heal/mart spots any more; `info.heal` is the Wellspring door, used by `healSpot`. `dropInterior()` runs before kite travel or going back to the shop.
+- **Route cabins** (`ROUTE_HOUSES`, keyed by area): Woodcutter's Cabin (Route 1), Ferry House (2), Bluff Lighthouse (4, with a tower), Pilgrim Shelter (6), Mountain Hut (8), Courier Waystation (10), Stargazer's Observatory (12, tower). Residents with `service: "rest"` heal your team for free. New quests there: `hollin` (fetch), `merrow` (show), `ingrid` (trade).
 - **Interiors** are built when you walk in and thrown away when you leave (`buildInterior` / `exitHouse`), at x = 420 beside the town's z (so the town stays the current area). While inside, `world.interior` switches collision, labels and area drawing; the camera moves closer. Each room has a bed, hearth, table, rug and a bookshelf you can read (`read` lines).
 - **Residents** (~30): chat (`lines`), tips, a daily fortune (Seer Velka), and quest givers. A resident with `after: questId` only appears once that quest is solved (e.g. the found person is back home).
-- **Side quests** (`SIDE`, 18; state in `q.side[id]`: `{s:1}` active, `got` once found/delivered, `{s:2}` done):
+- **Side quests** (`SIDE`, 21; state in `q.side[id]`: `{s:1}` active, `got` once found/delivered, `{s:2}` done):
   - fetch (bring items), show (a creature on your team: family + level, or Super Rare+), find (an object placed on a route or landmark: spot type `find`), lost (a person on a route or landmark who goes home when you talk to them), deliver (talk to the target resident in another town), trade (a daily swap).
   - Rewards scale with the town: cash, items, shards, Boosters, Rare Packs (Duskmere/Aurora), and a Keeper's Rod from Old Gil. Granny Fern gives a daily Tonic after her quest.
 - Keeper › Quests lists active side quests with hints and a done count; Keeper › Map shows ★ markers on target areas and side quests left per town. Warden Ilse mentions the homes.
+
+#### Wilds round 5: hidden places off the path (r224)
+
+- **Pockets:** every route has 1 hidden place and every landmark has 2 (24 in all), built in `buildSpots`. A gap in the tree line (`info.branches`) leads down a short trail to a clearing beyond the area's normal width. Collision allows these rectangles (`info.pockets`), and the list is kept in `info.pocketList`.
+- **5 kinds** (`POCKET_TYPES`), named by theme word + kind (e.g. "Fern Pool"):
+  - hollow: rare grass where encounters can be off-family U/R creatures (`rareRoll`), a satchel item and a glint
+  - pool: a pond with a fishing dock and berry bushes
+  - ruins: a standing-stone ring, a lore tablet (`TABLETS`) and a one-time relic chest (`openRelic`)
+  - overlook: a telescope (lore about the next town), a bench and a glint
+  - den: a sleeping off-family creature, fought once a day (`denFight`, Lv route max +3, reverse-holo reward)
+- **Discovery:** the first time you step in, you get a "Discovered: <name>" banner, +2 Wellshards, `q.flags["found:" + key]` and a `stats.found` count. Keeper › Map shows hidden places found per area, and Journey shows "Places found x / 24".
+- Flags: `relic:` (opened for good) and `lore:` (the first read gives a shard). Den fights reset daily through `today().done`.
+
+#### Wilds round 6: sports tie-ins (r225)
+
+The shop's sports world turns up now and then in the Wilds. All names, finals and stories come from the main script through the bridge `B.sports`: `teams()`, `stars()` (star or chase players who have an `athleteStories` entry), `finals()` (from `almanacLeagues`), `cards(test)`, `signable(id)`, `sign(card)`, `cardName`, `value`. So the text always matches the cards. Code is the "Sports tie-ins" block before `HOUSES` in wilds-quest.
+- **Visiting athlete:** on 40% of days (`STAR_CHANCE`) a star athlete is on holiday on one open route or landmark. Every route area has a hidden `kind: "star"` NPC, shown only on the chosen area and dressed in team colours with a gold dot overhead. Keeper › Map shows a "★ Rumor" line naming the area. Talking to them, you can:
+  - hear their career story
+  - get one sports card of theirs from your collection signed (once a day): it sets `auto` like the shop's autograph event
+  - have a friendly battle (once a day): Lv route max +3. A win gives cash and a Booster; a loss heals your team, with no blackout.
+  - First meetings count in `q.stats.stars` ("Athletes met" in Journey) and set `q.flags["star:" + id]`.
+- **Fans:** 5 sports-fan residents (`sports: true, sport`): Skipper Dell (Tidewater), Coach Hargrove (Emberfall), Jory (Stonehollow), Courtside Mae (Galecrest) and Nora (Galecrest courier). Each has a fixed team picked by name hash, tells a daily finals story about their team, and notices that team's cards in your collection.
+- **Side quests** (kind `sportscard`): `hargrove` (show any sports card from the shop collection: $60 + Booster) and `vance` (Collector Vance in Duskmere: a signed sports card, $150 + Rare Pack).
+- **Light touches:**
+  - About 1 in 5 route keepers are fans (an extra pre-battle line and a loss line about a real final).
+  - Plain residents drop finals gossip about 1 day in 6.
+  - Bookshelves hold a sports almanac page about 1 day in 5.
+  - 5% of glints are team memorabilia that a collector buys.
+- The card game still doesn't read DNA. Signing changes the sports card in the shop collection only.
+
+#### Wilds round 7: everyday chatter (r226)
+
+- **TVs:** about 2 in 3 homes, plus every home with a sports fan, have a TV on the left wall (`houseHasTv`). It shows today's game (`tvGame(seed, team)`), seeded by house and day. The score follows the shop clock (bridge `B.sports.dayProgress()`): pregame before 11 AM, live until about 6 PM, then the final. Scorers come from the real team rosters (`B.sports.roster`) and lean toward stars. The screen texture shows the score when you walk in. "Watch the TV" shows the teams, score and last highlight. Fans in a TV house react to their team's game.
+- **Plain residents and town folk** (no quest or service) add one extra line on most days (`chatterFor`):
+  - ~30%: a wild creature they saw on a nearby route, from that route's encounter table
+  - ~15%: their favourite creature
+  - ~20%: the TV game or finals gossip
+  - otherwise nothing extra
+- **Street conversations:** each town has a pair of chatting townsfolk (`kind: "chat"`, `CHAT_PAIRS`) with a speech bubble overhead. "Listen in" plays a short two-person exchange (`streetChat`), with a new topic each day: a creature sighting, favourite creatures, the TV game, arguing over the best final, or a nephew's card pull at "that card shop up past the gate".
 
 ### Story creatures (Wellspring storyline)
 
