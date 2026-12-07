@@ -35289,6 +35289,25 @@ void main() {
       Qe(.34,.03,.34,We("battleStoolLeg","#2e3436"),x,.02,0,shopBattleTable);
     }
 
+    // r238: the record player console (upgrade "RecordPlayer"), by the counter. The platter spins while a record plays.
+    const recordPlayer = new Ot;
+    c.add(recordPlayer);
+    Qe(1.5, .86, .7, We("rpCab", "#6b4428"), 0, .43, 0, recordPlayer);
+    Qe(1.58, .06, .78, We("rpTop", "#3b2516"), 0, .89, 0, recordPlayer);
+    for (const x of [-.4, .4]) Qe(.56, .56, .02, We("rpGrille", "#2a1d14"), x, .42, .36, recordPlayer);
+    Qe(1.1, .1, .62, We("rpDeck", "#d9cfbd"), 0, .97, 0, recordPlayer);
+    const rpPlatter = new Wt(new Xn(.26, .26, .03, 24), We("rpVinyl", "#141418"));
+    rpPlatter.position.set(-.18, 1.04, 0);
+    recordPlayer.add(rpPlatter);
+    const rpLabel = new Wt(new Xn(.09, .09, .034, 16), We("rpLabel", "#d24a3a"));
+    rpPlatter.add(rpLabel);
+    Qe(.05, .036, .14, We("rpLabelMark", "#f4e7c8"), 0, .002, .14, rpPlatter);
+    Qe(.04, .04, .42, We("rpArm", "#c9c9cf"), .25, 1.08, .02, recordPlayer).rotation.y = .35;
+    Qe(.1, .08, .1, We("rpArmBase", "#5a5a62"), .3, 1.05, -.18, recordPlayer);
+    // A crate of records beside it.
+    Qe(.56, .42, .5, We("rpCrate", "#9a7550"), 1.12, .21, 0, recordPlayer);
+    ["#c0392b", "#2f5d8a", "#f6c453", "#5a7a3f", "#7a3f5a", "#e8dcc8"].forEach((col, i) => Qe(.5, .44, .02, We("rpSleeve" + i, col), 1.12, .46, -.18 + i * .07, recordPlayer));
+
     // Always-on shop dressing: an entry runner and framed card art on the front wall.
     const shopArt = new Ot;
     c.add(shopArt);
@@ -35360,6 +35379,10 @@ void main() {
       });
       secondRegister.visible = !!ae.Register2;
       shopBattleTable.visible = !!ae.WildboundTable;
+      recordPlayer.visible = !!ae.RecordPlayer;
+      recordPlayer.position.set(-S / 2 + 4.6, 0, p - 2.5);
+      if (ae.RecordPlayer) Se.RecordPlayer = { id: "RecordPlayer", minX: -S / 2 + 3.75, maxX: -S / 2 + 6, minZ: p - 2.95, maxZ: p - 2.05 };
+      else delete Se.RecordPlayer;
       shopBattleTable.position.set(-S/2 + 4.9,0,2.65);
       staffModels.forEach((m, i) => {
         m.visible = !!ae["Staff" + (i + 1)];
@@ -35495,6 +35518,8 @@ void main() {
       // The upstairs loft is built off to the side (x > 200); its staircase stands inside the shop on the left wall.
       // The Wilds sit far south of town and keep their own walls (their house interiors are at x 420, so check them first).
       if (H < -300) return !!e.userData.wildsCollision?.(U, H, driving);
+      // Russ Records' shop room sits at x 260, z -200 (r238).
+      if (U > 230 && H < -150 && e.userData.recordsCollision) return !!e.userData.recordsCollision(U, H);
       if (U > 200) return e.userData.upstairsCollision ? !!e.userData.upstairsCollision(U, H) : !0;
       if (e.userData.upstairsCollision?.(U, H)) return !0;
       let Z = Xt();
@@ -35503,7 +35528,7 @@ void main() {
         if (U + .38 > ue.minX && U - .38 < ue.maxX && H + .38 > ue.minZ && H - .38 < ue.maxZ) return !0
       }
       return U < -34 || U > 24 || H < -164 || H > p + 1.2 || (driving && H > -4) || !!e.userData.lifeCollision84?.(U, H) ||
-        !!e.userData.wildsCollision?.(U, H, driving)
+        !!e.userData.wildsCollision?.(U, H, driving) || !!e.userData.recordsCollision?.(U, H)
     }
 
     function xo() {
@@ -36856,6 +36881,9 @@ void main() {
       setMailboxOpen: bi,
       nearMailbox: L,
       pickMailbox: Mi,
+      nearRecordPlayer: (x, z) => recordPlayer.visible && Math.hypot(x - recordPlayer.position.x, z - (recordPlayer.position.z - 1)) < 1.4,
+      spinRecord: dt => { rpPlatter.rotation.y -= dt * 3.5; },
+      shopBounds: () => ({ half: S / 2, depth: p }),
       nearWildboundTable: (x,z) => shopBattleTable.visible && Math.hypot(x-shopBattleTable.position.x,z-shopBattleTable.position.z)<2,
       nearOffice: (x, z) => office75.visible && Math.abs(x - officeRoom81.position.x) < 1.7 && Math.abs(z -
         officeRoom81.position.z) < 1.7 && Math.hypot(x - office75.position.x, z - office75.position.z) < 2.1,
@@ -37255,6 +37283,7 @@ void main() {
       if (t.loft237 && typeof t.loft237 === "object" && !Array.isArray(t.loft237)) e.loft237 = t.loft237;
       if (t.records238 && typeof t.records238 === "object" && !Array.isArray(t.records238)) e.records238 = t.records238;
       if (t.convPay238 && typeof t.convPay238 === "object" && Array.isArray(t.convPay238.paid)) e.convPay238 = t.convPay238;
+      if (t.music238 && typeof t.music238 === "object" && Array.isArray(t.music238.owned)) e.music238 = t.music238;
       if (t.venueEventDays73 && typeof t.venueEventDays73 === "object") {
         const ids = ["convention-double", "casino-free-bets"];
         e.venueEventDays73 = Object.fromEntries(ids.flatMap(id =>
@@ -37334,8 +37363,10 @@ void main() {
     // Where you are (shop, road, home, casino, convention, in the car, or the Wilds), so Continue puts you back there.
     function captureWhere230() {
       try {
-        const p = le.player.position;
+        let p = le.player.position;
         if (!p) return;
+        const rr = window.RussRecords && window.RussRecords.outsideSpot && window.RussRecords.outsideSpot();
+        if (rr) p = { x: rr.x, z: rr.z };
         const car = lifeWorld84 && lifeWorld84.car;
         w.where230 = {
           day: If(), x: +p.x.toFixed(2), z: +p.z.toFixed(2), yaw: +le.player.rotation.y.toFixed(3),
@@ -38246,7 +38277,7 @@ void main() {
     }
 
     function patienceUpgrades() {
-      return (1 + ((nt("Staff2") ? .12 : 0) + (nt("Staff4") ? .18 : 0)) * staffEfficiency() + (nt("VisualLighting") ? .08 : 0) + (nt("Climate") ? .15 : 0)) * (1 + comfort236() * .4);
+      return (1 + ((nt("Staff2") ? .12 : 0) + (nt("Staff4") ? .18 : 0)) * staffEfficiency() + (nt("VisualLighting") ? .08 : 0) + (nt("Climate") ? .15 : 0) + (nt("RecordPlayer") && window.__cstRecordOn ? .05 : 0)) * (1 + comfort236() * .4);
     }
 
     function rollLinePatience(type) {
@@ -40735,6 +40766,9 @@ void main() {
     }, {
       id: "MarketTV", name: "Live market TV wall", cost: 2400,
       desc: "+10% base traffic and 2% higher offers", requires: "Office"
+    }, {
+      id: "RecordPlayer", name: "Record player", cost: 450,
+      desc: "A turntable by the counter. Plays records you buy at Russ Records across the road; tap it to pick a song or shuffle. Customers wait 5% longer while music plays."
     }];
 
     // ── Upstairs loft and customer happiness (r236) ─────────────────────────
@@ -41071,7 +41105,7 @@ void main() {
       (B.stockroom || []).concat(B.security || []).forEach(n => add("Storage & security", n));
       visualUpgrades.forEach(n => add(/Exterior/.test(n.id) ? "Building & expansion" : /Displays|Lighting/.test(n
         .id) ? "Displays & lighting" : "Interior & decor", n));
-      businessUpgrades.forEach(n => add(upstairsUpgrades236.includes(n) ? "Upstairs" : n.id.startsWith("Staff") || n.id === "BreakRoom" ? "Employees" : ["Register2", "WildboundTable", "Sleeves", "Climate", "MarketTV"].includes(n.id) ? "Equipment" : "Advertising", n));
+      businessUpgrades.forEach(n => add(upstairsUpgrades236.includes(n) ? "Upstairs" : n.id.startsWith("Staff") || n.id === "BreakRoom" ? "Employees" : ["Register2", "WildboundTable", "Sleeves", "Climate", "MarketTV", "RecordPlayer"].includes(n.id) ? "Equipment" : "Advertising", n));
       const ownedOf = n => n.id !== "Expansion" && (nt(n.id) || du(n.id));
       const nameOf = id => (businessUpgrades.concat(B.upgrades, visualUpgrades, B.stockroom || [], B.security || []).find(u => u.id === id) || {}).name || id;
       const costs = dailyCosts(), costTotal = costs.reduce((sum, row) => sum + row.amt, 0);
@@ -44171,6 +44205,8 @@ void main() {
         p = le.player.position;
       const wildsLabel = wildsLabel97(p);
       if (wildsLabel !== null) return wildsLabel;
+      const rrLabel = window.RussRecords ? window.RussRecords.label(p) : null;
+      if (rrLabel !== null) return rrLabel;
       const upLabel = window.Upstairs ? window.Upstairs.label(p) : null;
       if (upLabel !== null) return upLabel;
       if (driving84 && Math.hypot(p.x + 22, p.z + 76) < 4) return "Park at casino";
@@ -44286,11 +44322,13 @@ void main() {
       };
       window.WildsQuest?.attach(window.__wildsBridge);
       window.Upstairs?.attach(window.__wildsBridge);
+      window.RussRecords?.attach(window.__wildsBridge);
     }
 
     function wildsFrame97() {
       window.WildsQuest?.frame();
       window.Upstairs?.frame();
+      try { window.RussRecords?.frame(); } catch (e) { console.warn(e); }
       try { loftSales237(); } catch (e) { console.warn(e); }
     }
 
@@ -44796,6 +44834,7 @@ void main() {
       if (!label) return false;
       if (wildsAction97(label)) return true;
       if (window.Upstairs?.action(label)) return true;
+      if (window.RussRecords?.action(label)) return true;
       let l = lifeWorld84;
       if (label === "Wildbound battle table") {
         z("wildboundDialog").close();
@@ -47039,7 +47078,7 @@ void main() {
     }
 
     function tick() {
-      if (!wanted || document.hidden || ctx?.state !== 'running' || window.__cstMusicDuck) return;
+      if (!wanted || document.hidden || ctx?.state !== 'running' || window.__cstMusicDuck || window.__cstRecordOn) return;
       if (next < ctx.currentTime) next = ctx.currentTime + .05;
       while (next < ctx.currentTime + .2) {
         const c = chords[Math.floor(step / 8) % 4];
@@ -51131,6 +51170,506 @@ void main() {
   if (window.__wildsBridge) attach(window.__wildsBridge);
 })();
 </script>
+<script id="records">
+// Russ Records (r238): a little record shop across the road from the card shop. Russ runs it; Chispa, his small
+// brown dog, lives there and naps on her couch. Russ sells every Wilds track on vinyl. With the "Record player"
+// upgrade, records you own play in your card shop; tap the record player to pick a song or shuffle.
+// The shop's inside is built away from town (x = 260) like the loft, and thrown away when you leave.
+(() => {
+  let B = null, T = null;
+  const EX = -14, EZ = -22, EW = 4.5, ED = 4.5;   // outside: centre and half sizes; the door faces the road (+x)
+  const X0 = 260, Z0 = -200, W2 = 7, D2 = 5.5;   // inside: centre and half sizes
+  const st = { ext: null, room: null, inside: false, saved: null, solids: [], dog: null, dogAsleep: false, russ: null, platter: null,
+    preview: null, storeTrack: null, t: 0, last: 0, trackAt: 0, shopTrack: null, panel: null };
+  const has = id => !!(B && B.w.unlocks && B.w.unlocks[id]);
+  const M = () => {
+    const m = B.w.music238 && typeof B.w.music238 === "object" ? B.w.music238 : (B.w.music238 = { owned: [], current: null, shuffle: false });
+    if (!Array.isArray(m.owned)) m.owned = [];
+    return m;
+  };
+
+  // --- The records: every track from the Wilds.
+  const FAM = { grove: "#4f8a3a", tide: "#2f6fa0", ember: "#c0532b", stone: "#8a7a62", gale: "#7fb7c9", dusk: "#6a4a8a", aurora: "#3f8f96", battle: "#b0303a" };
+  const CATALOG = [
+    ["area:mossgate", "Mossgate", "Town theme", 60, "grove"], ["area:tidewater", "Tidewater", "Town theme", 60, "tide"],
+    ["area:emberfall", "Emberfall", "Town theme", 60, "ember"], ["area:stonehollow", "Stonehollow", "Town theme", 60, "stone"],
+    ["area:galecrest", "Galecrest", "Town theme", 60, "gale"], ["area:duskmere", "Duskmere", "Town theme", 60, "dusk"],
+    ["area:aurora", "Aurora Summit", "Shrine theme", 120, "aurora"],
+    ["area:hollowroot", "Hollowroot Wood", "Landmark theme", 75, "grove"], ["area:brinelight", "Brinelight Cove", "Landmark theme", 75, "tide"],
+    ["area:cinderglass", "Cinderglass Caldera", "Landmark theme", 75, "ember"], ["area:echoquarry", "Echoing Quarry", "Landmark theme", 75, "stone"],
+    ["area:skyreach", "Skyreach Meadow", "Landmark theme", 75, "gale"], ["area:mirrorfen", "Mirrorfen", "Landmark theme", 75, "dusk"],
+    ["area:route:grove", "Grove Roads", "Route theme", 50, "grove"], ["area:route:coast", "Coast Roads", "Route theme", 50, "tide"],
+    ["area:route:ember", "Ember Roads", "Route theme", 50, "ember"], ["area:route:stone", "Stone Roads", "Route theme", 50, "stone"],
+    ["area:route:gale", "Gale Roads", "Route theme", 50, "gale"], ["area:route:dusk", "Dusk Roads", "Route theme", 50, "dusk"],
+    ["battle:wild", "Wild Encounter", "Battle theme", 90, "battle"], ["battle:trainer", "Keeper Showdown", "Battle theme", 100, "battle"],
+    ["battle:leader", "Warden's Stand", "Battle theme", 140, "battle"]
+  ].map(([key, name, kind, price, fam]) => ({ key, name, kind, price, color: FAM[fam] }));
+  const byKey = k => CATALOG.find(r => r.key === k);
+  const music = () => window.WildsQuest && window.WildsQuest.music;
+
+  // --- Small 3D helpers.
+  const matCache = new Map();
+  function mat(color, glow) {
+    const key = color + (glow ? "g" : "");
+    if (!matCache.has(key)) matCache.set(key, glow ? new T.MeshBasicMaterial({ color }) : new T.MeshLambertMaterial({ color }));
+    return matCache.get(key);
+  }
+  function box(parent, x, y, z, w, h, d, color, glow) {
+    const m = new T.Mesh(new T.BoxGeometry(w, h, d), mat(color, glow));
+    m.position.set(x, y, z);
+    parent.add(m);
+    return m;
+  }
+  function cyl(parent, x, y, z, r, h, color, seg = 12) {
+    const m = new T.Mesh(new T.CylinderGeometry(r, r, h, seg), mat(color));
+    m.position.set(x, y, z);
+    parent.add(m);
+    return m;
+  }
+  function textPlane(parent, text, x, y, z, w, h, opts = {}) {
+    const c = document.createElement("canvas");
+    c.width = 512; c.height = Math.max(32, Math.round(512 * h / w));
+    const g = c.getContext("2d");
+    if (opts.bg) { g.fillStyle = opts.bg; g.fillRect(0, 0, c.width, c.height); }
+    g.fillStyle = opts.color || "#ffe39a";
+    g.font = (opts.weight || "bold") + " " + Math.round(c.height * (opts.size || .5)) + "px " + (opts.font || "sans-serif");
+    g.textAlign = "center"; g.textBaseline = "middle";
+    if (opts.glow) { g.shadowColor = opts.color || "#ffe39a"; g.shadowBlur = 22; }
+    g.fillText(text, c.width / 2, c.height / 2);
+    if (opts.glow) g.fillText(text, c.width / 2, c.height / 2);
+    const tex = new T.CanvasTexture(c);
+    if (T.SRGB) tex.colorSpace = T.SRGB;
+    const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: tex, transparent: !opts.bg, depthWrite: !!opts.bg }));
+    m.position.set(x, y, z);
+    if (opts.ry) m.rotation.y = opts.ry;
+    parent.add(m);
+    return m;
+  }
+
+  // --- Russ: big, long hair, full beard, band tee.
+  function makeRuss() {
+    const g = new T.Group();
+    for (const s of [-1, 1]) { box(g, s * .17, .42, 0, .26, .84, .3, "#3d4f7a"); box(g, s * .17, .05, .05, .28, .1, .38, "#2a211b"); }
+    box(g, 0, 1.18, 0, .92, .78, .56, "#1f1f26");          // torso
+    box(g, 0, .98, .2, .8, .46, .3, "#1f1f26");             // belly
+    box(g, 0, 1.24, .29, .4, .3, .02, "#d24a3a");           // band print
+    box(g, 0, 1.24, .3, .24, .14, .02, "#f6c453");
+    for (const s of [-1, 1]) { box(g, s * .56, 1.14, 0, .22, .66, .26, "#1f1f26"); box(g, s * .56, .74, .02, .2, .2, .22, "#d9a57c"); }
+    box(g, 0, 1.78, 0, .44, .46, .42, "#d9a57c");           // head
+    box(g, 0, 2.03, -.02, .5, .1, .48, "#4a2f1d");           // hair on top
+    box(g, 0, 1.62, -.22, .52, .78, .12, "#4a2f1d");         // long hair down the back
+    for (const s of [-1, 1]) box(g, s * .25, 1.7, -.04, .06, .62, .36, "#4a2f1d");
+    box(g, 0, 1.6, .2, .4, .3, .1, "#5c3b22");               // beard
+    box(g, 0, 1.47, .17, .3, .16, .1, "#5c3b22");
+    box(g, 0, 1.73, .225, .26, .06, .04, "#5c3b22");         // moustache
+    for (const s of [-1, 1]) box(g, s * .1, 1.84, .215, .06, .05, .02, "#1a1410");
+    return g;
+  }
+  // --- Chispa: small brown dog, curled tail, floppy ears, long snout. Faces +z.
+  function makeDog(asleep) {
+    const g = new T.Group(), brown = "#8a5a32", light = "#b98b5e";
+    const body = new T.Group();
+    g.add(body);
+    box(body, 0, asleep ? .13 : .3, 0, .26, .22, .5, brown);
+    if (!asleep) for (const [x, z] of [[-.08, .17], [.08, .17], [-.08, -.17], [.08, -.17]]) box(g, x, .1, z, .07, .2, .07, brown);
+    else for (const x of [-.06, .06]) box(g, x, .05, .3, .07, .06, .16, brown);   // front paws tucked forward
+    const head = new T.Group();
+    head.position.set(0, asleep ? .16 : .44, asleep ? .3 : .3);
+    g.add(head);
+    box(head, 0, 0, 0, .22, .2, .22, brown);
+    box(head, 0, -.04, .17, .11, .1, .2, light);              // long snout
+    box(head, 0, -.01, .28, .05, .04, .03, "#1a1410");        // nose
+    for (const s of [-1, 1]) {
+      const ear = box(head, s * .13, -.06, -.02, .05, .18, .12, "#6e4526");   // floppy ears
+      ear.rotation.z = s * .25;
+      if (asleep) box(head, s * .06, .03, .111, .06, .015, .01, "#1a1410");    // closed eyes
+      else box(head, s * .06, .04, .112, .035, .04, .01, "#1a1410");
+    }
+    const tail = new T.Group();
+    tail.position.set(0, asleep ? .2 : .4, -.24);
+    g.add(tail);
+    box(tail, 0, .02, 0, .06, .1, .06, brown);                // curled tail
+    box(tail, 0, .09, .03, .06, .06, .08, brown);
+    box(tail, 0, .1, .1, .06, .06, .06, light);
+    g.userData = { tail, body, head, asleep };
+    return g;
+  }
+
+  // --- Outside: a small brick shopfront with an awning and a sign, its door facing the road.
+  function buildExterior() {
+    const g = new T.Group();
+    g.position.set(EX, 0, EZ);
+    B.le.scene.add(g);
+    box(g, 0, 2.1, 0, EW * 2, 4.2, ED * 2, "#8a4a36");
+    box(g, 0, 4.3, 0, EW * 2 + .3, .22, ED * 2 + .3, "#3a2a24");
+    for (let k = 0; k < 5; k++) box(g, EW + .01, .4 + k * .82, 0, .02, .04, ED * 2 - .2, "#7a3e2c");    // mortar lines
+    const fx = EW + .02;
+    box(g, fx, 1.05, 0, .06, 2.1, 1.2, "#2b2f36");                   // door
+    box(g, fx + .01, 1.35, 0, .04, 1.1, .8, "#9fd0e0", true);         // door glass
+    box(g, fx + .04, 1.0, .42, .04, .08, .14, "#d8b45a");             // handle
+    for (const s of [-1, 1]) {
+      box(g, fx, 1.5, s * 2.5, .06, 1.6, 2.2, "#22262c");             // display windows
+      box(g, fx + .01, 1.5, s * 2.5, .04, 1.4, 2.0, "#ffe7b0", true);
+      ["#c0392b", "#2f5d8a", "#f6c453", "#5a7a3f", "#7a3f5a"].forEach((col, i) => {
+        const sl = box(g, fx + .03, 1.2 + (i % 2) * .5, s * 2.5 - .75 + i * .38, .02, .42, .42, col);
+        sl.rotation.x = (i - 2) * .06;
+      });
+    }
+    for (let k = 0; k < 7; k++) box(g, fx + .55, 2.45, -1.6 + k * .46, 1.1, .08, .46, k % 2 ? "#f4ead2" : "#c0392b").rotation.z = -.35;   // awning
+    const sign = textPlane(g, "RUSS RECORDS", fx + .06, 3.35, 0, 6.6, 1.1, { bg: "#1b1418", color: "#ff7ab8", glow: true, size: .55, font: "Georgia, serif" });
+    sign.rotation.y = Math.PI / 2;
+    const disc = cyl(g, fx + .1, 3.35, -3.6, .42, .05, "#111114", 20);
+    disc.rotation.z = Math.PI / 2;
+    const lab = cyl(g, fx + .13, 3.35, -3.6, .15, .05, "#ff7ab8", 14);
+    lab.rotation.z = Math.PI / 2;
+    const paw = textPlane(g, "CHISPA ON DUTY", fx + .05, .78, 2.5, 1.6, .26, { bg: "#ffe7b0", color: "#6e4526", size: .6 });
+    paw.rotation.y = Math.PI / 2;
+    // Sandwich board on the pavement.
+    const sb = new T.Group();
+    sb.position.set(EX + EW + 1.4, 0, EZ - 1.6);
+    B.le.scene.add(sb);
+    for (const s of [-1, 1]) { const b = box(sb, s * .16, .5, 0, .04, 1, .7, "#2a2a30"); b.rotation.z = s * .15; }
+    const nb = textPlane(sb, "NEW ARRIVALS", .2, .55, 0, .7, .5, { bg: "#2a2a30", color: "#f4ead2", size: .3 });
+    nb.rotation.y = Math.PI / 2;
+    st.ext = g;
+  }
+
+  // --- Inside.
+  function buildRoom() {
+    dropRoom();
+    const g = new T.Group(), solids = [];
+    const solid = (x0, x1, z0, z1) => solids.push([X0 + x0, X0 + x1, Z0 + z0, Z0 + z1]);
+    g.position.set(0, 0, 0);
+    B.le.scene.add(g);
+    const P = (x, z) => [X0 + x, Z0 + z];
+    // Floor, planks, walls, ceiling lights.
+    box(g, X0, -.05, Z0, W2 * 2, .1, D2 * 2, "#6d4c33");
+    for (let k = -D2 + 1; k < D2; k++) box(g, X0, .002, Z0 + k, W2 * 2, .01, .03, "#563a26");
+    box(g, X0, 2, Z0 - D2, W2 * 2, 4, .2, "#24484a");
+    for (const s of [-1, 1]) box(g, X0 + s * W2, 2, Z0, .2, 4, D2 * 2, "#2b5254");
+    box(g, X0, .2, Z0 - D2 + .12, W2 * 2, .4, .05, "#7a5432");
+    for (const s of [-1, 1]) box(g, X0 + s * (W2 / 2 + 1.2), .15, Z0 + D2, W2 - 2.4, .3, .2, "#2b5254");   // low front lip
+    box(g, X0, .02, Z0 + D2 - .6, 1.6, .02, .9, "#a33a3a");     // doormat
+    box(g, X0, -.14, Z0 + D2 + 9, 44, .1, 18, "#141012");      // dark ground beyond the open front
+    box(g, X0, 3, Z0 + D2 + 18, 44, 6.2, .2, "#141012");
+    box(g, X0, 6, Z0 - D2 - .4, 44, 12, .2, "#141012");                       // dark backdrop behind and beside the room
+    for (const s2 of [-1, 1]) box(g, X0 + s2 * (W2 + .4), 6, Z0 + 6, .2, 12, 28, "#141012");
+    for (const x of [-3.5, 3.5]) { const L = new T.PointLight("#ffe2b8", 1.1, 14); L.position.set(X0 + x, 3.6, Z0); g.add(L); box(g, X0 + x, 3.8, Z0, .5, .08, .5, "#fff4d8", true); }
+    // Back wall: shelves of records, a neon sign.
+    box(g, X0 - 2, 1.3, Z0 - D2 + .4, 8.6, 2.6, .5, "#4a3020");
+    const pal = ["#c0392b", "#2f5d8a", "#f6c453", "#5a7a3f", "#7a3f5a", "#e8dcc8", "#3fb4cf", "#e07a2a", "#222", "#d24a8a"];
+    for (let row = 0; row < 3; row++) for (let k = 0; k < 34; k++)
+      box(g, X0 - 6.1 + k * .24, .55 + row * .8, Z0 - D2 + .62, .03, .62, .5, pal[(k * 7 + row * 3) % pal.length]);
+    solid(-6.4, 2.4, -D2, -D2 + .8);
+    textPlane(g, "RUSS RECORDS", X0 - 2, 3.3, Z0 - D2 + .13, 5, .8, { color: "#ff7ab8", glow: true, size: .6, font: "Georgia, serif" });
+    // Album posters behind the counter.
+    pal.slice(0, 6).forEach((col, i) => { box(g, X0 + 3.2 + (i % 3) * 1.05, 1.8 + Math.floor(i / 3) * 1.05, Z0 - D2 + .12, .9, .9, .03, "#f4ead2"); box(g, X0 + 3.2 + (i % 3) * 1.05, 1.8 + Math.floor(i / 3) * 1.05, Z0 - D2 + .14, .78, .78, .03, col); });
+    // Speakers.
+    for (const x of [-W2 + .5, W2 - .5]) { box(g, X0 + x, 3.1, Z0 - D2 + .4, .6, .9, .5, "#1d1d22"); cyl(g, X0 + x, 3.1, Z0 - D2 + .66, .18, .02, "#55555e").rotation.x = Math.PI / 2; }
+    // Counter, register and Russ's own turntable.
+    box(g, X0 + 4.5, .5, Z0 - 2.2, 3.8, 1, .9, "#7a4f2e");
+    box(g, X0 + 4.5, 1.03, Z0 - 2.2, 4, .06, 1, "#3b2516");
+    box(g, X0 + 5.9, 1.25, Z0 - 2.25, .55, .38, .45, "#3a3a44");
+    box(g, X0 + 5.9, 1.36, Z0 - 2.0, .4, .1, .04, "#7fe7a0", true);
+    box(g, X0 + 3.6, 1.1, Z0 - 2.2, .9, .1, .6, "#d9cfbd");
+    st.platter = cyl(g, X0 + 3.48, 1.17, Z0 - 2.2, .24, .03, "#141418", 24);
+    cyl(st.platter, 0, .004, 0, .08, .034, "#ff7ab8", 14);
+    box(st.platter, 0, .006, .13, .04, .034, .1, "#f4e7c8");
+    solid(2.5, W2, -D2, -1.7);
+    st.russ = makeRuss();
+    st.russ.position.set(X0 + 4.4, 0, Z0 - 3.4);
+    g.add(st.russ);
+    // Record bins.
+    for (const z of [-.6, 1.8]) {
+      box(g, X0 - 1.5, .4, Z0 + z, 3, .8, .9, "#9a7550");
+      for (let k = 0; k < 18; k++) box(g, X0 - 2.85 + k * .16, .98, Z0 + z, .03, .4, .7, pal[(k * 3 + (z > 0 ? 5 : 0)) % pal.length]);
+      textPlane(g, z < 0 ? "ROCK · SOUNDTRACKS" : "NEW · USED", X0 - 1.5, .55, Z0 + z + .46, 2.2, .3, { bg: "#f4ead2", color: "#3b2516", size: .55 });
+      solid(-3.1, .1, z - .5, z + .5);
+    }
+    // Chispa's couch on the left wall, a rug and a floor lamp.
+    const cx = X0 - W2 + .75, cz = Z0 + 1.2;
+    box(g, cx, .3, cz, 1, .5, 2.6, "#c08a3e");
+    box(g, cx - .38, .75, cz, .28, .9, 2.6, "#b07a32");
+    for (const s of [-1, 1]) box(g, cx, .55, cz + s * 1.3, 1, .5, .22, "#b07a32");
+    box(g, cx + .06, .58, cz - .6, .8, .12, 1.1, "#d29a4c");
+    box(g, cx + .06, .58, cz + .6, .8, .12, 1.1, "#d29a4c");
+    solid(-W2, -W2 + 1.35, .1 - 1.45, .1 + 1.45 + .1);
+    cyl(g, X0 - 3.6, .02, Z0 + 3.1, 1.3, .02, "#7a2f36", 20);
+    cyl(g, X0 - W2 + .7, .85, Z0 + 3.2, .05, 1.7, "#3a3a40");
+    cyl(g, X0 - W2 + .7, 1.8, Z0 + 3.2, .3, .35, "#ffe6b0");
+    solid(-W2, -W2 + 1.1, 2.9, 3.5);
+    // Listening booth in the back-left corner: a stool, a small table and headphones.
+    box(g, X0 - 5.6, .5, Z0 - 3.4, 1.2, 1, .8, "#5b3a24");
+    box(g, X0 - 5.6, 1.05, Z0 - 3.4, .7, .08, .5, "#d9cfbd");
+    box(g, X0 - 5.3, 1.13, Z0 - 3.25, .3, .08, .2, "#22222a");
+    cyl(g, X0 - 5.6, .35, Z0 - 2.4, .22, .7, "#7a2f36");
+    solid(-6.4, -4.9, -3.9, -2.9);
+    // Chispa: most visits she's asleep on her couch; otherwise she trots over to say hi.
+    st.dogAsleep = st.forceDog != null ? st.forceDog : Math.random() < .55;
+    st.dog = makeDog(st.dogAsleep);
+    if (st.dogAsleep) { st.dog.position.set(cx + .05, .64, cz + .55); st.dog.rotation.y = .3; textPlane(g, "z z", cx + .3, 1.35, cz + .4, .6, .3, { color: "#ffffff", size: .8 }).userData.zz = true; }
+    else { st.dog.position.set(X0 + .6, 0, Z0 + 3.4); st.dog.rotation.y = Math.PI; solid(.35, .85, 3.1, 3.7); }
+    g.add(st.dog);
+    st.room = g;
+    st.solids = solids;
+  }
+  function dropRoom() {
+    if (!st.room) return;
+    B.le.scene.remove(st.room);
+    st.room.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.map) { o.material.map.dispose(); o.material.dispose(); } });
+    st.room = null; st.dog = null; st.russ = null; st.platter = null; st.solids = [];
+  }
+  function roomCollide(x, z) {
+    if (x < X0 - W2 + .45 || x > X0 + W2 - .45 || z < Z0 - D2 + .45 || z > Z0 + D2 - .3) return true;
+    return st.solids.some(([a, b, c, d]) => x + .3 > a && x - .3 < b && z + .3 > c && z - .3 < d);
+  }
+  function collide(x, z) {
+    if (x > 200) return st.inside ? roomCollide(x, z) : true;
+    return x + .38 > EX - EW && x - .38 < EX + EW && z + .38 > EZ - ED && z - .38 < EZ + ED;
+  }
+
+  function fadeTo(fn) {
+    const f = document.createElement("div");
+    f.style.cssText = "position:fixed;inset:0;background:#000;opacity:0;transition:opacity .25s;z-index:9000;pointer-events:none";
+    document.body.append(f);
+    requestAnimationFrame(() => { f.style.opacity = "1"; });
+    setTimeout(() => { try { fn(); } catch (e) { console.error(e); } f.style.opacity = "0"; setTimeout(() => f.remove(), 300); }, 260);
+  }
+  const RUSS_PICKS = ["area:mossgate", "area:route:coast", "area:brinelight", "area:galecrest", "area:hollowroot", "battle:wild"];
+  function enter() {
+    fadeTo(() => {
+      buildRoom();
+      const le = B.le;
+      if (!st.inside) st.saved = { dist: le.camSph.dist, pitch: le.camSph.pitch, yaw: le.camSph.yaw };
+      le.placePlayer(X0, Z0 + D2 - 1.2);
+      le.player.rotation.y = Math.PI;
+      le.camSph.yaw = Math.PI;
+      le.camSph.pitch = .7;
+      le.camSph.dist = 8.4;
+      le.snapCamera();
+      st.inside = true;
+      st.preview = null;
+      st.storeTrack = RUSS_PICKS[Math.floor(Math.random() * RUSS_PICKS.length)];
+      B.toast(st.dogAsleep ? "Russ Records. Chispa is asleep on her couch." : "Russ Records. Chispa trots over to say hi!");
+    });
+  }
+  function leave() {
+    closePanel();
+    fadeTo(() => {
+      dropRoom();
+      st.inside = false;
+      st.preview = null;
+      const le = B.le;
+      if (st.saved) { le.camSph.dist = st.saved.dist; le.camSph.pitch = st.saved.pitch; le.camSph.yaw = st.saved.yaw; }
+      le.placePlayer(EX + EW + 1.1, EZ);
+      le.snapCamera();
+    });
+  }
+
+  // --- A simple sheet for the shop and the record player.
+  function ensureCss() {
+    if (document.getElementById("rr-css")) return;
+    const css = document.createElement("style");
+    css.id = "rr-css";
+    css.textContent = `.rr-layer{position:fixed;inset:0;z-index:8600;background:rgba(10,8,14,.55);display:flex;align-items:flex-end;justify-content:center}
+.rr-sheet{width:min(100%,480px);max-height:86vh;overflow:auto;background:#1e1a24;color:#f4ead2;border-radius:18px 18px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.5);border-top:3px solid #ff7ab8;font:15px system-ui,sans-serif}
+.rr-sheet h2{margin:0 0 4px;font:700 22px Georgia,serif;color:#ff9fcb}.rr-sheet p{margin:6px 0;color:#d8cfbf;line-height:1.35}
+.rr-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+.rr-disc{flex:0 0 34px;height:34px;border-radius:50%;background:radial-gradient(circle,var(--c) 0 30%,#111 31% 100%);box-shadow:0 0 0 2px #333 inset}
+.rr-row div{flex:1;min-width:0}.rr-row b{display:block;font-size:15px}.rr-row small{color:#b9ae9c}
+.rr-btn{min-height:40px;padding:0 12px;border-radius:10px;border:0;background:#3a3346;color:#f4ead2;font-weight:700;font-size:14px}
+.rr-btn.gold{background:#e8b84a;color:#2a1c10}.rr-btn.pink{background:#ff7ab8;color:#2a1020}.rr-btn:disabled{opacity:.45}
+.rr-foot{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.rr-foot .rr-btn{flex:1}.rr-on{color:#7fe7a0;font-weight:700}`;
+    document.head.append(css);
+  }
+  function closePanel() { if (st.panel) { st.panel.remove(); st.panel = null; } }
+  function sheet(title, lines) {
+    ensureCss();
+    closePanel();
+    const layer = document.createElement("div");
+    layer.className = "rr-layer";
+    const sh = document.createElement("div");
+    sh.className = "rr-sheet";
+    const h = document.createElement("h2");
+    h.textContent = title;
+    sh.append(h);
+    (lines || []).forEach(t => { const p = document.createElement("p"); p.textContent = t; sh.append(p); });
+    layer.append(sh);
+    layer.onclick = e => { if (e.target === layer) { closePanel(); if (st.inside) st.preview = null; } };
+    document.body.append(layer);
+    st.panel = layer;
+    return sh;
+  }
+  function btn(parent, text, cls, fn) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "rr-btn " + (cls || ""); b.textContent = text; b.onclick = fn;
+    parent.append(b);
+    return b;
+  }
+  function row(parent, rec, right) {
+    const r = document.createElement("div");
+    r.className = "rr-row";
+    const d = document.createElement("span");
+    d.className = "rr-disc"; d.style.setProperty("--c", rec.color);
+    const t = document.createElement("div");
+    const b = document.createElement("b"); b.textContent = rec.name;
+    const s = document.createElement("small"); s.textContent = rec.kind;
+    t.append(b, s);
+    r.append(d, t);
+    right(r);
+    parent.append(r);
+    return r;
+  }
+  const RUSS_LINES = ["Hey hey. Everything in the bins is fair game, man.", "Those Wilds tunes? Pressed 'em myself. Sound great on a warm needle.",
+    "Chispa picked today's record. She's got taste.", "If it's got a melody, I've got it on wax.", "Take your time. Records aren't going anywhere. Neither am I."];
+  function openShop(listenOnly) {
+    const m = M(), sh = sheet(listenOnly ? "Listening booth" : "Russ Records", [listenOnly ? "Put on the headphones and try any record." : "Russ: “" + RUSS_LINES[Math.floor(Math.random() * RUSS_LINES.length)] + "”",
+      has("RecordPlayer") ? "Records you buy play on the record player in your card shop." : "Tip: buy a Record player for your shop (Upgrades › Equipment) to play these at work."]);
+    const draw = () => {
+      sh.querySelectorAll(".rr-row,.rr-foot").forEach(n => n.remove());
+      CATALOG.forEach(rec => row(sh, rec, r => {
+        const owned = m.owned.includes(rec.key);
+        btn(r, st.preview === rec.key ? "■" : "▶", st.preview === rec.key ? "pink" : "", () => { st.preview = st.preview === rec.key ? null : rec.key; draw(); });
+        if (!listenOnly) {
+          if (owned) { const o = document.createElement("small"); o.className = "rr-on"; o.textContent = "Owned"; r.append(o); }
+          else btn(r, "$" + rec.price, "gold", () => {
+            if (!B.spend(rec.price)) { B.toast("You need $" + rec.price + " for that record."); return; }
+            m.owned.push(rec.key);
+            if (!m.current) m.current = rec.key;
+            B.save(); B.hud();
+            B.toast("Russ slides “" + rec.name + "” into a sleeve. " + ["“Good choice, man.”", "“That one's a grower.”", "“Chispa approves.”"][Math.floor(Math.random() * 3)]);
+            draw();
+          });
+        }
+      }));
+      const foot = document.createElement("div");
+      foot.className = "rr-foot";
+      if (st.preview) btn(foot, "Stop listening", "", () => { st.preview = null; draw(); });
+      btn(foot, "Close", "", () => { closePanel(); st.preview = null; });
+      sh.append(foot);
+    };
+    draw();
+  }
+  function openPlayer() {
+    const m = M();
+    const sh = sheet("Record player", [m.owned.length ? "Pick a record to play in the shop, or shuffle your collection." : "You don't own any records yet. Russ Records, across the road from the shop, has every Wilds track on vinyl."]);
+    const draw = () => {
+      sh.querySelectorAll(".rr-row,.rr-foot,.rr-now").forEach(n => n.remove());
+      const now = document.createElement("p");
+      now.className = "rr-now";
+      const cur = byKey(st.shopTrack || m.current);
+      now.textContent = m.current || m.shuffle ? "♪ Now playing: " + (cur ? cur.name + " · " + cur.kind : "…") + (m.shuffle ? " (shuffle)" : "") : "The record player is off.";
+      sh.append(now);
+      CATALOG.filter(r => m.owned.includes(r.key)).forEach(rec => row(sh, rec, r => {
+        const on = (st.shopTrack || m.current) === rec.key && (m.current || m.shuffle);
+        btn(r, on ? "Playing" : "Play", on ? "pink" : "", () => { m.current = rec.key; m.shuffle = false; st.shopTrack = rec.key; B.save(); draw(); });
+      }));
+      const foot = document.createElement("div");
+      foot.className = "rr-foot";
+      if (m.owned.length > 1) btn(foot, m.shuffle ? "Shuffle: on" : "Shuffle", m.shuffle ? "pink" : "", () => { m.shuffle = !m.shuffle; if (m.shuffle) { pickShuffle(); } B.save(); draw(); });
+      if (m.current || m.shuffle) btn(foot, "Stop", "", () => { m.current = null; m.shuffle = false; st.shopTrack = null; B.save(); draw(); });
+      btn(foot, "Close", "", closePanel);
+      sh.append(foot);
+    };
+    draw();
+  }
+  function pickShuffle() {
+    const m = M(), pool = m.owned.filter(k => k !== st.shopTrack);
+    st.shopTrack = (pool.length ? pool : m.owned)[Math.floor(Math.random() * Math.max(1, (pool.length ? pool : m.owned).length))] || null;
+    if (st.shopTrack) m.current = st.shopTrack;
+    st.trackAt = performance.now();
+  }
+
+  // --- Labels and actions.
+  function near(x, z, r) { const p = B.le.player.position; return Math.hypot(p.x - x, p.z - z) < r; }
+  function label(p) {
+    if (!B) return null;
+    if (st.inside) {
+      if (p.x < 200) return null;
+      if (near(X0, Z0 + D2 - .8, 1.4)) return "Leave Russ Records";
+      if (near(X0 + 4.4, Z0 - 1.1, 1.7)) return "Talk to Russ";
+      if (st.dog && near(st.dog.position.x + (st.dogAsleep ? .9 : 0), st.dog.position.z, 1.5)) return st.dogAsleep ? "Pet Chispa (shh, she's asleep)" : "Pet Chispa";
+      if (near(X0 - 5.6, Z0 - 2.3, 1.3)) return "Listening booth";
+      if (p.x > X0 - 3.4 && p.x < X0 + .4 && ((p.z > Z0 - 1.6 && p.z < Z0 - .9) || (p.z > Z0 + .9 && p.z < Z0 + 2.9))) return "Browse the crates";
+      return "";
+    }
+    if (B.driving && B.driving()) return null;
+    if (near(EX + EW + .8, EZ, 1.8)) return "Enter Russ Records";
+    if (has("RecordPlayer") && B.le.nearRecordPlayer && B.le.nearRecordPlayer(p.x, p.z)) return "Record player";
+    return null;
+  }
+  const CRATES = ["You flip past a sleeve with a Grove keeper painted on it. Russ: “Original pressing, that one.”", "A whole bin of route themes. Someone has written “walking music” on the divider.",
+    "You find a record with a paw print on the sleeve. Russ: “Chispa's favourite. Not for sale.”", "Dusty, alphabetized, perfect. The crates smell like cardboard and old paper.",
+    "A Warden's Stand single, still sealed. Russ raises an eyebrow: “Good ear.”"];
+  function action(text) {
+    if (!B || !text) return false;
+    if (text === "Enter Russ Records") { enter(); return true; }
+    if (text === "Leave Russ Records") { leave(); return true; }
+    if (text === "Talk to Russ") { openShop(false); return true; }
+    if (text === "Listening booth") { openShop(true); return true; }
+    if (text === "Record player") { openPlayer(); return true; }
+    if (text.startsWith("Pet Chispa")) {
+      B.toast(st.dogAsleep ? ["Chispa sighs and thumps her curly tail once without opening her eyes.", "Chispa stretches her long snout across the cushion and keeps snoozing.", "A tiny snore. Russ whispers: “She's had a big day.”"][Math.floor(Math.random() * 3)]
+        : ["Chispa wiggles from snout to curly tail. Best scratches of her day, apparently.", "Chispa flops her ears back and leans into your hand.", "Chispa sniffs your shoes, approves, and trots back to her post."][Math.floor(Math.random() * 3)]);
+      return true;
+    }
+    if (text === "Browse the crates") { B.toast(CRATES[Math.floor(Math.random() * CRATES.length)]); return true; }
+    return false;
+  }
+
+  // --- Every frame: what plays where, and a little life in the room.
+  function inShop() {
+    const p = B.le.player.position, b = B.le.shopBounds ? B.le.shopBounds() : null;
+    if (!b || (B.driving && B.driving())) return false;
+    return Math.abs(p.x) < b.half && p.z > 0 && p.z < b.depth + .3;
+  }
+  function frame() {
+    if (!B && window.__wildsBridge) attach(window.__wildsBridge);
+    if (!B) return;
+    const now = performance.now(), dt = Math.min(.1, (now - (st.last || now)) / 1000);
+    st.last = now;
+    st.t += dt;
+    if (st.inside && B.le.player.position.x < 200) { dropRoom(); st.inside = false; st.preview = null; }
+    const m = M(), mus = music();
+    let want = null, vol = .3, shop = false;
+    if (st.inside) want = st.preview || st.storeTrack;
+    else if (has("RecordPlayer") && (m.current || m.shuffle) && m.owned.length) {
+      const loft = window.Upstairs && window.Upstairs.inside && window.Upstairs.inside();
+      if (inShop() || loft) {
+        if (m.shuffle && (!st.shopTrack || now - st.trackAt > 150000 || !m.owned.includes(st.shopTrack))) pickShuffle();
+        if (!m.shuffle) st.shopTrack = m.owned.includes(m.current) ? m.current : null;
+        want = st.shopTrack; shop = true; vol = loft ? .14 : .28;
+      }
+    }
+    const playing = mus && mus.record ? mus.record(want, vol) : false;
+    window.__cstRecordOn = !!(want && playing);
+    if (shop && playing && B.le.spinRecord) B.le.spinRecord(dt);
+    if (st.platter && playing) st.platter.rotation.y -= dt * 3.5;
+    if (st.dog) {
+      const u = st.dog.userData;
+      if (u.asleep) u.body.scale.y = 1 + Math.sin(st.t * 1.6) * .06;
+      else { u.tail.rotation.y = Math.sin(st.t * 12) * .6; u.head.rotation.x = Math.sin(st.t * .9) * .08; }
+    }
+    if (st.russ) st.russ.rotation.y = Math.sin(st.t * .4) * .25;
+    if (st.room) st.room.children.forEach(c => { if (c.userData.zz) c.position.y = 1.35 + Math.sin(st.t * 1.5) * .06; });
+  }
+  function attach(bridge) {
+    if (B || !bridge) return;
+    B = bridge;
+    T = bridge.THREE;
+    buildExterior();
+    B.le.scene.userData.recordsCollision = (x, z) => collide(x, z);
+  }
+  window.RussRecords = {
+    attach, frame, label, action, catalog: CATALOG,
+    inside: () => st.inside,
+    // Where to put the player in a save made inside the shop: just outside its door.
+    outsideSpot: () => st.inside ? { x: EX + EW + 1.1, z: EZ } : null,
+    debug: { enter, leave, openShop, openPlayer, st, room: () => st.room, door: () => ({ x: EX + EW + .8, z: EZ }) }
+  };
+  if (window.__wildsBridge) attach(window.__wildsBridge);
+})();
+</script>
 
 <script id="wilds-quest">
 // ---------------------------------------------------------------------------
@@ -51787,6 +52326,66 @@ void main() {
         wxs.g.gain.setTargetAtTime(wxs.sp.vol * (indoors ? .3 : 1), ctx.currentTime, .6);
       }
     }
+    // r238: record player channel. Plays any Wilds track ("area:<key>" or "battle:<wild|trainer|leader>") on its own
+    // loop, for the shop's record player and Russ Records. Follows the shop's music setting; a little vinyl crackle.
+    let rec = null;
+    function recordStop(fade = .8) {
+      if (!rec) return;
+      const r = rec;
+      rec = null;
+      clearInterval(r.timer);
+      try { r.master.gain.setTargetAtTime(.0001, ctx.currentTime, Math.max(.01, fade / 3)); setTimeout(() => { try { r.master.disconnect(); } catch (e) {} }, fade * 1000 + 300); } catch (e) {}
+    }
+    function crackle(r, t) {
+      if (Math.random() > .12 || !noiseBuf) return;
+      const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      s.buffer = noiseBuf; f.type = "highpass"; f.frequency.value = 2400;
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.05 + Math.random() * .05, t + .002); g.gain.exponentialRampToValueAtTime(.0001, t + .02);
+      s.connect(f); f.connect(g); g.connect(r.master);
+      s.start(t, Math.random() * .8); s.stop(t + .04);
+    }
+    function record(key, vol = .3) {
+      if (!key || !musicOn()) { recordStop(); return false; }
+      if (rec && rec.key === key) {
+        if (rec.vol !== vol) { rec.vol = vol; try { rec.master.gain.setTargetAtTime(vol, ctx.currentTime, .3); } catch (e) {} }
+        return true;
+      }
+      if (!init() || !ctx) return false;
+      if (ctx.state !== "running") { ctx.resume().catch(() => {}); return false; }
+      recordStop(.5);
+      const master = ctx.createGain();
+      master.gain.value = .0001;
+      master.gain.setTargetAtTime(vol, ctx.currentTime + .15, .4);
+      master.connect(out);
+      const r = { key, vol, master, timer: 0 };
+      if (key.startsWith("area:") && AREA_SONGS[key.slice(5)]) {
+        const sp = composeArea(key.slice(5)), nodes = makeAreaBus(ctx, master, sp);
+        nodes.master.gain.value = 1;
+        r.m = { song: sp, ...nodes, step: 0, next: ctx.currentTime + .3 };
+        r.timer = setInterval(() => {
+          if (rec !== r) return;
+          const m = r.m;
+          if (m.next < ctx.currentTime) m.next = ctx.currentTime + .03;
+          while (m.next < ctx.currentTime + .2) { crackle(r, m.next); areaStep(m); }
+        }, 40);
+      } else {
+        const song = SONGS[key.slice(7)] || SONGS.wild, bus = ctx.createGain(), lp = ctx.createBiquadFilter();
+        lp.type = "lowpass"; lp.frequency.value = 3400; bus.gain.value = 1.1;
+        bus.connect(lp); lp.connect(master);
+        r.m = { song, bus, step: 0, loops: 0, next: ctx.currentTime + .3 };
+        r.timer = setInterval(() => {
+          if (rec !== r) return;
+          const saved = mus;
+          mus = r.m;
+          try {
+            if (mus.next < ctx.currentTime) mus.next = ctx.currentTime + .03;
+            while (mus.next < ctx.currentTime + .15) { crackle(r, mus.next); musicStep(); }
+          } finally { mus = saved; }
+        }, 30);
+      }
+      rec = r;
+      return true;
+    }
     // Renders a track (or the fanfare) offline to WAV bytes, for previewing without speakers.
     async function preview(kind, seconds) {
       const saved = [ctx, out, noiseBuf, mus];
@@ -51818,7 +52417,7 @@ void main() {
       return Array.from(new Uint8Array(bytes.buffer));
     }
     return {
-      music: startMusic, stopMusic, fanfare, preview, setArea, setWeather, weatherNow: () => wxs ? wxs.kind : null, battleDone() { battleHold = false; }, areaSongs: AREA_SONGS, areaNow: () => amb ? amb.key + (ambMuffled ? " (indoors)" : "") : null,
+      music: startMusic, stopMusic, fanfare, preview, setArea, setWeather, record, recordStop, recordNow: () => rec ? rec.key : null, weatherNow: () => wxs ? wxs.kind : null, battleDone() { battleHold = false; }, areaSongs: AREA_SONGS, areaNow: () => amb ? amb.key + (ambMuffled ? " (indoors)" : "") : null,
       // The wind-up for a move, by type.
       cast(family) {
         play(t => {
@@ -58996,6 +59595,7 @@ void main() {
   }
   window.WildsQuest = {
     attach, frame, label, action, where: whereNow, resume: resumeAt,
+    music: BSFX,
     busy: () => !!B && busy(),
     get state() { return B ? S() : null; },
     areas: AREAS,
