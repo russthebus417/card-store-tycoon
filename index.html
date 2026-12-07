@@ -653,7 +653,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.07-r231</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.07-r232</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -37164,6 +37164,7 @@ void main() {
       }
       if (t.wildsQuest && typeof t.wildsQuest === "object" && !Array.isArray(t.wildsQuest)) e.wildsQuest = t.wildsQuest;
       if (t.biz219 && typeof t.biz219 === "object" && !Array.isArray(t.biz219)) e.biz219 = t.biz219;
+      if (t.where230 && typeof t.where230 === "object" && !Array.isArray(t.where230)) e.where230 = t.where230;
       if (t.venueEventDays73 && typeof t.venueEventDays73 === "object") {
         const ids = ["convention-double", "casino-free-bets"];
         e.venueEventDays73 = Object.fromEntries(ids.flatMap(id =>
@@ -37227,6 +37228,7 @@ void main() {
       if (resetInProgress || titleActive) return;
       try {
         w.pendingRips = af ? Ms.slice(Es) : [];
+        captureWhere230();
         w.market = Nu(), localStorage.setItem(B.saveKey, JSON.stringify(w));
         return true
       } catch {
@@ -37237,6 +37239,56 @@ void main() {
 
     function Rt() {
       clearTimeout(Xm), Xm = setTimeout(df, 200)
+    }
+
+    // Where you are (shop, road, home, casino, convention, in the car, or the Wilds), so Continue puts you back there.
+    function captureWhere230() {
+      try {
+        const p = le.player.position;
+        if (!p) return;
+        const car = lifeWorld84 && lifeWorld84.car;
+        w.where230 = {
+          day: If(), x: +p.x.toFixed(2), z: +p.z.toFixed(2), yaw: +le.player.rotation.y.toFixed(3),
+          commute: !!commute84, driving: !!driving84,
+          car: car ? [+car.position.x.toFixed(2), +car.position.z.toFixed(2), +car.rotation.y.toFixed(3)] : null,
+          wilds: window.WildsQuest && window.WildsQuest.where ? window.WildsQuest.where() : null
+        };
+      } catch (e) {}
+    }
+
+    // Returns true if the player was put back where they left off.
+    function restoreWhere230() {
+      const r = w.where230;
+      if (!r || r.day !== If() || w.dayClosed || typeof r.x !== "number") return false;
+      try {
+        if ((r.car || r.commute || r.wilds) && !lifeWorld84) buildLife84();
+        if (r.commute || r.driving || r.wilds) commute84 = true;
+        if (lifeWorld84 && r.car) {
+          lifeWorld84.car.position.set(r.car[0], 0, r.car[1]);
+          lifeWorld84.car.rotation.y = r.car[2] || 0;
+        }
+        if (r.wilds && window.WildsQuest && window.WildsQuest.resume && window.WildsQuest.resume(r.wilds)) return true;
+        if (r.wilds) {
+          // No day pass any more: back at the gate, on the shop side.
+          le.placePlayer(0, -157);
+          le.player.rotation.y = 0;
+        } else if (r.driving && lifeWorld84) {
+          driving84 = true;
+          le.scene.userData.carSpeed88 = [8.4, 11, 16, 21][life82().car] || 8.4;
+          le.scene.userData.driving84 = true;
+          le.player.visible = false;
+          le.placePlayer(lifeWorld84.car.position.x, lifeWorld84.car.position.z);
+          le.player.rotation.y = lifeWorld84.car.rotation.y;
+        } else {
+          le.placePlayer(r.x, r.z);
+          le.player.rotation.y = r.yaw || 0;
+        }
+        le.camSph.yaw = le.player.rotation.y;
+        le.snapCamera();
+        return true;
+      } catch (e) {
+        return false;
+      }
     }
 
     function Ks() {
@@ -46161,9 +46213,10 @@ void main() {
       let finish = () => {
         titleActive = false;
         root.remove();
+        const resumed = restoreWhere230();
         Et();
         df();
-        if (!w.dayClosed && life82().morning !== If()) morning82();
+        if (!resumed && !w.dayClosed && life82().morning !== If()) morning82();
         setTimeout(welcomeBack219, 1200)
       };
       if (titleHasSave) {
@@ -56593,8 +56646,34 @@ void main() {
     bridge.le.scene.userData.wildsCollision = (x, z) => collide(x, z);
   }
 
+  // Where the player is in the Wilds, for the shop's save (null when not in the Wilds).
+  function whereNow() {
+    if (!world || !world.saved) return null;
+    const p = B.le.player.position;
+    if (world.interior) {
+      const d = world.interior.door, doors = world.areas.flatMap(i => i.doors || []);
+      return { x: d.x + d.face * .4, z: d.z - 1.2, yaw: Math.PI, door: doors.indexOf(d) };
+    }
+    return { x: p.x, z: p.z, yaw: B.le.player.rotation.y };
+  }
+  // Put the player back where they were when the game was closed. Without today's day pass
+  // (or before the intro), they're left at the gate on the shop side instead. Returns true if placed in the Wilds.
+  function resumeAt(r) {
+    if (!world || !r || world.saved) return false;
+    const q = S();
+    if (!q.flags.started || !today().pass || !areaAt(r.z)) return false;
+    const sc = B.le.scene;
+    world.saved = { commute: true, background: sc.background?.getHex?.(), fog: sc.fog.color.getHex(), near: sc.fog.near, far: sc.fog.far };
+    B.setCommute(true);
+    sc.fog.near = 26;
+    sc.fog.far = 84;
+    placeAt(r.x, r.z, typeof r.yaw === "number" ? r.yaw : Math.PI);
+    const door = r.door >= 0 ? world.areas.flatMap(i => i.doors || [])[r.door] : null;
+    if (door) setTimeout(() => { if (!world.interior && !busy()) enterHouse(door); }, 400);
+    return true;
+  }
   window.WildsQuest = {
-    attach, frame, label, action,
+    attach, frame, label, action, where: whereNow, resume: resumeAt,
     busy: () => !!B && busy(),
     get state() { return B ? S() : null; },
     areas: AREAS,
