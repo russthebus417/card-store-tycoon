@@ -173,3 +173,34 @@ python3 tools/storyart/import_art.py Coronath     --raw --sprite tools/storyart/
 ```
 
 Known weak spots (v1, pending Russ's review): Augurion's head eye is small at sprite size; Somnelle's crown spires end in round knobs (slightly jester-like); Coronath's black sun reads mostly as an orange fireball in the sprite (clear on the cards); Crescendrake's cobalt wings sit close to Augurion's sapphire.
+
+## Batch 5 Galecrest (#172-176), v1
+
+All new art, **four of five renamed**. Not imported. Files in `tools/storyart/ready/172_Spindrel` … `176_Cirrobaleen` (sprite.png ≤144×126 with transparency, common.png and sr.png 145×96, all `pixelize.py` output, ready for `--raw`). Designs, palettes and prompts: `tools/storyart/prompts/batch5-galecrest.md`. Review sheet: `tools/storyart/review/batch5-v1.png`.
+
+| id | old name | new name | types | concept |
+|---|---|---|---|---|
+| 172 | Breezenut | **Spindrel** | Gale | mint ferret-dragon wind spirit with a pinwheel-rotor tail it hovers on |
+| 173 | Stormstag | **Tempestrum** | Gale / Ember | hulking pearl-silver storm titan with a gold thunder drum grown into its back |
+| 174 | Fluffseed | **Dandeleon** | Gale / Grove | lemon-yellow dandelion-lion: sleek armoured petal-plate head with two long swept-back petal horns and a green leaf gem, a ring of dandelion-flower petals as its mane, leafy green paws and back crest, and its tail ends in a white seed-clock puffball (both stages of the flower) |
+| 175 | Shearhawk | **Origash** | Gale | white/ivory origami paper raptor-dragon (pale periwinkle/lavender-blue folds and shading, ink-navy creases, glowing cyan eye-line) with razor crease edges |
+| 176 | Cirrobaleen | Cirrobaleen (kept) | Gale / Tide | guardian: dawn-rose sky whale with gold filigree, cloud mantle and an aqua water ribbon |
+
+Code to-do (Claude): rename in `storyCreatures`, `fieldNotes`, the `storyArtReady` entries and the `STORY` list in `tools/storyart/import_art.py` **before** importing. Types are unchanged from the current `storyCreatures` entries. Field notes for the four renamed creatures should be rewritten to match the new concepts (the old notes describe a squirrel, stag, bunny and hawk). Suggested move flavour: Spindrel (Rotor Gust / Twister Spin), Tempestrum (Drumroll / Thunderclap Beat), Dandeleon (Seedstorm / Petal Roar), Origash (Paper Cut / Crease Dive), Cirrobaleen (Cloud Breach / Skytide).
+
+```
+# batch 5 (rename first: Breezenut→Spindrel, Stormstag→Tempestrum, Fluffseed→Dandeleon, Shearhawk→Origash)
+python3 tools/storyart/import_art.py Spindrel    --raw --sprite tools/storyart/ready/172_Spindrel/sprite.png    --common tools/storyart/ready/172_Spindrel/common.png    --sr tools/storyart/ready/172_Spindrel/sr.png
+python3 tools/storyart/import_art.py Tempestrum  --raw --sprite tools/storyart/ready/173_Tempestrum/sprite.png  --common tools/storyart/ready/173_Tempestrum/common.png  --sr tools/storyart/ready/173_Tempestrum/sr.png
+python3 tools/storyart/import_art.py Dandeleon   --raw --sprite tools/storyart/ready/174_Dandeleon/sprite.png   --common tools/storyart/ready/174_Dandeleon/common.png   --sr tools/storyart/ready/174_Dandeleon/sr.png
+python3 tools/storyart/import_art.py Origash     --raw --sprite tools/storyart/ready/175_Origash/sprite.png     --common tools/storyart/ready/175_Origash/common.png     --sr tools/storyart/ready/175_Origash/sr.png
+python3 tools/storyart/import_art.py Cirrobaleen --raw --sprite tools/storyart/ready/176_Cirrobaleen/sprite.png --common tools/storyart/ready/176_Cirrobaleen/common.png --sr tools/storyart/ready/176_Cirrobaleen/sr.png
+```
+
+### Sprite style-3 redraw (Dec 7 2026)
+
+All five battle sprites were redrawn in the roster-matched style 3 (`pixelize.py sprite --style 3`, see `prompts/sprite-style-v3.md`). Cards for Spindrel, Tempestrum and Cirrobaleen are unchanged; Dandeleon and Origash got new cards (below). Two design changes affect field notes:
+
+- **Dandeleon**: redesigned so it no longer resembles a Jolteon-style spiky fox. It keeps the original sharp armoured petal-plate head (two long swept-back petal horns, green leaf gem on the brow, emerald eyes), but the neck mane is now a ring of blooming dandelion-flower petals, it has leafy green paws and a leaf cape/crest, and the white seed-clock is a puffball at the tip of its tail. Field note should say something like: "A ring of dandelion petals blooms around its neck; when it roars, the seed-clock on its tail bursts into a storm of seeds on the wind."
+- **Origash**: main colour changed from cerulean (too close to Glazarch's turquoise) to **white/ivory folded paper with pale periwinkle and lavender-blue folds and shading and ink-navy creases**, so it reads as an air type. The glowing cyan eye-line stays as the Gale accent. (A crimson version was tried and rejected because it looked like a fire type.) Any field note that says "sky-blue/cerulean paper" should say "white paper", e.g. "It folded itself from sheets of sky-white paper; its crease edges cut like razors."
+- **New cards**: Common and Super Rare cards for #174 Dandeleon and #175 Origash were redrawn to match the new sprites (`pixelize.py card --bright 0.2`, 145×96). Staged in `/workspace/storyart-b5/v3/174_Dandeleon/` and `175_Origash/` (`common.png`, `sr.png`), alongside the v3 sprites `/workspace/storyart-b5/v3/<id>_<Name>.png`. They replace the files in `ready/174_*` and `ready/175_*` when merged.
