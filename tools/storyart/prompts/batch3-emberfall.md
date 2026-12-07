@@ -1,107 +1,113 @@
-# Story creatures: Emberfall (Ember)
+# Story creatures, batch 3: Emberfall (Ember)
 
-## How to use these
+v1 designs (Dec 2026). Design rule: **most story creatures big, powerful and imposing, with some smaller, sleek, agile or mystical ones mixed in that still feel rare and cool (never goofy)**. Original fantasy creatures, not real animals with things stuck on, bright and clean like Mosskip.
+Emberfall mix: two heavyweights (Forgemaw, Glazarch guardian), one menacing mid-size spirit (Ashgeist), two sleek/mystical (Tallowyn, Scorchswift).
+Finished files: `tools/storyart/ready/162_*` … `166_*`. Review sheet: `tools/storyart/review/batch3-v1.png`.
 
-1. Start a new chat in ChatGPT or Grok and upload **`style-reference.png`** (in `tools/storyart/review/`). Paste the **Style block** once at the start.
-2. For each creature, make the **battle sprite first**. It locks in the creature's design.
-3. Then upload that sprite and paste the **Common** prompt, then the **Super Rare** prompt, so all three show the same creature.
-4. Send me the images in any size or format. I'll crop, resize and clean them up for the game.
+## Pipeline (same as batches 1-2)
 
-If a result drifts off-style, reply with: *"Closer to the reference: chunkier pixels, richer texture, warmer lighting."*
+1. **Sprite first** with `GenerateImage`, 1:1, reference `ref/mosskip6x.png`. Background flat magenta #FF00FF, or flat cyan #00FFFF when the creature is mostly orange/red/gold flame (keeps the fire edges off the key).
+2. **Common** and **SR** at 16:9 with the raw sprite + `ref/p1_6x.png`, `ref/p2_6x.png` (Common) or `ref/p177_6x.png`, `ref/p178_6x.png` (SR). Always end "Only this one creature, no other animals, no people, no text, no border. Wide 16:9."
+3. Post-process: `python3 tools/storyart/pixelize.py sprite IN OUT --bright B [--flatten N]` and `pixelize.py card IN OUT --bright B`. `--flatten` (new, default 5) is the median size used to flatten fine texture before sampling; 7 suits busy plates/scales/seams, 3 keeps thin glowing runes.
+4. Import is Claude's job (see `ready/HANDOFF.md`).
 
----
+Shared sprite prefix:
+> Chunky pixel-art battle sprite, same rendering as the attached moss-toad sprite: big square pixels (creature about 70 pixels tall, scaled up), thick near-black outline, bold bright cel shading with LARGE simple shapes, very bright saturated clean colours, minimal fine texture.
 
-## Style block (paste once per chat)
+Shared card prefixes:
+> **Common:** Trading-card illustration in the exact chunky pixel-art style of the attached card art references (big visible square pixels, bold bright cel shading, rich saturated colours, painterly pixel background). Subject: the creature from the attached sprite, …
+> **SR:** Special-rare trading-card illustration in the exact chunky pixel-art style of the attached SR card art references (big visible square pixels, bold cel shading, dramatic glowing effects, vivid colours). Subject: the creature from the attached sprite, …
 
-> I'm making creature cards for a collectible card game. Match the art style of the attached reference image exactly: detailed 16-bit-era **pixel art** with visible chunky pixels (as if drawn at about 145×96 and scaled up), rich painterly pixel shading, textured fur, leaves and moss, warm natural light, and saturated but earthy colours. Creatures are cute but grounded, shown in a three-quarter view **facing right**. No text, no borders, no card frame, no UI.
->
-> I'll ask for three kinds of image:
-> - **Battle sprite:** just the creature, full body, on a flat solid **magenta (#FF00FF)** background, with no shadow, ground or scenery.
-> - **Common card art:** wide 3:2 landscape, the creature centred on a simple soft mottled single-colour backdrop with a small strip of natural ground (grass, moss, a few stones), like the left column of the reference.
-> - **Super Rare card art:** wide 3:2 landscape, the same creature in a different, more dynamic pose, inside a lush full scene with light rays, foreground foliage and lots of detail, like the middle column of the reference.
-
----
-
-## Style block (paste once per chat)
-
-> I'm making creature cards for a collectible card game. Match the art style of the attached reference image exactly: detailed 16-bit-era **pixel art** with visible chunky pixels (as if drawn at about 145×96 and scaled up), rich painterly pixel shading, textured fur, leaves and moss, warm natural light, and saturated but earthy colours. Creatures are cute but grounded, shown in a three-quarter view **facing right**. No text, no borders, no card frame, no UI.
->
-> I'll ask for three kinds of image:
-> - **Battle sprite:** just the creature, full body, on a flat solid **magenta (#FF00FF)** background, with no shadow, ground or scenery.
-> - **Common card art:** wide 3:2 landscape, the creature centred on a simple soft mottled single-colour backdrop with a small strip of natural ground (grass, moss, a few stones), like the left column of the reference.
-> - **Super Rare card art:** wide 3:2 landscape, the same creature in a different, more dynamic pose, inside a lush full scene with light rays, foreground foliage and lots of detail, like the middle column of the reference.
+Overlap check done against the 151 roster (Ember line #26-50: bomb/rock critters, salamander-lizards #47, fire deer #43/#49, ember owl #40, manta-bat #44, mammoth #35, obelisk golem #48, wolf #39), batch 1 (Mossgate) and batch 2 (Tidewater). Name checks: no clash or shared stem with the roster or batches 1-2 (avoided -wisp, -wyrm, Cinder-/Sinder-, Pyre-, Kiln-, Flare-, -quill, -kite).
 
 ---
 
-## 1. Candlemander — Ember
+## 1. Tallowyn — Ember  (#162, was Candlemander)  · sleek / mystical
 
-*A salamander with a candle flame on its tail.*
+*A slender serpent spirit of living candle wax that floats through shrines, crowned with five ever-burning wicks.*
+Brainstorm: **A (picked)** floating wax-serpent with a candle-wick crown · B salamander with a candle tail (the old concept; too close to the lizards #47 and too "animal + prop") · C lantern moth (too close to Wickmoth). Renamed: no longer a salamander.
 
-**Battle sprite**
-> Battle sprite: Candlemander, a small salamander with smooth orange-red skin, cream speckles and a pale yellow belly. Its tail tip is a melted-wax candle with a steady little flame. Wax drips form patterns on its back. Big round amber eyes, a cheerful smile, four stubby legs. Flat magenta background.
+**Sprite** (cyan background)
+> RARE, mystical, sleek, elegant creature, not cute. ORIGINAL fantasy creature: Tallowyn, a slender floating serpent spirit made of glowing candle wax. Smooth creamy ivory wax body with warm amber translucent glow, coiling gracefully in the air in an S-shape, with drips of wax hanging from its underside. A crown of five tall lit candle wicks with bright orange-gold flames rises from its narrow elegant head like a crown of horns. Long flowing fins like wax ribbons, a tail that ends in a flame. Calm, fierce, glowing golden eyes. Facing RIGHT, three-quarter view, full body, alone and centred on a flat solid CYAN #00FFFF background, no shadow, no ground, no text.
 
 **Common**
-> Common card art: the same Candlemander on a warm flat stone with a few glowing embers and dry grass, on a soft mottled dark-red backdrop.
+> … Tallowyn … It floats serenely in a warm candlelit stone shrine with many candles and soft golden light. Creature large, centred, whole body visible. Only this one creature …
 
 **Super Rare**
-> Super Rare card art: the same Candlemander climbing a candelabra in an old candle-lit shrine, surrounded by dozens of lit candles. Warm glowing light, drifting embers, and melted wax pooling on stone steps in the foreground.
+> … Tallowyn … It spirals upward through a dark cathedral-like cavern, its crown flames flaring tall and bright, a swirling ribbon of golden flame and floating sparks trailing behind it, hundreds of tiny candle lights below. Mystical, majestic mood. Only this one creature …
+
+Post: sprite `--bright 0.3` (then ~180 cyan-spill green pixels swapped for the nearest non-green neighbour), cards `--bright 0.3`.
 
 ---
 
-## 2. Forgebear — Ember / Stone
+## 2. Forgemaw — Ember / Stone  (#163, was Forgebear)  · heavyweight
 
-*A bear cub with a blacksmith's anvil on its back.*
+*A hulking knuckle-walking forge titan with hammer fists, an anvil jaw and a furnace for a mouth.*
+Brainstorm: **A (picked)** knuckle-walking forge titan, armoured in copper and bronze, chimneys on its back · B anvil-backed bear (the old concept; a real animal with a prop) · C molten-plated forge beetle (too close to the scarab/bomb critters). Bipedal knuckle-walker on purpose so it doesn't repeat the batch's quadrupeds. Renamed: no longer a bear.
 
-**Battle sprite**
-> Battle sprite: Forgebear, a sturdy bear cub with charcoal-black fur, glowing orange cracks like cooling lava on its paws and chest, and a small iron anvil shape growing from its shoulders. Ember-red eyes, a determined grin, small soot smudges. Flat magenta background.
+**Sprite** (magenta background; redrawn once brighter from the first draft)
+> RARE, POWERFUL, massive and imposing, not cute, not a bear. ORIGINAL fantasy creature: Forgemaw, a hulking knuckle-walking forge titan. Huge shoulders and enormous forearms ending in fists shaped like blacksmith hammers … head low and heavy with a jaw shaped like an anvil and a glowing furnace mouth. Two short stone chimneys on its back puff small clean flames. Short thick hind legs. Fierce glowing yellow eyes. Facing RIGHT …
+> Brightening redraw: "armour plates of bright polished copper and warm bronze with pale gold highlights, dark iron only on the hammer heads and joints, ONLY a few thick glowing molten orange seams (chest core, jaw, hammer faces) … BIG smooth plates, no texture noise."
 
 **Common**
-> Common card art: the same Forgebear sitting on dark volcanic rock with a few glowing cinders, on a soft mottled ash-brown backdrop.
+> … Forgemaw … It stands in a warm-lit stone forge hall with anvils, glowing coals and hanging chains. Only this one creature …
 
 **Super Rare**
-> Super Rare card art: the same Forgebear rearing up and slamming its glowing paws down inside a roaring blacksmith's forge, showering sparks everywhere. Molten metal glows in the background and hammers and tongs hang on the walls.
+> … Forgemaw … It slams both hammer fists onto a cracked volcanic ground, a shockwave of molten sparks and lava bursting outward, its furnace mouth roaring with fire, erupting volcano behind. Only this one creature …
+
+Post: sprite `--bright 0.4 --flatten 7`, cards `--bright 0.5`.
 
 ---
 
-## 3. Phoenip — Ember / Gale
+## 3. Scorchswift — Ember / Gale  (#164, was Phoenip)  · sleek / agile
 
-*A fluffy phoenix chick reborn from embers.*
+*A slender phoenix swift built for speed, with crescent flame wings, an ash mask and two blazing streamer tails.*
+Brainstorm: **A (picked)** sleek phoenix swift / dive-bomber · B fluffy phoenix chick (the old concept; too cute) · C flame-feathered sky serpent (too close to Tallowyn and Veilwyrm). Distinct from the ember owl #40 (round, perched) by its long crescent wings and streamers. Renamed: "Phoenip" read as a chick.
 
-**Battle sprite**
-> Battle sprite: Phoenip, a round fluffy phoenix chick with soft grey ash-coloured down, and bright orange and gold flame feathers on its wing tips, crest and tail. Little embers float off its feathers. Big bright golden eyes, a tiny yellow beak, standing on small orange feet. Flat magenta background.
+**Sprite** (cyan background)
+> RARE, sleek, agile, fast creature, not cute, not a chick. Mythical fire bird: Scorchswift, a slender phoenix swift built for speed, with long sharp crescent wings of bright orange and gold flame-feathers swept back, a narrow sleek body of crimson feathers, a dark charcoal ash mask around fierce glowing white-gold eyes, a short hooked gold beak, and two very long streamer tail feathers ending in flames. Diving pose, wings swept. Facing RIGHT, three-quarter view, full body, alone and centred on a flat solid CYAN #00FFFF background, no shadow, no ground, no text.
 
 **Common**
-> Common card art: the same Phoenip standing in a small nest of glowing coals, on a soft mottled smoky-orange backdrop.
+> … Scorchswift … It perches proudly on a jagged rock spire above a warm orange sunset sky over volcanic hills. Only this one creature, no other birds or animals …
 
 **Super Rare**
-> Super Rare card art: the same Phoenip bursting out of a pile of ash with its wings spread as flames bloom around it into a phoenix shape. Rising embers, a dawn sky glowing orange and pink, burnt tree stumps in the foreground.
+> … Scorchswift … It dives at blazing speed through a canyon of volcanic rock, leaving a long blazing trail of fire across the sky and bursting through a ring of its own flame, embers swirling. Only this one creature, no other birds or animals …
+
+Post: sprite `--bright 0.3`, cards `--bright 0.3`.
 
 ---
 
-## 4. Sizzleflap — Ember / Dusk
+## 4. Ashgeist — Ember / Dusk  (#165, was Sizzleflap)  · menacing / mystical
 
-*A bat with glowing ember wings that lives in volcano caves.*
+*A floating volcanic spirit with an obsidian mask and molten claws, its body a tail of smoke and embers.*
+Brainstorm: **A (picked)** legless ash spirit-beast with obsidian mask · B ember-winged volcano bat (the old concept; too close to the manta-bat #44) · C smoke-tailed shadow lynx (too close to Waxlynx and the wolf #39). Renamed: "Sizzleflap" was the bat.
 
-**Battle sprite**
-> Battle sprite: Sizzleflap, a small bat with dark maroon fur, big pointed ears with glowing orange insides, and leathery wings whose membranes glow like hot coals with fiery veins. Bright yellow eyes, one little fang poking out, a mischievous grin. Flat magenta background.
+**Sprite** (cyan background; redrawn once with simpler smoke)
+> RARE, mystical and menacing, not cute. ORIGINAL fantasy creature: Ashgeist, a floating volcanic spirit-beast. A hunched, powerful upper body … broad shoulders and two long arms ending in sharp glowing molten claws. Its face is a smooth polished black obsidian mask with two curving horns and fierce glowing orange eyes. No legs: its lower body tapers into a swirling tail of dark smoke and bright embers …
+> Simplify redraw: "The smoke body is drawn as a few big smooth solid rounded lobes in slate grey with light grey highlights and dark plum shadows (no wispy noise). Bright glowing molten orange only on its claws, a glowing ember core in its chest and the eyes."
 
 **Common**
-> Common card art: the same Sizzleflap hanging upside down from a dark rock ledge, on a soft mottled deep-crimson backdrop.
+> … Ashgeist … It hovers menacingly at the mouth of a glowing lava cave, warm orange light from below. Only this one creature …
 
 **Super Rare**
-> Super Rare card art: the same Sizzleflap swooping out of a volcanic cave over a river of glowing lava, trailing sparks behind its burning wings. Crystal stalactites, lava falls and heat shimmer.
+> … Ashgeist … It rises out of a towering ash cloud above an erupting volcano at night, arms spread, its eyes and claws blazing, a vortex of embers and lightning in the ash swirling around it. Only this one creature …
+
+Post: sprite `--bright 0.6 --flatten 7`, cards `--bright 0.5`.
 
 ---
 
-## 5. Glazaries — Ember
+## 5. Glazarch — Ember  (#166, guardian, was Glazaries)  · heavyweight / legendary
 
-*Emberfall's guardian: a mighty ram with glowing pottery-kiln horns.*
+*Emberfall's guardian: a kiln qilin of glazed cobalt-and-celadon porcelain with molten-gold seams, a fire mane and gold antlers.*
+Brainstorm: **A (picked)** kiln qilin, four-legged and regal · B kiln-horned ram titan (the old concept; too close to Talusram and Brimhorn) · C armoured bipedal kiln dragon (a first draft came out this way; read as a mecha and doubled up Forgemaw's biped). Renamed: no longer a ram ("-aries"); "Glaz-arch" = glaze + monarch.
 
-**Battle sprite**
-> Battle sprite: Glazaries, a powerful ram with thick curly cream-and-rust wool and huge spiral horns made of fired terracotta clay with glowing orange cracks inside, like a hot kiln. Molten-gold eyes, a proud stance, sturdy dark hooves, small embers rising from its wool. Flat magenta background.
+**Sprite** (magenta background)
+> LEGENDARY guardian, majestic and regal. ORIGINAL fantasy creature inspired by a qilin, standing on ALL FOUR LEGS like a great hoofed beast (not bipedal, not a robot, not armour): Glazarch, a kiln qilin. A graceful powerful four-legged body covered in glossy glazed porcelain scales of cobalt blue and celadon green, with bright gold kintsugi seams glowing molten orange. A flowing mane and tail of bright orange-gold fire. A regal head with a single pair of tall gold-glazed antler-horns and a short beard of flame. A small glowing round firebox window in its chest. Slender strong legs with gold hooves. Proud stance, head high, fierce glowing orange eyes. Facing RIGHT, three-quarter side view, full body, alone and centred on a flat solid magenta #FF00FF background, no shadow, no ground, no text.
 
 **Common**
-> Common card art: the same Glazaries standing proudly on a rocky ledge with dry grass, on a soft mottled burnt-orange backdrop.
+> … Glazarch … It stands proudly on a terrace of an ancient pottery town with glowing kilns and stacks of glazed pots, warm evening light. Only this one creature …
 
 **Super Rare**
-> Super Rare card art: the same Glazaries standing on the rim of a volcano at sunset with its horns blazing, as lava erupts behind it. Smoke and embers fill a red-gold sky, and dark basalt rocks frame the foreground.
+> … Glazarch … It rears up on its hind legs on a mountaintop of glowing kilns, its fire mane flaring into a huge halo of flame, molten gold light pouring from its seams, sparks and swirling heat. Legendary guardian mood. Only this one creature …
+
+Post: sprite `--bright 0.7 --flatten 7 --colors 56`, cards `--bright 0.3`.

@@ -1,6 +1,6 @@
 # Story creatures, batch 2: Tidewater (Tide)
 
-v1 designs (Dec 2026). Standard: **rare, powerful creatures**: majestic, imposing, original (not real animals with things stuck on), bright and clean like Mosskip. Finished files: `tools/storyart/ready/157_*` … `161_*`. Review sheet: `tools/storyart/review/batch2-v1.png`.
+v1 designs (Dec 2026). Standard: **rare, powerful creatures**: majestic, imposing, original (not real animals with things stuck on), bright and clean like Mosskip. Finished files: `tools/storyart/ready/157_*` … `161_*`. Review sheet: `tools/storyart/review/batch2-v1.png`; Surgemare/Lumiathan fixes in `review/fixes-v1.png`.
 
 ## Pipeline (same as batch 1)
 
@@ -55,21 +55,21 @@ Post: sprite `--bright 0.3`, cards `--bright 0.3`.
 
 ---
 
-## 3. Surgemare — Tide / Gale  (#159, was Foamare)
+## 3. Surgemare — Tide / Gale  (#159, was Foamare)  — **fix v1 redesign**
 
-*A storm-sea steed with wing-fins of breaking surf that runs the wave crests ahead of the weather.*
-Brainstorm: **A (picked)** winged storm-sea steed · B surf-bodied wave fox/hare (too close to the wave hare #54) · C foam-feathered sea gryphon (too close to Shearhawk). Renamed because "Foamare" read as a gentle foal.
+*A lean storm-surf predator shaped like a breaking wave: a huge curling white crest hoods its head and lightning crackles from its fin-horns.*
+Fix v1 brainstorm (the v1 winged-steed read as a generic winged unicorn): **A (picked)** wave-shaped storm-surf predator, low and lunging, crest of solid surf over its head, lightning fin-horns, webbed fin-paws, wave-fin whip tail · B a storm-surf ray-serpent riding the wind (too close to Lumiathan's fins and Veilwyrm) · C a thunderhead sea-hound with a cloud mane (too close to the wolf #39 / Ember canines). No horse body, no wings, no horn. The noisy white water at the legs is gone: solid fin-paws, no spray or droplets.
 
-**Sprite** (magenta background)
-> ORIGINAL fantasy creature: Surgemare, a storm-sea steed spirit. Lean powerful equine body of glossy bright ocean-blue with a white underside, a tall dorsal fin-crest running from head to back, and two great swept-back wing-fins made of curling white surf. Its mane and long tail are streaming white foam and wind ribbons. Lower legs dissolve into swirling water with fin spurs. A single short spiral horn of pale aqua coral, fierce glowing seafoam-green eyes. Rearing proudly mid-gallop. Facing RIGHT, three-quarter view, full body, alone and centred on a flat solid magenta #FF00FF background, no shadow, no ground, no text.
+**Sprite** (magenta background, shared sprite prefix with "not a horse, not a unicorn")
+> RARE, POWERFUL, original creature, not a horse, not a unicorn. Surgemare, a storm-surf beast: a lean, sleek, four-legged predator built like a cresting wave. Its long body of glossy bright ocean-blue arcs forward like a breaking wave, with a huge curling white crest of solid surf sweeping from its back over its head like a hood. Long narrow head with a pale aqua beak-like snout and fierce glowing yellow storm eyes, two swept-back lightning-shaped fin-horns crackling pale yellow. Long legs with broad webbed fin-paws, clean solid shapes (no spray, no droplets). A long whip tail ending in a curled wave fin. Low, lunging, fast pose. Facing RIGHT, three-quarter view, full body, alone and centred on a flat solid magenta #FF00FF background, no shadow, no ground, no splashes, no text.
 
 **Common**
-> … Surgemare … It stands proud in shallow sparkling water near a sandy shore, bright blue sky and white clouds.
+> … Surgemare … It prowls low along a wet rocky shore with breaking surf behind, bright blue sky. Only this one creature …
 
 **Super Rare**
-> … Surgemare … It gallops across the curling crest of a gigantic breaking wave, wing-fins spread wide, spray and a rainbow in bright sunlight, tall clouds and a stormfront behind. (no birds)
+> … Surgemare … It sprints along the inside of a giant curling tube wave during a thunderstorm, lightning crackling from its horns into the spray, dark storm clouds and a bright break of light ahead. Only this one creature, no other animals, no birds …
 
-Post: sprite `--bright 0.6`, cards `--bright 0.3`.
+Post: sprite `--bright 0.3`, cards `--bright 0.3`.
 
 ---
 
@@ -91,18 +91,21 @@ Post: sprite `--bright 0.6` (stray sound-ring specks removed afterwards), cards 
 
 ---
 
-## 5. Lumiathan — Tide / Dusk  (#161, guardian, name kept)
+## 5. Lumiathan — Tide / Dusk  (#161, guardian, name kept)  — **fix v1**
 
-*Tidewater's ancient guardian: a winged abyssal sea dragon covered in blazing bioluminescent spots.*
+*Tidewater's ancient guardian: a winged abyssal sea dragon covered in blazing bioluminescent spots, hunting with a living anglerfish lure.*
 Brainstorm: **A (picked)** abyssal sea dragon with fin-wings · B kraken (too close to Kelpurchin #53) · C plain sea serpent (too close to eel #73, Veilwyrm and Oakengale's serpent).
 
-**Sprite** (magenta background)
-> LEGENDARY guardian, ancient, fierce and awe-inspiring, not cute. ORIGINAL fantasy creature: Lumiathan, an ancient abyssal sea dragon with deep navy-blue scales and a long sharp angular head with a long jaw and fangs, swept-back horns and a tall crown of glowing cyan fin-frills. Long neck and tail in a bold S-curve, large torn fin-wings of translucent teal, a glowing bright cyan underbelly and rows of bright glowing cyan bioluminescent spots. A glowing golden moon-orb lure hangs from a long crest over its brow. Narrow fierce glowing golden eyes. Regal, menacing pose. No purple. Facing RIGHT, three-quarter view, full body, alone and centred on a flat solid magenta #FF00FF background, no shadow, no ground, no text.
+**Fix v1:** the lure read as a hanging lamp (round bulb + cap). It is now an organic esca: the brow stalk is the same navy spotted skin and swells into a glowing teardrop of living flesh with two small orange fin-frills. The SR now has the whirlpool filling the lower half.
+
+**Sprite** (magenta background): redraw of the v1 sprite (`ref` = v1 sprite) with:
+> Change ONLY the lure: delete the hanging bulb entirely. Instead, a long flexible fleshy stalk grows from its brow (same navy skin with cyan spots) and its tip swells smoothly into a glowing teardrop-shaped organ of the same living flesh, translucent glowing gold-cyan inside, with two small fleshy fin-frills on it, the skin continuous from stalk to tip like a deep-sea anglerfish esca. No cap, no ring, no metal, no glass, no light bulb shape, no tentacles hanging below.
+(Base design: deep navy scales, long fanged angular head, crown of glowing cyan fin-frills, S-curve neck and tail, torn teal fin-wings, cyan underbelly and spots, golden eyes, no purple.)
 
 **Common**
-> … Lumiathan … (a natural glowing orb, not a lamp) It stands coiled on dark sea rocks in glowing turquoise shallows at twilight.
+> … Lumiathan … and an organic anglerfish-style lure: a fleshy stalk from its brow ending in a glowing teardrop of living flesh with small orange fin-frills (no lamp, no bulb, no metal). It stands coiled on dark sea rocks in glowing turquoise shallows at twilight. Only this one creature …
 
 **Super Rare**
-> … Lumiathan … every bioluminescent spot blazing cyan … It rises out of a dark ocean under a huge full moon, a whirlpool of glowing cyan water spinning below it, moonlight path across the sea. Epic legendary mood.
+> … Lumiathan … fin-wings spread wide, every bioluminescent spot blazing cyan, organic lure … It rises out of the centre of a HUGE glowing cyan whirlpool spiralling in the dark ocean below it, the spiral of glowing water clearly visible filling the lower half of the image, under a huge full moon. Epic legendary mood. Only this one creature …
 
-Post: sprite `--bright 0.6`, cards `--bright 0.3`. Known issue: the lure still reads a bit like a hanging lamp in the cards.
+Post: sprite `--bright 0.6`, cards `--bright 0.3`.

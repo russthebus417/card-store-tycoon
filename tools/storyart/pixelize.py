@@ -10,6 +10,7 @@ usage:
   python3 pixelize.py sprite IN.png OUT.png [--colors 40] [--grid 72x63]
   python3 pixelize.py card   IN.png OUT.png [--colors 56] [--focus 0.5,0.5] [--bright 0.6]
   (--bright lifts darks + saturation toward Mosskip's bright clean look; also on sprite)
+  sprite --flatten N: median size used to flatten fine texture before sampling (default 5; 7 for very busy scales/seams)
 OUT for a sprite is the final 2x sprite (<=144x126); for a card it's the final 145x96 image.
 """
 import argparse, os, sys
@@ -180,7 +181,7 @@ def despill(rgb, alpha, bg=(255, 0, 255)):
     return out
 
 
-def sprite(src, out, colors=48, grid=(72, 63), clean=True, bright=0.0):
+def sprite(src, out, colors=48, grid=(72, 63), clean=True, bright=0.0, flatten=5):
     cut, bgc = cut_background(Image.open(src))
     a = np.asarray(cut)[..., 3]
     ys, xs = np.nonzero(a > 40)
@@ -189,7 +190,7 @@ def sprite(src, out, colors=48, grid=(72, 63), clean=True, bright=0.0):
     k = min(gw / cut.width, gh / cut.height)
     tw, th = max(1, round(cut.width * k)), max(1, round(cut.height * k))
     mid = np.asarray(box_down(cut, (tw * 3, th * 3)))
-    s = glow_sample(mid).copy()
+    s = glow_sample(mid, flatten).copy()
     s[..., 3] = np.asarray(box_down(cut, (tw, th)))[..., 3]
     alpha = s[..., 3] > 128
     alpha, fixed = fill_small_holes(alpha.copy(), s[..., :3].copy())
@@ -257,10 +258,10 @@ def card(src, out, colors=56, focus=(.5, .5), size=(145, 96), bright=0.0):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("kind", choices=["sprite", "card"]); ap.add_argument("src"); ap.add_argument("out")
-    ap.add_argument("--colors", type=int); ap.add_argument("--grid", default="72x63"); ap.add_argument("--focus", default=".5,.5"); ap.add_argument("--no-clean", action="store_true"); ap.add_argument("--bright", type=float, default=0.0)
+    ap.add_argument("--colors", type=int); ap.add_argument("--grid", default="72x63"); ap.add_argument("--focus", default=".5,.5"); ap.add_argument("--no-clean", action="store_true"); ap.add_argument("--bright", type=float, default=0.0); ap.add_argument("--flatten", type=int, default=5)
     a = ap.parse_args()
     if a.kind == "sprite":
-        sprite(a.src, a.out, a.colors or 48, tuple(int(v) for v in a.grid.split("x")), not a.no_clean, a.bright)
+        sprite(a.src, a.out, a.colors or 48, tuple(int(v) for v in a.grid.split("x")), not a.no_clean, a.bright, a.flatten)
     else:
         card(a.src, a.out, a.colors or 56, tuple(float(v) for v in a.focus.split(",")), bright=a.bright)
     print("wrote", a.out)

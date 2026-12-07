@@ -1,4 +1,4 @@
-# Story art handoff: batch 1 (Mossgate) final + batch 2 (Tidewater) v1
+# Story art handoff: batch 1 (Mossgate) + batch 2 (Tidewater) + batch 3 (Emberfall) v1
 
 For Claude (code). The art side is finished art files plus the text below. **I did not touch the game code or data** for this drop. Wiring it in (names, types, field notes, moves, import) is yours. Russ still approves before anything goes to main.
 
@@ -9,7 +9,14 @@ Every folder holds finished `tools/storyart/pixelize.py` output, ready for `impo
 
 Print ids: Common = 340 + n and SR = 370 + n, where n is the story index (creature id − 151).
 
-Review sheets: `tools/storyart/review/batch1-bright.png` (brightened #153 and #154, before and after, next to Mosskip) and `tools/storyart/review/batch2-v1.png` (Tidewater).
+Review sheets: `tools/storyart/review/batch1-bright.png` (brightened #153 and #154), `tools/storyart/review/batch2-v1.png` (Tidewater), `tools/storyart/review/batch3-v1.png` (Emberfall) and `tools/storyart/review/fixes-v1.png` (latest #154 / #159 / #161 fixes, new vs previous).
+
+## Latest drop (fixes v1 + batch 3)
+
+- **#154 Dolmaroth:** new sprite (clean cool blue-grey stone, no beige blotches, thick glowing runes) **and new Common/SR** recoloured to match it. All three files in `ready/154_Dolmaroth/` replace what is in the game. Re-import Dolmaroth (command below).
+- **#159 Surgemare:** redesigned (wave-shaped storm-surf predator, no longer a winged horse). All three files are new. The name and field note stay the same.
+- **#161 Lumiathan:** organic anglerfish lure (not a lamp) on all three files, and the SR now has the whirlpool. All three files are new.
+- **Batch 3 Emberfall (#162-166):** all new, **all five renamed** (see the table). Not imported.
 
 ## Status
 
@@ -20,7 +27,7 @@ Review sheets: `tools/storyart/review/batch1-bright.png` (brightened #153 and #1
 ## Import commands (run from the repo root)
 
 ```
-# batch 1: brightened re-import (only these two)
+# batch 1: re-import Briarbore (brightened) and Dolmaroth (fix v1: new sprite + cards)
 python3 tools/storyart/import_art.py Briarbore  --raw --sprite tools/storyart/ready/153_Briarbore/sprite.png  --common tools/storyart/ready/153_Briarbore/common.png  --sr tools/storyart/ready/153_Briarbore/sr.png
 python3 tools/storyart/import_art.py Dolmaroth  --raw --sprite tools/storyart/ready/154_Dolmaroth/sprite.png  --common tools/storyart/ready/154_Dolmaroth/common.png  --sr tools/storyart/ready/154_Dolmaroth/sr.png
 
@@ -30,7 +37,16 @@ python3 tools/storyart/import_art.py Beaconclaw --raw --sprite tools/storyart/re
 python3 tools/storyart/import_art.py Surgemare  --raw --sprite tools/storyart/ready/159_Surgemare/sprite.png  --common tools/storyart/ready/159_Surgemare/common.png  --sr tools/storyart/ready/159_Surgemare/sr.png
 python3 tools/storyart/import_art.py Conchorus  --raw --sprite tools/storyart/ready/160_Conchorus/sprite.png  --common tools/storyart/ready/160_Conchorus/common.png  --sr tools/storyart/ready/160_Conchorus/sr.png
 python3 tools/storyart/import_art.py Lumiathan  --raw --sprite tools/storyart/ready/161_Lumiathan/sprite.png  --common tools/storyart/ready/161_Lumiathan/common.png  --sr tools/storyart/ready/161_Lumiathan/sr.png
+
+# batch 3 (rename first: Candlemander→Tallowyn, Forgebear→Forgemaw, Phoenip→Scorchswift, Sizzleflap→Ashgeist, Glazaries→Glazarch)
+python3 tools/storyart/import_art.py Tallowyn    --raw --sprite tools/storyart/ready/162_Tallowyn/sprite.png    --common tools/storyart/ready/162_Tallowyn/common.png    --sr tools/storyart/ready/162_Tallowyn/sr.png
+python3 tools/storyart/import_art.py Forgemaw    --raw --sprite tools/storyart/ready/163_Forgemaw/sprite.png    --common tools/storyart/ready/163_Forgemaw/common.png    --sr tools/storyart/ready/163_Forgemaw/sr.png
+python3 tools/storyart/import_art.py Scorchswift --raw --sprite tools/storyart/ready/164_Scorchswift/sprite.png --common tools/storyart/ready/164_Scorchswift/common.png --sr tools/storyart/ready/164_Scorchswift/sr.png
+python3 tools/storyart/import_art.py Ashgeist    --raw --sprite tools/storyart/ready/165_Ashgeist/sprite.png    --common tools/storyart/ready/165_Ashgeist/common.png    --sr tools/storyart/ready/165_Ashgeist/sr.png
+python3 tools/storyart/import_art.py Glazarch    --raw --sprite tools/storyart/ready/166_Glazarch/sprite.png    --common tools/storyart/ready/166_Glazarch/common.png    --sr tools/storyart/ready/166_Glazarch/sr.png
 ```
+
+**Renames to apply before the batch 3 imports:** `storyCreatures` (index.html ~line 47251), `fieldNotes` keys (~line 48250), any `storyArtReady` entries, and the `STORY` list in `tools/storyart/import_art.py` line ~38 (`"Candlemander", "Forgebear", "Phoenip", "Sizzleflap", "Glazaries"` → `"Tallowyn", "Forgemaw", "Scorchswift", "Ashgeist", "Glazarch"`). Same order, so the ids don't move.
 
 ## Creatures
 
@@ -43,15 +59,22 @@ python3 tools/storyart/import_art.py Lumiathan  --raw --sprite tools/storyart/re
 | 156 | Oakengale | Grove / Gale, guardian | 345 / 375 | (in game, unchanged) |
 | 157 | **Pearlward** (was Pearlpaddle) | Tide | 346 / 376 | "Guards the Tidewater pearl beds. When it opens its scallop breastplate, the pearl's light can be seen from the far shore." |
 | 158 | Beaconclaw (kept) | Tide / Ember | 347 / 377 | "A walking sea fortress. On storm nights its lighthouse blazes and its claws glow like forge coals, and no ship it watches over has ever been lost." |
-| 159 | **Surgemare** (was Foamare) | Tide / Gale | 348 / 378 | "Born where a storm wave breaks under a full moon. It runs the crests ahead of the weather, and sailors who see it head for harbour." |
+| 159 | **Surgemare** (was Foamare; redesigned in fixes v1) | Tide / Gale | 348 / 378 | "Born where a storm wave breaks under a full moon. It runs the crests ahead of the weather, and sailors who see it head for harbour." |
 | 160 | **Conchorus** (was Tidecroon) | Tide | 349 / 379 | "Its conch horns carry its song across the whole bay. Each morning it sings, and the tide comes in to answer." |
-| 161 | Lumiathan (kept) | Tide / Dusk, guardian | 350 / 380 | "Tidewater's ancient guardian. It rises from the deep under the full moon, and when its spots blaze the whole bay glows with it." |
+| 161 | Lumiathan (kept) | Tide / Dusk, guardian | 350 / 380 | "Tidewater's ancient guardian. It rises from the deep under the full moon, and when its spots blaze the whole bay glows with it." (optional extra line for the new lure: "Its living lure draws whole shoals into the whirlpools it stirs.") |
+| 162 | **Tallowyn** (was Candlemander) | Ember | 351 / 381 | "A spirit of living candle wax that drifts through Emberfall's shrines. Its five wicks have never gone out, and keepers say a wish spoken under them is kept." |
+| 163 | **Forgemaw** (was Forgebear) | Ember / Stone | 352 / 382 | "A walking forge. Each blow of its hammer fists rings across the valley, and blades quenched in its furnace breath never dull." |
+| 164 | **Scorchswift** (was Phoenip) | Ember / Gale | 353 / 383 | "The fastest thing in Emberfall's skies. It dives through its own fire ring, and every time it does it comes out brighter." |
+| 165 | **Ashgeist** (was Sizzleflap) | Ember / Dusk | 354 / 384 | "Rises from fresh ash after an eruption. Miners say if you see its mask glow in the tunnels, turn back." |
+| 166 | **Glazarch** (was Glazaries) | Ember, guardian | 355 / 385 | "Emberfall's guardian. Every kiln in the valley was first lit from its mane, and its porcelain hide is fired hotter with each passing year." |
 
-Types and HP are unchanged from the current `storyCreatures`. Name checks: no clash with the 151 roster, batch 1 or the other renames. "Nacreward" was dropped because it echoes Velnacre.
+Types and HP are unchanged from the current `storyCreatures`. Name checks: no clash with the 151 roster, batches 1-3 or the other renames. "Nacreward" was dropped because it echoes Velnacre. Batch 3 avoided the -wisp, -wyrm, Cinder-/Sinder-, Pyre-, Kiln-, Flare-, -quill and -kite stems already in use.
 
 ## Suggestions (code side, your call / Russ's call)
 
 - **Dolmaroth (#154) needs stronger moves.** It still has the old Hengehop set, "Spore Bump" (30) and "Lichen Lull" (46), which sound mild for a stone guardian behemoth. Ideas: "Rune Stomp", "Henge Quake", "Standing Stone Slam".
 - **The batch 2 redesigns are all big, powerful creatures now**, so the old cute move names may not fit. Check them: Pearlward (pearl light, shell guard), Beaconclaw (molten pincers, beacon beam), Surgemare (wave-crest charge, storm gallop), Conchorus (tide song, conch roar), Lumiathan (abyssal glow, moonlit whirlpool).
 - Tidecroon was 142 HP and is now a massive beast (Conchorus). Its HP may deserve a look. Same for Pearlpaddle's 116 now that it is a guardian-type design.
-- `pixelize.py` gained `--bright` (art-side tool, committed alongside). It doesn't affect the game.
+- **Batch 3 moves/HP:** the old sets were built for a candle salamander, a bear cub, a phoenix chick, a bat and a ram. Ideas: Tallowyn (Wick Crown, Wax Veil, Votive Flare), Forgemaw (Hammerfall, Anvil Bite, Furnace Roar), Scorchswift (Scorch Dive, Flame Ring, Tailwind Streak), Ashgeist (Ash Veil, Molten Rake, Eruption Shroud), Glazarch (Kiln Blaze, Glaze Guard, Molten Halo). Forgemaw is a heavyweight at 152 HP, which fits. Tallowyn (102) and Scorchswift (106) are meant as the sleek/agile ones, so low HP is fine (maybe more speed). Ashgeist (110) could go a little higher.
+- **Surgemare's moves** should now suit a storm-surf predator, e.g. "Crest Lunge" or "Riptide Bolt", rather than a galloping horse.
+- `pixelize.py` gained `--bright` and, in this drop, `--flatten` (art-side tools, committed alongside). Neither affects the game.
