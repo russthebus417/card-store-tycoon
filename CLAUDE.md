@@ -194,6 +194,19 @@ The shop's sports world turns up now and then in the Wilds. All names, finals an
   - **🔍 Inspect & flip**: tap the button or the card to open the shop's own inspect view over the Wilds, with zoom and the ↻ flip to the Wild DNA back. Bridge `B.inspect(card)` resolves when it closes.
   - **where the card goes**: ⚔️ Battle team (it stays in your collection), 📒 Collection, or 🏪 Shop stock. Uses bridge `B.place(id, dest)`, i.e. the shop's `wg`; moving to stock takes the card off the team. The team keeps at least 1 and holds at most 6.
 
+#### Wilds round 12: weather and time of day (r234)
+
+Code is the "Weather and time of day" block after `rollWild` in wilds-quest.
+- **Time** follows the shop clock (`B.sports.dayProgress()`): day, golden evening from t .5, night from t .68 (about 4 PM; days are only ~8.5 real minutes) or once the shop closes. `timeNow()`, `isNight()`.
+- **Weather** is rolled per region (town family) twice a day, morning (t < .5) and afternoon/night, seeded by family + day (`weatherFor(family, half, day)`), so it's the same for everyone. Odds per family in `WEATHER_ODDS`: Grove rain/mist, Tide rain/mist/wind, Ember ash, Stone dust/rain, Gale wind/rain, Dusk mist/rain, Aurora snow.
+- **Look:** `frame()` now sets sky and fog every frame (the shop's own sky would otherwise show through): area colours, blended between areas, then tinted by weather and time (`applySky`); weather also shortens the fog. Indoors stays dark. Falling rain, snow, ash (with embers), dust, wind streaks and soft mist puffs are one mesh of camera-facing quads around the player (`WX_FX`, `wxFrame`); nothing is drawn right by the camera. The shop lights already dim at night.
+- **Sound:** `BSFX.setWeather(kind, indoors)`: a quiet looped noise bed for rain, wind, ash, dust and snow, following the sound-effects setting; softer indoors.
+- **Encounters:** `encounterTable(route, cond)` with `cond = conditionsFor(route)` (`{ night, weather }`), cached per condition. Without `cond` it lists everything at normal weight (Alphas, sightings, hollows, trees).
+  - Only at night: Glowtail, Wickmoth, Selenodule, Hushowl, Lanternkit, Starwhorl, Nocturnewt (`NIGHT_ONLY`). Only in rain: Dewsnoot, Ripplewisp, Rainclam (`RAIN_ONLY`). Only in mist: Mistmure, Veilwyrm (`MIST_ONLY`). They get ×1.5 weight when their condition is on.
+  - Boosts (`WEATHER_BOOST`): rain Tide ×2.5 / Gale ×1.3, mist Dusk ×2, ash Ember ×2, dust Stone ×2, wind Gale ×2, snow Gale ×1.5. Night: Dusk ×3, Ember ×1.3.
+  - Fishing follows the same gating. An empty table falls back to the normal one.
+- **UI:** weather chip under the Keeper button, weather in the area banner, "Today's weather" forecast for visited regions in Keeper › Map, intro lines ("A wild X appeared in the pouring rain!", plus "It only comes out at night."), Warden Ilse's "Weather and night" topic, and residents sometimes mention the forecast (`weatherChatter`).
+
 ### Story creatures (Wellspring storyline)
 
 - **30 creatures**, ids 152–181, defined in `storyCreatures` in `<script id="wildbound">`: 5 per region (Mossgate Grove … Duskmere Dusk); the 5th of each is the region's guardian (high HP, bigger base-stat lift). Append only, never reorder.
@@ -225,6 +238,9 @@ The shop's sports world turns up now and then in the Wilds. All names, finals an
   - Wildbound: each print × standard / reverse / holo; full-art prints are holo only.
 - **Tapping a pocket** steps through all copies, best first.
 - **Only the collection counts,** not shop stock.
+- **Set rewards (r234):** a strip at the top of each binder tab ("Sets x / y complete", tap a chip for its reward). Sets are milestones built by `registerSets233()` from `collectionSets233()` (with `needFn`/`progressFn`), paid once through the normal milestone check (`mf`); `window.__cstCheckSets()` re-checks, and the Wilds calls it after a card reward.
+  - Wildbound: each type's 25 creatures ($120 + 3 Boosters), each type in shimmer (any reverse/holo/SR+, $300 + Rare Pack), all 24 Rares ($250 + 3 Boosters), 10 Super Rares ($150 + Rare Pack), first/10 master pockets (every finish of a print: $100 + 2 Boosters / $500 + 2 Rare Packs), all support cards ($100 + 2 Boosters), all 151 ($1,000 + 3 Rare Packs).
+  - Sports: every player in a league ($400 + a hobby box); team sets now pay $75 + a blaster.
 
 ### Serial specials (sports cards)
 
