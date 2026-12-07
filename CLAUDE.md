@@ -235,6 +235,17 @@ Code is the "Long-term progress" block before the hook-up in wilds-quest. The go
 - **Move Tutor** at the Training Hall (the coach now offers Training session or Move Tutor): relearn any of the card's DNA moves ($20) or level moves it has reached ($15 + 4 × learn level). Creature detail shows "Next move: X at Lv N".
 - **Terrain** (`buildGround`, built at the end of `buildArea`): each area's ground is one vertex-coloured mesh (0.8 grid inside, 3 outside, to x ±75): noise colour variation, the route path painted in with ragged edges and a worn fringe (no more path boxes), darker meadow under tall grass, darker ground at the foot of the tree walls, and hills from `half + 5` outward, flattened within 9 of hidden places (`info.pockets`). Width and colour blend halfway into the neighbour within 12 of an area's ends, so areas meet without seams. Tall grass is clumps of leaning blades (`grassClump`) in a rounded patch (encounters still use the `info.grass` rectangles). Also flower clumps, bushes along the tree walls, rock clusters, fuller round trees and cobbled town streets with kerbs. Clear-day fog is 30–92 and areas draw from 84–90 away.
 
+#### Wilds round 15: trials before each Well (r243)
+
+Code is the "Trials" block before `padTeams` in wilds-quest.
+- **Every Well town has a trial** that must be cleared before its Warden accepts a first challenge (`wardenTalk` checks `q.flags["trial:" + town]`; players who already have that sigil aren't blocked). `TRIALS`: Rootdeep Hollow (Mossgate cave, 2 rooms), S.S. Saltwind Star (Tidewater cruise ship, 3), Cinderdeep Mine (Emberfall, 3), Keeper's Spire (Stonehollow trainer tower, 4 floors), Galewright Windmill (Galecrest, 3), Gloamhaven Manor (Duskmere haunted manor, 3).
+- **Entrance** on the east side of town, south of the Well arena (`buildTrialEntrance`, `world.trialDoors`), with a themed building and a name plate.
+- **The ship needs a boarding pass** (`q.flags["pass:ship"]`), given by Ferryman Osk at the Ferry House on Route 2 (`ferryPassTalk`); the purser's assistant turns you away without one.
+- **Rooms** are built one at a time at x = 560 beside the town (`buildTrialRoom`, `world.interior.trial`), 14 × 18, themed dressing along the walls and a clear middle lane. Keepers spot you like route keepers (`trialSight`); the way on ("Go deeper", "Climb the stairs"…) opens once a room's keepers are beaten (`q.beaten`). The last room has a wellwater basin (free heal) and the trial master.
+- **Teams** (`trialTeams`, seeded): keepers 2/2/3/3/4/4 creatures at the town keepers' levels (+1 after the first room), Common/Uncommon of the town's type (30% a second type); the master 3/3/4/4/5/5 at the Warden's lowest level −1, with a Rare ace of the town's type from Tidewater on (Uncommon in Mossgate).
+- **Master win:** `q.flags["trial:" + town]`, $3 × Warden's top level, a Booster, 2 Wellshards, 2 Revive Seeds (Tonics in Mossgate), 200 rank XP, `q.stats.trials`. Keepers and the master rematch once a day afterwards (`trainerRematch`).
+- Missions lists "Clear the …" as a step before the Warden; Warden Ilse mentions it. Blackouts inside a trial drop the room (`dropInterior` in `blackout`).
+
 ### Story creatures (Wellspring storyline)
 
 - **30 creatures**, ids 152–181, defined in `storyCreatures` in `<script id="wildbound">`: 5 per region (Mossgate Grove … Duskmere Dusk); the 5th of each is the region's guardian (high HP, bigger base-stat lift). Append only, never reorder.
