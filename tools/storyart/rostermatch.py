@@ -34,7 +34,7 @@ def ring(mask):
     return mask & ~inner
 
 
-def match(img, lines=.5, crisp=.5, colors=36, sat_cap=.74):
+def match(img, lines=.5, crisp=.5, colors=36, sat_cap=.74, outline=True):
     img = img.convert("RGBA")
     a = np.asarray(img).astype(float)
     m = a[..., 3] > 0
@@ -72,6 +72,9 @@ def match(img, lines=.5, crisp=.5, colors=36, sat_cap=.74):
         t = np.clip(lines * (diff - 38) / 60 + lines * .55, 0, .9)[..., None]
         rgb = np.where(edge[..., None], rgb * (1 - t) + LINE * t, rgb)
     # 4. Outline: outer ring = fringe, next two rings = near-black.
+    if not outline:
+        out = np.dstack([np.clip(rgb, 0, 255), np.where(m, 255, 0)]).astype(np.uint8)
+        return Image.fromarray(out, "RGBA")
     r1 = ring(m)
     m2 = m & ~r1
     r2 = ring(m2)
