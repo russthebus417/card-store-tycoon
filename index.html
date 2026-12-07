@@ -653,7 +653,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.07-r230</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.07-r231</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -43815,6 +43815,23 @@ void main() {
           return true
         },
         revealing: () => !!af,
+        // Open the shop's card inspect (zoom, flip to the DNA back) over the Wilds; resolves when it closes.
+        inspect: card => new Promise(resolve => {
+          const overlay = z("inspectOverlay");
+          kf(card, [card], true);
+          overlay.style.zIndex = "10100";
+          const mo = new MutationObserver(() => {
+            if (overlay.classList.contains("show")) return;
+            mo.disconnect(); overlay.style.zIndex = ""; resolve();
+          });
+          mo.observe(overlay, { attributes: true, attributeFilter: ["class"] });
+        }),
+        // Move a card between the personal collection and shop stock. Returns where it ended up.
+        place: (id, dest) => {
+          wg(id, dest);
+          df(); Et();
+          return w.shop.some(c => c.id === id) ? "shop" : w.collection.some(c => c.id === id) ? "collection" : null;
+        },
         // Sports tie-ins for the Wilds. Names, finals and stories come from the shop's own data.
         sports: {
           teams: () => ts.filter(t => !t.legacyOnly).map(t => ({ id: t.id, name: t.name, short: t.short || t.name, sport: t.sport, city: t.city || "",
@@ -51011,6 +51028,16 @@ void main() {
 .wq-special .wq-reveal-card img { box-shadow: 0 10px 40px #000c, 0 0 46px #7de2ffaa; }
 .wq-badge { position: absolute; top: -10px; right: -10px; background: #f6c453; color: #2b2340; font: 900 13px/1 system-ui; padding: 6px 10px; border-radius: 99px; box-shadow: 0 3px 10px #0008; }
 .wq-reveal p { color: #e6dcef; font-size: 14px; }
+.wq-reveal-stats { display: flex; justify-content: center; gap: 6px; margin: 12px 0 4px; }
+.wq-reveal-stats span { background: #ffffff14; border: 1px solid #ffffff26; border-radius: 10px; padding: 4px 8px; min-width: 40px; }
+.wq-reveal-stats small { display: block; font-size: 10px; opacity: .7; letter-spacing: .04em; }
+.wq-reveal-stats b { font-size: 16px; color: #fff; }
+.wq-reveal p.wq-reveal-meta { font-size: 12px; opacity: .85; margin: 4px 0; }
+.wq-inspect-btn { margin: 2px auto 10px; display: block; }
+.wq-dest { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 6px; }
+.wq-dest-opt { min-height: 44px; border-radius: 12px; border: 2px solid #ffffff33; background: #ffffff10; color: #fff; font: 800 13px/1.1 system-ui, sans-serif; cursor: pointer; }
+.wq-dest-opt.on { border-color: #f6c453; background: #f6c45333; box-shadow: 0 0 12px #f6c45366; }
+.wq-reveal p.wq-dest-note { font-size: 12px; margin: 6px 0 10px; opacity: .85; }
 .wq-fish-layer { background: #0008; display: grid; place-items: center; padding: 14px; }
 .wq-fish { width: min(100%, 360px); background: #fbf7ec; color: #1f1a2c; border: 4px solid #2b2340; border-radius: 16px; box-shadow: 0 0 0 3px #f6c453, 0 10px 30px #0008; padding: 14px; text-align: center; }
 .wq-fish h3 { margin: 0 0 10px; font-size: 15px; }
@@ -55719,6 +55746,20 @@ void main() {
     return false;
   }
 
+  // Same odds as pulling the card from a Wildbound Booster: per card, 8% Reverse Holo and 2% Holo, and the
+  // pack's Super Rare (5%) and Special Illustration Rare (0.5%) hit-slot odds spread over its 5 cards.
+  function rollVariation(id) {
+    const roll = Math.random() * 100, odds = W().hitOdds;
+    let print = basePrint(id), finish = "standard", label = "";
+    const own = (W().printsFor ? W().printsFor(id) : W().prints).filter(p => p.creatureId === id);
+    const sir = own.find(p => p.tier === "SIR"), sr = own.find(p => p.tier === "SR");
+    const sirCut = sir ? odds.SIR / 5 : 0, srCut = sirCut + (sr ? odds.SR / 5 : 0);
+    if (roll < sirCut) { print = sir; label = "Special Illustration Rare variation!"; }
+    else if (roll < srCut) { print = sr; label = "Super Rare variation!"; }
+    else if (roll < srCut + odds.holo) { finish = "holo"; label = "Holo variation!"; }
+    else if (roll < srCut + odds.holo + odds.reverse) { finish = "reverse"; label = "Reverse Holo variation!"; }
+    return { print, finish, label };
+  }
   async function wildEncounter(route, given) {
     if (battleOn || fading) return;
     battleOn = true;
@@ -55726,17 +55767,10 @@ void main() {
     await flash();
     const pickWild = given || rollWild(route);
     // The variation is rolled up front so a shimmering wild creature shows its finish in battle.
-    const roll = Math.random();
-    let print = basePrint(pickWild.id), finish = "standard", label = "";
-    const sr = (W().printsFor ? W().printsFor(pickWild.id) : W().prints).find(p => p.creatureId === pickWild.id && p.tier === "SR");
-    if (sr && roll < .015) { print = sr; label = "Super Rare variation!"; }
-    else if (roll < .065) { finish = "holo"; label = "Holo variation!"; }
-    else if (roll < .185) { finish = "reverse"; label = "Reverse Holo variation!"; }
+    const { print, finish, label } = rollVariation(pickWild.id);
     const card = B.mint(print, finish);
     const foe = makeBattler(card, pickWild.lv, "foe", { wild: true, variation: label });
-    // Wild creatures are a little scrappier than bound ones.
-    foe.maxHp = foe.hp = Math.max(8, Math.round(foe.maxHp * .9));
-    foe.stats = { ...foe.stats, power: Math.round(foe.stats.power * .9), defense: Math.round(foe.stats.defense * .9) };
+    // The wild creature fights with exactly the stats its card will have once you earn it.
     battleOn = false;
     const res = await battle({ kind: "wild", foes: [foe], area: world.current });
     const q = S();
@@ -55789,13 +55823,62 @@ void main() {
     try { img.src = B.cardImage(card, 300, 420); } catch (e) { img.src = sprite(W().printsById[card.wildboundPrintId].creatureId); }
     wrap.append(img);
     if (o.badge) wrap.append(el("span", "wq-badge", o.badge));
-    box.append(wrap, el("p", "", o.sub || ""));
-    const actions = el("div", "wq-row-actions");
+    box.append(wrap);
+    const print = W().printsById[card.wildboundPrintId];
+    const creature = print && !print.kind;
     const q = S();
+    // The card's own stats: the same DNA, moves, trait and level as the creature you just beat.
+    if (creature) {
+      const lv = monState(card).lv, b = makeBattler(card, Math.min(lv, levelCap()), "me");
+      const dnaTotal = b.info.total, dnaLabel = b.info.label;
+      const stats = el("div", "wq-reveal-stats");
+      [["Lv", lv], ["HP", b.maxHp], ["Pow", b.stats.power], ["Def", b.stats.defense], ["Spd", b.stats.speed]].forEach(([k, v]) => {
+        const c = el("span"); c.append(el("small", "", k), el("b", "", String(v))); stats.append(c);
+      });
+      box.append(stats, el("p", "wq-reveal-meta", "DNA " + dnaTotal + "/80" + (dnaLabel ? " (" + dnaLabel + ")" : "") + " · " + b.traitName + " · " + b.moves.map(m => m.name).join(", ")));
+    }
+    box.append(el("p", "", o.sub || ""));
+    const inspectBtn = el("button", "wq-btn wq-inspect-btn", "🔍 Inspect & flip");
+    const openInspect = async () => { if (B.inspect) { layer.style.visibility = "hidden"; await B.inspect(card); layer.style.visibility = ""; } };
+    inspectBtn.onclick = openInspect;
+    img.onclick = openInspect;
+    img.style.cursor = "zoom-in";
+    box.append(inspectBtn);
+    // Where the card goes: your battle team (it stays in your collection), the collection, or shop stock.
+    let dest = q.party.includes(card.id) ? "team" : "collection";
+    const where = el("div", "wq-dest");
+    const note = el("p", "wq-dest-note", "");
+    const opts = [];
+    const refresh = () => {
+      opts.forEach(([key, btn]) => btn.classList.toggle("on", key === dest));
+      note.textContent = dest === "team" ? "On your battle team, and kept in your collection." :
+        dest === "collection" ? "Kept in your personal collection." : "In shop stock: customers can buy it.";
+    };
+    const choose = key => {
+      if (key === "team") {
+        if (!q.party.includes(card.id)) {
+          if (q.party.length >= 6) { B.toast("Your team is full (6). Swap someone out in Keeper › Team."); return; }
+          if (B.place && B.w.shop.some(c => c.id === card.id)) B.place(card.id, "collection");
+          q.party.push(card.id);
+        }
+      } else {
+        if (q.party.includes(card.id) && q.party.length > 1) q.party = q.party.filter(id => id !== card.id);
+        else if (q.party.includes(card.id)) { B.toast("Your team needs at least one creature."); return; }
+        if (B.place) {
+          const at = B.place(card.id, key === "shop" ? "shop" : "collection");
+          key = at === "shop" ? "shop" : "collection";
+        }
+      }
+      dest = key;
+      save();
+      refresh();
+    };
+    const destList = creature ? [["team", "⚔️ Battle team"], ["collection", "📒 Collection"], ["shop", "🏪 Shop stock"]] : [["collection", "📒 Collection"], ["shop", "🏪 Shop stock"]];
+    destList.forEach(([key, label]) => { const btn = el("button", "wq-dest-opt", label); btn.onclick = () => choose(key); where.append(btn); opts.push([key, btn]); });
+    if (B.place) { box.append(where, note); refresh(); }
+    const actions = el("div", "wq-row-actions");
     await new Promise(resolve => {
-      if (q.party.length < 6 && !q.party.includes(card.id) && W().printsById[card.wildboundPrintId] && !W().printsById[card.wildboundPrintId].kind)
-        button(actions, "Add to team", () => { q.party.push(card.id); save(); resolve(); }, "gold");
-      button(actions, "Nice!", resolve);
+      button(actions, "Done", resolve, "gold");
       box.append(actions);
       layer.append(box);
       if (!reduced() && img.animate) img.animate([{ transform: "scale(.4) rotateY(180deg)", opacity: 0 }, { transform: "scale(1.06) rotateY(0)", opacity: 1, offset: .7 }, { transform: "none" }], { duration: 700, easing: "ease-out" });
@@ -56528,6 +56611,7 @@ void main() {
       star: (area, id) => { starForce = area ? { area, id } : null; return starToday(); }, sports: () => sportsData(),
       resident: name => { for (const hs of Object.values(HOUSES)) for (const hd of hs) for (const r of hd.residents) if (r.name === name) return residentTalk({ res: r, yaw: 0, mesh: { rotation: { y: 0 }, position: { x: 0, z: 0 } } }); },
       sound: BSFX,
+      rollVariation, reveal: (card, o) => cardReveal(card, o || { title: "Card earned!" }),
       tv: seed => tvGame(seed), chatter: (name, town) => chatterFor(name, { town }), street: i => streetChat(i),
       starNpc: () => { const v = starToday(); const n = v && world.npcs.find(n => n.kind === "star" && n.area.area.key === v.area); return n ? { x: n.mesh.position.x, z: n.mesh.position.z, name: n.name } : null; },
       fans: () => world.trainers.map(n => { const t = keeperFan(n); return t ? [n.name, t.name, fanLines(n, t)] : null; }).filter(Boolean),

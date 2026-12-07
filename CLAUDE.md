@@ -48,7 +48,7 @@ Lives in `<script id="wilds-quest">` (`window.WildsQuest`). The main script hand
 - **Map:** through the gate at the south end of the road (realm is z < −300). 7 towns and 6 routes run south: Mossgate (Grove Well), Tidewater (Tide), Emberfall (Ember), Stonehollow (Stone), Galecrest (Gale), Duskmere (Dusk), then Aurora Summit (Crownmorrow shrine). Each town has a Wellspring (heal, kite-post travel, back to shop) and a Keeper Mart (except Aurora).
 - **Progress:** each town's south exit is barred until its Warden is beaten. Wardens need their 2 keepers beaten first. Route keepers battle on sight.
 - **Team:** up to 6 Wildbound creature cards from the collection. Battles use each copy's Wild DNA (stats, 4 moves, trait). Levels/XP/HP/uses are saved per card id in `w.wildsQuest.mons`. Starter choice: Mosskip, Coalcoot or Puddlewink (Lv 6).
-- **Rewards:** beating a wild creature adds that exact copy (same id, so same DNA) to the collection at its level, with a chance of Reverse Holo (12%), Holo (5%) or the Super Rare print (1.5%). First Warden win: sigil, cash, 3 Wildbound Boosters, 35% chance of a Wellspring Rare Pack. Daily rematches and Crownmorrow give a pack.
+- **Rewards:** beating a wild creature adds that exact copy (same id, so same DNA) to the collection at its level, with the same odds as pulling that card from a Booster (r231): Reverse Holo 8%, Holo 2%, Super Rare print 1% (the pack's 5% hit slot ÷ 5 cards), Special Illustration Rare 0.1% if the creature has one (`rollVariation`, reads `Wildbound.hitOdds`). First Warden win: sigil, cash, 3 Wildbound Boosters, 35% chance of a Wellspring Rare Pack. Daily rematches and Crownmorrow give a pack.
 - **Wellspring Rare Pack** (`wildbound-wells-rare`): not sold; hit slot is always Super Rare or better. `Wildbound.storyPrints` (empty) is where story-exclusive creatures/cards will go; they can appear in this pack.
 - **Items** are bought with shop cash. Blackout returns you to the last Wellspring.
 - **Save:** `w.wildsQuest` (whitelisted in the save loader).
@@ -176,6 +176,14 @@ The shop's sports world turns up now and then in the Wilds. All names, finals an
 - **Shop music** rests the whole time you're inside the Wilds (`__cstMusicDuck = inside`).
 - Area music is quieter than battle music (master 0.3, 3 kHz lowpass). Keep it calm and sparse.
 - `BSFX.preview("area:<key>", seconds)` renders a track offline. `BSFX.areaNow()` shows what's playing.
+
+#### Wilds round 11: earned card screen (r231)
+
+- **Same stats:** a wild creature fights with exactly the stats its card will have. The old ×0.9 "scrappy" penalty is gone. Same copy id means the same DNA, moves and trait, plus the same level. Alphas and dens keep their boss boosts in battle only.
+- **The reward screen** (`cardReveal`, used for every earned creature card and the starter) shows:
+  - the card, with Lv, HP, Pow, Def and Spd as it would fight on your team, plus the DNA total, trait and moves
+  - **🔍 Inspect & flip**: tap the button or the card to open the shop's own inspect view over the Wilds, with zoom and the ↻ flip to the Wild DNA back. Bridge `B.inspect(card)` resolves when it closes.
+  - **where the card goes**: ⚔️ Battle team (it stays in your collection), 📒 Collection, or 🏪 Shop stock. Uses bridge `B.place(id, dest)`, i.e. the shop's `wg`; moving to stock takes the card off the team. The team keeps at least 1 and holds at most 6.
 
 ### Story creatures (Wellspring storyline)
 
