@@ -665,7 +665,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.07-r246</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.07-r247</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -52025,7 +52025,20 @@ void main() {
   const sprite = id => (window.WB_SPRITES && window.WB_SPRITES[id]) || "assets/wildbound/battle/" + id + ".webp";
   const familyColor = family => family === "Neutral" ? "#cfc6dc" :
     family === "Aurora" ? "#b5eef0" : (W().roster.find(c => c.family === family)?.colors[1] || "#cfc6dc");
-  const money = v => B.money ? B.money(v) : "$" + v.toFixed(2);
+  // r247: the Wilds pays in its own currency, Wellcoins. Shop cash (cashStr) only buys the day pass,
+  // and a few big milestones still send a little shop cash home (shopCash).
+  const cashStr = v => B.money ? B.money(v) : "$" + v.toFixed(2);
+  const money = v => "🪙 " + Math.round(v).toLocaleString();
+  const coinsOf = () => S().coins;
+  function spendCoins(n) {
+    const q = S();
+    n = Math.round(n);
+    if (!(q.coins >= n)) return false;
+    q.coins -= n;
+    coinChip();
+    return true;
+  }
+  function coinChip() { if (world.coinChip) world.coinChip.textContent = "🪙 " + Math.round(S().coins).toLocaleString() + " Wellcoins"; }
   const sfx = (name, v = 1) => { try { window.cstAudio?.effect?.(name, v); } catch (e) {} };
 
   // --- Battle sounds: a small Web Audio synth for moves, hits and status (follows the shop's effects setting) ---
@@ -52623,6 +52636,9 @@ void main() {
     if (!q.rift || typeof q.rift !== "object") q.rift = { best: 0 };
     if (!Array.isArray(q.lost)) q.lost = [];
     if (!q.side || typeof q.side !== "object" || Array.isArray(q.side)) q.side = {};
+    if (typeof q.coins !== "number" || !isFinite(q.coins)) q.coins = 0;
+    // Saves from before Wellcoins (r247) get a starting purse once.
+    if (!q.coinStart) { q.coinStart = 1; if (q.flags?.started) q.coins += 150 + 100 * q.sigils.length; else q.coins += 60; }
     // The partner (starter) can never be lost. Older saves: the first creature minted for the team.
     if (!q.partner && q.party.length) q.partner = q.party[0];
     q.ward = +q.ward || 0;
@@ -53141,6 +53157,8 @@ void main() {
 .wq-portal { position: fixed; right: 12px; top: calc(208px + env(safe-area-inset-top)); z-index: 40; display: none; min-height: 40px; padding: 7px 14px;
   border-radius: 99px; border: 3px solid #2b2340; background: linear-gradient(#b9a2ff, #7a5cd6); color: #fff; font: 900 14px/1 system-ui, sans-serif;
   box-shadow: 0 4px 14px #0007; cursor: pointer; text-shadow: 0 1px 2px #0008; }
+.wq-coins { position: fixed; left: 12px; top: calc(168px + env(safe-area-inset-top)); z-index: 40; display: none; pointer-events: none;
+  background: #3b2d12e6; color: #ffe08a; border: 1px solid #c9a34a; border-radius: 99px; padding: 5px 11px; font: 800 12px/1.2 system-ui, sans-serif; box-shadow: 0 2px 8px #0006; }
 .wq-wx { position: fixed; right: 12px; top: calc(168px + env(safe-area-inset-top)); z-index: 40; display: none; pointer-events: none;
   background: #292338d9; color: #fff; border-radius: 99px; padding: 5px 11px; font: 800 12px/1.2 system-ui, sans-serif; box-shadow: 0 2px 8px #0006; }
 .wq-forecast { display: grid; gap: 3px; margin: 0 0 10px; padding: 9px 12px; border-radius: 12px; background: #ffffff14; color: #fff; font-size: 12.5px; }
@@ -55525,13 +55543,13 @@ void main() {
             : ["You don't have any cards of mine in your collection? Ouch.", "Pull one at your shop and keep it. Next time I'm out here, I'll sign it."]);
           continue;
         }
-        const pickCard = await choose(st.name, "Which one?", [...cards.map((c, i) => ({ label: sp.cardName(c), sub: "Book " + money(sp.value(c)), value: i + 1 })), { label: "Never mind", value: 0 }]);
+        const pickCard = await choose(st.name, "Which one?", [...cards.map((c, i) => ({ label: sp.cardName(c), sub: "Book " + cashStr(sp.value(c)), value: i + 1 })), { label: "Never mind", value: 0 }]);
         if (!pickCard) continue;
         const res = sp.sign(cards[pickCard - 1]);
         day.done["star-sign"] = true;
         save();
         sfx("rare");
-        await talk(st.name, ["There you go. Signed and smudge-free.", "Your card is now an autograph! Book value went from " + money(res.before) + " to " + money(res.after) + "."]);
+        await talk(st.name, ["There you go. Signed and smudge-free.", "Your card is now an autograph! Book value went from " + cashStr(res.before) + " to " + cashStr(res.after) + "."]);
       } else if (topic === "battle") {
         if (day.done["star-battle"]) { await talk(st.name, "Rematch tomorrow, maybe. I'm still sore from today."); continue; }
         const r = seeded(hashStr(st.id));
@@ -56377,6 +56395,11 @@ void main() {
     const banner = el("div", "wq-banner");
     document.body.append(banner);
     world.bannerEl = banner;
+    const coin = el("div", "wq-coins");
+    coin.title = "Wellcoins: the Wilds' own money";
+    document.body.append(coin);
+    world.coinChip = coin;
+    coinChip();
     const chip = el("div", "wq-wx");
     chip.title = "Weather and time in this area";
     document.body.append(chip);
@@ -56542,8 +56565,8 @@ void main() {
         entering = true;
         try {
           const cost = passCost();
-          const go = await choose("Gate warden", "A day pass to the Wilds costs " + money(cost) + " (it rises with each sigil). It's good until the shop closes tonight.", [
-            { label: "Buy day pass · " + money(cost), value: 1, disabled: B.w.cash < cost }, { label: "Not today", value: 0 }]);
+          const go = await choose("Gate warden", "A day pass to the Wilds costs " + cashStr(cost) + " (it rises with each sigil). It's good until the shop closes tonight.", [
+            { label: "Buy day pass · " + cashStr(cost), value: 1, disabled: B.w.cash < cost }, { label: "Not today", value: 0 }]);
           if (!go) return;
           if (!B.spend(cost)) { B.toast("Not enough cash."); return; }
           day.pass = true;
@@ -56652,6 +56675,7 @@ void main() {
       wxFrame(null);
       BSFX.setWeather(null);
       if (world.wxChip) world.wxChip.style.display = "none";
+      if (world.coinChip) world.coinChip.style.display = "none";
       return;
     }
     const sc = le.scene;
@@ -56678,6 +56702,7 @@ void main() {
       if (world.wxChip) {
         const show = world.keeperBtn?.style.display === "block";
         world.wxChip.style.display = show ? "block" : "none";
+        if (world.coinChip) { world.coinChip.style.display = show ? "block" : "none"; if (show && (!world.coinT || now - world.coinT > 1)) { world.coinT = now; coinChip(); } }
         if (show && (!world.wxChipT || now - world.wxChipT > 1)) {
           world.wxChipT = now;
           const label = here ? weatherLabel(here.family) : "";
@@ -56972,12 +56997,61 @@ void main() {
     } else if (v === "shop") leave();
   }
 
+  // r247: the Mart's trading counter. Wellcoins buy Boosters, a Rare Pack and a daily creature card.
+  const MART_BOOSTER = 140, MART_RARE = 900;
+  function martCreatureToday() {
+    const area = world.current, idx = area && area.kind === "town" ? area.index : 0;
+    const town = TOWNS[idx] || TOWNS[0];
+    const fam = town.final ? null : town.family;
+    const pool = W().roster.filter(c => c.id <= 151 && (!fam || c.family === fam) && ["C", "U"].includes(basePrint(c.id).tier));
+    if (!pool.length) return null;
+    const r = seeded(hashStr("mart:" + town.key + ":" + B.day()));
+    const c = pick(pool, r);
+    const finish = r() < .15 ? "reverse" : "standard";
+    const tier = basePrint(c.id).tier;
+    const price = Math.round((tier === "U" ? 160 : 70) * (finish === "reverse" ? 2 : 1) * (1 + idx * .15));
+    const lv = clamp(8 + idx * 7, 5, levelCap());
+    return { town, creature: c, finish, tier, price, lv, key: "mart-card:" + town.key };
+  }
+  function martSpecials(h, render) {
+    const q = S(), day = today();
+    h.body.append(el("h3", "", "Trading counter"));
+    const row = (title, desc, price, can, why, buy) => {
+      const r = el("div", "wq-row");
+      const t = el("div", "wq-row-text");
+      t.append(el("b", "", title + "  ·  " + money(price)), el("small", "", desc));
+      r.append(t);
+      if (why) r.append(el("small", "wq-lock", why));
+      else { const b = button(r, "Buy", async () => { if (!spendCoins(price)) { B.toast("Not enough Wellcoins."); return; } sfx("coin"); await buy(); save(); render(); }, "small"); b.disabled = !can; }
+      h.body.append(r);
+    };
+    const boughtB = day.done["mart-booster"] || 0;
+    row("Wildbound Booster", "A sealed Booster for your pack shelf. " + (2 - boughtB) + " left today.", MART_BOOSTER, q.coins >= MART_BOOSTER,
+      boughtB >= 2 ? "Sold out today" : "", async () => { day.done["mart-booster"] = boughtB + 1; grantPacks(BOOSTER, 1); await offerOpen([[BOOSTER, 1]]); });
+    row("Wellspring Rare Pack", "Super Rare or better in every pack. One a day.", MART_RARE, q.coins >= MART_RARE,
+      q.sigils.length < 3 ? "3 sigils" : day.done["mart-rare"] ? "Sold out today" : "", async () => { day.done["mart-rare"] = true; grantPacks(RARE_PACK, 1); await offerOpen([[RARE_PACK, 1]]); });
+    const sp = martCreatureToday();
+    if (sp) {
+      const fin = sp.finish === "reverse" ? "Reverse Holo " : "";
+      row("Today's card: " + fin + sp.creature.name, "A " + (sp.tier === "U" ? "Uncommon" : "Common") + " " + sp.creature.family + " creature card at Lv " + sp.lv + ", traded in by a local keeper. A new one each day.",
+        sp.price, q.coins >= sp.price, day.done[sp.key] ? "Sold today" : "", async () => {
+          day.done[sp.key] = true;
+          const card = B.mint(basePrint(sp.creature.id), sp.finish);
+          B.w.collection.push(card);
+          q.mons[card.id] = { lv: sp.lv, xp: 0 };
+          save();
+          await cardReveal(card, { title: sp.creature.name + " is yours!", sub: "Bought at the Keeper Mart for " + money(sp.price) + " Wellcoins.", badge: "BOUGHT" });
+        });
+    }
+    h.body.append(el("h3", "", "Supplies"));
+  }
   async function mart() {
     const q = S();
     const h = panel("Keeper Mart");
     const render = () => {
       h.body.innerHTML = "";
-      h.body.append(el("p", "wq-muted", "Cash " + money(B.w.cash) + " · Supplies are paid from your shop's cash."));
+      h.body.append(el("p", "wq-muted", "You have " + money(q.coins) + " Wellcoins. Keepers here only take Wellcoins: earn them from battles, quests and finds in the Wilds."));
+      martSpecials(h, render);
       Object.entries(ITEMS).forEach(([key, item]) => {
         if (item.noShop) return;
         const row = el("div", "wq-row");
@@ -56988,27 +57062,27 @@ void main() {
           row.append(el("small", "wq-lock", "Owned"));
         } else if (item.keyItem) {
           const b = button(row, "Buy", () => {
-            if (!B.spend(item.price)) { B.toast("Not enough cash."); return; }
+            if (!spendCoins(item.price)) { B.toast("Not enough Wellcoins."); return; }
             q.items[key] = 1;
             save();
             B.hud();
             sfx("coin");
             render();
           }, "small");
-          b.disabled = B.w.cash < item.price;
+          b.disabled = q.coins < item.price;
         } else if (q.sigils.length < item.sigils) {
           row.append(el("small", "wq-lock", item.sigils + " sigil" + (item.sigils > 1 ? "s" : "")));
         } else {
           for (const n of [1, 5]) {
             const b = button(row, "×" + n, () => {
-              if (!B.spend(item.price * n)) { B.toast("Not enough cash."); return; }
+              if (!spendCoins(item.price * n)) { B.toast("Not enough Wellcoins."); return; }
               q.items[key] = (q.items[key] || 0) + n;
               save();
               B.hud();
               sfx("coin");
               render();
             }, "small");
-            b.disabled = B.w.cash < item.price * n;
+            b.disabled = q.coins < item.price * n;
           }
         }
         h.body.append(row);
@@ -58225,9 +58299,19 @@ void main() {
   }
 
   // --- Encounters, keepers and Wardens ----------------------------------------------------
+  // Rewards found in the Wilds are Wellcoins now, not shop cash.
   function addCash(amount) {
+    const q = S();
+    q.coins = Math.max(0, Math.round((q.coins || 0) + amount));
+    coinChip();
+  }
+  // Real shop cash, kept for big milestones (a quarter of the Wellcoin prize).
+  function shopCash(amount) {
+    amount = Math.round(amount * .25);
+    if (!(amount > 0)) return "";
     B.w.cash = Math.round((B.w.cash + amount) * 100) / 100;
     B.hud();
+    return cashStr(amount);
   }
   function grantPacks(id, n) {
     // r245: now and then a Booster reward turns out to be a Wellspring Rare Pack instead.
@@ -58369,6 +58453,9 @@ void main() {
       q.stats.wilds++;
       const found = scavenge(res.party);
       questTick("wild", foe);
+      const winCoins = Math.round(3 + foe.lv * .6);
+      addCash(winCoins);
+      B.toast("+" + money(winCoins) + " Wellcoins");
       const day = today();
       if (day.cards >= cardCap()) {
         addCash(2);
@@ -58607,11 +58694,12 @@ void main() {
         rankXp(300, "sigil");
         const cash = Math.max(...w.levels) * 2;
         addCash(cash);
+        const sc = shopCash(cash);
         grantPacks(BOOSTER, 3);
         const rare = Math.random() < .35;
         if (rare) grantPacks(RARE_PACK, 1);
         opened.push([BOOSTER, 3], [RARE_PACK, rare ? 1 : 0]);
-        lines.push("You received the " + SIGILS[idx] + "!", "You also got " + money(cash) + " and 3 Wildbound Boosters" + (rare ? "… and a Wellspring Rare Pack!" : "."),
+        lines.push("You received the " + SIGILS[idx] + "!", "You also got " + money(cash) + " Wellcoins" + (sc ? " (and " + sc + " sent home to the shop)" : "") + " and 3 Wildbound Boosters" + (rare ? "… and a Wellspring Rare Pack!" : "."),
           "Your creatures can now grow to Lv " + levelCap() + ".",
           WARDEN_STORY[idx],
           ...(q.sigils.length === 1 ? ["A word of warning, keeper: from now on, if your whole team faints, one team card may slip away for good. Your partner is always safe, and a Binding Charm protects the rest."] : []),
@@ -58663,9 +58751,10 @@ void main() {
         rankXp(800, "crown");
         grantPacks(RARE_PACK, 1);
         addCash(150);
+        const sc = shopCash(150);
         save();
         await wildReward(card, foe);
-        await talk("", ["The light settles into a Crown print.", "You also earned " + money(150) + " and a Wellspring Rare Pack.",
+        await talk("", ["The light settles into a Crown print.", "You also earned " + money(150) + " Wellcoins" + (sc ? " (and " + sc + " sent home to the shop)" : "") + " and a Wellspring Rare Pack.",
           "Crownmorrow will return to the shrine each day. Your creatures can now reach Lv 60, and the Rift Gate beside the shrine has opened.", "Every Warden now takes Silver circuit challenges. Each circuit win raises the level cap, all the way to Lv " + MAX_LV + "."]);
         await offerOpen([[RARE_PACK, 1]]);
       } else {
@@ -58713,7 +58802,7 @@ void main() {
         "A veil blocks a whole turn of damage, but never twice in a row. Big moves hit hard but miss more, or hurt the user."]);
       else if (topic === "routes") await talk(npc.name, ["Between every two towns there are two routes and a landmark: a wood, a cove, a caldera, a quarry, a meadow and a fen.",
         "Pick berries from bushes and shake the big fruit trees. Sometimes a creature falls out!",
-        "Sparkling glints hide cash, items and Wellshards. Crystals in the hills can be mined for more shards.",
+        "Sparkling glints hide Wellcoins, items and Wellshards. Crystals in the hills can be mined for more shards.",
         "Buy a Keeper's Rod at any Keeper Mart and fish from the docks: water creatures bite there that you won't see in the grass.",
         "Every landmark has an Alpha, a huge creature that guards it. Beat it once a day for a guaranteed holo card.",
         "Camps let you rest and trade Wellshards for packs. Sealed caches open once you hold the right sigil.",
@@ -58886,9 +58975,9 @@ void main() {
     const m = monState(card);
     if (Array.isArray(m.uses)) b.moves.forEach((x, i) => { if (typeof m.uses[i] === "number") x.left = m.uses[i]; });
     const price = tutorPrice(mv);
-    if (B.w.cash < price) return B.toast("Not enough cash.");
+    if (S().coins < price) return B.toast("Not enough Wellcoins.");
     const ok = await offerMove(b, mv, null);
-    if (ok) { B.spend(price); B.hud(); save(); await talk(npc.name, b.name + " learned " + mv.name + ". Come back any time."); }
+    if (ok) { spendCoins(price); save(); await talk(npc.name, b.name + " learned " + mv.name + ". Come back any time."); }
   }
   function tutorList(card) {
     const info = W().dna(card), m = monState(card);
@@ -58911,13 +59000,13 @@ void main() {
     const opts = cards.map(card => {
       const m = monState(card), name = W().dna(card).name;
       const cost = 6 * m.lv;
-      return { label: name + " · Lv " + m.lv, sub: m.lv >= cap ? "At the sigil cap" : "Train for " + money(cost) + " (half a level)", value: card.id, disabled: m.lv >= cap || B.w.cash < cost };
+      return { label: name + " · Lv " + m.lv, sub: m.lv >= cap ? "At the sigil cap" : "Train for " + money(cost) + " (half a level)", value: card.id, disabled: m.lv >= cap || S().coins < cost };
     });
     opts.push({ label: "Not today", value: "" });
     const id = await choose(npc.name, "Training Hall: pay for a focused session and a creature gains half a level of XP. " + (trainSessions() - day.trained) + " sessions left today.", opts);
     if (!id) return;
     const card = cardById(id), m = monState(card), cost = 6 * m.lv;
-    if (!B.spend(cost)) return B.toast("Not enough cash.");
+    if (!spendCoins(cost)) return B.toast("Not enough Wellcoins.");
     day.trained++;
     m.xp += Math.round(xpToNext(m.lv) * .5);
     let grew = 0;
@@ -59721,11 +59810,12 @@ void main() {
       q.rematch["c:" + town.key] = today;
       c[t.key].push(idx);
       addCash(t.cash);
+      const sc = shopCash(t.cash);
       grantPacks(RARE_PACK, t.rare);
       save();
       sfx("win");
       await talk(w.name, [w.lose, "You've earned the " + t.name + " " + SIGILS[idx] + "!",
-        "You also got " + money(t.cash) + " and " + t.rare + " Wellspring Rare Pack" + (t.rare > 1 ? "s" : "") + ".",
+        "You also got " + money(t.cash) + " Wellcoins" + (sc ? " (and " + sc + " sent home to the shop)" : "") + " and " + t.rare + " Wellspring Rare Pack" + (t.rare > 1 ? "s" : "") + ".",
         "Your creatures can now grow to Lv " + levelCap() + "." + (c[t.key].length === 6 && ti < 2 ? " That's all six " + t.name + " wins: the " + CIRCUIT[ti + 1].name + " circuit is open!" : "")]);
       rankXp(t.xp, "circuit");
       await offerOpen([[RARE_PACK, t.rare]]);
@@ -60163,6 +60253,7 @@ void main() {
         rankXp(200, "trial");
         const cash = Math.max(...town.warden.levels) * 3;
         addCash(cash);
+        const sc = shopCash(cash);
         grantPacks(BOOSTER, 1);
         addItem("wellshard", 2);
         addItem(idx ? "revive" : "tonic", 2);
@@ -60170,7 +60261,7 @@ void main() {
         save();
         sfx("win");
         await talk(npc.name, [npc.loseLine, "You cleared the " + t.name + "!",
-          "You got " + money(cash) + ", a Wildbound Booster, 2 Wellshards and " + itemName(idx ? "revive" : "tonic", 2) + ". You also took the handless-clock pin as evidence.",
+          "You got " + money(cash) + " Wellcoins" + (sc ? " (and " + sc + " sent home to the shop)" : "") + ", a Wildbound Booster, 2 Wellshards and " + itemName(idx ? "revive" : "tonic", 2) + ". You also took the handless-clock pin as evidence.",
           q.sigils.includes(idx) ? "Come back any day for a rematch." : town.warden.name + " will accept your challenge at the " + town.family + " Well now."]);
         await offerOpen([[BOOSTER, 1]]);
       } else if (res.outcome === "lose") {
@@ -60316,6 +60407,7 @@ void main() {
       q.stats.trainers++;
       rankXp(500, "silas");
       addCash(500);
+      const sc = shopCash(500);
       grantPacks(RARE_PACK, 1);
       save();
       sfx("win");
@@ -60323,7 +60415,7 @@ void main() {
         "I spent years in the chronicles, and I never once asked a bound creature what it wanted.",
         "Here. The root, the pearl, the clapper. I'll see them back to their Wells myself. You have my word, on a cairn if you like."]);
       await talk("", ["Silas Mourne walks slowly down the mountain.", "One by one, the six sigils on the shrine pillars blaze with light.",
-        "You found " + money(500) + " and a Wellspring Rare Pack where he stood.", "Crownmorrow is waiting."]);
+        "You found " + money(500) + " Wellcoins" + (sc ? " (and " + sc + " sent home to the shop)" : "") + " and a Wellspring Rare Pack where he stood.", "Crownmorrow is waiting."]);
       await offerOpen([[RARE_PACK, 1]]);
     } else if (res.outcome === "lose") {
       await talk("Silas Mourne", "Go home, keeper. Let the Wells rest.");
@@ -60405,7 +60497,7 @@ void main() {
       roll: (i = 0) => rollWild(ROUTES[i]), weatherFor, weatherHere, conditionsFor, encounterTable,
       spots: () => world.areas.flatMap(i => i.spots || []), useSpot, fishTable, alphaFor, mapTab,
       doors: () => world.areas.flatMap(i => i.doors), enterHouse, exitHouse, side: SIDE, givers: GIVERS,
-      trials: TRIALS, trialDoors: () => world.trialDoors || [], trialEntrance, gotoTrialRoom, leaveTrial, trialTeams, interior: () => world.interior, grantPacks, starSportsPack, offerOpen, offerPeek: () => world.packSwap || 0,
+      trials: TRIALS, trialDoors: () => world.trialDoors || [], trialEntrance, gotoTrialRoom, leaveTrial, trialTeams, interior: () => world.interior, grantPacks, starSportsPack, offerOpen, mart, martCreatureToday, addCoins: addCash, offerPeek: () => world.packSwap || 0,
       pockets: () => world.areas.flatMap(i => i.pocketList || []), rareRoll,
       star: (area, id) => { starForce = area ? { area, id } : null; return starToday(); }, sports: () => sportsData(),
       resident: name => { for (const hs of Object.values(HOUSES)) for (const hd of hs) for (const r of hd.residents) if (r.name === name) return residentTalk({ res: r, yaw: 0, mesh: { rotation: { y: 0 }, position: { x: 0, z: 0 } } }); },
