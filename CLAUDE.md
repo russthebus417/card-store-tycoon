@@ -422,6 +422,7 @@ Code: the "Keeper's Field Guide" block before `keeperMenu` in wilds-quest.
   - New cards are only sent to back stock when every fitting fixture is truly full, not when the open spots are just reserved.
   - Every 2 s the reservations are rebuilt from the boxes staff actually carry (`__cstStockSync276`), and any staff job older than 60 s is dropped. `__cstStockDropJob276(job)` releases a box. Debug: `window.__cstStaffJobs276()`.
   - Note for tests: any open overlay (a trade offer pop-up, say) pauses the game and the staff with it.
+- **Stocking while you're away (r277):** the world tick used to skip all shop staff while `commute84` was true (at home, driving, parked elsewhere, in the Wilds), so cards opened to stock sat waiting until you walked back in. `ii` now runs `floorStaff265` when commuting (checkout `Co` still only runs at the shop). Floor staff carry 10 cards at speed 2.2 (were 6 / 1.9); stock clerks 14 at 2.6. Test: 30 new cards with only a sales assistant, player at home, all out in about 70 s.
 - Convention grading ends with Keep in collection / Stock in shop buttons.
 - Closing: customers with no route walk straight to their target, and anyone still inside 25 s after closing is cleared (`le.forceClearCustomers()`).
 
