@@ -665,7 +665,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.08-r264</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.08-r267</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -1509,7 +1509,7 @@ window.CSTSlots = (() => {
       startSlots: 8,
       caseSlotsI: 6,
       caseSlotsII: 12,
-      dropperInterval: 10,
+      dropperInterval: 30,
       customerTypes: [{
         id: "casual",
         name: "Casual",
@@ -34845,14 +34845,15 @@ void main() {
     }
     ye(-4.2, -1.6), ye(4.2, -1.6), c.add(oe), pe.Decor = oe;
     let ce = new Ot,
-      ee = new Wt(new Xn(.28, .34, 1.1, 10), We("pbody", "#3a6ad0"));
+      ee = new Wt(new Xn(.31, .26, .86, 10), We("pbody", "#3a6ad0"));
     ee.position.y = .9;
     let ne = new Wt(new ps(.26, 10, 8), We("phead", "#f0c8a0"));
     ne.position.y = 1.65;
     ce.add(ee, ne);
-    ee.position.y = 1.0;
+    ee.position.y = 1.08;
     const playerArms = [], playerLegs = [];
     const playerHair = dressCharacter(ce, "player", "#3a6ad0", "#f0c8a0", 1, playerArms, playerLegs);
+    Qe(.5, .2, .3, We("playerpants", "#29364b"), 0, .66, 0, ce);
     ce.position.set(0, 0, -7.2);
     c.add(ce);
     worldRig(ce, playerArms, playerLegs, .9, () => ee.visible);
@@ -34984,11 +34985,12 @@ void main() {
     function _() {
       let U = new Ot,
         H = se[ge.length % se.length],
-        Y = new Wt(new Xn(.24, .28, 1, 8), We("nshirt" + H, H));
-      Y.position.y = .8;
+        Y = new Wt(new Xn(.26, .22, .74, 8), We("nshirt" + H, H));
+      Y.position.y = .99; // r266: was 1 tall from .3, hanging over the legs like a dress
       let Z = new Wt(new ps(.22, 8, 6), We("nhead" + ge.length, k[ge.length % k.length]));
       const npcArms = [], npcLegs = [];
       const npcHairTop = (Z.position.y = 1.5, U.add(Y, Z), dressCharacter(U, "npc" + ge.length, H, k[ge.length % k.length], .92, npcArms, npcLegs));
+      Qe(.46, .2, .28, We("npc" + ge.length + "pants", "#29364b"), 0, .6, 0, U); // r266: hips, so the shirt ends at the waist
       U
         .visible = !1, c.add(U);
       const style = ge.length % 7;
@@ -35289,14 +35291,16 @@ void main() {
     const checkoutX = .45;
     let staffTime = 0;
     let staffModels = [];
+    const ROAMERS265 = [1, 3];
     for (let idx = 0; idx < 4; idx++) {
       let model = new Ot;
       c.add(model);
       Qe(.48, .72, .34, We("staffShirt", "#267c78"), 0, 1.05, 0, model);
       Qe(.36, .36, .34, We("staffSkin" + idx, idx ? "#9a674b" : "#d8aa82"), 0, 1.58, 0, model);
       model.userData.arms = [];
-      dressCharacter(model, "staff" + idx, "#267c78", idx ? "#9a674b" : "#d8aa82", 1, model.userData.arms);
-      worldRig(model, null, null, .9);
+      model.userData.legs = [];
+      dressCharacter(model, "staff" + idx, "#267c78", idx ? "#9a674b" : "#d8aa82", 1, model.userData.arms, model.userData.legs);
+      worldRig(model, null, model.userData.legs, .9);
       staffModels.push(model)
     }
 
@@ -35413,9 +35417,13 @@ void main() {
       else delete Se.RecordPlayer;
       shopBattleTable.position.set(-S/2 + 4.9,0,2.65);
       staffModels.forEach((m, i) => {
+        const was = m.visible;
         m.visible = !!ae["Staff" + (i + 1)];
+        // r265: the sales assistant (Staff2) and floor associate (Staff4) roam the floor; keep them where they are.
+        if (ROAMERS265.includes(i) && was && m.visible && m.userData.job) return;
         m.position.set([-.85, 1.75, -2.35, .45][i], 0, p - (i === 3 ? 2 : 1.2));
-        m.rotation.y = Math.atan2(checkoutX - m.position.x, -2.9)
+        m.rotation.y = Math.atan2(checkoutX - m.position.x, -2.9);
+        m.userData.job = null;
       });
       pe.Shelf1.visible = !0, pe.WaxCase && (pe.WaxCase.visible = !0), pe.Shelf2 && (pe.Shelf2.visible = Ve >= 1 || !!
         ae.Shelf2), pe.Shelf3 && (pe.Shelf3.visible = true), pe.Shelf4 && (pe.Shelf4.visible = Ve >= 1 || !!ae
@@ -35703,6 +35711,8 @@ void main() {
       if (H.patienceBar) H.patienceBar.visible = false;
       H.isVIP = false;
       H.vipTalked = false;
+      H.staffSeen265 = false;
+      H.staffTalked265 = false;
       if (H.mesh && H.mesh.userData.vipMark) H.mesh.userData.vipMark.visible = false;
       let Y = Math.random() < .5,
         Z = Y ? {
@@ -35757,6 +35767,102 @@ void main() {
       }], H.pi = 0, H.route76 = null, H.bought = !1, H.shelf = U, H
     }
 
+    // r265: floor staff. The sales assistant and floor associate walk the shop: they restock a fixture after a customer
+    // picks a card from it, go over and chat with browsing customers, and tidy shelves when it's quiet.
+    var restockQ265 = [];
+    const STAFF_LINES265 = [["Need a hand?", "Ask me anything"], ["Great pick!", "That one's popular"], ["Looking for a set?", "Binders are up front"],
+      ["That player's hot", "Prices are climbing"], ["Want it sleeved?", "On the house"], ["New stock today", "Fresh packs in"], ["Good eye!", "Mint corners on that"]];
+    function staffSpot265(id) {
+      const V = pe[id];
+      if (!V || !V.visible) return null;
+      if (String(id).indexOf("Display") === 0 || id === "WaxCase" || id === "GradedCase" || id === "RegisterCase")
+        return { x: V.position.x + (Math.random() - .5) * .6, z: V.position.z + (V.position.z < 2 ? 1.35 : -1.35), fx: V.position.x, fz: V.position.z };
+      const o = V.position.x < 0 ? 1.65 : V.position.x > 0 ? -1.65 : 0;
+      return { x: V.position.x + o, z: V.position.z + (Math.random() - .5) * .8, fx: V.position.x, fz: V.position.z };
+    }
+    function staffWalk265(m, job, dt) {
+      const pos = m.position;
+      if (!job.path) {
+        job.path = route76(pos, { x: job.x, z: job.z });
+        if (!job.path.length) job.path = [{ x: job.x, z: job.z }];
+      }
+      const d = job.path[0];
+      if (!d) return true;
+      const dx = d.x - pos.x, dz = d.z - pos.z, dist = Math.hypot(dx, dz);
+      if (dist < .06) { job.path.shift(); return !job.path.length; }
+      const step = Math.min(dist, 1.45 * dt), nx = pos.x + dx / dist * step, nz = pos.z + dz / dist * step;
+      if (Ui(nx, nz) && job.path.length > 1) { job.path = null; job.stuck = (job.stuck || 0) + 1; return job.stuck > 6; }
+      pos.x = nx; pos.z = nz; pos.y = characterGround(nx, nz);
+      m.rotation.y = Math.atan2(dx, dz);
+      return false;
+    }
+    function staffArms265(m, kind, t, k) {
+      const [l, r] = m.userData.arms || [];
+      if (!l || !r) return;
+      if (kind === "stock") { l.rotation.x = -1.25 + .35 * Math.sin(t * 6 + k); r.rotation.x = -1.1 - .35 * Math.sin(t * 6 + k + 1.4); }
+      else if (kind === "talk") { l.rotation.x = -.15 + .1 * Math.sin(t * 3 + k); r.rotation.x = -.55 + .3 * Math.sin(t * 4.2 + k); }
+      else { l.rotation.x = 0; r.rotation.x = 0; }
+    }
+    function staffNewJob265(m, index, others) {
+      const taken = others.map(o => o.userData.job).filter(Boolean);
+      // 1. Restock where a card was just picked up.
+      while (restockQ265.length) {
+        const id = restockQ265.shift(), sp = staffSpot265(id);
+        if (sp && !taken.some(j => j.kind === "stock" && j.id === id)) return { kind: "stock", id, ...sp, t: 3 + Math.random() * 1.5 };
+      }
+      // 2. Chat with a browsing customer nobody has talked to.
+      if (Math.random() < .7) {
+        const pool = ge.filter(y => y.alive && y.mesh.visible && !y.staffTalked265 && (y.phase === "browse" || (y.phase === "enter" && y.pi >= 2)) && y.mesh.position.z > 1 && !taken.some(j => j.cust === y));
+        if (pool.length) { const y = pool[Math.floor(Math.random() * pool.length)]; y.staffTalked265 = true; return { kind: "chat", cust: y, x: y.mesh.position.x, z: y.mesh.position.z, t: 2.6, life: 9 }; }
+      }
+      // 3. Tidy a random fixture, or wait a moment.
+      const ids = Object.keys(pe).filter(id => pe[id] && pe[id].visible && /Shelf|Display|WaxCase|GradedCase/.test(id));
+      if (ids.length && Math.random() < .75) { const id = ids[Math.floor(Math.random() * ids.length)], sp = staffSpot265(id); if (sp) return { kind: "tidy", id, ...sp, t: 1.6 + Math.random() * 1.6 }; }
+      return { kind: "wait", x: m.position.x, z: m.position.z, t: 1 + Math.random() * 2, arrived: true };
+    }
+    function floorStaff265(dt) {
+      ge.forEach(y => { if (y.alive && y.payload && y.shelf && y.pi >= 4 && !y.staffSeen265) { y.staffSeen265 = true; if (restockQ265.length < 8) restockQ265.push(y.shelf); } });
+      const roam = ROAMERS265.map(i => staffModels[i]).filter(m => m && m.visible);
+      if (!roam.length) { restockQ265.length = 0; return; }
+      roam.forEach((m, k) => {
+        let job = m.userData.job;
+        if (job && restockQ265.length && (job.kind === "tidy" || job.kind === "wait")) { job = m.userData.job = null; staffArms265(m, "", 0, k); }   // a restock comes first
+        if (!job) job = m.userData.job = staffNewJob265(m, k, roam.filter(o => o !== m));
+        if (job.kind === "chat") {
+          const y = job.cust;
+          job.life -= dt;
+          if (!y.alive || !y.mesh.visible || job.life <= 0 || (y.phase !== "browse" && y.phase !== "enter" && !job.arrived)) { m.userData.job = null; return; }
+          const cp = y.mesh.position;
+          if (!job.arrived) {
+            if (Math.hypot(cp.x - job.x, cp.z - job.z) > .8) { job.x = cp.x; job.z = cp.z; job.path = null; }
+            if (Math.hypot(cp.x - m.position.x, cp.z - m.position.z) < 1.15) {
+              job.arrived = true; job.path = null;
+              if (y.phase === "browse") y.wait = Math.max(y.wait || 0, 2.2);
+              const line = STAFF_LINES265[Math.floor(Math.random() * STAFF_LINES265.length)];
+              if (!m.userData.talker) m.userData.talker = { mesh: m, bubble: null };
+              ft(m.userData.talker, line[0], line[1]);
+            } else { staffWalk265(m, job, dt); staffArms265(m, "", 0, k); return; }
+          }
+          m.rotation.y = Math.atan2(cp.x - m.position.x, cp.z - m.position.z);
+          staffArms265(m, "talk", staffTime, k);
+          job.t -= dt;
+          if (job.t <= 0) { m.userData.job = null; staffArms265(m, "", 0, k); }
+          return;
+        }
+        if (!job.arrived) {
+          staffArms265(m, "", 0, k);
+          if (staffWalk265(m, job, dt)) job.arrived = true;
+          return;
+        }
+        if (job.fx != null) m.rotation.y = Math.atan2(job.fx - m.position.x, job.fz - m.position.z);
+        staffArms265(m, job.kind === "stock" || job.kind === "tidy" ? "stock" : "", staffTime, k);
+        job.t -= dt;
+        if (job.t <= 0) { m.userData.job = null; staffArms265(m, "", 0, k); }
+      });
+    }
+
+    window.__cstRestock265 = id => restockQ265.push(id);
+    window.__cstStaff265 = () => staffModels.map((m, i) => ({ i, vis: m.visible, x: +m.position.x.toFixed(2), z: +m.position.z.toFixed(2), job: m.userData.job ? m.userData.job.kind + (m.userData.job.arrived ? '*' : '') : null, q: restockQ265.length })).concat([{ cust: ge.filter(y => y.alive).map(y => y.phase + ':' + y.pi + ':' + (y.payload ? 'P' : '') + ':' + y.shelf + ':' + y.mesh.position.z.toFixed(1)) }]);
     function route76(start, end) {
       let obstacles = fe.concat(Object.values(Se));
       const parkedCar = e.userData.parkedCarBounds?.();
@@ -35895,8 +36001,9 @@ void main() {
       }
       const serving = checkoutLines.some(line => line[0]?.phase === "pay" && !line[0].checkoutDone);
       staffTime += U;
+      floorStaff265(U);
       staffModels.forEach((model, index) => {
-        if (!model.visible) return;
+        if (!model.visible || ROAMERS265.includes(index)) return;
         const motion = Math.sin(staffTime * (serving ? 5 : 2) + index);
         const [left, right] = model.userData.arms;
         left.rotation.x = serving ? -.62 + .20 * motion : .04 * motion;
@@ -37877,8 +37984,9 @@ void main() {
       }
       const c = document.createElement("div");
       c.style.cssText = "max-width:56vw;background:rgba(20,14,30,.78);border:1px solid #3f6b4a;color:#d8f5df;border-radius:999px;padding:4px 10px;font:700 12px/1.25 system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;transform:translateY(6px);transition:opacity .25s,transform .25s";
-      const b = document.createElement("b"); b.style.color = "#7dff9a"; b.textContent = "+" + Pe(amount) + " ";
-      c.append(b, document.createTextNode(label));
+      if (amount != null) { const b = document.createElement("b"); b.style.color = "#7dff9a"; b.textContent = "+" + Pe(amount) + " "; c.append(b) }
+      else c.style.borderColor = "#6b5a8f"; // r266: notices without money (card dropper) use the same spot
+      c.append(document.createTextNode(label));
       box.append(c);
       while (box.children.length > 3) box.firstChild.remove();
       requestAnimationFrame(() => { c.style.opacity = "1"; c.style.transform = "none" });
@@ -38385,7 +38493,7 @@ void main() {
         c = Math.min(B.buyChanceCap, (B.buyChanceBase + B.buyChancePerSlot * t.length + .005 * Object.values(w
           .unlocks || {}).filter(Boolean).length) * (.7 + satisfaction() / 160));
       l && (l.customerType = n, customerProfile(l, n), l.linePatienceMax = rollLinePatience(n), l.linePatience = l
-        .linePatienceMax, l.isVIP = Math.random() < .01);
+        .linePatienceMax, l.isVIP = !!window.__cstVipNext || Math.random() < .01, window.__cstVipNext = false);
       if (l && l.isVIP) {
         vipMark(l, true);
         Ue("A VIP walked in. They will want a word before they buy.")
@@ -38420,12 +38528,16 @@ void main() {
       if (!npc || !npc.mesh) return;
       let mark = npc.mesh.userData.vipMark;
       if (on && !mark) {
-        mark = new Wt(new Xn(.2, .26, .08, 12), new Gs({
+        // r266: a thin glowing ring that floats and bobs above the head (was a solid gold disc that read as a hat)
+        mark = new Wt(new Xn(.2, .2, .045, 24, 1, !0), new Gs({
           color: 16767838,
           emissive: 16767838,
-          emissiveIntensity: .7
+          emissiveIntensity: 1.1,
+          side: 2
         }));
-        mark.position.y = 1.96;
+        mark.rotation.x = .12;
+        mark.position.y = 1.98;
+        mark.onBeforeRender = () => { mark.position.y = 1.98 + Math.sin(performance.now() / 380) * .035 };
         npc.mesh.add(mark);
         npc.mesh.userData.vipMark = mark
       }
@@ -39942,11 +40054,11 @@ void main() {
         eu = 0;
         return
       }
-      if (eu += t, eu < (B.dropperInterval || 10)) return;
+      if (eu += t, eu < (B.dropperInterval || 30)) return;
       eu = 0;
       let i = sh(Eu(), Math.random, 0).cards[0];
       i && (i.parallel = "Base", i.serial = 0, i.serialTo = 0, i.insert = null, i.auto = !1, i.rpa = !1, i
-        .imageVar = !1, w.shop.push(i), Ue("The dropper produced a Base card."), Et(), Rt())
+        .imageVar = !1, i.heldBack = !1, w.shop.push(i), saleChip263("🃏 Dropper: " + Ci(i) + " added to stock"), Et(), Rt())
     }
 
     function Eu() {
