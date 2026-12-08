@@ -665,7 +665,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.08-r272</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.08-r274</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -35291,15 +35291,18 @@ void main() {
     const checkoutX = .45;
     let staffTime = 0;
     let staffModels = [];
-    const ROAMERS265 = [1, 3];
-    for (let idx = 0; idx < 4; idx++) {
+    // r274: Staff5/Staff6 are dedicated stock clerks (orange shirts) who only restock.
+    const ROAMERS265 = [1, 3, 4, 5], STOCKERS274 = [4, 5];
+    for (let idx = 0; idx < 6; idx++) {
       let model = new Ot;
       c.add(model);
-      Qe(.48, .72, .34, We("staffShirt", "#267c78"), 0, 1.05, 0, model);
-      Qe(.36, .36, .34, We("staffSkin" + idx, idx ? "#9a674b" : "#d8aa82"), 0, 1.58, 0, model);
+      const shirt = idx >= 4 ? "#d07a2a" : "#267c78", skin = ["#d8aa82", "#9a674b", "#9a674b", "#9a674b", "#c58f6a", "#6f4a35"][idx];
+      Qe(.48, .72, .34, We(idx >= 4 ? "stockShirt274" : "staffShirt", shirt), 0, 1.05, 0, model);
+      Qe(.36, .36, .34, We("staffSkin" + idx, skin), 0, 1.58, 0, model);
       model.userData.arms = [];
       model.userData.legs = [];
-      dressCharacter(model, "staff" + idx, "#267c78", idx ? "#9a674b" : "#d8aa82", 1, model.userData.arms, model.userData.legs);
+      model.userData.staffIdx = idx;
+      dressCharacter(model, "staff" + idx, shirt, skin, 1, model.userData.arms, model.userData.legs);
       worldRig(model, null, model.userData.legs, .9);
       staffModels.push(model)
     }
@@ -35422,7 +35425,7 @@ void main() {
         // r265: the sales assistant (Staff2) and floor associate (Staff4) roam the floor; keep them where they are.
         if (ROAMERS265.includes(i) && was && m.visible && m.userData.job) return;
         // r268: cashiers (Staff1, Staff3) stand right behind their register keypads, facing the customer.
-        m.position.set([1.6, 2.8, -2.0, -.3][i], 0, p - (i === 0 || i === 2 ? 1.62 : i === 3 ? 2 : 1.2));
+        m.position.set([1.6, 2.8, -2.0, -.3, 3.9, 2.4][i], 0, p - (i === 0 || i === 2 ? 1.62 : i === 3 ? 2 : i === 4 ? 1.3 : i === 5 ? 2.3 : 1.2));
         m.rotation.y = i === 0 || i === 2 ? Math.PI : Math.atan2(checkoutX - m.position.x, -2.9);
         m.userData.job = null;
       });
@@ -35787,7 +35790,7 @@ void main() {
     window.__cstHeld270 = held270;
     // r265: floor staff. The sales assistant and floor associate walk the shop: they restock a fixture after a customer
     // picks a card from it, go over and chat with browsing customers, and tidy shelves when it's quiet.
-    var restockQ265 = [];
+    var restockQ265 = [], stockWaiting274 = null;
     const STAFF_LINES265 = [["Need a hand?", "Ask me anything"], ["Great pick!", "That one's popular"], ["Looking for a set?", "Binders are up front"],
       ["That player's hot", "Prices are climbing"], ["Want it sleeved?", "On the house"], ["New stock today", "Fresh packs in"], ["Good eye!", "Mint corners on that"]];
     function staffSpot265(id) {
@@ -35808,7 +35811,7 @@ void main() {
       if (!d) return true;
       const dx = d.x - pos.x, dz = d.z - pos.z, dist = Math.hypot(dx, dz);
       if (dist < .06) { job.path.shift(); return !job.path.length; }
-      const step = Math.min(dist, 1.45 * dt), nx = pos.x + dx / dist * step, nz = pos.z + dz / dist * step;
+      const step = Math.min(dist, (job.speed || 1.45) * dt), nx = pos.x + dx / dist * step, nz = pos.z + dz / dist * step;
       if (Ui(nx, nz) && job.path.length > 1) { job.path = null; job.stuck = (job.stuck || 0) + 1; return job.stuck > 6; }
       pos.x = nx; pos.z = nz; pos.y = characterGround(nx, nz);
       m.rotation.y = Math.atan2(dx, dz);
@@ -35825,16 +35828,29 @@ void main() {
     function staffNewJob265(m, index, others) {
       const taken = others.map(o => o.userData.job).filter(Boolean);
       // 0. r268: new stock waiting in the back: fetch a box from behind the counter and put the cards out.
-      const un = window.__cstUnstocked268 && window.__cstUnstocked268();
-      if (un && un.n && !taken.some(j => j.kind === "fetch")) return { kind: "fetch", stage: 0, x: 3.05, z: p - 1.3, fx: 3.05, fz: p - .4, t: 1.1, sealed: !!un.sealed };
+      // r274: several staff can fetch at once; a stock clerk carries 12 cards, a floor assistant 6 (and only helps
+      // when there's no stock clerk or the pile is big). Fetching is skipped while the back room has nothing new.
+      const stocker = STOCKERS274.includes(m.userData.staffIdx), un = stockWaiting274;
+      const clerks = staffModels.filter((o, i) => STOCKERS274.includes(i) && o.visible).length;
+      if (un && un.free && (stocker || !clerks || un.free >= 14)) {
+        const slot = taken.filter(j => j.kind === "fetch").length % 3;
+        return { kind: "fetch", stage: 0, x: 3.05 - slot * .55, z: p - 1.3, fx: 3.05 - slot * .55, fz: p - .4, t: stocker ? .35 : .6, speed: stocker ? 2.6 : 1.9, cap: stocker ? 12 : 6 };
+      }
       // 1. Restock where a card was just picked up.
       while (restockQ265.length) {
         const id = restockQ265.shift(), sp = staffSpot265(id);
-        if (sp && !taken.some(j => j.kind === "stock" && j.id === id)) return { kind: "stock", id, ...sp, t: .6 + Math.random() * .3 };
+        if (sp && !taken.some(j => j.kind === "stock" && j.id === id)) return { kind: "stock", id, ...sp, t: .6 + Math.random() * .3, speed: stocker ? 2.6 : 1.9 };
       }
       // 1b. r270: any other gap that a card in the back could fill.
       const holes = window.__cstHoles270 ? window.__cstHoles270() : [];
-      for (const id of holes) { const sp = staffSpot265(id); if (sp && !taken.some(j => j.kind === "stock" && j.id === id)) return { kind: "stock", id, ...sp, t: .6 + Math.random() * .3 }; }
+      for (const id of holes) { const sp = staffSpot265(id); if (sp && !taken.some(j => j.kind === "stock" && j.id === id)) return { kind: "stock", id, ...sp, t: .6 + Math.random() * .3, speed: stocker ? 2.6 : 1.9 }; }
+      // Stock clerks don't chat: they tidy or wait by the back counter for the next delivery.
+      if (stocker) {
+        const ids = Object.keys(pe).filter(id => pe[id] && pe[id].visible && /Shelf|Display|WaxCase/.test(id));
+        if (ids.length && Math.random() < .4) { const sp = staffSpot265(ids[Math.floor(Math.random() * ids.length)]); if (sp) return { kind: "tidy", ...sp, t: 1.2 + Math.random(), speed: 2.2 }; }
+        const home = m.userData.staffIdx === 4 ? 3.9 : 2.4;
+        return { kind: "wait", x: home, z: p - 1.6, fx: home, fz: p - .4, t: 1 + Math.random() * 1.5, speed: 2.2 };
+      }
       // 2. Chat with a browsing customer nobody has talked to.
       if (Math.random() < .7) {
         const pool = ge.filter(y => y.alive && y.mesh.visible && !y.staffTalked265 && (y.phase === "browse" || (y.phase === "enter" && y.pi >= 2)) && y.mesh.position.z > 1 && !taken.some(j => j.cust === y));
@@ -35848,11 +35864,15 @@ void main() {
     function floorStaff265(dt) {
       // r270: forget cards that are no longer being carried (bought, or put back when the customer gave up).
       if (held270.size) { const live = new Set(ge.filter(y => y.alive && y.payload?.card).flatMap(y => y.taken270 || [])); for (const id of [...held270.keys()]) if (!live.has(id)) held270.delete(id); }
+      // r274: a staff member who was let go mid-delivery hands their box back.
+      staffModels.forEach(m => { const j = m.userData.job; if (!m.visible && j) { if (j.ids && window.__cstStockDrop274) window.__cstStockDrop274(j.ids, j.key); m.userData.job = null; staffBox268(m, false); } });
       const roam = ROAMERS265.map(i => staffModels[i]).filter(m => m && m.visible);
       if (!roam.length) { restockQ265.length = 0; return; }
+      stockWaiting274 = window.__cstUnstocked268 ? window.__cstUnstocked268() : null;
       roam.forEach((m, k) => {
         let job = m.userData.job;
-        if (job && restockQ265.length && (job.kind === "tidy" || job.kind === "wait")) { job = m.userData.job = null; staffArms265(m, "", 0, k); }   // a restock comes first
+        const urgent = restockQ265.length || (stockWaiting274 && stockWaiting274.free && STOCKERS274.includes(m.userData.staffIdx));
+        if (job && urgent && (job.kind === "tidy" || job.kind === "wait")) { job = m.userData.job = null; staffArms265(m, "", 0, k); }   // a restock comes first
         if (!job) job = m.userData.job = staffNewJob265(m, k, roam.filter(o => o !== m));
         if (job.kind === "chat") {
           const y = job.cust;
@@ -35885,16 +35905,19 @@ void main() {
         job.t -= dt;
         if (job.t <= 0 && job.kind === "fetch") {
           if (job.stage === 0) {
-            // picked up the box: carry it to a case or shelf
-            const ids = job.sealed ? ["WaxCase"] : Object.keys(pe).filter(id => pe[id] && pe[id].visible && /^(Shelf|DisplayCase)/.test(id));
-            const sp = staffSpot265(ids[Math.floor(Math.random() * ids.length)] || "Shelf1");
-            if (!sp) { m.userData.job = null; return; }
-            Object.assign(job, sp, { stage: 1, arrived: false, path: null, stuck: 0, t: 2.4, carry: true });
+            // r274: pick up a box of new cards meant for one fixture with room, and carry it there.
+            const plan = window.__cstStockPlan274 ? window.__cstStockPlan274(job.cap || 6) : null;
+            const sp = plan && staffSpot265(plan.key);
+            if (!sp) { if (plan) window.__cstStockDrop274(plan.ids, plan.key); m.userData.job = null; staffArms265(m, "", 0, k); return; }
+            Object.assign(job, sp, { stage: 1, arrived: false, path: null, stuck: 0, t: .25, carry: true, ids: plan.ids.slice(), key: plan.key });
             staffBox268(m, true);
             return;
           }
-          staffBox268(m, false);
-          window.__cstStockNext268 && window.__cstStockNext268(3);
+          // Put the cards out one at a time, so the shelf fills up while they work.
+          if (job.ids && job.ids.length) {
+            window.__cstStockOne274(job.ids.shift(), job.key);
+            if (job.ids.length) { job.t = STOCKERS274.includes(m.userData.staffIdx) ? .22 : .38; return; }
+          }
         }
         if (job.t <= 0 && job.kind === "stock") window.__cstFillHoles270 && window.__cstFillHoles270(job.id);   // r270: the gap is filled once they're there
         if (job.t <= 0) { if (job.kind === "fetch") staffBox268(m, false); m.userData.job = null; staffArms265(m, "", 0, k); }
@@ -37868,7 +37891,7 @@ void main() {
 
     function es() {
       let plan = fixturePlan(),
-        floorStaff = nt("Staff2") || nt("Staff4"),
+        floorStaff = nt("Staff2") || nt("Staff4") || nt("Staff5") || nt("Staff6"),
         held = window.__cstHeld270 || new Map(),
         t = $M().filter(c => !c.heldBack && !Pf(c) && !(floorStaff && c.unstocked268) && !held.has(c.id)),
         waxSlots = plan.WaxCase || 0,
@@ -38166,15 +38189,58 @@ void main() {
     // r268: with floor staff (Staff2/Staff4) hired, a card put into shop stock waits in the back until one of them walks it out
     // to the shelves (the world's floorStaff265 calls __cstStockNext268). Without floor staff you put it out yourself, at once.
     function newStock268(card) {
-      if (card && (nt("Staff2") || nt("Staff4"))) card.unstocked268 = true;
+      if (card && (nt("Staff2") || nt("Staff4") || nt("Staff5") || nt("Staff6"))) card.unstocked268 = true;
       else if (card) delete card.unstocked268;
       return card
     }
     window.__cstUnstocked268 = () => {
-      if (!(nt("Staff2") || nt("Staff4"))) { let n = 0; w.shop.forEach(c => { if (c.unstocked268) { delete c.unstocked268; n++ } }); if (n) Rt(); return { n: 0 } }
+      if (!(nt("Staff2") || nt("Staff4") || nt("Staff5") || nt("Staff6"))) { let n = 0; w.shop.forEach(c => { if (c.unstocked268) { delete c.unstocked268; n++ } }); if (n) Rt(); return { n: 0 } }
       const list = w.shop.filter(c => c.unstocked268 && !c.heldBack);
-      return { n: list.length, sealed: list.length && $e(list[0]) };
+      return { n: list.length, free: list.filter(c => !boxed274.has(c.id)).length, sealed: list.length && $e(list[0]) };
     };
+    // r274: staff carry a box of new cards to one fixture and put them out one by one. Cards in a box are "boxed"
+    // (another staff member won't take them) and the free slots they're headed for are "promised".
+    const boxed274 = new Set(), promised274 = {};
+    window.__cstStockPlan274 = (max = 6) => {
+      const list = w.shop.filter(c => c.unstocked268 && !c.heldBack && !boxed274.has(c.id));
+      if (!list.length) return null;
+      es();
+      const S = w.slots270 || {};
+      let best = null;
+      for (const [k, arr] of Object.entries(S)) {
+        if (!Array.isArray(arr)) continue;
+        const gaps = arr.filter(x => x === 0).length, free = gaps + arr.filter(x => x === null).length - (promised274[k] || 0);
+        if (free <= 0) continue;
+        const fits = list.filter(c => slotFits270(k, c));
+        if (!fits.length) continue;
+        const score = gaps * 3 + Math.min(free, fits.length) + Math.random();
+        if (!best || score > best.score) best = { k, score, ids: fits.slice(0, Math.min(max, free)).map(c => c.id) };
+      }
+      if (!best) {
+        // Every fixture is full: the new cards just go into back stock, no trip needed.
+        list.forEach(c => delete c.unstocked268);
+        Et(), Rt();
+        return null;
+      }
+      best.ids.forEach(id => boxed274.add(id));
+      promised274[best.k] = (promised274[best.k] || 0) + best.ids.length;
+      return { key: best.k, ids: best.ids };
+    };
+    window.__cstStockOne274 = (id, key) => {
+      if (boxed274.delete(id) && promised274[key]) promised274[key]--;
+      const card = w.shop.find(c => c.id === id);
+      if (!card || !card.unstocked268) return false;
+      delete card.unstocked268;
+      const arr = (w.slots270 || {})[key];
+      if (Array.isArray(arr) && slotFits270(key, card)) {
+        let i = arr.indexOf(0);
+        if (i < 0) i = arr.indexOf(null);
+        if (i >= 0) arr[i] = id;
+      }
+      Et(), Rt();
+      return true;
+    };
+    window.__cstStockDrop274 = (ids, key) => { (ids || []).forEach(id => { if (boxed274.delete(id) && promised274[key]) promised274[key]--; }); };
     window.__cstStockNext268 = (count = 1) => {
       const list = w.shop.filter(c => c.unstocked268 && !c.heldBack);
       if (!list.length) return 0;
@@ -41174,6 +41240,12 @@ void main() {
       id: "Staff4", name: "Hire floor associate", cost: 925,
       desc: "Faster checkout and more patient customers; $26 per day", requires: "Staff2"
     }, {
+      id: "Staff5", name: "Hire stock clerk", cost: 700,
+      desc: "Does nothing but restock: carries big boxes of new cards out from the back and fills gaps fast; $18 per day"
+    }, {
+      id: "Staff6", name: "Hire second stock clerk", cost: 1100,
+      desc: "Another dedicated stocker, for big shops and busy days; $18 per day", requires: "Staff5"
+    }, {
       id: "BreakRoom", name: "Staff break room", cost: 600,
       desc: "Staff mood drops half as fast each day", requires: "Staff1"
     }, {
@@ -41242,7 +41314,7 @@ void main() {
       const perDay = (w.unlocks.LoftDisplays2 ? 16 : 8) * (.6 + .6 * comfort236());
       if (L.sold >= Math.floor(ia() * perDay)) return;
       const shown = new Set(es().stocked.map(c => c && c.id));
-      const pool = w.shop.filter(c => c && !c.heldBack && !(c.unstocked268 && (nt("Staff2") || nt("Staff4"))) && !shown.has(c.id) && !Pf(c) && !(window.__cstHeld270 && window.__cstHeld270.has(c.id)));
+      const pool = w.shop.filter(c => c && !c.heldBack && !(c.unstocked268 && (nt("Staff2") || nt("Staff4") || nt("Staff5") || nt("Staff6"))) && !shown.has(c.id) && !Pf(c) && !(window.__cstHeld270 && window.__cstHeld270.has(c.id)));
       if (!pool.length) return;
       const card = pool[Math.floor(Math.random() * pool.length)];
       const price = Math.round(zr(card) * 100) / 100, book = wt(card);
@@ -41268,7 +41340,7 @@ void main() {
     const upkeep219 = { Sign: 2, Ads: 12, AdSocial: 25, AdRegional: 55, Booth: 90, LoyaltyProgram: 8, Climate: 4,
       SnackBar: 10, SnackBar2: 18, ArcadeCorner: 6, ArcadeCorner2: 12, RooftopSign: 3, EventStage: 30, VIPLounge: 40 };
     const adIds219 = ["Sign", "Ads", "AdSocial", "AdRegional", "Booth"];
-    const wages219 = { Staff1: 12, Staff2: 22, Staff3: 28, Staff4: 26 };
+    const wages219 = { Staff1: 12, Staff2: 22, Staff3: 28, Staff4: 26, Staff5: 18, Staff6: 18 };
     function biz() {
       const b = w.biz219 && typeof w.biz219 === "object" ? w.biz219 : (w.biz219 = {});
       if (typeof b.mood !== "number" || !isFinite(b.mood)) b.mood = 80;
@@ -41405,7 +41477,7 @@ void main() {
     }
 
     function staffCount() {
-      return ["Staff1", "Staff2", "Staff3", "Staff4"].filter(nt).length
+      return ["Staff1", "Staff2", "Staff3", "Staff4", "Staff5", "Staff6"].filter(nt).length
     }
 
     function finance() {
@@ -55776,9 +55848,65 @@ void main() {
         folk: [["Lamplighter Bess", "Every night I light the lanterns up to the manor gate. Never past it."],
           ["Little Fenn", "My gran says Lady Ombrine still dances in the ballroom. My gran says a lot of things."]] } }
   ];
+  // r273: branches. A road can also leave from a landmark (fromArea: the area's key, gateDz from its middle)
+  // and can run on past its town (more: extra routes). Their towns have no Well: each has a town mission
+  // instead (town.mission, MISSIONS), a chain of jobs that ends in a battle. New regions go here.
+  SIDE_ROADS.push(
+    { key: "reedhollow", from: 1, fromArea: "brinelight", dir: 1, gateDz: 22, branch: true,
+      lock: { kind: "guard", sigils: 2, guard: "Dyke-keeper Osric",
+        say: ["The marsh road's closed. Water's up past the causeway stones, and the wild ones out there are in a foul mood.",
+          "I'll let a keeper through once they've got two sigils. Anyone less, I'd only be fishing out of the reeds."],
+        open: ["Two sigils. All right, you'll do. Reedhollow's at the far end. Tell the Reeve I sent you."] },
+      route: { key: "route19", name: "Route 19 · Saltreed Marsh", families: ["Tide", "Grove", "Dusk"], lv: [15, 19], tiers: ["C", "U"],
+        ground: "#7f9a6a", path: "#c6b48a", theme: "coast",
+        trainers: [{ name: "Reed-cutter Wenna", fams: ["Grove", "Tide"], size: 3, lv: [16, 17] }, { name: "Eel-catcher Dob", fams: ["Tide"], size: 3, lv: [17, 18] },
+          { name: "Marsh-keeper Ansel", fams: ["Tide", "Dusk"], size: 4, lv: [18, 19] }],
+        feat: { berries: 4, trees: 1, glints: 2, ponds: 3 } },
+      town: { key: "reedhollow", name: "Reedhollow", family: "Tide", theme: "coast", ground: "#8ea371", path: "#cfbf95", roof: "#5e7a3a", wall: "#efe6cc",
+        sky: "#a9d6d2", fog: "#b8d8d0", mission: "reedhollow",
+        blurb: "A village of stilt-houses and reed mills on the edge of the Saltreed Marsh. No Well here, just mud, eels and good people.",
+        folk: [["Miller Tansy", "The sluice keeps the marsh off our fields. When it jammed, the water came up the street in a single night."],
+          ["Young Hobb", "I've got a Puddlewink that can hold its breath for an hour. Probably. I counted to a hundred and got bored."]] } },
+    { key: "cairnmoor", from: 3, fromArea: "echoquarry", dir: -1, gateDz: -18, branch: true,
+      lock: { kind: "wall", sigils: 4, label: "Plasma wall",
+        say: ["A plasma wall hums across a cut in the quarry's west face. A survey plate is bolted beside it:",
+          "'Moorstone Track: survey crews and keepers with four sigils only. By order of the Cairnmoor Survey Office.'"] },
+      route: { key: "route20", name: "Route 20 · Moorstone Track", families: ["Stone", "Ember", "Gale"], lv: [28, 32], tiers: ["C", "U", "R"],
+        ground: "#8c8a6c", path: "#c9bb94", theme: "stone",
+        trainers: [{ name: "Chainman Orrin", fams: ["Stone", "Gale"], size: 4, lv: [29, 30] }, { name: "Peat-digger Maud", fams: ["Stone", "Ember"], size: 4, lv: [30, 31] },
+          { name: "Moor Ranger Cobb", fams: ["Gale", "Stone"], size: 4, lv: [31, 32] }],
+        feat: { berries: 2, trees: 1, glints: 3, crystals: 3 } },
+      town: { key: "cairnmoor", name: "Cairnmoor", family: "Stone", theme: "stone", ground: "#8f8b70", path: "#cdbf98", roof: "#5a4a3a", wall: "#e2dccb",
+        sky: "#c3c6b8", fog: "#b8bcae", mission: "cairnmoor",
+        blurb: "A moorland town of drystone walls and cairns, home of the Survey Office that maps the Wilds. Lately its maps have holes in them.",
+        folk: [["Drystone Abel", "Every cairn on the moor marks something. Most of them mark other cairns."],
+          ["Clerk Pennywhistle", "The Survey Office has mapped every inch of the Wilds. Well. Every inch we've found."]] } },
+    { key: "farwatch", from: 6, dir: -1, gateDz: 14, branch: true,
+      lock: { kind: "wall", flag: "crown", need: "Crownmorrow beaten at the shrine", label: "Aurora veil",
+        say: ["A veil of Aurora light hangs across the old west trail. Something on the other side hums back at you.",
+          "Nobody crosses it until Crownmorrow has been met at the shrine."] },
+      route: { key: "route21", name: "Route 21 · Farwatch Trail", families: ["Gale", "Dusk", "Stone", "Ember", "Tide", "Grove"], lv: [54, 60], tiers: ["C", "U", "R"],
+        ground: "#9aa7a0", path: "#d9d3bd", theme: "gale",
+        trainers: [{ name: "Expedition Scout Rhee", fams: ["Gale", "Stone"], size: 5, lv: [55, 57] }, { name: "Frontier Keeper Mabry", fams: ["Ember", "Dusk"], size: 5, lv: [56, 58] },
+          { name: "Veteran Keeper Isak", fams: ["Tide", "Grove", "Gale"], size: 6, lv: [57, 59] }],
+        feat: { berries: 3, trees: 2, glints: 3, crystals: 2 } },
+      town: { key: "farwatch", name: "Farwatch", family: "Gale", theme: "gale", ground: "#9fac9f", path: "#ddd6c0", roof: "#3e4f6a", wall: "#f0ede4",
+        sky: "#bccbe0", fog: "#c6d0dc", mission: "farwatch",
+        blurb: "The last outpost on the old west trail: an expedition camp that grew into a town. Past it, the maps stop.",
+        folk: [["Cartographer Lio", "Our maps end about a day's walk west of here. Every week we add a little more."],
+          ["Quartermaster Bo", "Supplies come up from Aurora once a week. The rest we catch, trade or go without."]] },
+      more: [{ key: "route22", name: "Route 22 · The Unmapped Steppe", families: ["Gale", "Stone", "Dusk", "Ember", "Tide", "Grove"], lv: [58, 66], tiers: ["C", "U", "R"],
+        ground: "#a3a68a", path: "#d6cda8", theme: "stone", end: true,
+        trainers: [{ name: "Surveyor Captain Hale", fams: ["Stone", "Gale", "Dusk"], size: 6, lv: [61, 63] }, { name: "Wanderer Esk", fams: ["Ember", "Tide", "Grove"], size: 6, lv: [62, 64] }],
+        feat: { berries: 3, trees: 2, glints: 4, crystals: 3, ponds: 1 } }] }
+  );
   const SIDE_THEME = { Grove: "grove", Tide: "coast", Ember: "ember", Stone: "stone", Gale: "gale", Dusk: "dusk" };
   const sideRoadOf = key => SIDE_ROADS.find(r => r.key === key || r.town.key === key || r.route.key === key) || null;
   const dirWord = road => road.dir < 0 ? "west" : "east";
+  // r273: where a road leaves from (a town, or a landmark for branches) and the gate's z.
+  const roadParent = road => road.fromArea ? AREAS.find(a => a.key === road.fromArea && !a.side) : AREAS.find(a => a.kind === "town" && !a.side && a.index === road.from);
+  const roadGateZ = road => road.gz != null ? road.gz : (() => { const a = roadParent(road); return (a.z0 + a.z1) / 2 + road.gateDz; })();
+  const roadFromName = road => road.fromArea ? roadParent(road).name : TOWNS[road.from].name;
 
   const ITEMS = {
     tonic: { name: "Tonic", price: 4, desc: "Restores 40 HP.", heal: 40, sigils: 0 },
@@ -55808,12 +55936,34 @@ void main() {
   // --- Areas -------------------------------------------------------------------
   const AREAS = [];
   const LANDMARK_LEN = 86, LANDMARK_HALF = 24;
+  // r273: towns are bigger and each has its own shape (see TOWN_STYLE and layoutTown). LAYOUT_V marks the
+  // world layout; saves from an older layout get their explored map and position moved over (migrateLayout).
+  const LAYOUT_V = 2;
+  const TOWN_STYLE = {
+    mossgate: { len: 86, half: 36, curve: 7, wellSide: 1, plaza: "elder", props: "grove", seed: 11 },
+    tidewater: { len: 92, half: 40, curve: 9, wellSide: -1, plaza: "fountain", props: "tide", seed: 23 },
+    emberfall: { len: 88, half: 38, curve: 5, wellSide: 1, plaza: "forge", props: "ember", seed: 37 },
+    stonehollow: { len: 90, half: 40, curve: 11, wellSide: -1, plaza: "cairn", props: "stone", seed: 41 },
+    galecrest: { len: 94, half: 40, curve: 8, wellSide: 1, plaza: "windmill", props: "gale", seed: 53 },
+    duskmere: { len: 90, half: 38, curve: 12, wellSide: -1, plaza: "lantern", props: "dusk", seed: 67 },
+    aurora: { len: 62, half: 36, curve: 4, plaza: "none", props: "aurora", seed: 71 },
+    thornwick: { len: 66, half: 34, curve: 8, plaza: "elder", props: "grove", seed: 83 },
+    gullhaven: { len: 70, half: 36, curve: 9, plaza: "fountain", props: "tide", seed: 89 },
+    slagford: { len: 66, half: 34, curve: 5, plaza: "forge", props: "ember", seed: 97 },
+    belltop: { len: 68, half: 34, curve: 10, plaza: "cairn", props: "stone", seed: 101 },
+    cloudharbor: { len: 70, half: 36, curve: 8, plaza: "windmill", props: "gale", seed: 107 },
+    gloamwick: { len: 66, half: 34, curve: 11, plaza: "lantern", props: "dusk", seed: 113 },
+    reedhollow: { len: 74, half: 38, curve: 12, plaza: "fountain", props: "tide", seed: 127 },
+    cairnmoor: { len: 72, half: 36, curve: 9, plaza: "cairn", props: "stone", seed: 131 },
+    farwatch: { len: 70, half: 36, curve: 6, plaza: "windmill", props: "gale", seed: 137 }
+  };
+  const styleOf = key => TOWN_STYLE[key] || { len: 64, half: 34, curve: 7, plaza: "fountain", props: "grove", seed: hashStr(key) % 997 };
   (() => {
     let z = START_Z;
     TOWNS.forEach((town, i) => {
-      const len = town.final ? 44 : TOWN_LEN;
+      const len = styleOf(town.key).len;
       AREAS.push({ kind: "town", index: i, town, key: town.key, name: town.name, family: town.family, z0: z, z1: z - len,
-        half: TOWN_HALF, ground: town.ground, path: town.path, sky: town.sky, fog: town.fog });
+        half: styleOf(town.key).half, ground: town.ground, path: town.path, sky: town.sky, fog: town.fog });
       z -= len;
       if (!ROUTES[i]) return;
       [ROUTES[i], ...(LEGS[i] || [])].forEach((route, leg) => {
@@ -55837,12 +55987,23 @@ void main() {
       const ra = { kind: "route", index: road.from, leg: 0, route: r, key: r.key, name: r.name, family: r.families[0], z0: z, z1: z - ROUTE_LEN,
         half: ROUTE_HALF, ground: r.ground, path: r.path, sky: r.sky || t.sky, fog: r.fog || t.fog, side: road };
       z -= ROUTE_LEN;
-      const ta = { kind: "town", index: road.from, town: t, key: t.key, name: t.name, family: t.family, z0: z, z1: z - SIDE_TOWN_LEN,
-        half: TOWN_HALF, ground: t.ground, path: t.path, sky: t.sky, fog: t.fog, side: road, song: parent.key };
-      z -= SIDE_TOWN_LEN + SIDE_GAP;
+      const tl = styleOf(t.key).len;
+      const ta = { kind: "town", index: road.from, town: t, key: t.key, name: t.name, family: t.family, z0: z, z1: z - tl,
+        half: styleOf(t.key).half, ground: t.ground, path: t.path, sky: t.sky, fog: t.fog, side: road, song: parent.key };
+      z -= tl;
       road.routeArea = ra;
       road.townArea = ta;
-      AREAS.push(ra, ta);
+      road.areas = [ra, ta];
+      // r273: a road can run on past its town.
+      (road.more || []).forEach((m, k) => {
+        m.side = road;
+        const len = m.landmark ? LANDMARK_LEN : ROUTE_LEN;
+        road.areas.push({ kind: "route", index: road.from, leg: k + 1, route: m, key: m.key, name: m.name, family: m.families[0], z0: z, z1: z - len,
+          half: m.landmark ? LANDMARK_HALF : ROUTE_HALF, ground: m.ground, path: m.path, sky: m.sky || t.sky, fog: m.fog || t.fog, side: road });
+        z -= len;
+      });
+      z -= SIDE_GAP;
+      AREAS.push(...road.areas);
     });
   })();
   // Neighbours along the same road (a side road's ends have none).
@@ -55855,6 +56016,24 @@ void main() {
   const areaAt = z => AREAS.find(a => z <= a.z0 && z > a.z1) || null;
   const townArea = i => AREAS.find(a => a.kind === "town" && a.index === i);
   const townCenter = i => { const a = townArea(i); return (a.z0 + a.z1) / 2; };
+  // r273: where every area was before the towns grew (towns 52 long, Aurora 44), to move old saves over.
+  const OLD_SIDE_COUNT = 6;
+  const OLD_ZONES = (() => {
+    const out = [];
+    let z = START_Z;
+    for (let i = 0; i < MAIN_AREAS; i++) { const a = AREAS[i], l = a.kind === "town" ? (a.town.final ? 44 : 52) : a.z0 - a.z1; out.push([z, z - l]); z -= l; }
+    z -= SIDE_GAP;
+    for (let k = 0; k < OLD_SIDE_COUNT; k++) { out.push([z, z - ROUTE_LEN]); z -= ROUTE_LEN; out.push([z, z - 52]); z -= 52 + SIDE_GAP; }
+    return out;
+  })();
+  const OLD_SOUTH = OLD_ZONES[OLD_ZONES.length - 1][1] + 1;
+  function oldToNewZ(z) {
+    for (let i = 0; i < OLD_ZONES.length; i++) {
+      const [a, b] = OLD_ZONES[i];
+      if (z <= a && z >= b) { const A = AREAS[i], f = (a - z) / (a - b); return A.z0 - f * (A.z0 - A.z1); }
+    }
+    return null;
+  }
 
   // --- Small helpers -------------------------------------------------------------
   function seeded(seed) {
@@ -57237,6 +57416,8 @@ void main() {
     return { id: c.id, lv: route.lv[1] + (c.guardian ? 2 : 1), story: true };
   }
   function rollWild(route) {
+    const roam = rollRoam(route);
+    if (roam) return roam;
     const story = rollStory(route);
     if (story) return story;
     const table = encounterTable(route, conditionsFor(route));
@@ -57548,13 +57729,15 @@ void main() {
 .wq-res-head img { width: 110px; image-rendering: pixelated; }
 .wq-res-head div { display: grid; gap: 2px; }
 .wq-sigil small { font-size: 10px; color: #cbbfd8; }
-.wq-keeper { position: fixed; right: 12px; top: calc(118px + env(safe-area-inset-top)); z-index: 40; display: none; min-height: 44px; padding: 8px 16px;
-  border-radius: 99px; border: 3px solid #2b2340; background: linear-gradient(#f9d470, #e2a93a); color: #2b2340; font: 900 15px/1 system-ui, sans-serif;
-  box-shadow: 0 4px 14px #0007; cursor: pointer; }
-.wq-portal { position: fixed; right: 12px; top: calc(208px + env(safe-area-inset-top)); z-index: 40; display: none; min-height: 40px; padding: 7px 14px;
-  border-radius: 99px; border: 3px solid #2b2340; background: linear-gradient(#b9a2ff, #7a5cd6); color: #fff; font: 900 14px/1 system-ui, sans-serif;
-  box-shadow: 0 4px 14px #0007; cursor: pointer; text-shadow: 0 1px 2px #0008; }
-.wq-lead { position: fixed; left: 12px; top: calc(204px + env(safe-area-inset-top)); z-index: 40; display: none; align-items: center; gap: 6px; min-height: 40px; padding: 3px 12px 3px 4px;
+.wq-keeper, .wq-portal { display: none; text-align: center; border: 0; color: #fff; font-size: 0.75rem; cursor: pointer; }
+.wq-keeper .sub, .wq-portal .sub { display: block; margin-top: 3px; }
+.wq-keeper { background: linear-gradient(180deg, #f59a52, #cf5e2c); color: #fff; text-shadow: 0 1px 2px #0008; order: -1; font-size: 0.82rem; }
+.wq-portal { background: linear-gradient(180deg, #a68cf6, #6a4cc8); order: 9; text-shadow: 0 1px 2px #0008; }
+body.cst-wilds .actions { grid-template-columns: repeat(4, 1fr); }
+body.cst-wilds #btnBuy, body.cst-wilds #btnShop, body.cst-wilds #btnUp,
+body.cst-wilds #btnCustomers, body.cst-wilds #btnPause, body.cst-wilds #btnSpeed,
+body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { display: none !important; }
+.wq-lead { position: fixed; left: 12px; top: calc(146px + env(safe-area-inset-top)); z-index: 40; display: none; align-items: center; gap: 6px; min-height: 40px; padding: 3px 12px 3px 4px;
   border-radius: 99px; border: 3px solid #2b2340; background: linear-gradient(#8fe0b0, #3f9c6a); color: #10251a; font: 900 13px/1 system-ui, sans-serif; box-shadow: 0 4px 14px #0007; cursor: pointer; }
 .wq-lead img { width: 34px; height: 34px; image-rendering: pixelated; object-fit: contain; background: #ffffff55; border-radius: 99px; }
 .wq-lead-row { display: flex; gap: 6px; align-items: stretch; margin-bottom: 6px; }
@@ -57564,6 +57747,8 @@ void main() {
   background: #3b2d12e6; color: #ffe08a; border: 1px solid #c9a34a; border-radius: 99px; padding: 5px 11px; font: 800 12px/1.2 system-ui, sans-serif; box-shadow: 0 2px 8px #0006; }
 .wq-wx { position: fixed; right: 12px; top: calc(168px + env(safe-area-inset-top)); z-index: 40; display: none; pointer-events: none;
   background: #292338d9; color: #fff; border-radius: 99px; padding: 5px 11px; font: 800 12px/1.2 system-ui, sans-serif; box-shadow: 0 2px 8px #0006; }
+.view-btns .wq-coins, .view-btns .wq-wx { position: static; padding: 7px 11px; font-size: 0.78rem; box-shadow: none; }
+.view-btns .wq-wx { border: 1px solid #534568; }
 .wq-forecast { display: grid; gap: 3px; margin: 0 0 10px; padding: 9px 12px; border-radius: 12px; background: #ffffff14; color: #fff; font-size: 12.5px; }
 .wq-forecast b { font-size: 13.5px; }
 .wq-forecast small { color: #cbbfd8; }
@@ -58044,6 +58229,17 @@ void main() {
             if (w > 0) { tmp.copy(pathC).offsetHSL(0, (n2 - .5) * .05, (n3 - .5) * .07 + (n1 - .5) * .04); c.lerp(tmp, w); }
           }
         }
+        if (!isRoute && info.lanes && ax < h0 + 2) {
+          // r273: town streets, lanes to every door, and paved plazas.
+          let w = 0;
+          for (const l of info.lanes) {
+            let d = 99;
+            for (let q = 0; q < l.pts.length - 1; q++) d = Math.min(d, segDist(x, z, l.pts[q][0], l.pts[q][1], l.pts[q + 1][0], l.pts[q + 1][1]));
+            w = Math.max(w, 1 - smooth(l.w - .35, l.w + .3, d + jit * .5));
+          }
+          for (const pv of info.paved || []) w = Math.max(w, 1 - smooth(pv.r - .3, pv.r + .4, Math.hypot(x - pv.x, z - pv.z)));
+          if (w > 0) { tmp.copy(pathC).offsetHSL(0, (n2 - .5) * .05, (n3 - .5) * .08 + (n1 - .5) * .05); c.lerp(tmp, w); }
+        }
         for (const g of info.grass) {
           const u = (x - g.x) / (g.w / 2 + .5), v = (z - g.z) / (g.d / 2 + .5);
           const s4 = u * u * u * u + v * v * v * v;
@@ -58219,16 +58415,7 @@ void main() {
     // --- Paths ---
     const pathPts = [];
     if (area.kind === "town") {
-      cube(lit, 0, .02, zc, 4, .05, len, area.path);
-      // cobbles and kerb stones
-      for (let z = area.z1 + .3; z < area.z0 - .3; z += .55) {
-        for (let x = -1.7 + (Math.round(z / .55) % 2) * .3; x < 1.8; x += .62 + rand() * .1) {
-          if (rand() < .18) continue;
-          cube(lit, x, .05, z, .5, .025, .42, shade(area.path, (rand() - .5) * .12), (rand() - .5) * .2);
-        }
-      }
-      for (const sx of [-2.1, 2.1]) for (let z = area.z1 + .5; z < area.z0; z += 1) cube(lit, sx, .07, z, .25, .14, .92, shade(area.path, -.18));
-      keepClear.push([0, zc, 2.6, len / 2]);
+      // r273: the street bends; layoutTown lays it out and buildGround paints it in.
       pathPts.push([0, area.z0], [0, area.z1]);
     } else {
       // A path that weaves left and right down the route.
@@ -58404,7 +58591,7 @@ void main() {
   };
   function buildWellHall(info, lit, glow, solid, town, ax, az, sign) {
     const th = WELL_HALL[town.family] || WELL_HALL.Grove;
-    const x0 = 4.2, x1 = 22.6, z0 = az - 8.2, z1 = az + 8.4, LH = 1.3, WH = 5.6, DH = 3.6, DW = 2.2, T2 = .25;
+    const x0 = ax - 8.8, x1 = ax + 9.6, z0 = az - 8.2, z1 = az + 8.4, LH = 1.3, WH = 5.6, DH = 3.6, DW = 2.2, T2 = .25;
     const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, W = x1 - x0, D = z1 - z0;
     const u = batch(), ug = batch();
     // Floor.
@@ -58487,37 +58674,424 @@ void main() {
     return any;
   }
 
-  function buildTown(area, info, lit, glow, solid, keepClear, zc) {
-    const town = area.town, half = area.half;
-    const z0 = area.z0, z1 = area.z1;
-    const fam = familyColor(town.family);
-
-    // Buildings line both sides of the main street and face it. Every one can be entered.
-    const svc = serviceHouses(area.index);
-    const plan = town.final ? [[svc.heal, -1, 14], [0, -1, 4], [1, 1, 14]]
-      : [[svc.heal, -1, 17], [0, -1, 8.5], [svc.ranger, -1, 0], [svc.coach, -1, -8], [1, -1, -16.5], [svc.mart, 1, 17], [2, 1, 8.5]];
-    plan.forEach(([what, side, dz], i) => {
-      const hd = typeof what === "number" ? (HOUSES[town.key] || [])[what] : what;
-      if (!hd) return;
-      const door = placeBuilding(info, lit, glow, solid, keepClear, side * 9.5, zc + dz, -side, hd, town, i, side * 2.1);
-      if (hd.service === "heal") { info.heal = { x: door.x, z: door.z }; world.heals.push({ ...info.heal, area: info }); }
-    });
-    SIDE_ROADS.filter(r => r.from === area.index).forEach(road => buildSideGate(area, info, lit, glow, solid, keepClear, zc, road));
-    // Street lamps.
-    const townLen = area.z0 - area.z1;
-    for (const dz of [21, 12.5, 4, -4, -12.5, -21]) for (const side of [-1, 1]) {
-      if (Math.abs(dz) > townLen / 2 - 3 || (area.index === 0 && dz > 18) || (town.final && Math.abs(dz + 6) < 9)) continue;
-      if (SIDE_ROADS.some(r => r.from === area.index && r.dir === side && Math.abs(dz - r.gateDz) < 2)) continue;
-      const x = side * 3, z = zc + dz;
-      put(lit, G.cyl6, x, 1.3, z, .07, 2.6, .07, "#3a3530");
-      put(lit, G.box, x, 2.65, z, .32, .12, .32, "#3a3530");
-      put(glow, G.ball, x, 2.45, z, .16, .2, .16, "#ffe7a8");
-      solid(x, z, .15, .15);
+  // --- Town layouts (r273) -----------------------------------------------------------------------------
+  // Each town is laid out from its style (TOWN_STYLE): a street that bends on its way through, a plaza,
+  // the Well hall on one side of the street, the trial entrance if the town has one, then every building
+  // set back from the street at its own distance and angle with its own path, lamps along the street and
+  // props in the town's theme. It's seeded, so a town looks the same on every visit, and every piece is
+  // placed by checking rectangles, so nothing overlaps. info.layout keeps the helpers for later additions.
+  // A building at any angle. ang is the direction its door faces (0 = east, PI = west).
+  function houseAt(lit, glow, x, z, w, d, wall, roof, ang, solid) {
+    const c = Math.cos(ang), s = Math.sin(ang), ry = -ang;
+    const P = (lx, lz) => [x + lx * c - lz * s, z + lx * s + lz * c];
+    cube(lit, x, 1.6, z, w, 3.2, d, wall, ry);
+    cube(lit, x, .12, z, w + .3, .24, d + .3, shade(wall, -.25), ry);
+    put(lit, G.cone4, x, 4.1, z, w * .78, 1.9, d * .78, roof, Math.PI / 4 + ry);
+    cube(lit, x, 3.25, z, w + .5, .14, d + .5, shade(roof, -.1), ry);
+    let q = P(w / 2 + .03, 0);
+    cube(lit, q[0], 1.05, q[1], .08, 2.1, 1.2, "#4a3324", ry);
+    for (const k of [-1, 1]) {
+      q = P(w / 2 + .03, k * (d / 2 - 1.1));
+      cube(lit, q[0], 2.0, q[1], .06, .8, .8, "#2b3a4a", ry);
+      q = P(w / 2 + .04, k * (d / 2 - 1.1));
+      put(glow, G.box, q[0], 2.0, q[1], .05, .62, .62, "#ffe7a8", ry);
     }
+    q = P(-w / 2 - .03, 0);
+    cube(lit, q[0], 2.0, q[1], .06, .8, .8, "#2b3a4a", ry);
+    const ex = Math.abs(c) * w / 2 + Math.abs(s) * d / 2, ez = Math.abs(s) * w / 2 + Math.abs(c) * d / 2;
+    solid(x, z, ex + .2, ez + .2);
+  }
+  // Rebuilds what fn makes turned half a turn around (cx, cz): the Well hall and the trial entrances are
+  // modelled with their door facing west, and this faces them east for towns where they stand west of the street.
+  function flip180(info, lit, glow, solid, keepClear, cx, cz, fn) {
+    const tl = batch(), tg = batch(), tk = [];
+    world.trialDoors = world.trialDoors || [];
+    world.wellHalls = world.wellHalls || [];
+    const kids = info.group.children.length;
+    const lists = [info.npcs, info.doors, info.wells, world.wells, world.heals, world.trialDoors, world.wellHalls, info.solids];
+    const marks = lists.map(l => l.length);
+    fn(tl, tg, solid, tk);
+    const X = x => 2 * cx - x, Z = z => 2 * cz - z;
+    for (const [src, dst] of [[tl, lit], [tg, glow]])
+      for (let i = 0; i < src.p.length; i += 3) {
+        dst.p.push(X(src.p[i]), src.p[i + 1], Z(src.p[i + 2]));
+        dst.n.push(-src.n[i], src.n[i + 1], -src.n[i + 2]);
+        dst.c.push(src.c[i], src.c[i + 1], src.c[i + 2]);
+      }
+    tk.forEach(k => keepClear.push([X(k[0]), Z(k[1]), k[2], k[3]]));
+    const qf = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), Math.PI);
+    for (let i = kids; i < info.group.children.length; i++) {
+      const o = info.group.children[i];
+      o.position.x = X(o.position.x); o.position.z = Z(o.position.z);
+      o.quaternion.premultiply(qf);
+    }
+    const done = new Set();
+    lists.forEach((l, li) => {
+      for (let i = marks[li]; i < l.length; i++) {
+        const o = l[i];
+        if (done.has(o)) continue;
+        done.add(o);
+        if (Array.isArray(o)) { const a = X(o[1]), b = X(o[0]), c = Z(o[3]), d = Z(o[2]); o[0] = a; o[1] = b; o[2] = c; o[3] = d; continue; }
+        if ("x0" in o) { const a = X(o.x1), b = X(o.x0), c = Z(o.z1), d = Z(o.z0); o.x0 = a; o.x1 = b; o.z0 = c; o.z1 = d; }
+        if ("x" in o) { o.x = X(o.x); o.z = Z(o.z); }
+        if ("homeX" in o) { o.homeX = X(o.homeX); o.homeZ = Z(o.homeZ); }
+        if (typeof o.yaw === "number") o.yaw += Math.PI;
+        if (o.face) o.face = -o.face;
+      }
+    });
+  }
+  // A building at any angle with a path from its door to `to` (a point on the street), flower boxes,
+  // a lantern and a name plate. Returns the door (also added to info.doors).
+  function placeBuildingAt(info, lit, glow, solid, keepClear, x, z, ang, hd, town, index) {
+    const w = hd.big ? 7 : 6, d = hd.big ? 6 : 5, c = Math.cos(ang), s = Math.sin(ang), ry = -ang;
+    const P = (lx, lz) => [x + lx * c - lz * s, z + lx * s + lz * c];
+    houseAt(lit, glow, x, z, w, d, hd.wall, hd.roof, ang, solid);
+    for (const k of [-1, 1]) {
+      const q = P(w / 2 + .38, k * 1.2);
+      cube(lit, q[0], .25, q[1], .6, .5, .9, "#6b4a2e", ry);
+      for (let f = 0; f < 3; f++) {
+        const r = P(w / 2 + .38, k * 1.2 + (f - 1) * .26);
+        put(lit, G.ball, r[0], .55, r[1], .13, .12, .13, pick(["#f2d36b", "#e98ab0", "#fff", "#b49cf0"], seeded(index * 7 + f + k)));
+      }
+      solid(q[0], q[1], .4, .4);
+    }
+    const lq = P(w / 2 + .1, .85);
+    put(glow, G.ball, lq[0], 2.35, lq[1], .1, .13, .1, "#ffe7a8");
+    if (hd.tower) {
+      const t = P(0, -d / 2 - 1.9);
+      for (let k = 0; k < 4; k++) put(lit, G.cyl10, t[0], 1 + k * 2, t[1], 1.25 - k * .08, 2, 1.25 - k * .08, k % 2 ? "#c0392b" : "#f4f1ea");
+      put(lit, G.cyl10, t[0], 8.25, t[1], 1.1, .3, 1.1, "#2b2420");
+      put(glow, G.cyl10, t[0], 8.9, t[1], .7, 1, .7, "#ffe7a8");
+      put(lit, G.cone8, t[0], 9.8, t[1], 1, .9, 1, hd.roof);
+      solid(t[0], t[1], 1.3, 1.3);
+    }
+    const pl = hd.plate || {};
+    const plate = textPlane(hd.name, { pw: 2.3, ph: .42, w: 512, h: 96, size: hd.name.length > 16 ? 32 : 40, bg: pl.bg, edge: pl.edge, color: pl.color });
+    const pq = P(w / 2 + .06, 0);
+    plate.position.set(pq[0], hd.big ? 2.85 : 2.75, pq[1]);
+    plate.rotation.y = Math.PI / 2 - ang;
+    info.group.add(plate);
+    const dq = P(w / 2 + .9, 0);
+    const door = { x: dq[0], z: dq[1], face: Math.abs(c) > .7 ? Math.sign(c) : 0, fz: Math.abs(c) > .7 ? 0 : Math.sign(s), ang, house: hd, town, area: info, index };
+    info.doors.push(door);
+    return door;
+  }
 
-    if (!town.final) {
-      // The Well arena.
-      const ax = 13, az = zc - 10;
+  function layoutTown(area, info, lit, glow, solid, keepClear, zc, opts) {
+    const st = styleOf(area.key), half = area.half, len = area.z0 - area.z1, z0 = area.z0, z1 = area.z1;
+    const rand = seeded(5000 + st.seed * 17), theme = THEMES[opts.theme] || THEMES.grove, fam = familyColor(area.family);
+    // The street: control points every ~14 units that wander by the style's curve, straight at both ends, then smoothed.
+    const n = Math.max(3, Math.round(len / 14));
+    let pts = [];
+    for (let k = 0; k <= n; k++) {
+      const t = k / n, edge = Math.min(1, Math.min(t, 1 - t) * n / 1.5);
+      pts.push([k === 0 || k === n ? 0 : (rand() * 2 - 1) * st.curve * edge, z0 - len * t]);
+    }
+    for (let it = 0; it < 3; it++) {
+      const out = [pts[0]];
+      for (let k = 0; k < pts.length - 1; k++) {
+        const [ax, az] = pts[k], [bx, bz] = pts[k + 1];
+        out.push([ax * .75 + bx * .25, az * .75 + bz * .25], [ax * .25 + bx * .75, az * .25 + bz * .75]);
+      }
+      out.push(pts[pts.length - 1]);
+      pts = out;
+    }
+    pts[1][0] = pts[1][0] * .3; pts[pts.length - 2][0] *= .3;
+    const streetX = z => {
+      if (z >= pts[0][1]) return pts[0][0];
+      for (let k = 0; k < pts.length - 1; k++) {
+        const a = pts[k], b = pts[k + 1];
+        if (z <= a[1] && z >= b[1]) return a[0] + (b[0] - a[0]) * ((a[1] - z) / Math.max(1e-6, a[1] - b[1]));
+      }
+      return pts[pts.length - 1][0];
+    };
+    const samples = [];
+    for (let z = z0; z >= z1; z -= .8) samples.push([streetX(z), z]);
+    const lanes = [{ pts, w: 2.2, main: true }];
+    const occ = [];
+    const overlaps = (r, pad = 0) => occ.some(o => r[0] < o[1] + pad && r[1] > o[0] - pad && r[2] < o[3] + pad && r[3] > o[2] - pad);
+    const onStreet = (r, pad) => samples.some(([x, z]) => x > r[0] - pad && x < r[1] + pad && z > r[2] - 1 && z < r[3] + 1);
+    const laneHit = (r, pad) => lanes.some(l => !l.main && l.pts.some((p, i) => i && segBox(l.pts[i - 1], p, r, pad)));
+    const inside = r => r[0] > -half + 2 && r[1] < half - 2 && r[2] > z1 + 3 && r[3] < z0 - 3;
+    const fits = (r, pad = 1.2, street = 3) => inside(r) && !overlaps(r, pad) && !onStreet(r, street) && !laneHit(r, .8);
+    const reserve = r => occ.push(r);
+    const rectAt = (x, z, hx, hz) => [x - hx, x + hx, z - hz, z + hz];
+    // A path from a point to the street (to the nearest street point a little ahead), painted into the ground.
+    const laneTo = (x, z, w = .95) => {
+      let best = null, bd = 1e9;
+      for (const p of samples) { const dd = (p[0] - x) ** 2 + (p[1] - z) ** 2; if (dd < bd) { bd = dd; best = p; } }
+      const l = { pts: [[x, z], [best[0], best[1]]], w };
+      lanes.push(l);
+      return l;
+    };
+    const laneClear = (x, z) => {
+      let best = null, bd = 1e9;
+      for (const p of samples) { const dd = (p[0] - x) ** 2 + (p[1] - z) ** 2; if (dd < bd) { bd = dd; best = p; } }
+      const steps = Math.ceil(Math.sqrt(bd));
+      for (let k = 1; k < steps - 2; k++) {
+        const t = k / steps, px = x + (best[0] - x) * t, pz = z + (best[1] - z) * t;
+        if (overlaps([px - .6, px + .6, pz - .6, pz + .6], 0)) return false;
+      }
+      return true;
+    };
+    // Fixed pieces first.
+    (opts.reserve || []).forEach(r => reserve(r));
+    reserve(rectAt(4, z0 - (opts.first ? 11 : 3), 1.6, 1));                // town sign
+    if (opts.first) reserve([-7, 9, z0 - 15, z0 + 1]);                       // Mossgate's gate home and Warden Ilse
+    const gates = [];
+    (opts.roads || []).forEach(road => {
+      const gz = zc + road.gateDz, sx = streetX(gz), s = road.dir;
+      const r = [Math.min(sx + s * 2, s * (half + 1)), Math.max(sx + s * 2, s * (half + 1)), gz - 3.2, gz + 3.2];
+      reserve(r);
+      gates.push({ road, sx });
+    });
+    const out = { streetX, pts, lanes, occ, fits, reserve, rectAt, laneTo, laneClear, rand, gates, folk: [], chat: null };
+    info.layout = out;
+    // The Well hall: arena centre (ax, az), the doorway facing the street.
+    if (opts.well) {
+      const s = st.wellSide || 1, az = zc - len * .17 + (rand() - .5) * 4, sx = Math.max(streetX(az + 8), streetX(az - 8)) * (s > 0 ? 1 : 0) + Math.min(streetX(az + 8), streetX(az - 8)) * (s > 0 ? 0 : 1);
+      let gap = 5 + rand() * 2.5, ax = s > 0 ? sx + gap + 8.8 : sx - gap - 8.8;
+      if (s > 0 && ax + 9.6 > half - 2.5) ax = half - 12.1;
+      if (s < 0 && ax - 9.6 < -half + 2.5) ax = -half + 12.1;
+      const r = s > 0 ? [ax - 8.8, ax + 9.6, az - 8.4, az + 8.6] : [ax - 9.6, ax + 8.8, az - 8.6, az + 8.4];
+      reserve([r[0] - 1, r[1] + 1, r[2] - 1, r[3] + 1]);
+      const doorX = s > 0 ? ax - 8.8 : ax + 8.8;
+      lanes.push({ pts: [[doorX - s * .3, az], [streetX(az), az]], w: 1.6 });
+      reserve([Math.min(doorX, streetX(az)), Math.max(doorX, streetX(az)), az - 1.8, az + 1.8]);
+      if (s > 0) opts.well(ax, az);
+      else flip180(info, lit, glow, solid, keepClear, ax, az, (l2, g2, s2, k2) => opts.well(ax, az, l2, g2, s2, k2));
+      out.well = { x: ax, z: az, side: s };
+    }
+    // The trial entrance: modelled facing west at (ex, ez); flipped for the west side.
+    if (opts.trial) {
+      const ws = out.well ? out.well.side : 0;
+      let s = ws ? -ws : (rand() < .5 ? -1 : 1);
+      const tryAt = (s, ez) => {
+        const sx = s > 0 ? Math.max(streetX(ez + 6), streetX(ez - 6)) : Math.min(streetX(ez + 6), streetX(ez - 6));
+        let ex = s > 0 ? sx + 11 : sx - 11;
+        if (s > 0) ex = Math.min(ex, half - 8); else ex = Math.max(ex, -half + 8);
+        const r = s > 0 ? [ex - 7, ex + 6, ez - 6.2, ez + 6.2] : [ex - 6, ex + 7, ez - 6.2, ez + 6.2];
+        return fits(r, .5, 2.6) ? { ex, ez, r, s } : null;
+      };
+      let at = null;
+      for (let k = 0; k < 40 && !at; k++) {
+        const ss = k % 3 === 2 ? -s : s, ez = zc - len * (opts.side ? .12 : .32) + (k % 2 ? 1 : -1) * Math.floor(k / 2) * 2.5;
+        at = tryAt(ss, ez);
+      }
+      if (at) {
+        reserve(at.r);
+        const doorX = at.s > 0 ? at.ex - 4.7 : at.ex + 4.7;
+        lanes.push({ pts: [[doorX, at.ez], [streetX(at.ez), at.ez]], w: 1.2 });
+        const go = (l2, g2, s2, k2) => buildTrialEntrance(area, info, l2 || lit, g2 || glow, s2 || solid, k2 || keepClear, zc, opts.trial, { ex: at.ex, ez: at.ez, noSign: true });
+        if (at.s > 0) go(); else flip180(info, lit, glow, solid, keepClear, at.ex, at.ez, go);
+        // A signpost by the street pointing the way.
+        const t = TRIALS[opts.trial.key], sxp = streetX(at.ez + 4.2) + at.s * 3.1;
+        if (t) {
+          const sg = textPlane((at.s < 0 ? "← " : "") + t.name + (at.s > 0 ? " →" : ""), { pw: 2.6, ph: .5, size: t.name.length > 13 ? 34 : 42, bg: shade(familyColor(opts.trial.family), -.32), edge: "#1b1820" });
+          sg.position.set(sxp, 1.9, at.ez + 4.25);
+          info.group.add(sg);
+          put(lit, G.box, sxp, .95, at.ez + 4.2, .1, 1.9, .1, "#3a3530");
+          solid(sxp, at.ez + 4.2, .15, .15);
+        }
+        out.trial = at;
+      }
+    }
+    // The plaza.
+    if (st.plaza !== "none") {
+      const r0 = 5.2 + rand() * 1.6;
+      let ps = out.well ? -out.well.side : (rand() < .5 ? -1 : 1), placed = null;
+      for (let k = 0; k < 60 && !placed; k++) {
+        const s = k % 4 === 3 ? -ps : ps, pz = zc + len * (.08 + rand() * .2) * (k % 5 === 4 ? -1 : 1), sx = streetX(pz);
+        const px = sx + s * (r0 + 4 + rand() * 2.5), r = rectAt(px, pz, r0 + 1, r0 + 1);
+        if (fits(r, 1, 2.4)) placed = { x: px, z: pz, r: r0, s };
+      }
+      if (placed) {
+        reserve(rectAt(placed.x, placed.z, placed.r + 1, placed.r + 1));
+        lanes.push({ pts: [[placed.x - placed.s * placed.r * .8, placed.z], [streetX(placed.z), placed.z]], w: 1.5 });
+        out.plaza = placed;
+        buildPlaza(info, lit, glow, solid, keepClear, placed, st.plaza, area, theme, fam);
+      }
+    }
+    // Buildings: the Wellspring toward the north, the Mart near it, then everything else wherever it fits.
+    const bands = { heal: [.1, .42], mart: [-.05, .4], any: [-.44, .44] };
+    let sidePref = rand() < .5 ? -1 : 1;
+    (opts.buildings || []).forEach((hd, i) => {
+      if (!hd) return;
+      const w = hd.big ? 7 : 6, d = hd.big ? 6 : 5, band = bands[hd.service === "heal" ? "heal" : hd.service === "mart" ? "mart" : "any"];
+      let ok = null;
+      for (let k = 0; k < 400 && !ok; k++) {
+        const s = k % 3 === 2 ? -sidePref : sidePref;
+        const bb = k < 260 ? band : bands.any, dz = len * (bb[0] + rand() * (bb[1] - bb[0])), z = zc + dz, sx = streetX(z);
+        const jit = (rand() - .5) * .3, ang = (s > 0 ? Math.PI : 0) + jit;
+        const setback = 3.4 + rand() * (k < 120 ? 7 : k < 260 ? 13 : 20);
+        const x = sx + s * (setback + w / 2 + .8);
+        const c = Math.abs(Math.cos(ang)), sn = Math.abs(Math.sin(ang));
+        const ex = c * w / 2 + sn * d / 2 + 1, ez = sn * w / 2 + c * d / 2 + 1.4 + (hd.tower ? 2.6 : 0);
+        const r = [x - ex - (s < 0 ? 0 : .8), x + ex + (s > 0 ? 0 : .8), z - ez - (hd.tower ? 0 : 0), z + ez];
+        if (!fits(r, 1.3, 2.9)) continue;
+        const dx = x - s * (w / 2 + .9) * Math.abs(Math.cos(ang));
+        if (!laneClear(dx, z)) continue;
+        ok = { x, z, ang, r, s };
+      }
+      if (!ok) return;
+      reserve(ok.r);
+      const door = placeBuildingAt(info, lit, glow, solid, keepClear, ok.x, ok.z, ok.ang, hd, opts.town, i);
+      const l = laneTo(door.x, door.z);
+      const lx0 = Math.min(l.pts[0][0], l.pts[1][0]), lx1 = Math.max(l.pts[0][0], l.pts[1][0]), lz0 = Math.min(l.pts[0][1], l.pts[1][1]), lz1 = Math.max(l.pts[0][1], l.pts[1][1]);
+      reserve([lx0 - .9, lx1 + .9, lz0 - .9, lz1 + .9]);
+      if (hd.service === "heal") { info.heal = { x: door.x, z: door.z }; world.heals.push({ ...info.heal, area: info }); }
+      sidePref = -ok.s;
+    });
+    // Street lamps, alternating sides, kerbs and a few cobbles.
+    let ls = rand() < .5 ? -1 : 1;
+    for (let z = z0 - 5; z > z1 + 4; z -= 8 + rand() * 3) {
+      const x = streetX(z) + ls * 3.2, r = rectAt(x, z, .3, .3);
+      if (!overlaps(r, .4) && inside(r)) {
+        put(lit, G.cyl6, x, 1.3, z, .07, 2.6, .07, "#3a3530");
+        put(lit, G.box, x, 2.65, z, .32, .12, .32, "#3a3530");
+        put(glow, G.ball, x, 2.45, z, .16, .2, .16, "#ffe7a8");
+        solid(x, z, .15, .15);
+        reserve(r);
+      }
+      ls = -ls;
+    }
+    for (let k = 0; k < samples.length - 1; k += 1) {
+      const [ax, az] = samples[k], [bx, bz] = samples[k + 1], a = Math.atan2(bx - ax, az - bz);
+      if (k % 2) continue;
+      for (const sd of [-1, 1]) {
+        const x = ax + sd * 2.25 * Math.cos(a), z = az + sd * 2.25 * Math.sin(a);
+        if (gates.some(g => Math.abs(z - (zc + g.road.gateDz)) < 1.4 && Math.sign(x - g.sx) === g.road.dir)) continue;
+        if (lanes.some(l => !l.main && Math.abs(l.pts[1][1] - z) < l.w + .4 && Math.abs(l.pts[1][0] - x) < 3.5)) continue;
+        cube(lit, x, .07, z, .25, .14, 1.45, shade(area.path, -.18), -a);
+      }
+    }
+    for (let k = 0; k < len * 3; k++) {
+      const z = z1 + rand() * len, x = streetX(z) + (rand() - .5) * 3.4;
+      cube(lit, x, .045, z, .5, .02, .42, shade(area.path, (rand() - .5) * .14), (rand() - .5) * .4);
+    }
+    // Props in the town's theme, and market stalls.
+    townProps(info, lit, glow, solid, out, st.props, area, theme, fam, opts);
+    // Spots for townsfolk and the chatting pair.
+    for (let k = 0; k < 400 && out.folk.length < 6; k++) {
+      const z = z1 + 8 + rand() * (len - 16), s = rand() < .5 ? -1 : 1, x = streetX(z) + s * (3.4 + rand() * 2.5);
+      if (overlaps(rectAt(x, z, .7, .7), .2) || out.folk.some(f => Math.hypot(f.x - x, f.z - z) < 7)) continue;
+      out.folk.push({ x, z, s });
+    }
+    if (out.plaza) out.chat = { x: out.plaza.x + out.plaza.s * (out.plaza.r + .2), z: out.plaza.z + out.plaza.r * .6 };
+    // Keep scattered trees off everything placed, and paint the streets into the ground (buildGround).
+    occ.forEach(r => keepClear.push([(r[0] + r[1]) / 2, (r[2] + r[3]) / 2, (r[1] - r[0]) / 2, (r[3] - r[2]) / 2]));
+    for (const p of samples) keepClear.push([p[0], p[1], 3, .6]);
+    for (const l of lanes) if (!l.main) for (let t = 0; t <= 1; t += .1) keepClear.push([l.pts[0][0] + (l.pts[1][0] - l.pts[0][0]) * t, l.pts[0][1] + (l.pts[1][1] - l.pts[0][1]) * t, l.w + .8, l.w + .8]);
+    info.lanes = lanes;
+    return out;
+  }
+  // Does the segment a-b come within pad of rectangle r?
+  function segBox(a, b, r, pad) {
+    const steps = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / .8));
+    for (let k = 0; k <= steps; k++) {
+      const t = k / steps, x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t;
+      if (x > r[0] - pad && x < r[1] + pad && z > r[2] - pad && z < r[3] + pad) return true;
+    }
+    return false;
+  }
+  // The plaza at the heart of each town.
+  function buildPlaza(info, lit, glow, solid, keepClear, p, kind, area, theme, fam) {
+    const { x, z, r } = p;
+    (info.paved || (info.paved = [])).push({ x, z, r });
+    put(lit, G.cyl16, x, .03, z, r, .05, r, shade(area.path, .03));
+    for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2; cube(lit, x + Math.cos(a) * (r - .15), .07, z + Math.sin(a) * (r - .15), .3, .14, r * .27, shade(area.path, -.18), -a); }
+    const bench = (a, d) => { const bx = x + Math.cos(a) * d, bz = z + Math.sin(a) * d; cube(lit, bx, .45, bz, .55, .1, 1.8, "#6b4a2e", -a); cube(lit, bx, .22, bz, .4, .44, 1.5, "#4a3324", -a); solid(bx, bz, .5, .5); };
+    if (kind === "elder") {
+      put(lit, G.cyl10, x, 2.6, z, 1.1, 5.2, 1.1, "#5b4330");
+      for (let k = 0; k < 5; k++) { const a = k * 1.256; put(lit, G.cyl6, x + Math.cos(a) * 1.1, .4, z + Math.sin(a) * 1.1, .35, .8, .9, "#4e3a2a", -a, 0, .5); }
+      const leaf = [[0, 6.6, 0, 3.4], [1.8, 5.6, 1, 2.4], [-1.9, 5.4, -.6, 2.5], [.4, 5.2, -2, 2.3], [-.6, 5.8, 1.9, 2.3], [0, 7.8, 0, 2.2]];
+      for (const [lx, ly, lz, lr] of leaf) put(lit, G.leaf, x + lx, ly, z + lz, lr, lr * .75, lr, shade(theme.leaf[0], (lx + lz) * .02));
+      for (let k = 0; k < 7; k++) { const a = k / 7 * 6.28 + .3; put(glow, G.ball, x + Math.cos(a) * 2.6, 4.2 + (k % 3) * .4, z + Math.sin(a) * 2.6, .1, .14, .1, "#ffe7a8"); }
+      solid(x, z, 1.5, 1.5);
+      bench(0, r - 1.4); bench(Math.PI, r - 1.4);
+    } else if (kind === "fountain") {
+      put(lit, G.cyl16, x, .35, z, 2.6, .7, 2.6, "#b8b0a0");
+      put(glow, G.cyl16, x, .66, z, 2.3, .04, 2.3, "#6fc3e8");
+      put(lit, G.cyl10, x, 1.2, z, .35, 1.7, .35, "#a39d8d");
+      put(lit, G.cyl10, x, 2.1, z, 1, .14, 1, "#b8b0a0");
+      put(glow, G.ball, x, 2.4, z, .5, .35, .5, "#9fdcf5");
+      solid(x, z, 2.7, 2.7);
+      bench(Math.PI / 2, r - 1.2); bench(-Math.PI / 2, r - 1.2);
+    } else if (kind === "forge") {
+      cube(lit, x, .9, z, 2.6, 1.8, 2, "#4a3a34");
+      put(glow, G.box, x, 1.25, z + 1.02, 1.2, .6, .05, "#ff8a2a");
+      put(lit, G.cyl10, x, 3.1, z, .5, 2.8, .5, "#2a2422");
+      put(glow, G.cyl10, x, 4.55, z, .4, .1, .4, "#ff7a2a");
+      cube(lit, x + 2.6, .45, z + 1.2, .9, .3, .5, "#3a3a40"); cube(lit, x + 2.6, .2, z + 1.2, .4, .4, .3, "#2a2a30");
+      for (let k = 0; k < 6; k++) put(lit, G.rock, x - 2.4 + (k % 3) * .4, .2, z + 1.4 + Math.floor(k / 3) * .4, .25, .2, .25, "#222");
+      solid(x, z, 1.5, 1.2); solid(x + 2.6, z + 1.2, .5, .3);
+      bench(Math.PI / 2, r - 1.2);
+    } else if (kind === "cairn") {
+      for (let k = 0; k < 5; k++) put(lit, G.rock, x, .35 + k * .55, z, 1.3 - k * .2, .5, 1.2 - k * .18, shade(theme.rock, k * .03), k);
+      for (let k = 0; k < 6; k++) { const a = k / 6 * 6.28, sx2 = x + Math.cos(a) * (r - 1.2), sz2 = z + Math.sin(a) * (r - 1.2); cube(lit, sx2, 1.1, sz2, .6, 2.2, .45, shade(theme.rock, -.08), -a); solid(sx2, sz2, .4, .4); }
+      solid(x, z, 1.3, 1.3);
+    } else if (kind === "windmill") {
+      put(lit, G.cyl10, x, 3, z, 1.6, 6, 1.6, "#f4f1fb");
+      put(lit, G.cone8, x, 6.8, z, 2, 1.6, 2, "#b5523b");
+      cube(lit, x - 1.62, 1, z, .1, 2, 1, "#6b4a2e");
+      const b = batch();
+      for (let a = 0; a < 4; a++) put(b, G.box, 0, Math.cos(a * Math.PI / 2) * 2.4, Math.sin(a * Math.PI / 2) * 2.4, .08, 4.8, .6, a % 2 ? "#f4f1fb" : "#e8dcc8", 0, a * Math.PI / 2);
+      const blades = bake(b, G.lit);
+      blades.position.set(x - 1.8, 5.4, z);
+      blades.userData.speed = .8;
+      info.group.add(blades);
+      (world.trialSpin || (world.trialSpin = [])).push(blades);
+      solid(x, z, 1.7, 1.7);
+    } else if (kind === "lantern") {
+      put(lit, G.cyl16, x, .05, z, 2.8, .1, 2.8, "#2a3440");
+      put(glow, G.cyl16, x, .11, z, 2.5, .02, 2.5, "#3b4f7a");
+      for (let k = 0; k < 8; k++) { const a = k / 8 * 6.28, lx = x + Math.cos(a) * (r - 1), lz = z + Math.sin(a) * (r - 1);
+        put(lit, G.cyl6, lx, 1, lz, .06, 2, .06, "#1b1622"); put(glow, G.ball, lx, 2.1, lz, .22, .28, .22, k % 2 ? "#c9a7ff" : "#ffcf7a"); solid(lx, lz, .15, .15); }
+      solid(x, z, 2.8, 2.8);
+    }
+  }
+  // Theme props: what each town does shows up around its streets.
+  function townProps(info, lit, glow, solid, L, kind, area, theme, fam, opts) {
+    const rand = seeded(7300 + styleOf(area.key).seed), half = area.half, len = area.z0 - area.z1;
+    const spot = (hx, hz, near) => {
+      for (let k = 0; k < 120; k++) {
+        const z = area.z1 + 5 + rand() * (len - 10), sx = L.streetX(z), s = rand() < .5 ? -1 : 1;
+        const x = near ? sx + s * (3.6 + rand() * 3) : sx + s * (4 + rand() * (half - 6));
+        const r = L.rectAt(x, z, hx, hz);
+        if (L.fits(r, .9, 2.8)) { L.reserve(r); return { x, z, s }; }
+      }
+      return null;
+    };
+    const P = {
+      grove: () => { const p = spot(1.2, 1.2); if (!p) return; for (let k = 0; k < 4; k++) { const a = rand() * 6.28, d = rand() * .8; put(lit, G.cyl6, p.x + Math.cos(a) * d, .25, p.z + Math.sin(a) * d, .08, .5, .08, "#efe2c4"); put(lit, G.ball, p.x + Math.cos(a) * d, .52, p.z + Math.sin(a) * d, .3, .15, .3, pick(["#c0392b", "#d98a3a", "#e8d6bf"], rand)); } },
+      log: () => { const p = spot(1.4, .8); if (!p) return; for (let k = 0; k < 3; k++) put(lit, G.cyl10, p.x, .3 + (k === 2 ? .5 : 0), p.z + (k === 2 ? 0 : (k ? .3 : -.3)), .3, 2.2, .3, "#6b4a2e", 0, 0, Math.PI / 2); solid(p.x, p.z, 1.1, .6); },
+      tide: () => { const p = spot(3.4, 2.6); if (!p) return; put(glow, G.cyl16, p.x, .04, p.z, 3.2, .03, 2.4, "#4f9fcf"); put(lit, G.cyl16, p.x, .02, p.z, 3.5, .03, 2.7, "#c9b98a");
+        cube(lit, p.x + 1.4, .3, p.z - .4, 2.4, .1, .9, "#8a6a48"); cube(lit, p.x - .9, .25, p.z + .6, 1.6, .4, .7, "#a0522d"); solid(p.x, p.z, 3.2, 2.3); },
+      net: () => { const p = spot(1.4, .5, true); if (!p) return; for (const s of [-1, 1]) put(lit, G.cyl6, p.x + s, .8, p.z, .05, 1.6, .05, "#6b4a2e"); cube(lit, p.x, 1.1, p.z, 2, 1, .04, "#cfc6a8"); solid(p.x, p.z, 1.1, .3); },
+      barrel: () => { const p = spot(1, 1, true); if (!p) return; for (let k = 0; k < 3; k++) { put(lit, G.cyl10, p.x + (k - 1) * .65, .45, p.z + (k === 1 ? .4 : 0), .32, .9, .32, "#7a5230"); } solid(p.x, p.z, 1, .7); },
+      ember: () => { const p = spot(.9, .9, true); if (!p) return; put(lit, G.cyl6, p.x, .45, p.z, .45, .9, .45, "#4a3a34"); put(glow, G.ball, p.x, 1.05, p.z, .35, .35, .35, "#ffb03a"); solid(p.x, p.z, .5, .5); },
+      anvil: () => { const p = spot(1, .8); if (!p) return; cube(lit, p.x, .25, p.z, .5, .5, .4, "#3a3a40"); cube(lit, p.x, .58, p.z, 1, .18, .38, "#2a2a30"); put(lit, G.rock, p.x + 1, .3, p.z, .5, .4, .5, "#5a5a62"); put(glow, G.rock, p.x + 1, .55, p.z, .25, .14, .2, "#ffb03a"); solid(p.x, p.z, .6, .4); },
+      stone: () => { const p = spot(1, 1); if (!p) return; for (let k = 0; k < 4; k++) put(lit, G.rock, p.x, .3 + k * .42, p.z, .8 - k * .15, .38, .75 - k * .14, shade(theme.rock, k * .04), k * 1.3); solid(p.x, p.z, .8, .8); },
+      block: () => { const p = spot(1.6, 1.2); if (!p) return; cube(lit, p.x, .55, p.z, 1.6, 1.1, 1.1, shade(theme.rock, .05), .2); cube(lit, p.x + .4, 1.45, p.z - .1, 1.1, .7, .8, shade(theme.rock, -.04), -.3); solid(p.x, p.z, 1.1, .8); },
+      gale: () => { const p = spot(.6, .6, true); if (!p) return; put(lit, G.cyl6, p.x, 2, p.z, .06, 4, .06, "#5b5a62"); cube(lit, p.x, 3.6, p.z + .5, .04, .9, .9, pick(["#f2c14e", "#e86a5a", "#6ac08a", "#7fb0d8", "#c98ae0"], rand), .7); solid(p.x, p.z, .15, .15); },
+      hay: () => { const p = spot(1.2, 1); if (!p) return; for (let k = 0; k < 2; k++) put(lit, G.cyl10, p.x + k * 1.1, .45, p.z, .55, .9, .55, "#d9b85a", 0, 0, Math.PI / 2); solid(p.x + .5, p.z, 1.1, .6); },
+      dusk: () => { const p = spot(.4, .4, true); if (!p) return; put(lit, G.cyl6, p.x, 1, p.z, .06, 2, .06, "#1b1622"); put(glow, G.ball, p.x, 2.1, p.z, .22, .28, .22, rand() < .5 ? "#c9a7ff" : "#ffcf7a"); solid(p.x, p.z, .15, .15); },
+      grave: () => { const p = spot(2, 1.4); if (!p) return; for (let k = 0; k < 4; k++) { cube(lit, p.x - 1.2 + (k % 2) * 2.2, .5, p.z - .5 + Math.floor(k / 2) * 1.2, .6, 1, .18, "#6a6672", (rand() - .5) * .2); } solid(p.x, p.z, 1.8, 1.2); },
+      aurora: () => { const p = spot(.6, .6); if (!p) return; put(lit, G.cyl6, p.x, .5, p.z, .45, 1, .45, "#dfe8e4"); put(glow, G.ball, p.x, 1.4, p.z, .3, .6, .3, "#b5eef0"); solid(p.x, p.z, .5, .5); },
+      stall: () => { const p = spot(1.6, 1.2, true); if (!p) return; const col = pick(["#c0392b", "#2f6f96", "#d9a53a", "#4f8f3f", "#7a4fa0"], rand);
+        cube(lit, p.x, .5, p.z, 2.2, 1, 1, "#8a6a48"); for (const a of [-1, 1]) for (const b of [-1, 1]) put(lit, G.cyl6, p.x + a, 1.2, p.z + b * .45, .05, 2.4, .05, "#5b4330");
+        cube(lit, p.x, 2.45, p.z, 2.5, .1, 1.3, col, 0); for (let k = 0; k < 5; k++) put(lit, G.ball, p.x - .8 + k * .4, 1.1, p.z, .14, .14, .14, pick(["#e8c34a", "#d9534f", "#7fbf5a", "#f0a050"], rand)); solid(p.x, p.z, 1.2, .6); },
+      bench: () => { const p = spot(1, .5, true); if (!p) return; cube(lit, p.x, .45, p.z, 1.8, .1, .55, "#6b4a2e"); cube(lit, p.x, .22, p.z, 1.5, .44, .4, "#4a3324"); solid(p.x, p.z, .9, .3); }
+    };
+    const plan = {
+      grove: { grove: 5, log: 3, bench: 3, stall: 2 }, tide: { tide: 2, net: 3, barrel: 4, bench: 2, stall: 3 }, ember: { ember: 6, anvil: 3, barrel: 2, stall: 2 },
+      stone: { stone: 5, block: 4, bench: 2, stall: 2 }, gale: { gale: 7, hay: 3, bench: 2, stall: 2 }, dusk: { dusk: 8, grave: 2, bench: 2, stall: 1 }, aurora: { aurora: 8, bench: 3 }
+    }[kind] || { bench: 3, stall: 2 };
+    for (const k in plan) for (let i = 0; i < plan[k]; i++) P[k]();
+  }
+  // The Well arena, its hall, the Warden and two keepers, modelled with the hall's doorway facing west (r273: from buildTown).
+  function buildWellAt(area, info, lit, glow, solid, keepClear, town, ax, az) {
+    const fam = familyColor(town.family);
       put(lit, G.cyl16, ax, .12, az, 8, .24, 8, "#a49d8c");
       put(lit, G.cyl16, ax, .26, az, 7.2, .06, 7.2, shade(fam, -.18));
       put(lit, G.cyl16, ax, .3, az, 5.2, .04, 5.2, "#b8b0a0");
@@ -58556,10 +59130,26 @@ void main() {
         x: ax - 3.4, z: az + (i ? -4.2 : 4.2), yaw: -Math.PI / 2, sight: 4.5, town,
         lines: ["The " + town.family + " Well tests every keeper who passes.", "You'll have to get past me first!"],
         loseLine: "The Warden will be harder than me.", look: { coat: shade(fam, -.2), hat: "hood", hatColor: shade(fam, -.3) } }));
-      if (!SIDE_ROADS.some(r => r.town.trial === town.key)) buildTrialEntrance(area, info, lit, glow, solid, keepClear, zc);
-    } else {
+  }
+  function buildTown(area, info, lit, glow, solid, keepClear, zc) {
+    const town = area.town, half = area.half;
+    const z0 = area.z0, z1 = area.z1;
+    const fam = familyColor(town.family);
+
+    // r273: the town is laid out from its style (layoutTown): a bending street, plaza, Well hall, trial, buildings.
+    const svc = serviceHouses(area.index), homes = HOUSES[town.key] || [];
+    const blds = town.final ? [svc.heal, homes[0], homes[1]] : [svc.heal, svc.mart, svc.ranger, svc.coach, ...homes];
+    const auroraShrine = town.final ? { x: 0, z: z1 + 20 } : null;
+    const L = layoutTown(area, info, lit, glow, solid, keepClear, zc, {
+      town, theme: TOWN_THEME[area.index], first: area.index === 0, buildings: blds.filter(Boolean),
+      roads: SIDE_ROADS.filter(r => r.from === area.index && !r.fromArea),
+      trial: !town.final && !SIDE_ROADS.some(r => r.town.trial === town.key) ? town : null,
+      reserve: town.final ? [[-10, 10, z1 + 9, z1 + 31], [9, 19, z1 + 24, z1 + 36]] : [],
+      well: town.final ? null : (ax, az, l2, g2, s2, k2) => buildWellAt(area, info, l2 || lit, g2 || glow, s2 || solid, k2 || keepClear, town, ax, az) });
+    SIDE_ROADS.filter(r => r.from === area.index && !r.fromArea).forEach(road => buildSideGate(area, info, lit, glow, solid, keepClear, zc, road));
+    if (town.final) {
       // Aurora shrine.
-      const sx = 0, sz = zc - 6;
+      const sx = auroraShrine.x, sz = auroraShrine.z;
       put(lit, G.cyl6, sx, .1, sz, 7.5, .2, 7.5, "#c9d3d0");
       put(lit, G.cyl6, sx, .24, sz, 6, .08, 6, "#e6efe8");
       for (let k = 0; k < 6; k++) {
@@ -58588,31 +59178,31 @@ void main() {
       keepClear.push([sx, sz, 8, 8]);
       // The Rift Gate: endless floors of echoes for keepers who've seen everything else.
       const rift = new T.Group();
-      rift.position.set(12, 0, zc + 4);
+      rift.position.set(14, 0, sz + 10);
       rift.rotation.y = Math.PI / 2;
       info.group.add(rift);
       gateArch(rift, "#b48cff");
-      solid(12, zc + 4 - 2.6, .65, .65);
-      solid(12, zc + 4 + 2.6, .65, .65);
-      keepClear.push([12, zc + 4, 4, 5]);
+      solid(14, sz + 10 - 2.6, .65, .65);
+      solid(14, sz + 10 + 2.6, .65, .65);
+      keepClear.push([14, sz + 10, 4, 5]);
       const rSign = textPlane("RIFT GATE", { pw: 2.6, ph: .55, size: 48, bg: "#3d2a6b", edge: "#1b1430", color: "#e9dcff" });
-      rSign.position.set(10.4, 1.4, zc + 7.6);
+      rSign.position.set(12.4, 1.4, sz + 13.6);
       rSign.rotation.y = -Math.PI / 2;
       info.group.add(rSign);
-      addNpc(info, { kind: "rift", name: "Rift Keeper Oren", x: 9.2, z: zc + 1.2, yaw: -Math.PI / 2,
+      addNpc(info, { kind: "rift", name: "Rift Keeper Oren", x: 11.2, z: sz + 7.2, yaw: -Math.PI / 2,
         look: { coat: "#3d2a6b", cape: "#2a1c4d", hat: "hood", hatColor: "#2a1c4d", staff: "#b48cff", hair: "#d8d0ff" } });
     }
 
     // Town sign, townsfolk and the hedges that close the town's ends.
     sign(info, town.name, 4, z0 - (area.index === 0 ? 11 : 3), Math.PI);
     (FOLK[town.key] || []).forEach(([name, line], i) => {
-      const spot = [[-4.6, zc + 12.6], [5.5, zc - 21], [-5, zc - 22]][i];
-      addNpc(info, { kind: "talk", name, x: spot[0], z: spot[1], yaw: i ? Math.PI : Math.PI / 2, lines: [line], townIndex: area.index, look: LOOKS[(area.index * 3 + i) % LOOKS.length] });
+      const spot = L.folk[i] || { x: L.streetX(zc) + 3.5, z: zc - i * 4, s: 1 };
+      addNpc(info, { kind: "talk", name, x: spot.x, z: spot.z, yaw: spot.s > 0 ? -Math.PI / 2 : Math.PI / 2, lines: [line], townIndex: area.index, look: LOOKS[(area.index * 3 + i) % LOOKS.length] });
     });
-    // Two townsfolk chatting on the street (a speech bubble floats over them).
+    // Two townsfolk chatting by the plaza (a speech bubble floats over them).
     {
-      const cz = zc + (town.final ? 5 : 12.8), names = CHAT_PAIRS[area.index % CHAT_PAIRS.length];
-      [[4.5, -Math.PI / 2 + Math.PI], [5.9, -Math.PI / 2]].forEach(([x, yaw], k) => {
+      const cs = L.chat || L.folk[4] || { x: L.streetX(zc + 6) + 4.5, z: zc + 6 }, cz = cs.z, names = CHAT_PAIRS[area.index % CHAT_PAIRS.length];
+      [[cs.x - .7, 0], [cs.x + .7, 0]].forEach(([x, yaw], k) => {
         const npc = addNpc(info, { kind: "chat", name: names[0] + " and " + names[1], x, z: cz, yaw: k ? -Math.PI / 2 : Math.PI / 2, townIndex: area.index, look: LOOKS[(area.index * 5 + k + 3) % LOOKS.length] });
         if (!k) {
           const bubble = bubbleSprite();
@@ -58677,14 +59267,18 @@ void main() {
       if (!t.keepers.every((k, i) => q.beaten[t.key + "-k" + i])) return { open: false, need: t.keepers.map(k => k.name).join(" and ") + " beaten in " + t.name };
     }
     if (L.level && topTeamLevel() < L.level) return { open: false, need: "a team creature at Lv " + L.level };
+    if (L.flag && !q.flags[L.flag]) return { open: false, need: L.need || L.flag };
     return { open: true, need: "" };
   }
   const sideOpen = road => sideLock(road).open;
 
   // In the town: a trail out through a gap in the tree wall to a gate, barred by a guard or a plasma wall.
   function buildSideGate(area, info, lit, glow, solid, keepClear, zc, road) {
-    const s = road.dir, half = area.half, gz = zc + road.gateDz;
-    const x0 = s * 2.1, x1 = s * (half + 6.6), gx = s * (half + 4.6);
+    const s = road.dir, half = area.half;
+    let gz = zc + road.gateDz;
+    for (let k = 0; k < 12 && (info.branches || []).some(b => b.side === s && Math.abs(b.z - gz) < 9); k++) gz = zc + road.gateDz + (k % 2 ? -1 : 1) * 6 * Math.ceil((k + 1) / 2);
+    road.gz = gz;
+    const x0 = (info.layout ? info.layout.streetX(gz) : info.pathX ? info.pathX(gz) : 0) + s * 2.1, x1 = s * (half + 6.6), gx = s * (half + 4.6);
     const path = shade(area.path, -.05);
     cube(lit, (x0 + x1) / 2, .028, gz, Math.abs(x1 - x0), .05, 2.3, path);
     for (let k = 0; k < Math.abs(x1 - x0); k += 1.3) cube(lit, x0 + s * k, .056, gz + (k % 2.6 < 1.3 ? .4 : -.4), .5, .02, .4, shade(path, -.08));
@@ -58692,8 +59286,9 @@ void main() {
     (info.branches || (info.branches = [])).push({ side: s, z: gz });
     (info.pockets || (info.pockets = [])).push([Math.min(s * (half - 1), x1), Math.max(s * (half - 1), x1), gz - 1.6, gz + 1.6]);
     // Trees close the trail's end and sides beyond the town's tree wall.
-    for (const dz of [-3.4, 3.4]) for (let x = half + 4; x < half + 9; x += 2) { tree(lit, s * x, gz + dz, seeded(77 + x * 3 + dz), 1.05, THEMES[TOWN_THEME[area.index]]); solid(s * x, gz + dz, .9, .9); }
-    for (let dz = -4; dz <= 4; dz += 2) tree(lit, s * (half + 9.4), gz + dz, seeded(91 + dz * 5), 1.15, THEMES[TOWN_THEME[area.index]]);
+    const gTheme = THEMES[area.kind === "town" ? TOWN_THEME[area.index] : area.route.theme];
+    for (const dz of [-3.4, 3.4]) for (let x = half + 4; x < half + 9; x += 2) { tree(lit, s * x, gz + dz, seeded(77 + x * 3 + dz), 1.05, gTheme); solid(s * x, gz + dz, .9, .9); }
+    for (let dz = -4; dz <= 4; dz += 2) tree(lit, s * (half + 9.4), gz + dz, seeded(91 + dz * 5), 1.15, gTheme);
     solid(s * (half + 8.4), gz, .6, 2.4);
     // The gate: an arch across the trail, turned to face the town.
     const arch = new T.Group();
@@ -58747,10 +59342,10 @@ void main() {
     const back = new T.Group();
     back.position.set(0, 0, z);
     info.group.add(back);
-    gateArch(back, familyColor(TOWNS[road.from].family));
+    gateArch(back, familyColor(roadParent(road).family));
     solid(-2.6, z, .65, .65);
     solid(2.6, z, .65, .65);
-    const plate = textPlane("TO " + TOWNS[road.from].name.toUpperCase(), { pw: 2.6, ph: .5, size: 44, bg: "#2d3a4a", color: "#f2ecd8", edge: "#141a22" });
+    const plate = textPlane("TO " + roadFromName(road).toUpperCase(), { pw: 2.6, ph: .5, size: 44, bg: "#2d3a4a", color: "#f2ecd8", edge: "#141a22" });
     plate.position.set(0, 6.35, z - .56);
     plate.rotation.y = Math.PI;
     back.parent.add(plate);
@@ -58766,6 +59361,10 @@ void main() {
     return false;
   }
   function sideFrame(now) {
+    const ev = eventToday();
+    if (ev && world.current && !today().done.evNote) { today().done.evNote = true; B.toast(ev.icon + " Today in the Wilds: " + ev.name + "! See Keeper › Missions."); }
+    missionFrame();
+    rivalFrame();
     for (const g of world.sideGates || []) {
       if (!g.area.group.visible) continue;
       const open = sideOpen(g.road);
@@ -58814,39 +59413,21 @@ void main() {
     const town = area.town, road = area.side, half = area.half;
     const svc = serviceHouses(road.from);
     const homes = HOUSES[town.key] || [];
-    const plan = [[svc.heal, -1, 15], [homes[0], -1, 3], [svc.mart, 1, 15], [homes[1], 1, 3]];
-    plan.forEach(([hd, side, dz], i) => {
-      if (!hd) return;
-      const door = placeBuilding(info, lit, glow, solid, keepClear, side * 9.5, zc + dz, -side, hd, town, i, side * 2.1);
-      if (hd.service === "heal") { info.heal = { x: door.x, z: door.z }; world.heals.push({ ...info.heal, area: info }); }
-    });
-    for (const dz of [21, 9, -4, -16]) for (const side of [-1, 1]) {
-      const x = side * 3, z = zc + dz;
-      put(lit, G.cyl6, x, 1.3, z, .07, 2.6, .07, "#3a3530");
-      put(lit, G.box, x, 2.65, z, .32, .12, .32, "#3a3530");
-      put(glow, G.ball, x, 2.45, z, .16, .2, .16, "#ffe7a8");
-      solid(x, z, .15, .15);
-    }
     // The trial (a Well's own, moved out here) or the tower.
-    const trialTown = town.trial ? TOWNS.find(t => t.key === town.trial) : town;
-    buildTrialEntrance(area, info, lit, glow, solid, keepClear, zc, trialTown);
+    const trialTown = town.trial ? TOWNS.find(t => t.key === town.trial) : TRIALS[town.key] ? town : null;
+    const L = layoutTown(area, info, lit, glow, solid, keepClear, zc, { town, theme: town.theme, side: true, buildings: [svc.heal, svc.mart, ...homes], trial: trialTown });
     sign(info, town.name, 4, area.z0 - 3, Math.PI);
     (town.folk || []).forEach(([name, line], i) => {
-      const spot = [[-4.4, zc + 8.5], [4.6, zc - 9]][i];
-      addNpc(info, { kind: "talk", name, x: spot[0], z: spot[1], yaw: i ? -Math.PI / 2 : Math.PI / 2, lines: [line], townIndex: road.from, look: LOOKS[(road.from * 3 + i + 5) % LOOKS.length] });
+      const spot = L.folk[i] || { x: L.streetX(zc) + 3.5, z: zc - i * 5, s: 1 };
+      addNpc(info, { kind: "talk", name, x: spot.x, z: spot.z, yaw: spot.s > 0 ? -Math.PI / 2 : Math.PI / 2, lines: [line], townIndex: road.from, look: LOOKS[(road.from * 3 + i + 5) % LOOKS.length] });
     });
-    // A little square with a bench and planters on the west side.
-    {
-      const bx = -12, bz = zc - 14;
-      put(lit, G.cyl16, bx, .03, bz, 5, .06, 5, shade(area.path, .04));
-      put(lit, G.cyl16, bx, .4, bz, 1.4, .8, 1.4, "#8b8577");
-      put(glow, G.cyl16, bx, .82, bz, 1.1, .04, 1.1, familyColor(town.family));
-      cube(lit, bx + 3, .45, bz, .6, .1, 2, "#6b4a2e");
-      solid(bx, bz, 1.5, 1.5);
-      solid(bx + 3, bz, .4, 1.1);
-      keepClear.push([bx, bz, 5.5, 5.5]);
+    if (!area.next) for (let x = -half; x <= half; x += 2.4) tree(lit, x, area.z1 + 1.5, seeded(57 + x * 7), 1.2, THEMES[town.theme]);
+    if (town.mission) missionGiver(area, info, L, town);
+    if (town.key === "farwatch") {
+      const sp = L.folk[3] || { x: L.streetX(zc) - 4, z: zc - 6, s: -1 };
+      const npc = addNpc(info, { kind: "rivalTown", name: RIVAL, x: sp.x, z: sp.z, yaw: sp.s > 0 ? -Math.PI / 2 : Math.PI / 2, look: RIVAL_LOOK });
+      npc.hidden = () => !rivalDone(RIVAL_MEETS.length - 1);
     }
-    for (let x = -half; x <= half; x += 2.4) tree(lit, x, area.z1 + 1.5, seeded(57 + x * 7), 1.2, THEMES[town.theme]);
   }
 
   // Mossgate's Well barrier (r256): across the trail at the south end of Hollowroot Wood.
@@ -58934,6 +59515,7 @@ void main() {
         look: LOOKS[(area.index * 2 + i) % LOOKS.length] });
       keepClear.push([x, z, 1.5, 1.5]);
     });
+    placeRival(area, info, pathX);
 
     // A supply satchel or two to find.
     for (let i = 0; i < 2; i++) {
@@ -58968,6 +59550,8 @@ void main() {
 
     // Landmarks get their own scenery; every route gets activity spots.
     buildSpots(area, info, lit, glow, solid, keepClear, zc, rand, theme, pathX);
+    if (!area.side) SIDE_ROADS.filter(r => r.fromArea === area.key).forEach(road => buildSideGate(area, info, lit, glow, solid, keepClear, zc, road));
+    if (area.side && !area.next && area.route.end) buildRoadEnd(area, info, lit, glow, solid, keepClear);
 
     // Theme details.
     if (route.landmark) {
@@ -59416,6 +60000,10 @@ void main() {
           hidden: () => { const st = sideState(id); return !st || st.s !== 1 || !!st.got; } };
         info.npcs.push(npc);
         world.npcs.push(npc);
+      } else if (d.kind === "boss") {
+        const npc = addNpc(info, { kind: "missionBoss", quest: id, name: d.boss, x, z, yaw: rand() * 6, look: d.look });
+        info.solids.pop();
+        npc.hidden = () => { const st = sideState(id); return !st || st.s !== 1 || !!st.got; };
       }
     }
 
@@ -59720,6 +60308,7 @@ void main() {
     }
     close();
     questTick("fish");
+    eventFish();
     const table = fishTable(route);
     if (Math.random() < .72 && table.length && alive()) {
       await talk("", "You hooked something big!");
@@ -59864,6 +60453,23 @@ void main() {
       return u;
     };
     mapBits = { q, seen: dec(q.map?.seen), walk: dec(q.map?.walk), dirty: false };
+    if (q.map && q.mapV !== LAYOUT_V) {
+      // r273: the towns grew, so everything south of Mossgate moved. Move each explored cell to its new row.
+      const oldRows = Math.ceil((START_Z - OLD_SOUTH) / MAP_CELL) + 2, move = u => {
+        const v = new Uint8Array(n);
+        for (let r = 0; r < oldRows; r++) {
+          const nz = oldToNewZ(START_Z - (r + .5) * MAP_CELL);
+          if (nz == null) continue;
+          const nr0 = Math.floor((START_Z - nz) / MAP_CELL), span = r < oldRows ? 2 : 1;
+          for (let c = 0; c < MAP_COLS; c++) if (bitHas(u, r * MAP_COLS + c)) for (let k = 0; k < span; k++) { const nr = nr0 + k; if (nr >= 0 && nr < MAP_ROWS) bitPut(v, nr * MAP_COLS + c); }
+        }
+        return v;
+      };
+      mapBits.seen = move(mapBits.seen);
+      mapBits.walk = move(mapBits.walk);
+      mapBits.dirty = true;
+    }
+    q.mapV = LAYOUT_V;
     return mapBits;
   }
   function mapStore() {
@@ -59894,14 +60500,44 @@ void main() {
   }
   // Draws the explored world: ground you've seen, the road, buildings, places you discovered,
   // and dots along the exact way you walked. Nothing you haven't been near is shown.
-  // Side roads (r252) are drawn turned, running east or west from their town's gate.
-  const MAIN_ROWS = Math.ceil((START_Z - MAIN_SOUTH) / MAP_CELL) + 2;
-  const SIDE_REACH = 6.6; // the side road's map start, beyond the town's edge
-  // A point on a side road, in main-map coordinates.
-  function sideToMain(road, x, z) {
-    const gz = townCenter(road.from) + road.gateDz, d = road.routeArea.z0 - z;
-    return { x: road.dir * (TOWN_HALF + SIDE_REACH + d), z: gz + road.dir * x };
+  // r273: the map bends. Each area is drawn turned by its own heading and hinged to the one before it;
+  // side roads and branches leave from their gates at right angles, so the Wilds read as a country rather
+  // than one long line, with room for new regions to branch off anywhere (MAP_BEND, mapPlace, mapPt).
+  const SIDE_REACH = 6.6; // a side road's map start, beyond its parent's edge
+  const MAP_BEND = { town: [.12, -.1], r0: [.42, -.38], lm: [-.18, .22], r2: [-.3, .34] };
+  const MAP_REGION = [0, .5, .12, -.45, -.15, .4, 0]; // each region's overall heading, so the road meanders
+  let mapPlaces = null;
+  function mapPlace(area) {
+    if (!mapPlaces) {
+      mapPlaces = new Map();
+      let o = { x: 0, y: 0 };
+      for (let i = 0; i < MAIN_AREAS; i++) {
+        const a = AREAS[i], alt = a.index % 2;
+        const kind = a.kind === "town" ? "town" : a.route.landmark ? "lm" : a.leg === 0 ? "r0" : "r2";
+        const ang = (MAP_REGION[a.index] || 0) + MAP_BEND[kind][alt], len = a.z0 - a.z1;
+        mapPlaces.set(a, { x: o.x, y: o.y, ang });
+        o = { x: o.x - len * Math.sin(ang), y: o.y + len * Math.cos(ang) };
+      }
+      for (const road of SIDE_ROADS) {
+        const par = roadParent(road);
+        mapPlaces.set(road.areas[0], { x: 0, y: 0, ang: 0 });
+        const st = mapPtRaw(mapPlaces.get(par), par, road.dir * (par.half + SIDE_REACH), roadGateZ(road));
+        let at = { x: st.x, y: st.y };
+        const base = mapPlaces.get(par).ang - road.dir * Math.PI / 2;
+        road.areas.forEach((a, k) => {
+          const ang = base + (k === 0 ? 0 : (k % 2 ? .28 : -.22) * road.dir), len = a.z0 - a.z1;
+          mapPlaces.set(a, { x: at.x, y: at.y, ang });
+          at = { x: at.x - len * Math.sin(ang), y: at.y + len * Math.cos(ang) };
+        });
+      }
+    }
+    return mapPlaces.get(area) || { x: 0, y: 0, ang: 0 };
   }
+  function mapPtRaw(P, area, x, z) {
+    const d = area.z0 - z, c = Math.cos(P.ang), s = Math.sin(P.ang);
+    return { x: P.x + x * c - d * s, y: P.y + x * s + d * c };
+  }
+  const mapPt = (area, x, z) => mapPtRaw(mapPlace(area), area, x, z);
   function drawMap(wrap, width) {
     mapStore();
     const m = mapData(), q = S(), p = B.le.player.position;
@@ -59910,17 +60546,18 @@ void main() {
       for (let r = Math.max(0, rowOf(z0)); r <= Math.min(MAP_ROWS - 1, rowOf(z1)); r++) for (let c = 0; c < MAP_COLS; c++) if (bitHas(m.seen, r * MAP_COLS + c)) return true;
       return false;
     };
-    let last = 0;
-    for (let r = MAIN_ROWS - 1; r >= 0 && !last; r--) for (let c = 0; c < MAP_COLS; c++) if (bitHas(m.seen, r * MAP_COLS + c)) { last = r; break; }
+    const seenAt = (x, z) => { const r = rowOf(z), c = Math.floor((x - MAP_X0) / MAP_CELL); return r >= 0 && r < MAP_ROWS && c >= 0 && c < MAP_COLS && bitHas(m.seen, r * MAP_COLS + c); };
     const hereArea = world.interior ? world.interior.door.area.area : areaAt(p.z);
-    const hereRoad = hereArea && hereArea.side ? hereArea.side : null;
-    const hereRow = world.interior || hereRoad ? (hereRoad ? rowOf(townCenter(hereRoad.from)) : 0) : rowOf(p.z);
-    const rows = Math.min(MAIN_ROWS, Math.max(last, hereRow) + 10);
-    // Side roads you've set foot on widen the map on their side.
-    const roads = SIDE_ROADS.filter(r => anySeen(r.routeArea.z0, r.townArea.z1 + 1));
-    const reach = road => TOWN_HALF + SIDE_REACH + (road.routeArea.z0 - road.townArea.z1) + 4 - (-MAP_X0);
-    const extW = Math.max(0, ...roads.filter(r => r.dir < 0).map(reach)), extE = Math.max(0, ...roads.filter(r => r.dir > 0).map(reach));
-    const sc = width / (MAP_COLS * MAP_CELL), W2 = Math.ceil(width + (extW + extE) * sc), H2 = Math.ceil(rows * MAP_CELL * sc);
+    const shown = AREAS.filter(a => a === hereArea || anySeen(a.z0, a.z1 + 1));
+    if (!shown.length) shown.push(AREAS[0]);
+    // The box around everything shown, with a margin.
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (const a of shown) for (const lx of [-a.half - 16, a.half + 16]) for (const z of [a.z0, a.z1]) {
+      const t = mapPt(a, lx, z);
+      x0 = Math.min(x0, t.x); x1 = Math.max(x1, t.x); y0 = Math.min(y0, t.y); y1 = Math.max(y1, t.y);
+    }
+    y0 -= 8; y1 += 24;
+    const sc = width / (MAP_COLS * MAP_CELL), W2 = Math.ceil((x1 - x0) * sc), H2 = Math.ceil((y1 - y0) * sc);
     const dpr = W2 * H2 < 2.5e6 ? Math.min(2, window.devicePixelRatio || 1) : 1;
     const cv = el("canvas");
     cv.width = Math.round(W2 * dpr);
@@ -59931,132 +60568,109 @@ void main() {
     g.scale(dpr, dpr);
     g.fillStyle = "#15111f";
     g.fillRect(0, 0, W2, H2);
-    const ox = extW * sc;
-    g.translate(ox, 0);
-    const X = x => (x - MAP_X0) * sc, Z = z => (START_Z - z) * sc, cellPx = MAP_CELL * sc;
-    const seenAt = (x, z) => { const r = rowOf(z), c = Math.floor((x - MAP_X0) / MAP_CELL); return r >= 0 && r < MAP_ROWS && c >= 0 && c < MAP_COLS && bitHas(m.seen, r * MAP_COLS + c); };
-    // One stretch of the world (the main road, or a side road under a turned canvas).
-    function region(zTop, zBot, list) {
-      const r0 = Math.max(0, rowOf(zTop)), r1 = Math.min(MAP_ROWS - 1, rowOf(zBot + .01));
+    const MX = x => (x - x0) * sc, MY = y => (y - y0) * sc, cellPx = MAP_CELL * sc;
+    const at = (a, x, z) => { const t = mapPt(a, x, z); return [MX(t.x), MY(t.y)]; };
+    const infoOf = a => world.areas.find(i => i.area === a);
+    // Each area in its own turned frame: x across, distance from its north end down.
+    for (const a of shown) {
+      const P = mapPlace(a), info = infoOf(a);
+      g.save();
+      g.translate(MX(P.x), MY(P.y));
+      g.rotate(P.ang);
+      const LX = x => x * sc, LY = z => (a.z0 - z) * sc;
+      const r0 = Math.max(0, rowOf(a.z0)), r1 = Math.min(MAP_ROWS - 1, rowOf(a.z1 + .01));
+      g.fillStyle = a.ground;
       for (let r = r0; r <= r1; r++) {
-        const area = areaAt(START_Z - (r + .5) * MAP_CELL);
-        if (!area || !list.includes(area)) continue;
-        for (let c = 0; c < MAP_COLS; c++) {
-          if (!bitHas(m.seen, r * MAP_COLS + c)) continue;
-          g.fillStyle = area.ground;
-          g.fillRect(c * cellPx - .5, r * cellPx - .5, cellPx + 1, cellPx + 1);
-        }
+        const zc = START_Z - (r + .5) * MAP_CELL;
+        if (zc > a.z0 || zc <= a.z1) continue;
+        for (let c = 0; c < MAP_COLS; c++) if (bitHas(m.seen, r * MAP_COLS + c)) g.fillRect(LX(MAP_X0 + c * MAP_CELL) - .5, LY(START_Z - r * MAP_CELL) - .5, cellPx + 1, cellPx + 1);
       }
-      for (let z = zTop; z > zBot; z -= 1) {
-        const area = areaAt(z);
-        if (!area || !list.includes(area)) continue;
-        const info = world.areas.find(i => i.area === area);
-        const x = area.kind === "town" ? 0 : info?.pathX ? info.pathX(z) : 0;
-        if (!seenAt(x, z)) continue;
-        g.fillStyle = area.path || "#d8c89a";
-        g.fillRect(X(x - 1.8), Z(z), 3.6 * sc, sc + .5);
+      g.fillStyle = a.path || "#d8c89a";
+      for (let z = a.z0; z > a.z1; z -= 1) {
+        const x = a.kind === "town" ? (info?.layout ? info.layout.streetX(z) : 0) : info?.pathX ? info.pathX(z) : 0;
+        if (seenAt(x, z)) g.fillRect(LX(x - 1.8), LY(z), 3.6 * sc, sc + .5);
       }
-      for (const info of world.areas) {
-        if (!list.includes(info.area)) continue;
+      if (info) {
         for (const door of info.doors || []) {
-          const cx = door.x - (door.face || 0) * 3.6;
+          const cx = door.ang != null ? door.x - Math.cos(door.ang) * 3.9 : door.x - (door.face || 0) * 3.6, dzc = door.ang != null ? door.z - Math.sin(door.ang) * 3.9 : door.z - (door.fz || 0) * 3.6;
           if (!seenAt(cx, door.z) && !seenAt(door.x, door.z)) continue;
           g.fillStyle = door.house.roof || "#7a5a3a";
-          g.fillRect(X(cx - 2.8), Z(door.z + 2.6), 5.6 * sc, 5.2 * sc);
+          g.fillRect(LX(cx - 2.8), LY(dzc + 2.6), 5.6 * sc, 5.2 * sc);
           if (door.house.service === "heal") {
+            g.save(); g.translate(LX(cx), LY(dzc)); g.rotate(-P.ang);
             g.fillStyle = "#fff"; g.font = "900 " + Math.max(10, 4 * sc) + "px system-ui"; g.textAlign = "center"; g.textBaseline = "middle";
-            g.fillText("✚", X(cx), Z(door.z));
+            g.fillText("✚", 0, 0);
+            g.restore();
           }
         }
         for (const pk of info.pocketList || []) {
           if (!q.flags["found:" + pk.key]) continue;
           g.strokeStyle = "#ffd76a"; g.lineWidth = 2;
-          g.beginPath(); g.arc(X(pk.cx), Z(pk.cz), 6 * sc, 0, Math.PI * 2); g.stroke();
+          g.beginPath(); g.arc(LX(pk.cx), LY(pk.cz), 6 * sc, 0, Math.PI * 2); g.stroke();
         }
       }
       g.fillStyle = "#ffffffb0";
-      for (let r = r0; r <= r1; r++) for (let c = 0; c < MAP_COLS; c++) {
-        if (!bitHas(m.walk, r * MAP_COLS + c)) continue;
-        g.beginPath(); g.arc((c + .5) * cellPx, (r + .5) * cellPx, Math.max(1.4, cellPx * .16), 0, Math.PI * 2); g.fill();
+      for (let r = r0; r <= r1; r++) {
+        const zc = START_Z - (r + .5) * MAP_CELL;
+        if (zc > a.z0 || zc <= a.z1) continue;
+        for (let c = 0; c < MAP_COLS; c++) {
+          if (!bitHas(m.walk, r * MAP_COLS + c)) continue;
+          g.beginPath(); g.arc(LX(MAP_X0 + (c + .5) * MAP_CELL), LY(zc), Math.max(1.4, cellPx * .16), 0, Math.PI * 2); g.fill();
+        }
       }
-    }
-    const mainAreas = AREAS.slice(0, MAIN_AREAS);
-    region(START_Z, START_Z - rows * MAP_CELL, mainAreas);
-    // Side roads, turned to run east or west from their gate.
-    for (const road of roads) {
-      const start = sideToMain(road, 0, road.routeArea.z0);
-      g.save();
-      g.translate(X(start.x), Z(start.z));
-      g.rotate(-road.dir * Math.PI / 2);
-      g.translate(-X(0), -Z(road.routeArea.z0));
-      region(road.routeArea.z0, road.townArea.z1, [road.routeArea, road.townArea]);
       g.restore();
-      // The trail from the town's gate to the start of the road.
-      const gz = townCenter(road.from) + road.gateDz;
-      if (seenAt(road.dir * (TOWN_HALF + 2), gz)) {
-        g.fillStyle = road.routeArea.path;
-        const a = X(road.dir * TOWN_HALF), b = X(start.x);
-        g.fillRect(Math.min(a, b), Z(gz) - 1.8 * sc, Math.abs(b - a), 3.6 * sc);
-      }
+    }
+    // The trail from each gate you've seen to the start of its road.
+    for (const road of SIDE_ROADS) {
+      const par = roadParent(road), gz = roadGateZ(road);
+      if (!seenAt(road.dir * (par.half + 2), gz)) continue;
+      const [ax, ay] = at(par, road.dir * par.half, gz), [bx, by] = at(road.areas[0], 0, road.areas[0].z0);
+      g.strokeStyle = road.routeArea.path; g.lineWidth = 3.6 * sc; g.lineCap = "round";
+      g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke();
+      if (!sideOpen(road)) { g.font = "900 " + Math.max(11, 4 * sc) + "px system-ui"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("🔒", (ax + bx) / 2, (ay + by) / 2); }
     }
     // Names of discovered hidden places.
-    g.textAlign = "left";
     for (const info of world.areas) for (const pk of info.pocketList || []) {
-      if (!q.flags["found:" + pk.key]) continue;
-      let px = pk.cx, pz = pk.cz;
-      if (info.area.side) { if (!roads.includes(info.area.side)) continue; const t = sideToMain(info.area.side, pk.cx, pk.cz); px = t.x; pz = t.z; }
-      g.fillStyle = "#ffd76a"; g.font = "700 10px system-ui";
-      g.textAlign = px > 0 ? "right" : "left";
-      g.fillText(pk.name, X(px) + (px > 0 ? -8 * sc : 8 * sc), Z(pz) + 3);
+      if (!q.flags["found:" + pk.key] || !shown.includes(info.area)) continue;
+      const [px, py] = at(info.area, pk.cx, pk.cz);
+      g.fillStyle = "#ffd76a"; g.font = "700 10px system-ui"; g.textBaseline = "alphabetic";
+      g.textAlign = pk.cx > 0 ? "right" : "left";
+      g.fillText(pk.name, px + (pk.cx > 0 ? -8 * sc : 8 * sc), py + 3);
     }
     // Area names, once you've been there.
-    const nameTag = (label, x, y, town, align) => {
+    const nameTag = (label, x, y, town) => {
       g.font = (town ? "900 13px" : "700 10px") + " system-ui";
+      g.textAlign = "left"; g.textBaseline = "alphabetic";
       label.split("\n").forEach((line, i) => {
-        const w = g.measureText(line).width, yy = y + i * 12, xx = align === "center" ? x - w / 2 - 4 : x;
+        const w = g.measureText(line).width, yy = y + i * 12, xx = Math.max(4, Math.min(W2 - w - 4, x - w / 2));
         g.fillStyle = "#15111fcc"; g.fillRect(xx - 4, yy - 10, w + 8, 14);
-        g.fillStyle = town ? "#ffd76a" : "#e6dcf0"; g.textAlign = "left"; g.fillText(line, xx, yy + 1);
+        g.fillStyle = town ? "#ffd76a" : "#e6dcf0"; g.fillText(line, xx, yy + 1);
       });
     };
-    for (const area of mainAreas) {
-      const zc = (area.z0 + area.z1) / 2;
-      if (Z(area.z0) > H2) break;
-      if (!anySeen(area.z0, area.z1 + 1)) continue;
-      const star = Object.entries(SIDE).some(([id, d]) => d.area === area.key && q.side[id]?.s === 1 && !q.side[id].got);
-      nameTag((area.kind === "town" ? area.name : area.name.replace(" · ", "\n")) + (star ? " ★" : ""), 7, Z(zc), area.kind === "town");
-    }
-    for (const road of roads) for (const area of [road.routeArea, road.townArea]) {
-      if (!anySeen(area.z0, area.z1 + 1)) continue;
-      const c = sideToMain(road, 0, (area.z0 + area.z1) / 2);
-      nameTag(area.kind === "town" ? area.name : area.name.replace(" · ", "\n"), X(c.x), Z(c.z) - (area.kind === "town" ? 34 : 24) * (sc / 3.75), area.kind === "town", "center");
-    }
-    // Closed roads you've found: a small padlock by the gate.
-    for (const road of SIDE_ROADS) {
-      const gz = townCenter(road.from) + road.gateDz, gx = road.dir * (TOWN_HALF + 3);
-      if (!seenAt(gx, gz) || sideOpen(road)) continue;
-      g.font = "900 " + Math.max(11, 4 * sc) + "px system-ui"; g.textAlign = "center"; g.textBaseline = "middle";
-      g.fillText("🔒", X(gx), Z(gz));
+    for (const a of shown) {
+      if (!anySeen(a.z0, a.z1 + 1)) continue;
+      const star = Object.entries(SIDE).some(([id, d]) => d.area === a.key && q.side[id]?.s === 1 && !q.side[id].got);
+      const [lx, ly] = at(a, -(a.half + 4), (a.z0 + a.z1) / 2);
+      nameTag((a.kind === "town" ? a.name : a.name.replace(" · ", "\n")) + (star ? " ★" : ""), lx, ly, a.kind === "town");
     }
     // You.
     let me = null;
-    if (!world.interior && p.z < START_Z + 2) me = hereRoad ? sideToMain(hereRoad, p.x, p.z) : { x: p.x, z: p.z };
+    if (!world.interior && p.z < START_Z + 2 && hereArea) { const [mx, my] = at(hereArea, p.x, p.z); me = { x: mx, y: my }; }
     if (me) {
       g.fillStyle = "#ef4f45"; g.strokeStyle = "#fff"; g.lineWidth = 2.5;
-      g.beginPath(); g.arc(X(me.x), Z(me.z), 6, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.beginPath(); g.arc(me.x, me.y, 6, 0, Math.PI * 2); g.fill(); g.stroke();
     }
     wrap.append(cv);
-    if (extW + extE > 0) wrap.style.overflowX = "auto";
+    wrap.style.overflowX = "auto";
     let focus = me;
-    if (!focus && world.interior) {
-      const a = world.interior.door.area.area;
-      focus = a.side ? sideToMain(a.side, 0, (a.z0 + a.z1) / 2) : { x: 0, z: (a.z0 + a.z1) / 2 };
-    }
-    focus = focus || { x: 0, z: p.z };
-    return { y: Z(focus.z), x: X(focus.x) + ox };
+    if (!focus && hereArea) { const [fx, fy] = at(hereArea, 0, (hereArea.z0 + hereArea.z1) / 2); focus = { x: fx, y: fy }; }
+    return focus || { x: W2 / 2, y: 0 };
   }
   function mapTab(h) {
     const q = S();
     const star = starToday();
+    const roamG = roamToday();
+    if (roamG && !today().done.roam) h.body.append(el("p", "wq-rumor", "🐾 Rumor: the guardian " + roamG.name + " was seen wandering " + roamG.areaName + " today."));
     if (star) h.body.append(el("p", "wq-rumor", "★ Rumor: a famous " + B.sports.sportName(star.star.sport) + " player was spotted on " + AREAS.find(a => a.key === star.area).name + " today."));
     const next = TOWNS.findIndex((t, i) => !t.final && !q.sigils.includes(i));
     h.body.append(el("p", "wq-muted", "Only places you've walked near show up. Explore off the path to fill in the map." + (next >= 0 ? " Next: the " + TOWNS[next].family + " Well in " + TOWNS[next].name + "." : "")));
@@ -60074,13 +60688,13 @@ void main() {
     }
     // Side roads you know about: open, or what they still need.
     {
-      const known = SIDE_ROADS.filter(r => q.visited.includes(TOWNS[r.from].key));
+      const known = SIDE_ROADS.filter(r => q.visited.includes(TOWNS[r.from].key) && (!r.fromArea || anySeenArea(roadParent(r))));
       if (known.length) {
         const box = el("div", "wq-forecast");
         box.append(el("b", "", "Side roads"));
         known.forEach(r => {
           const st = sideLock(r), what = TRIALS[r.town.trial || r.town.key];
-          const name = r.town.name + " (" + dirWord(r) + " of " + TOWNS[r.from].name + ")";
+          const name = r.town.name + " (" + dirWord(r) + " of " + roadFromName(r) + ")";
           box.append(el("span", "", (st.open ? (q.visited.includes(r.town.key) ? "✓ " : "➜ ") : "🔒 ") + name + (what ? " · " + what.name + (r.town.trial ? "" : ", a trainer tower") : "") +
             (st.open ? (q.visited.includes(r.town.key) ? "" : " · open") : " · needs " + st.need)));
         });
@@ -60094,6 +60708,11 @@ void main() {
     h.body.append(wrap);
     const pos = drawMap(wrap, Math.max(240, (h.body.clientWidth || 360) - 4));
     requestAnimationFrame(() => { h.body.scrollTop = Math.max(0, wrap.offsetTop + pos.y - h.body.clientHeight / 2); wrap.scrollLeft = Math.max(0, pos.x - wrap.clientWidth / 2); });
+  }
+  function anySeenArea(a) {
+    const m = mapData(), rowOf = z => Math.floor((START_Z - z) / MAP_CELL);
+    for (let r = Math.max(0, rowOf(a.z0)); r <= Math.min(MAP_ROWS - 1, rowOf(a.z1 + 1)); r++) for (let c = 0; c < MAP_COLS; c++) if (bitHas(m.seen, r * MAP_COLS + c)) return true;
+    return false;
   }
 
   // Town services are buildings too, and every one can be entered.
@@ -60835,6 +61454,27 @@ void main() {
     "The Alpha you face today will remember you.", "Someone in a nearby town needs your help. Knock on doors.", "A Goldberry is closer than you think.",
     "Today, patience beats power. Use your items.", "The wind changes. So will your luck."];
   // Who hands out each quest, and where.
+  // r273: homes in the branch towns.
+  Object.assign(HOUSES, {
+    reedhollow: [
+      { name: "Stilt House", wall: "#efe6cc", roof: "#5e7a3a", read: ["A flood log scratched into the door frame. The newest mark is higher than your head."],
+        residents: [{ name: "Granny Sedge", service: "rest", lines: ["Come in out of the damp, dear. The kettle's always on in a marsh town.", "Rest your team by the stove. Nothing dries a Puddlewink like a good stove."], look: { coat: "#6a7a4a", hat: "hood", hatColor: "#4a5a34", hair: "#e4ded2" } }] },
+      { name: "Reed Mill", wall: "#e4d8b4", roof: "#7a5a2a", tower: true, read: ["A miller's ledger: 'Reeds cut: 400 bundles. Reeds lost to the flood: 400 bundles.'"],
+        residents: [{ name: "Miller Garrow", lines: ["The mill wheel runs off the sluice race. No sluice, no race, no wheel, no flour.", "The marsh-keepers on the Saltreed road used to help us. Since the flood they battle anyone who comes near."], look: { coat: "#8a6a3a", hat: "cap", hatColor: "#5a4a2a" } }] }
+    ],
+    cairnmoor: [
+      { name: "Survey Office", wall: "#e2dccb", roof: "#3e4f6a", big: true, read: ["Map drawers, floor to ceiling. One drawer is labelled 'WEST OF AURORA (EMPTY)'."],
+        residents: [{ name: "Draughtsman Teo", lines: ["Every route you've walked was drawn in this room first. Well, after someone walked it. Then drawn here.", "Our survey crews went out on the moor a week ago. Only one came back."], look: { coat: "#3e4f6a", hat: "cap", hatColor: "#2a3446" } }] },
+      { name: "Shepherd's Croft", wall: "#ddd5c0", roof: "#5a4a3a", read: ["A tally of sheep, crossed out and replaced with a tally of Stone creatures. Then another of sheep."],
+        residents: [{ name: "Shepherd Morwen", service: "rest", lines: ["You've the look of someone who walked the Moorstone Track. Sit, rest.", "The cairns along the track were built by surveyors. Follow them and you'll never get lost. Mostly."], look: { coat: "#7a6a52", hat: "wide", hatColor: "#5a4a3a", hair: "#c8b8a0" } }] }
+    ],
+    farwatch: [
+      { name: "Expedition Hall", wall: "#f0ede4", roof: "#3e4f6a", big: true, read: ["A wall map. Aurora Summit on the right edge, then a few roads, then nothing but pencil marks and question marks."],
+        residents: [{ name: "Archivist Nell", lines: ["Every keeper who comes through signs the book. You're the first who's met Crownmorrow.", "West of the Steppe? We don't know yet. That's rather the point of Farwatch."], look: { coat: "#5a6a8a", hat: "hood", hatColor: "#3e4f6a" } }] },
+      { name: "Bunk Lodge", wall: "#e6e0d2", roof: "#6a4a3a", read: ["A notice: 'Bunks are first come, first served. Creatures sleep on the floor. No exceptions, Sergeant Mopwing.'"],
+        residents: [{ name: "Camp Cook Dagny", service: "rest", lines: ["Long trail from Aurora. Sit, eat, rest your team.", "The Steppe's beautiful and it'll eat you alive. Rest before you go."], look: { coat: "#8a5a3a", hair: "#3a2a20" } }] }
+    ]
+  });
   const GIVERS = {};
   Object.entries(HOUSES).forEach(([townKey, houses]) => houses.forEach(hd => hd.residents.forEach(r => {
     if (r.quest) GIVERS[r.quest] = { name: r.name, town: TOWNS.find(t => t.key === townKey).name, house: hd.name };
@@ -60842,6 +61482,630 @@ void main() {
   Object.entries(ROUTE_HOUSES).forEach(([key, hd]) => hd.residents.forEach(r => {
     if (r.quest) GIVERS[r.quest] = { name: r.name, town: AREAS.find(a => a.key === key).name, house: hd.name };
   }));
+  // r273: town missions for the branch towns (no Warden). Each is a chain of side quests given in turn by
+  // the same person in the town square, ending in a battle ("boss"). Two step kinds only missions use:
+  // beat (the named trainers beaten) and boss (a trainer who appears on a route while the step is open).
+  const MISSIONS = {
+    reedhollow: { title: "The Silted Sluice", giver: "Reeve Marisol", look: { coat: "#3f6a5a", cape: "#2b4a3e", hat: "wide", hatColor: "#c8b88a", hair: "#4a3020" },
+      steps: ["rh_calm", "rh_key", "rh_weed", "rh_diver", "rh_grell"], idle: ["Reedhollow's dry again, thanks to you. The mill's turning and the eels are back where they belong."] },
+    cairnmoor: { title: "The Missing Surveyors", giver: "Surveyor-General Hesk", look: { coat: "#4a4a3a", cape: "#3e4f6a", hat: "cap", hatColor: "#2a3446", hair: "#d8d2c8" },
+      steps: ["cm_pip", "cm_track", "cm_lamp", "cm_line", "cm_vorn"], idle: ["The moor's mapped again, cairn by cairn. The Survey Office owes you one, keeper."] },
+    farwatch: { title: "The Edge of the Map", giver: "Expedition Leader Ysolde", look: { coat: "#5a6a8a", cape: "#2d3a4a", hat: "hood", hatColor: "#2d3a4a", hair: "#e8e0d0" },
+      steps: ["fw_trail", "fw_journal", "fw_proof", "fw_gold", "fw_kestrel"], idle: ["The maps go a little further west every week now. When the surveyors find a way through, you'll be the first to know."] }
+  };
+  const missionOf = id => Object.entries(MISSIONS).find(([k, m]) => m.steps.includes(id)) || null;
+  Object.assign(SIDE, {
+    rh_calm: { kind: "beat", mission: "reedhollow", title: "Calm the marsh-keepers", trainers: ["Reed-cutter Wenna", "Eel-catcher Dob", "Marsh-keeper Ansel"],
+      hint: "Beat all three keepers on Route 19 · Saltreed Marsh, between Brinelight Cove and Reedhollow.",
+      intro: ["You came up the marsh road? Then you've met our marsh-keepers. Since the flood they've lost their heads, battling anyone who passes.",
+        "I'm Reeve Marisol. Reedhollow's sluice gate jammed shut a week ago and the marsh is creeping up the street.", "First things first: beat Wenna, Dob and Ansel on the Saltreed road. A good loss usually brings a keeper back to their senses."],
+      remind: "Wenna, Dob and Ansel, all three, on Route 19.", done: ["They came in sheepish and soaked, all three. Thank you, keeper.", "Now we can get to the sluice itself."],
+      reward: { cash: 120, items: { tonic: 3 } } },
+    rh_key: { kind: "find", mission: "reedhollow", title: "The sluice key", area: "route19", item: "Sluice Key",
+      hint: "Find the Sluice Key somewhere on Route 19 · Saltreed Marsh.",
+      intro: ["Old Hob had the sluice key when the water came up. He ran for it, and the key didn't make it home with him.", "It's somewhere on the Saltreed road. Brass, as long as your hand. Hard to miss, if it isn't under a heron."],
+      remind: "The Sluice Key, somewhere on the Saltreed road.", done: ["That's the one! Hob will cry. He cries at most things, but still."],
+      reward: { cash: 90, items: { mintberry: 2 }, shards: 2 } },
+    rh_weed: { kind: "fetch", mission: "reedhollow", title: "Clear the eel-weed", need: { mintberry: 3 },
+      hint: "Bring 3 Mintberries to Reeve Marisol in Reedhollow. Berry bushes grow on the routes.",
+      intro: ["The key turns, but the gate won't budge. Eel-weed has grown right through the hinges.", "Mintberry juice melts the stuff. Three should do it. The bushes on the marsh road are full of them, when the herons leave any."],
+      remind: "3 Mintberries, for the eel-weed.", done: ["Smell that? Mint and mud. The hinges are clear."],
+      reward: { cash: 90, items: { clear: 3 } } },
+    rh_diver: { kind: "show", mission: "reedhollow", title: "A diver for the inner gate", family: "Tide", minLv: 22,
+      hint: "Show Reeve Marisol a Tide creature at Lv 22 or higher on your team.",
+      intro: ["One more problem: the inner gate is under three fathoms of floodwater. None of us can reach it.", "A strong Tide creature could. Lv 22 or better. Bring one on your team and it can dive down and lift the bar."],
+      remind: "A Tide creature at Lv 22 or higher, on your team.", done: ["Down it goes... and there's the bar! Listen. Hear that? The water's moving.", "But someone jammed that bar on purpose. There were boot prints on the gate."],
+      reward: { cash: 120, items: { grand: 2 } } },
+    rh_grell: { kind: "boss", mission: "reedhollow", title: "The Bog Baron", area: "route19", boss: "Bog Baron Grell",
+      team: { fams: ["Tide", "Dusk"], size: 5, lv: [24, 27], ace: "Tide" }, look: { coat: "#3a3a2a", cape: "#2a2a1e", hat: "wide", hatColor: "#1e1e16", hair: "#2a2a1e" },
+      hint: "Find Bog Baron Grell on Route 19 · Saltreed Marsh and stop him.",
+      intro: ["The boot prints lead out onto the marsh. Grell. Calls himself the Bog Baron. He floods villages so the wild ones flee into his nets.",
+        "He's out on the Saltreed road now, I'd bet, waiting for the water to come back up. Stop him, keeper."],
+      remind: "Bog Baron Grell, out on the Saltreed road.", bossLines: ["Who opened my sluice? Do you know how long it took to jam that thing?", "Floods are good business, keeper. Wild ones run, I catch. Let's see you run."],
+      bossWin: ["My nets... my lovely flood... Fine. FINE. I'm going. The marsh is all yours."],
+      done: ["Grell's gone and the sluice is running. Reedhollow is dry for the first time in a week.", "This is from all of us. And the eel-catchers say you're welcome to their best spot any time."],
+      reward: { cash: 400, rare: 1, shards: 4 } },
+
+    cm_pip: { kind: "lost", mission: "cairnmoor", title: "The last surveyor", area: "route20", who: "Surveyor Pip Tallow", look: { coat: "#3e4f6a", hat: "cap", hatColor: "#c8b88a" },
+      hint: "Find Surveyor Pip Tallow somewhere on Route 20 · Moorstone Track.",
+      intro: ["Hesk. Surveyor-General, for what that's worth when I've lost my crew.", "Four surveyors went out on the moor. One came back, babbling about stolen cairns. Pip Tallow's still out there somewhere on the Moorstone Track.", "Find Pip. Please."],
+      remind: "Pip Tallow, somewhere on the Moorstone Track.", found: ["Oh, thank the cairns. I've been walking in circles for two days. Someone MOVED the cairns, keeper.", "I'm going home. Tell Hesk the markers are wrong."],
+      done: ["Pip's home and eating like a starving Stone pup. And the news is bad: someone's been moving our cairns.", "Every map we've drawn of the moor this month is wrong."],
+      reward: { cash: 200, items: { revive: 2 } } },
+    cm_track: { kind: "beat", mission: "cairnmoor", title: "Clear the Moorstone Track", trainers: ["Chainman Orrin", "Peat-digger Maud", "Moor Ranger Cobb"],
+      hint: "Beat all three keepers on Route 20 · Moorstone Track.",
+      intro: ["If someone's moving cairns, the keepers on the track saw something. They won't talk to a clerk.", "Beat Orrin, Maud and Cobb. Keepers always talk after a good battle."],
+      remind: "Orrin, Maud and Cobb, on the Moorstone Track.", done: ["They all say the same thing: a big fellow with a Stone team and a cart full of cairnstones, working at night.", "Claim-jumpers. Move the markers, and the land they mark is anyone's."],
+      reward: { cash: 220, items: { grand: 3 } } },
+    cm_lamp: { kind: "fetch", mission: "cairnmoor", title: "Relight the survey lamp", need: { wellshard: 8 },
+      hint: "Bring 8 Wellshards to Surveyor-General Hesk in Cairnmoor. Crystals and glints give them.",
+      intro: ["To re-survey the moor at night, when he works, I need the old survey lamp lit. It burns on Wellshards.", "Eight of them. Crystals on the routes, mostly. Bring them and we'll catch him at it."],
+      remind: "8 Wellshards, for the survey lamp.", done: ["There. That lamp can see a cairn from three hills away. Now we'll know which ones moved."],
+      reward: { cash: 240, items: { ether: 2 } } },
+    cm_line: { kind: "show", mission: "cairnmoor", title: "A line across the gorge", family: "Gale", minLv: 34,
+      hint: "Show Surveyor-General Hesk a Gale creature at Lv 34 or higher on your team.",
+      intro: ["The lamp shows it: he's built a false track across the Moorstone gorge. We need a survey line across to prove it.", "A Gale creature can carry it, Lv 34 or better. Bring one on your team."],
+      remind: "A Gale creature at Lv 34 or higher, on your team.", done: ["Across in one flight! The line proves it. The real track and his false one, side by side on paper.", "Now we know where he'll be tonight."],
+      reward: { cash: 260, items: { flask: 1 }, shards: 3 } },
+    cm_vorn: { kind: "boss", mission: "cairnmoor", title: "The claim-jumper", area: "route20", boss: "Claim-jumper Vorn",
+      team: { fams: ["Stone", "Ember"], size: 6, lv: [35, 38], ace: "Stone" }, look: { coat: "#5a4030", cape: "#3a2a1e", hat: "cap", hatColor: "#2a1e14", hair: "#1e1410" },
+      hint: "Confront Claim-jumper Vorn on Route 20 · Moorstone Track.",
+      intro: ["His name's Vorn. He's out on the Moorstone Track tonight with a cart of stolen cairnstones.", "Bring him down, keeper, and the moor goes back on the map."],
+      remind: "Claim-jumper Vorn, out on the Moorstone Track.", bossLines: ["A surveyor's errand-runner? Out here, at this hour?", "Land's worth what the markers say it's worth. And I move the markers."],
+      bossWin: ["Alright, alright! Take the stones. I'll put every cairn back where I found it. Mostly."],
+      done: ["Vorn's cart came rolling into town with every stolen cairnstone in it. The moor's ours again.", "The Survey Office pays its debts."],
+      reward: { cash: 700, rare: 1, shards: 6 } },
+
+    fw_trail: { kind: "beat", mission: "farwatch", title: "Prove yourself on the trail", trainers: ["Expedition Scout Rhee", "Frontier Keeper Mabry", "Veteran Keeper Isak"],
+      hint: "Beat the three keepers on Route 21 · Farwatch Trail.",
+      intro: ["Ysolde. I lead the expedition, such as it is.", "You met Crownmorrow and walked away. Impressive. But out here we judge by the trail, not the summit.", "Beat Rhee, Mabry and Isak on the Farwatch Trail. Then we'll talk about the Steppe."],
+      remind: "Rhee, Mabry and Isak, on the Farwatch Trail.", done: ["All three? Isak hasn't lost in a year. All right, keeper. Welcome to the expedition."],
+      reward: { cash: 400, items: { flask: 2 } } },
+    fw_journal: { kind: "find", mission: "farwatch", title: "The lost survey journal", area: "route22", item: "Survey Journal",
+      hint: "Find the expedition's Survey Journal on Route 22 · The Unmapped Steppe.",
+      intro: ["Our last survey party came back from the Steppe without their journal. Weeks of notes, dropped in a storm.", "It's out on the Unmapped Steppe somewhere. Bring it back and we'll know how far they got."],
+      remind: "The Survey Journal, somewhere on the Unmapped Steppe.", done: ["Weeks of notes... and look at the last page. 'A pass through the far ridge. Something guards it.'"],
+      reward: { cash: 450, items: { ether: 3 }, shards: 4 } },
+    fw_proof: { kind: "show", mission: "farwatch", title: "A creature worth following", rare: true,
+      hint: "Show Expedition Leader Ysolde a Super Rare (or rarer) creature card on your team.",
+      intro: ["Whatever guards that pass, our crews won't follow just anyone toward it.", "Bring a Super Rare creature on your team, or rarer. A creature like that, they'll follow anywhere."],
+      remind: "A Super Rare creature card or rarer, on your team.", done: ["Now THAT is a creature people will follow. The crews are packing."],
+      reward: { cash: 500, rare: 1 } },
+    fw_gold: { kind: "fetch", mission: "farwatch", title: "Supplies for the long walk", need: { goldberry: 2 },
+      hint: "Bring 2 Goldberries to Expedition Leader Ysolde in Farwatch. They're rare finds on berry bushes.",
+      intro: ["Last thing before we march: Goldberries. Two. They're the only thing that keeps a team on its feet that far out.", "Rare, I know. Berry bushes give one now and then."],
+      remind: "2 Goldberries, for the march.", done: ["Two Goldberries. Now we march.", "Except... a rival crew's been seen on the Steppe. Kestrel's lot. They'll try to reach the pass first."],
+      reward: { cash: 500, items: { flask: 2 }, shards: 4 } },
+    fw_kestrel: { kind: "boss", mission: "farwatch", title: "Race for the pass", area: "route22", boss: "Pathfinder Kestrel",
+      team: { fams: ["Gale", "Stone", "Dusk", "Ember", "Tide", "Grove"], size: 6, lv: [62, 66], ace: "Gale", rares: 2 }, look: { coat: "#6a3a3a", cape: "#2a1e1e", hat: "hood", hatColor: "#3a1e1e", hair: "#e0d0b0" },
+      hint: "Stop Pathfinder Kestrel on Route 22 · The Unmapped Steppe.",
+      intro: ["Kestrel's crew is camped on the Steppe, near the far end. If they reach the pass first they'll seal it and sell the way through.", "Stop Kestrel, keeper. Whatever's west of here belongs to everyone."],
+      remind: "Pathfinder Kestrel, near the far end of the Unmapped Steppe.", bossLines: ["Ysolde sent the Crownmorrow keeper? Flattering.", "Whatever's past that ridge, I found it first. My team says so."],
+      bossWin: ["...Fine. The pass is yours. Ysolde's. Everyone's. But you'll need more than a good team to get through it."],
+      done: ["Kestrel's crew packed up and went home. The pass is ours, and it stays open.", "The surveyors will start mapping what's beyond. When they find a way through, you'll hear it first."],
+      reward: { cash: 1200, rare: 2, shards: 8 } }
+  });
+  Object.entries(MISSIONS).forEach(([key, m]) => m.steps.forEach(id => {
+    const road = SIDE_ROADS.find(r => r.town.key === key);
+    GIVERS[id] = { name: m.giver, town: road ? road.town.name : key, house: "" };
+  }));
+  // --- The rival (r273) ------------------------------------------------------------------------------
+  // Sable Quinn started the same day you did and keeps turning up on the road south, a little stronger
+  // each time. Their partner is the starter that beats yours. Five meetings, then a daily rematch in Farwatch.
+  const RIVAL = "Sable Quinn";
+  const RIVAL_LOOK = { coat: "#7a3a8a", cape: "#3a1e4a", hat: "cap", hatColor: "#f2c84a", hair: "#2a1e14", staff: "#f2c84a" };
+  const RIVAL_MEETS = [
+    { area: "route1", need: q => q.flags.started, size: 2, lv: [6, 8],
+      hi: ["Hey! You're the other new keeper. Ilse said someone picked a partner today too.", "I'm Sable. Sable Quinn. I'm going to win all six sigils, so we might as well find out who's better right now!"],
+      win: ["Okay, okay, you got me. First battle doesn't count. Well, it counts. But I'll get you next time!"], lose: ["Ha! Told you. See you down the road, keeper!"] },
+    { area: "route2b", need: q => q.sigils.length >= 1, size: 3, lv: [12, 14],
+      hi: ["There you are! I got my Grove sigil the same day as you. Bryony said I was 'enthusiastic'. I think that's good?", "My team's grown. Let's see if yours has kept up!"],
+      win: ["You're really good, you know that? Annoyingly good.", "I'm heading to Tidewater. Race you!"], lose: ["Yes! One each. Now it's a real rivalry!"] },
+    { area: "route4b", need: q => q.sigils.length >= 2, size: 4, lv: [20, 22],
+      hi: ["Two sigils each. Lighthouse Bluffs is where keepers always fight, did you know? It's tradition. I just made it up.", "Ready?"],
+      win: ["I lost again, but did you see my partner's last move? That's new. I'm getting closer."], lose: ["The bluffs are mine! Okay, back to training. You too."] },
+    { area: "route8b", need: q => q.sigils.length >= 4, size: 5, lv: [34, 36],
+      hi: ["Four sigils. I heard about the Stillhands too. Silas Mourne, right? If he tries anything at a Well while I'm there, he's getting a battle.", "But first: you."],
+      win: ["You've fought Stillhands and Wardens and me, and you still won. Fine. I'll train on the ridge for a while."], lose: ["Ha! Windgap Ridge, Sable Quinn, victorious. Write it down."] },
+    { area: "route12b", need: q => q.sigils.length >= 6, size: 6, lv: [48, 50], rare: true,
+      hi: ["Six sigils. Both of us. Just the Aurora Summit left.", "Whoever wins this one walks up the mountain first. No pressure.", "Okay, a little pressure. Let's go!"],
+      win: ["...You go first. You earned it. Go show Crownmorrow what a keeper from the card shop can do.", "I'll be right behind you. Always am."], lose: ["I won! I actually won. You can still go up, of course. Just... behind me, a bit."] }
+  ];
+  function rivalPartner() {
+    const q = S(), card = B.w.collection.find(c => c.id === q.partner), info = card && W().dna(card);
+    const mine = info ? info.creatureId : [1, 26, 51][hashStr(String(q.partner || "x")) % 3];
+    return mine === 1 ? 26 : mine === 26 ? 51 : mine === 51 ? 1 : [1, 26, 51][hashStr(String(mine)) % 3];
+  }
+  function rivalTeam(meet) {
+    const M = typeof meet === "number" ? RIVAL_MEETS[meet] : meet, r = seeded(hashStr("rival:" + rivalPartner()));
+    const partner = rivalPartner(), pf = W().roster[partner - 1].family;
+    const fams = ["Grove", "Tide", "Ember", "Stone", "Gale", "Dusk"].filter(f => f !== pf);
+    // The same companions each time (seeded), one more per meeting; a Rare for the last.
+    const pool = W().roster.filter(c => c.id <= 150 && fams.includes(c.family) && ["C", "U"].includes(basePrint(c.id)?.tier));
+    const mates = [];
+    for (let g = 0; mates.length < 4 && g < 300; g++) { const c = pool[Math.floor(r() * pool.length)]; if (c && !mates.includes(c.id) && !mates.some(id => W().roster[id - 1].family === c.family)) mates.push(c.id); }
+    const rares = W().roster.filter(c => c.id <= 150 && c.family === fams[Math.floor(r() * fams.length)] && basePrint(c.id)?.tier === "R");
+    const team = mates.slice(0, M.size - 1 - (M.rare ? 1 : 0));
+    if (M.rare && rares.length) team.push(rares[Math.floor(r() * rares.length)].id);
+    team.push(partner);
+    return team.map((id, k) => ({ id, lv: M.lv[0] + Math.round((M.lv[1] - M.lv[0]) * k / Math.max(1, team.length - 1)) }));
+  }
+  const rivalDone = i => !!S().flags["rival:" + i];
+  const rivalCurrent = () => { const q = S(); for (let i = 0; i < RIVAL_MEETS.length; i++) if (!rivalDone(i)) return RIVAL_MEETS[i].need(q) ? i : -1; return -1; };
+  function placeRival(area, info, pathX) {
+    const i = RIVAL_MEETS.findIndex(m => m.area === area.key);
+    if (i < 0) return;
+    const z = (area.z0 + area.z1) / 2 + 6, x = pathX(z) + 1.2;
+    const npc = addNpc(info, { kind: "rival", meet: i, name: RIVAL, x, z, yaw: 0, look: RIVAL_LOOK });
+    info.solids.pop();
+    npc.hidden = () => rivalCurrent() !== i;
+  }
+  let rivalCool = 0;
+  function rivalFrame() {
+    if (busy() || engaged || world.interior || performance.now() < rivalCool) return;
+    const p = B.le.player.position;
+    for (const npc of world.npcs) {
+      if (npc.kind !== "rival" || npc.hidden() || !npc.area.group.visible) continue;
+      if (Math.hypot(p.x - npc.mesh.position.x, p.z - npc.mesh.position.z) < 4.2) { rivalCool = performance.now() + 15000; rivalFight(npc.meet, npc); return; }
+    }
+  }
+  async function rivalFight(i, npc) {
+    const q = S(), M = typeof i === "number" ? RIVAL_MEETS[i] : i, p = B.le.player.position;
+    if (npc) npc.mesh.rotation.y = Math.atan2(p.x - npc.mesh.position.x, p.z - npc.mesh.position.z);
+    await talk(RIVAL, M.hi);
+    const foes = rivalTeam(M).map((c, k) => trainerBattler("rival" + (typeof i === "number" ? i : "x"), c.id, c.lv, k));
+    const res = await battle({ kind: typeof i === "number" && i === RIVAL_MEETS.length - 1 ? "leader" : "trainer", foes, trainer: RIVAL, area: world.current });
+    if (res.outcome === "win") {
+      q.stats.trainers++;
+      q.stats.rival = (q.stats.rival || 0) + 1;
+      const coins = typeof i === "number" ? 30 + i * 45 : Math.round(M.lv[1] * 3);
+      if (typeof i === "number") {
+        q.flags["rival:" + i] = true;
+        rankXp(80 + i * 60, "rival");
+        addCash(coins);
+        const items = [{ tonic: 3 }, { grand: 2 }, { revive: 2 }, { ether: 2 }, { flask: 2 }][i];
+        Object.entries(items).forEach(([k, n]) => addItem(k, n));
+        if (i === RIVAL_MEETS.length - 1) grantPacks(RARE_PACK, 1);
+      }
+      save();
+      sfx("win");
+      await talk(RIVAL, M.win);
+      if (typeof i !== "number") {
+        addCash(coins);
+        const rare = Math.random() < LEADER_REMATCH_RARE;
+        if (rare) grantPacks(RARE_PACK, 1);
+        save();
+        await talk("", "You got " + money(coins) + " Wellcoins" + (rare ? " and a Wellspring Rare Pack!" : "."));
+        if (rare) await offerOpen([[RARE_PACK, 1]]);
+      } else {
+        await talk("", "You got " + money(coins) + " Wellcoins and some supplies from Sable" + (i === RIVAL_MEETS.length - 1 ? ", plus a Wellspring Rare Pack." : "."));
+        if (i === RIVAL_MEETS.length - 1) await offerOpen([[RARE_PACK, 1]]);
+      }
+    } else if (res.outcome === "lose") {
+      await talk(RIVAL, M.lose);
+      await blackout();
+    }
+    if (npc) npc.mesh.rotation.y = npc.yaw;
+  }
+  // After the story: Sable joins the Farwatch expedition and battles once a day, at your level.
+  async function rivalRematch(npc) {
+    const q = S(), day = today(), lv = Math.max(52, Math.min(MAX_LV, levelCap() - 2));
+    if (!rivalDone(RIVAL_MEETS.length - 1)) return talk(RIVAL, ["Farwatch! I came up the trail after you. Don't tell Ysolde I'm not on the expedition list."]);
+    if (day.done["rival"]) return talk(RIVAL, ["One a day, keeper. My team needs its beauty sleep. So does yours, honestly."]);
+    const ok = await choose(RIVAL, "Up for our daily battle?", [{ label: "Let's battle!", value: 1 }, { label: "Not now", value: 0 }]);
+    if (!ok) return talk(RIVAL, "Tomorrow, then!");
+    day.done["rival"] = true;
+    const meet = { size: 6, lv: [lv - 2, lv + 1], rare: true, hi: ["Same as always. Best team wins!"],
+      win: ["Again! Somehow. Tomorrow I'm winning, I've decided."], lose: ["Hah! Sable Quinn: rematch champion. Tomorrow, keeper."] };
+    await rivalFight(meet, npc);
+  }
+  // --- Card requests (r273) ---------------------------------------------------------------------
+  // Shop customers ask for particular Wildbound creature cards and pay well over book value (in shop cash).
+  // Three a day, picked from the types of the towns you've reached, each with a hint of where it lives.
+  // The board opens from the shop's 📋 button and from Keeper › Orders.
+  const REQ_WHO = ["Mrs. Albright", "a kid with a lunchbox", "Coach Ramos", "a collector in a trench coat", "Deb from the diner", "a nervous dad",
+    "two teenagers", "a retired Warden", "Mr. Okafor", "a girl in a Mosskip hoodie", "the mail carrier", "a binder collector"];
+  function requestsToday() {
+    const q = S(), day = B.day();
+    if (!q.requests || q.requests.day !== day) {
+      const r = seeded(7717 + day * 53), fams = TOWNS.filter(t => !t.final && q.visited.includes(t.key)).map(t => t.family);
+      if (!fams.length) fams.push("Grove");
+      const tiers = q.sigils.length >= 3 ? ["C", "U", "U", "R"] : ["C", "C", "U"], list = [];
+      for (let k = 0, g = 0; list.length < 3 && g < 300; g++) {
+        const tier = tiers[Math.floor(r() * tiers.length)];
+        const pool = W().roster.filter(c => c.id <= 150 && fams.includes(c.family) && basePrint(c.id)?.tier === tier);
+        const c = pool[Math.floor(r() * pool.length)];
+        if (!c || list.some(x => x.id === c.id)) continue;
+        const shimmer = list.length === 2 && r() < .3;
+        list.push({ id: c.id, shimmer, mult: Math.round((2 + r() * .8 + (shimmer ? .8 : 0)) * 10) / 10, who: REQ_WHO[Math.floor(r() * REQ_WHO.length)] });
+      }
+      q.requests = { day, list, done: [] };
+    }
+    return q.requests;
+  }
+  function requestMatches(req) {
+    const q = S();
+    return (B.w.collection || []).filter(c => c.wildboundPrintId && c.id !== q.partner && W().dna(c)?.creatureId === req.id && (!req.shimmer || (c.finish && c.finish !== "standard")))
+      .sort((a, b) => B.sports.value(a) - B.sports.value(b));
+  }
+  const requestPay = (req, card) => Math.max(10, Math.round(B.sports.value(card) * req.mult));
+  function whereLives(id) {
+    const seen = new Set(), out = [];
+    for (const a of AREAS) {
+      if (a.kind !== "route" || seen.has(a.name)) continue;
+      if (encounterTable(a.route).some(e => e.id === id)) { seen.add(a.name); out.push(a.name.split(" · ").pop()); }
+      if (out.length >= 3) break;
+    }
+    return out;
+  }
+  function requestsBody(body, refresh) {
+    const R = requestsToday();
+    body.append(el("p", "wq-muted", "Customers at your shop are looking for these Wildbound creature cards. Hand one over from your collection and they pay well over book value, in shop cash. New requests every day."));
+    R.list.forEach((req, i) => {
+      const c = W().roster[req.id - 1], row = el("div", "wq-req");
+      row.style.cssText = "display:flex;gap:10px;align-items:center;padding:8px;margin:6px 0;border-radius:10px;background:rgba(255,255,255,.06)";
+      const img = el("img");
+      img.src = sprite(req.id);
+      img.style.cssText = "width:54px;height:54px;image-rendering:pixelated;flex:none";
+      const txt = el("div");
+      txt.style.flex = "1";
+      const done = R.done.includes(i), matches = done ? [] : requestMatches(req);
+      txt.append(el("b", "", c.name + (req.shimmer ? " (shimmer: reverse, holo or better)" : "")));
+      txt.append(el("div", "wq-muted", c.family + " · asked by " + req.who + " · pays " + req.mult + "× book value"));
+      const where = whereLives(req.id);
+      txt.append(el("div", "wq-muted", where.length ? "Lives on: " + where.join(", ") : "Rarely seen in the Wilds. Try packs."));
+      row.append(img, txt);
+      if (done) row.append(el("b", "", "✓ Sold"));
+      else if (matches.length) {
+        const card = matches[0], pay = requestPay(req, card);
+        button(row, "Sell for " + cashStr(pay), async () => {
+          const ok = await choose("Card request", "Sell your " + c.name + " (" + (card.finish || "standard") + ") to " + req.who + " for " + cashStr(pay) + "?", [{ label: "Sell it", value: 1 }, { label: "Keep it", value: 0 }]);
+          if (!ok) return;
+          const q = S(), ix = B.w.collection.indexOf(card);
+          if (ix < 0) return;
+          B.w.collection.splice(ix, 1);
+          q.party = q.party.filter(id => id !== card.id);
+          delete q.mons[card.id];
+          R.done.push(i);
+          B.earn(pay);
+          q.stats.requests = (q.stats.requests || 0) + 1;
+          if (world) rankXp(40, "request");
+          B.save();
+          B.hud();
+          sfx("coin");
+          B.toast(req.who + " paid " + cashStr(pay) + " for your " + c.name + "!");
+          refresh();
+        });
+      } else row.append(el("span", "wq-muted", "None yet"));
+      body.append(row);
+    });
+  }
+  function requestsPanel() {
+    if (busy()) return;
+    const h = panel("📋 Card requests");
+    const draw = () => { h.body.innerHTML = ""; requestsBody(h.body, draw); };
+    draw();
+  }
+  function requestsButton() {
+    const host = document.querySelector(".view-btns");
+    if (!host || document.getElementById("btnRequests")) return;
+    const b = document.createElement("button");
+    b.className = "pill";
+    b.id = "btnRequests";
+    b.type = "button";
+    b.setAttribute("aria-label", "Card requests");
+    b.textContent = "📋";
+    b.onclick = () => requestsPanel();
+    host.append(b);
+  }
+  // --- Wellspring Nursery (r273) -------------------------------------------------------------------
+  // Leave two copies of the same creature with any Wellspring keeper (their cards stay in your collection).
+  // Two in-game days later a new copy waits there: Lv 5, DNA leaning toward the better parent, and a small
+  // chance it comes out shimmering (reverse holo, or holo rarer still). One at a time.
+  const NURSERY_DAYS = 2;
+  const nurseryCost = () => 120 + 40 * S().sigils.length;
+  const dnaOf = card => W().dna(card)?.total || 0;
+  function nurseryHatch(n) {
+    const print = basePrint(n.creatureId), target = Math.max(n.a, n.b) + 3;
+    const roll = Math.random(), finish = roll < .015 ? "holo" : roll < .07 ? "reverse" : "standard", cands = [];
+    for (let k = 0; k < 12; k++) cands.push(B.mint(print, finish));
+    cands.sort((x, y) => Math.abs(dnaOf(x) - target) - Math.abs(dnaOf(y) - target));
+    return cands[Math.floor(Math.random() * 3)];
+  }
+  async function nursery(info) {
+    const q = S(), n = q.nursery, day = B.day();
+    if (n) {
+      const c = W().roster[n.creatureId - 1];
+      if (day < n.ready) return talk("Wellspring keeper", ["Your two " + c.name + " are paddling in the nursery pool.", "Come back " + (n.ready - day === 1 ? "tomorrow" : "in " + (n.ready - day) + " days") + ". Any Wellspring will do; the pools are all connected."]);
+      const card = nurseryHatch(n);
+      B.w.collection.push(card);
+      q.mons[card.id] = { lv: 5, xp: 0 };
+      q.nursery = null;
+      q.stats.nursery = (q.stats.nursery || 0) + 1;
+      rankXp(60, "nursery");
+      save();
+      sfx("rare", .8);
+      await talk("Wellspring keeper", ["Oh, wonderful timing! Look who's come out of the nursery pool."]);
+      await cardReveal(card, { title: "A new " + c.name + "!", sub: "Raised in the nursery from parents with DNA " + n.a + " and " + n.b + ". It's in your collection at Lv 5.", badge: card.finish !== "standard" ? "SHIMMER" : "NURSERY" });
+      window.__cstCheckSets?.();
+      return;
+    }
+    const by = {};
+    (B.w.collection || []).forEach(card => {
+      const info2 = card.wildboundPrintId && W().dna(card);
+      if (!info2 || info2.creatureId > 150 || card.id === q.partner) return;
+      (by[info2.creatureId] || (by[info2.creatureId] = [])).push(card);
+    });
+    const ids = Object.keys(by).map(Number).filter(id => by[id].length >= 2).sort((a, b) => a - b);
+    await talk("Wellspring keeper", ["The nursery pool raises new creatures from wellwater and two copies of the same kind.", "Leave me two copies for " + NURSERY_DAYS + " days and a new one will be waiting, a lot like the stronger parent. Their cards stay with you; the pool only needs their echo."]);
+    if (!ids.length) return talk("Wellspring keeper", "You'll need two copies of the same creature first. Your partner stays out of it, of course.");
+    const cost = nurseryCost();
+    const id = await choose("Nursery", "Which creature? (costs " + money(cost) + " Wellcoins)", [...ids.slice(0, 24).map(id => ({ label: W().roster[id - 1].name, sub: by[id].length + " copies · best DNA " + Math.max(...by[id].map(dnaOf)), value: id, img: sprite(id) })), { label: "Never mind", value: 0 }]);
+    if (!id) return;
+    if (!spendCoins(cost)) return talk("Wellspring keeper", "That's " + money(cost) + " Wellcoins, and you're a little short.");
+    const pair = by[id].sort((a, b) => dnaOf(b) - dnaOf(a)).slice(0, 2);
+    q.nursery = { creatureId: id, a: dnaOf(pair[0]), b: dnaOf(pair[1]), ready: day + NURSERY_DAYS };
+    save();
+    await talk("Wellspring keeper", ["Your two best " + W().roster[id - 1].name + " (DNA " + q.nursery.a + " and " + q.nursery.b + ") are in the pool.", "Come back in " + NURSERY_DAYS + " days."]);
+  }
+  // --- Weekly events, roaming guardians and lead extras (r273) ------------------------------------
+  // One day a week (day 7, 14, 21...) something is on, rotating: a catching contest (score your best wild
+  // card of the day: DNA plus finish), a fishing tournament (count your catches) or the Wellspring Festival
+  // (double Wellcoins from wild wins, and every Wellspring keeper has a gift). Prizes are claimed in
+  // Keeper › Missions.
+  const EVENTS = {
+    contest: { name: "Catching Contest", icon: "🏅", desc: "Your best wild creature card earned today scores its DNA total, plus 10 for reverse holo, 20 for holo and 40 for Super Rare or better. Score 55 for a Booster, 68 for a Wellspring Rare Pack." },
+    fishing: { name: "Fishing Tournament", icon: "🎣", desc: "Count your catches today (anything you reel in). 4 catches win a Booster, 8 win a Wellspring Rare Pack. You need a Keeper's Rod." },
+    festival: { name: "Wellspring Festival", icon: "🏮", desc: "Wild wins pay double Wellcoins all day, and every Wellspring keeper has a festival gift for you (once)." }
+  };
+  function eventToday() {
+    const day = B.day();
+    if (day % 7 !== 0 || day < 7) return null;
+    const kind = ["contest", "fishing", "festival"][Math.floor(day / 7) % 3];
+    return { kind, day, ...EVENTS[kind] };
+  }
+  function eventState() {
+    const q = S(), ev = eventToday();
+    if (!ev) return null;
+    if (!q.event || q.event.day !== ev.day) q.event = { day: ev.day, kind: ev.kind, best: 0, count: 0, claimed: 0, gift: false };
+    return q.event;
+  }
+  function eventCatch(card) {
+    const st = eventState();
+    if (!st || st.kind !== "contest") return;
+    const pr = W().printsById[card.wildboundPrintId], f = card.finish || "standard";
+    const score = (W().dna(card)?.total || 0) + (pr && !["C", "U", "R"].includes(pr.tier) ? 40 : f === "holo" ? 20 : f === "reverse" ? 10 : 0);
+    if (score > st.best) { st.best = score; B.toast("🏅 Contest score: " + score + "!"); }
+  }
+  function eventFish() {
+    const st = eventState();
+    if (!st || st.kind !== "fishing") return;
+    st.count++;
+    B.toast("🎣 Tournament catches: " + st.count);
+  }
+  const eventPrizeTier = st => st.kind === "contest" ? (st.best >= 68 ? 2 : st.best >= 55 ? 1 : 0) : st.kind === "fishing" ? (st.count >= 8 ? 2 : st.count >= 4 ? 1 : 0) : 0;
+  async function eventClaim() {
+    const st = eventState();
+    if (!st) return;
+    const tier = eventPrizeTier(st);
+    if (tier <= st.claimed) return;
+    const packs = [];
+    if (st.claimed < 1 && tier >= 1) { grantPacks(BOOSTER, 1); packs.push([BOOSTER, 1]); }
+    if (tier >= 2) { grantPacks(RARE_PACK, 1); packs.push([RARE_PACK, 1]); }
+    st.claimed = tier;
+    rankXp(100 * tier, "event");
+    save();
+    sfx("win");
+    await talk("", "Event prize: " + packs.map(p => p[0] === BOOSTER ? "a Wildbound Booster" : "a Wellspring Rare Pack").join(" and ") + "!");
+    await offerOpen(packs);
+  }
+  async function festivalGift() {
+    const st = eventState();
+    if (!st || st.kind !== "festival" || st.gift) return false;
+    st.gift = true;
+    addItem("goldberry", 1);
+    addCash(60);
+    save();
+    sfx("rare", .7);
+    await talk("Wellspring keeper", ["Happy Festival, keeper! The lanterns are lit in every town tonight.", "Here's a Goldberry and " + money(60) + " Wellcoins from all of us at the Wellsprings."]);
+    return true;
+  }
+  function eventBox(h) {
+    const ev = eventToday(), day = B.day(), q = S();
+    const box = el("div", "wq-forecast");
+    if (!ev) {
+      const next = Math.max(7, Math.ceil((day + 1) / 7) * 7), kind = ["contest", "fishing", "festival"][Math.floor(next / 7) % 3];
+      box.append(el("b", "", "This week's event"), el("span", "", EVENTS[kind].icon + " " + EVENTS[kind].name + " on day " + next + (next - day === 1 ? " (tomorrow)" : " (in " + (next - day) + " days)") + "."));
+      h.body.append(box);
+      return;
+    }
+    const st = eventState(), tier = eventPrizeTier(st);
+    box.append(el("b", "", ev.icon + " Today: " + ev.name), el("span", "", ev.desc));
+    if (ev.kind === "contest") box.append(el("span", "", "Your best score today: " + st.best));
+    if (ev.kind === "fishing") box.append(el("span", "", "Your catches today: " + st.count));
+    if (ev.kind !== "festival") {
+      if (tier > st.claimed) button(box, "Claim prize", async () => { await eventClaim(); box.remove(); eventBox(h); });
+      else if (st.claimed) box.append(el("small", "", "Prize claimed" + (st.claimed < 2 ? ". Keep going for the bigger one!" : ".")));
+    }
+    h.body.append(box);
+  }
+  // Roaming guardians: each day one of the story guardians wanders onto a route you can reach.
+  function roamToday() {
+    const q = S(), list = W().roster.filter(c => c.story && c.guardian && W().storyAvailable(c));
+    if (!list.length) return null;
+    const day = B.day(), r = seeded(day * 613 + 29), reach = Math.min(6, q.sigils.length);
+    const areas = AREAS.slice(0, MAIN_AREAS).filter(a => a.kind === "route" && a.index <= Math.max(1, reach));
+    if (!areas.length) return null;
+    const c = list[Math.floor(r() * list.length)], a = areas[Math.floor(r() * areas.length)];
+    return { id: c.id, name: c.name, area: a.key, areaName: a.name, lv: a.route.lv[1] + 4 };
+  }
+  function rollRoam(route) {
+    const g = roamToday();
+    if (!g || g.area !== route.key || today().done.roam || Math.random() >= .07) return null;
+    return { id: g.id, lv: g.lv, story: true, roaming: true };
+  }
+  // The lead creature: finds things on the way, reacts to the weather and night, and perks up near rare creatures.
+  function leadExtras(lead, cid) {
+    const q = S(), p = B.le.player.position, name = W().roster[cid - 1].name;
+    const L = world.leadX || (world.leadX = { x: p.x, z: p.z, dist: 0, mood: "", area: "" });
+    L.dist += Math.min(3, Math.hypot(p.x - L.x, p.z - L.z));
+    L.x = p.x; L.z = p.z;
+    const a = world.current, route = a && a.kind === "route" ? a.route : null;
+    if (L.dist > 140) {
+      L.dist = 0;
+      const day = today();
+      if (route && (day.leadFinds || 0) < 6 && Math.random() < .4) {
+        day.leadFinds = (day.leadFinds || 0) + 1;
+        const r = Math.random();
+        if (r < .35) { addItem("sunberry", 1); B.toast(name + " sniffed out a Sunberry!"); }
+        else if (r < .55) { addItem("mintberry", 1); B.toast(name + " dug up a Mintberry!"); }
+        else if (r < .75) { const c = 4 + Math.floor(Math.random() * 8); addCash(c); B.toast(name + " found " + money(c) + " Wellcoins in the grass!"); }
+        else if (r < .92) { addItem("tonic", 1); B.toast(name + " found a dropped Tonic!"); }
+        else { addItem("wellshard", 1); B.toast(name + " found a Wellshard!"); }
+        save();
+      }
+    }
+    if (!a) return;
+    const fam = a.family || "Grove", wx = weatherHere(fam), mood = a.key + ":" + wx + ":" + (isNight() ? "n" : "d");
+    if (mood !== L.mood) {
+      const first = !L.mood;
+      L.mood = mood;
+      if (!first && Math.random() < .5) {
+        const lines = { rain: "shakes the rain off its back.", mist: "stays close to you in the mist.", wind: "leans into the wind.", ash: "sneezes at the falling ash.",
+          dust: "squints through the dust.", snow: "pounces at the snowflakes.", clear: isNight() ? "looks up at the stars." : "trots happily in the sun." };
+        B.toast(name + " " + (lines[wx] || lines.clear));
+      }
+    }
+    if (L.area !== a.key) {
+      L.area = a.key;
+      const g = roamToday(), info = world.areas.find(i => i.area === a), dayS = today();
+      const alpha = info && (info.spots || []).some(sp => sp.type === "alpha" && spotOpen(sp, q, dayS));
+      if ((g && g.area === a.key && !dayS.done.roam) || alpha) setTimeout(() => B.toast(name + " perks up and sniffs the air... something rare is close by!"), 1600);
+    }
+  }
+  // --- Town missions (r273) ---------------------------------------------------------------
+  function missionStep(key) { return MISSIONS[key].steps.find(id => sideState(id)?.s !== 2) || null; }
+  function beatReady(d) {
+    const q = S();
+    return d.trainers.every(name => { const n = world.trainers.find(t => t.name === name); return n && q.beaten[n.key]; });
+  }
+  function missionReady(id) {
+    const d = SIDE[id], st = sideState(id);
+    if (!st) return true;
+    if (st.s === 2) return false;
+    if (d.kind === "beat") return beatReady(d);
+    if (d.kind === "fetch") return hasAll(d.need);
+    if (d.kind === "show") return partyCards().some(c => showMatch(d, c));
+    return !!st.got;
+  }
+  // The mission giver stands in the square with a "!" while there's something to hand in or start.
+  function missionGiver(area, info, L, town) {
+    const m = MISSIONS[town.mission];
+    const sp = L.plaza ? { x: L.plaza.x + L.plaza.s * (L.plaza.r + 1.3), z: L.plaza.z - 1.2, s: L.plaza.s } : L.folk[2] || { x: L.streetX((area.z0 + area.z1) / 2) + 4, z: (area.z0 + area.z1) / 2, s: 1 };
+    const npc = addNpc(info, { kind: "mission", mission: town.mission, name: m.giver, x: sp.x, z: sp.z, yaw: sp.s > 0 ? -Math.PI / 2 : Math.PI / 2, look: m.look });
+    const mark = textPlane("!", { w: 128, h: 128, pw: .42, ph: .42, size: 96, bg: "#f6c453", edge: "#2b2340", color: "#2b2340" });
+    mark.position.set(sp.x, 2.3, sp.z);
+    info.group.add(mark);
+    npc.mark = mark;
+    (world.missionNpcs || (world.missionNpcs = [])).push(npc);
+  }
+  function missionFrame() {
+    for (const npc of world.missionNpcs || []) {
+      if (!npc.area.group.visible) continue;
+      const id = missionStep(npc.mission);
+      npc.mark.visible = !!id && missionReady(id);
+    }
+  }
+  async function missionTalk(npc) {
+    const q = S(), key = npc.mission, m = MISSIONS[key], id = missionStep(key), p = B.le.player.position;
+    npc.mesh.rotation.y = Math.atan2(p.x - npc.mesh.position.x, p.z - npc.mesh.position.z);
+    try {
+      if (!id) return await talk(m.giver, m.idle);
+      const d = SIDE[id], st = sideState(id), n = m.steps.indexOf(id) + 1;
+      if (!st) {
+        await talk(m.giver, d.intro);
+        const ok = await choose(m.giver, m.title + " · part " + n + " of " + m.steps.length + ": " + d.title, [{ label: "I'll do it!", value: 1 }, { label: "Maybe later", value: 0 }]);
+        if (!ok) return await talk(m.giver, "All right. You know where to find me.");
+        q.side[id] = { s: 1 };
+        save();
+        sfx("rare", .5);
+        await talk(m.giver, d.remind);
+        B.toast("Town mission: " + d.title + ". See Keeper › Missions.");
+        return;
+      }
+      if (d.kind === "beat") return beatReady(d) ? await finishMission(id, m.giver, d.done) : await talk(m.giver, d.remind);
+      if (d.kind === "boss") return st.got ? await finishMission(id, m.giver, d.done) : await talk(m.giver, d.remind);
+      if ((d.kind === "find" || d.kind === "lost") && st.got) return await finishMission(id, m.giver, d.done);
+      if (d.kind === "fetch" && hasAll(d.need)) {
+        const ok = await choose(m.giver, "Hand over " + needText(d.need) + "?", [{ label: "Hand them over", value: 1 }, { label: "Not yet", value: 0 }]);
+        if (!ok) return;
+        Object.entries(d.need).forEach(([k, c]) => { q.items[k] -= c; });
+        return await finishMission(id, m.giver, d.done);
+      }
+      if (d.kind === "show") {
+        const card = partyCards().find(c => showMatch(d, c));
+        if (!card) return await talk(m.giver, d.remind);
+        await talk("", "You show " + m.giver + " your " + W().dna(card).name + ".");
+        return await finishMission(id, m.giver, d.done);
+      }
+      return await talk(m.giver, d.remind);
+    } finally { npc.mesh.rotation.y = npc.yaw; }
+  }
+  async function finishMission(id, name, lines) {
+    const q = S(), [key, m] = missionOf(id);
+    await finishSide(id, name, lines);
+    if (!missionStep(key)) {
+      q.flags["mission:" + key] = true;
+      q.stats.missions = (q.stats.missions || 0) + 1;
+      rankXp(400, "mission");
+      save();
+      await talk("", "Town mission complete: " + m.title + "!");
+    }
+  }
+  // A mission's last battle: a trainer out on a route while the step is open.
+  function missionTeam(id) {
+    const d = SIDE[id], t = d.team, r = seeded(hashStr("mission:" + id));
+    const pool = tiers => W().roster.filter(c => c.id <= 150 && t.fams.includes(c.family) && tiers.includes(basePrint(c.id)?.tier));
+    const out = [], used = new Set(), nR = t.rares || 1;
+    const take = list => { for (let g = 0; g < 200; g++) { const c = list[Math.floor(r() * list.length)]; if (c && !used.has(c.id)) { used.add(c.id); return c.id; } } return null; };
+    while (out.length < t.size - nR) { const id2 = take(pool(["C", "U"])); if (id2 == null) break; out.push(id2); }
+    for (let k = 0; k < nR - 1; k++) { const id2 = take(pool(["R"])); if (id2 != null) out.push(id2); }
+    const ace = take(W().roster.filter(c => c.id <= 150 && c.family === t.ace && basePrint(c.id)?.tier === "R"));
+    if (ace != null) out.push(ace);
+    return out.map((cid, k) => ({ id: cid, lv: t.lv[0] + Math.round((t.lv[1] - t.lv[0]) * k / Math.max(1, out.length - 1)) }));
+  }
+  async function missionBossTalk(npc) {
+    const q = S(), id = npc.quest, d = SIDE[id];
+    await talk(d.boss, d.bossLines);
+    const foes = missionTeam(id).map((c, k) => trainerBattler("m-" + id, c.id, c.lv, k));
+    const res = await battle({ kind: "leader", foes, trainer: d.boss, area: world.current });
+    if (res.outcome === "win") {
+      q.stats.trainers++;
+      rankXp(300, "mission");
+      q.side[id] = { s: 1, got: true };
+      save();
+      sfx("win");
+      await talk(d.boss, d.bossWin);
+      const g = GIVERS[id];
+      B.toast("Go back to " + g.name + " in " + g.town + ".");
+    } else if (res.outcome === "lose") await blackout();
+  }
+  // The end of a road that will go on one day: a surveyors' camp and a closed trail.
+  function buildRoadEnd(area, info, lit, glow, solid, keepClear) {
+    const z = area.z1 + 6, theme = THEMES[area.route.theme];
+    for (let x = -area.half; x <= area.half; x += 2.2) { tree(lit, x, area.z1 + 1.2, seeded(31 + x * 5), 1.2, theme); }
+    solid(0, area.z1 + 1.2, area.half, 1);
+    // Tents and a cold campfire.
+    for (const [x, c] of [[-5, "#c8a86a"], [5.5, "#8aa0b8"]]) {
+      put(lit, G.cone4, x, 1.1, z + 1, 1.8, 2.2, 1.8, c, Math.PI / 4);
+      solid(x, z + 1, 1.3, 1.3);
+    }
+    put(lit, G.cyl6, 0, .12, z, .7, .24, .7, "#4a4038");
+    put(glow, G.ball, 0, .35, z, .3, .25, .3, "#ffb36a");
+    solid(0, z, .7, .7);
+    keepClear.push([0, z, 8, 4]);
+    sign(info, "Surveyors' camp\nNot yet mapped", 2.8, z + 4.2, Math.PI);
+  }
 
   function sideState(id) {
     return S().side[id] || null;
@@ -60876,7 +62140,7 @@ void main() {
     Object.entries(r.items || {}).forEach(([k, n]) => { addItem(k, n); parts.push(itemName(k, n)); });
     if (r.shards) { addItem("wellshard", r.shards); parts.push(r.shards + " Wellshards"); }
     if (r.booster) { grantPacks(BOOSTER, r.booster); packs.push([BOOSTER, r.booster]); parts.push(r.booster > 1 ? r.booster + " Wildbound Boosters" : "a Wildbound Booster"); }
-    if (r.rare) { grantPacks(RARE_PACK, r.rare); packs.push([RARE_PACK, r.rare]); parts.push("a Wellspring Rare Pack"); }
+    if (r.rare) { grantPacks(RARE_PACK, r.rare); packs.push([RARE_PACK, r.rare]); parts.push(r.rare > 1 ? r.rare + " Wellspring Rare Packs" : "a Wellspring Rare Pack"); }
     save();
     B.hud();
     const text = parts.length > 1 ? parts.slice(0, -1).join(", ") + " and " + parts[parts.length - 1] : parts[0] || "";
@@ -61203,7 +62467,7 @@ void main() {
     if (!world.interior) return;
     await fade(() => {
       const r = dropInterior(), le = B.le;
-      const x = r.door.x + r.door.face * .4, z = r.door.z - 1.2;
+      const dA = r.door.ang, x = dA != null ? r.door.x + Math.cos(dA) * .5 : r.door.x + (r.door.face || 0) * .4, z = dA != null ? r.door.z + Math.sin(dA) * .5 : r.door.fz ? r.door.z + r.door.fz * .5 : r.door.z - 1.2;
       le.placePlayer(x, z);
       le.player.rotation.y = Math.PI;
       le.camSph.yaw = Math.PI;
@@ -61259,13 +62523,18 @@ void main() {
     const style = el("style");
     style.textContent = CSS;
     document.head.append(style);
-    const btn = el("button", "wq-keeper", "Keeper");
+    // r274: in the Wilds, Keeper and Portal sit in the bottom action bar next to Open and Collection
+    // (the shop-only buttons hide; see the cst-wilds rules in CSS), and the Wellcoins and weather chips join the
+    // small pill row under the cash box.
+    const btn = el("button", "wq-keeper action");
+    btn.innerHTML = "\ud83c\udf92 Keeper<span class=\"sub\">team \u00b7 bag \u00b7 map</span>";
     btn.type = "button";
     btn.id = "wqKeeperBtn";
     btn.onclick = () => keeperMenu();
     document.body.append(btn);
     world.keeperBtn = btn;
-    const portalBtn = el("button", "wq-portal", "🌀 Portal");
+    const portalBtn = el("button", "wq-portal action");
+    portalBtn.innerHTML = "\ud83c\udf00 Portal<span class=\"sub\">to the shop</span>";
     portalBtn.type = "button";
     portalBtn.id = "wqPortalBtn";
     portalBtn.title = "Head back to the portal to your shop";
@@ -61292,8 +62561,14 @@ void main() {
     chip.title = "Weather and time in this area";
     document.body.append(chip);
     world.wxChip = chip;
+    const nav = document.querySelector("nav.actions"), row = document.querySelector(".view-btns");
+    if (nav) { nav.prepend(btn); nav.append(portalBtn); }
+    if (row) row.append(coin, chip);
     return uiRoot;
   }
+  let layerZ = 3;
+  // r274: a shop page (inventory, binder, upgrades, help…) is open over the Wilds: hide the Wilds buttons.
+  function shopPageOpen() { return !!document.querySelector(".overlay.show"); }
   function openLayer(cls) {
     ensureUi();
     uiDepth++;
@@ -61301,7 +62576,14 @@ void main() {
     if (world.keeperBtn) world.keeperBtn.style.display = "none";
     if (world.portalBtn) world.portalBtn.style.display = "none";
     if (world.leadBtn) world.leadBtn.style.display = "none";
+    if (world.coinChip) world.coinChip.style.display = "none";
+    if (world.wxChip) world.wxChip.style.display = "none";
     const layer = el("div", "wq-layer " + (cls || ""));
+    // r274: each new layer stacks above the ones already open. The battle layer used to sit above everything
+    // (z-index 2), so a question asked during a battle (learn a new move on level-up) opened underneath it and
+    // the battle waited forever for an answer you couldn't see.
+    layerZ = uiRoot.children.length ? layerZ + 1 : 3;
+    layer.style.zIndex = String(layerZ);
     uiRoot.append(layer);
     let closed = false;
     return {
@@ -61514,7 +62796,7 @@ void main() {
       if (!q.visited.includes(area.key)) { q.visited.push(area.key); save(); }
       if (area.side) queueTip("sidetown"); else if (area.index > 0) queueTip("town");
       const town = area.town;
-      banner(town.name, (town.side ? (town.side.dir < 0 ? "West" : "East") + " of " + TOWNS[town.side.from].name + " · " + TRIALS[town.trial || town.key].name : town.final ? "The Aurora shrine" : town.family + " Well · " + town.warden.name) + " · " + weatherLabel(area.family));
+      banner(town.name, (town.side ? (town.side.dir < 0 ? "West" : "East") + " of " + roadFromName(town.side) + " · " + (town.mission ? "Town mission: " + MISSIONS[town.mission].title : TRIALS[town.trial || town.key]?.name || "") : town.final ? "The Aurora shrine" : town.family + " Well · " + town.warden.name) + " · " + weatherLabel(area.family));
     } else {
       queueTip(area.route.landmark ? "landmark" : "route");
       const parts = area.route.name.split(" · "), lv = "Lv " + area.route.lv[0] + "–" + area.route.lv[1];
@@ -61560,8 +62842,10 @@ void main() {
       BSFX.setArea(key, !!world.interior);
       if (!battleOn) window.__cstMusicDuck = inside;
     }
-    if (world.keeperBtn) world.keeperBtn.style.display = inside && !busy() && !world.lock ? "block" : "none";
+    if (world.keeperBtn) world.keeperBtn.style.display = inside && !busy() && !world.lock && !shopPageOpen() ? "block" : "none";
+    if (!!inside !== world.wildsMode) { world.wildsMode = !!inside; document.body.classList.toggle("cst-wilds", !!inside); }
     if (world.portalBtn) world.portalBtn.style.display = world.keeperBtn?.style.display || "none";
+    if (world.keeperBtn?.style.display !== "block") { if (world.wxChip) world.wxChip.style.display = "none"; if (world.coinChip) world.coinChip.style.display = "none"; }
     leadFrame(inside, dt, now);
     if (!inside) {
       wxFrame(null);
@@ -61772,7 +63056,7 @@ void main() {
     if (Math.hypot(p.x, p.z - (RETURN_GATE_Z - 1.6)) < 3) return { label: "Return to town", type: "return" };
     for (const g of world.sideGates || []) if (g.area.group.visible && Math.hypot(p.x - g.x, p.z - g.z) < 2.6)
       return { label: sideOpen(g.road) ? "Take the " + dirWord(g.road) + " road · " + g.road.town.name : (g.road.lock.label || "Closed road") + " · " + g.road.town.name, type: "sideGate", gate: g };
-    for (const road of SIDE_ROADS) if (road.back && Math.hypot(p.x - road.back.x, p.z - (road.back.z - 1.4)) < 2.8) return { label: "Back to " + TOWNS[road.from].name, type: "sideBack", back: road.back };
+    for (const road of SIDE_ROADS) if (road.back && Math.hypot(p.x - road.back.x, p.z - (road.back.z - 1.4)) < 2.8) return { label: "Back to " + roadFromName(road), type: "sideBack", back: road.back };
     for (const door of world.trialDoors || [])
       if (Math.hypot(p.x - door.x, p.z - door.z) < 1.8) return { label: TRIAL_THEME[door.trial.theme].label + " · " + door.trial.name, type: "trialEnter", door };
     for (const info of infos) for (const door of info.doors)
@@ -61858,7 +63142,7 @@ void main() {
   }
   async function readSign(s, info) {
     const a = info.area;
-    if (a.kind === "town" && a.side) await talk(a.town.name, [a.town.blurb, "The road back " + (a.side.dir < 0 ? "east" : "west") + " leads to " + TOWNS[a.side.from].name + "."]);
+    if (a.kind === "town" && a.side) await talk(a.town.name, [a.town.blurb, "The road back " + (a.side.dir < 0 ? "east" : "west") + " leads to " + roadFromName(a.side) + "."]);
     else if (a.kind === "town") await talk(a.town.name, [a.town.blurb, a.town.final ? "Six sigils open the way to the shrine." : "The " + a.town.family + " Well · " + a.town.warden.name]);
     else await talk(a.route.name, ["Wild creatures around Lv " + a.route.lv[0] + "–" + a.route.lv[1] + " live in the tall grass here.",
       "Most common: " + a.route.families.slice(0, 3).join(", ") + " creatures.",
@@ -61877,12 +63161,15 @@ void main() {
   async function wellspring(info) {
     const q = S();
     const town = info.area.town;
+    await festivalGift();
     const v = await choose("Wellspring keeper", "Welcome to the " + town.name + " Wellspring. Rest your team in the wellwater?", [
       { label: "Rest my team", value: "rest" },
       { label: "Travel by kite post", value: "travel", disabled: q.visited.length < 2 },
+      { label: "Nursery", value: "nursery", sub: q.nursery ? (B.day() >= q.nursery.ready ? "Something's waiting for you!" : "Your pair is in the pool") : "Raise a new copy from two" },
       { label: "Go back to my shop", value: "shop" },
       { label: "Not now", value: "" }
     ]);
+    if (v === "nursery") return nursery(info);
     if (v === "rest") {
       healAll();
       q.lastHeal = town.key;
@@ -61891,7 +63178,7 @@ void main() {
       await talk("Wellspring keeper", ["Your team is fully rested.", "If your team ever faints, you'll wake up back here."]);
     } else if (v === "travel") {
       const opts = TOWNS.filter(t => q.visited.includes(t.key) && t.key !== town.key).map(t => ({ label: t.name, value: t.key, sub: t.final ? "Aurora shrine" : t.family + " Well" }))
-        .concat(SIDE_ROADS.filter(r => q.visited.includes(r.town.key) && r.town.key !== town.key).map(r => ({ label: r.town.name, value: r.town.key, sub: (r.dir < 0 ? "West" : "East") + " of " + TOWNS[r.from].name })));
+        .concat(SIDE_ROADS.filter(r => q.visited.includes(r.town.key) && r.town.key !== town.key).map(r => ({ label: r.town.name, value: r.town.key, sub: (r.dir < 0 ? "West" : "East") + " of " + roadFromName(r) })));
       opts.push({ label: "Stay here", value: "" });
       const to = await choose("Kite post", "Where should the kites carry you?", opts);
       if (to) {
@@ -63518,7 +64805,8 @@ void main() {
       q.stats.wilds++;
       const found = scavenge(res.party);
       questTick("wild", foe);
-      const winCoins = Math.round(3 + foe.lv * .6);
+      const winCoins = Math.round((3 + foe.lv * .6) * (eventToday()?.kind === "festival" ? 2 : 1));
+      if (foe.info && roamToday()?.id === foe.info.creatureId) today().done.roam = true;
       addCash(winCoins);
       B.toast("+" + money(winCoins) + " Wellcoins");
       const day = today();
@@ -63584,6 +64872,7 @@ void main() {
     prize.id = card.id;
     const owned = (B.w.collection || []).filter(c => c.wildboundPrintId === prize.wildboundPrintId && (c.finish || "standard") === prize.finish).length;
     B.w.collection.push(prize);
+    eventCatch(prize);
     q.mons[prize.id] = { lv: foe.lv, xp: 0 };
     q.stats.cards++;
     if (label) q.stats.variations++;
@@ -63840,6 +65129,10 @@ void main() {
     const p = B.le.player.position;
     if (npc.kind === "resident") return residentTalk(npc);
     if (npc.kind === "sideGuard") return sideGuardTalk(npc);
+    if (npc.kind === "mission") return missionTalk(npc);
+    if (npc.kind === "rival") return rivalFight(npc.meet, npc);
+    if (npc.kind === "rivalTown") return rivalRematch(npc);
+    if (npc.kind === "missionBoss") return missionBossTalk(npc);
     if (npc.kind === "trial") return trialTalk(npc);
     if (npc.kind === "trialFolk") return trialFolkTalk(npc);
     if (npc.kind === "lost") return lostTalk(npc);
@@ -64195,9 +65488,11 @@ void main() {
     }
     SIDE_ROADS.filter(r => r.from === i).forEach(r => {
       const st = sideLock(r), what = TRIALS[r.town.trial || r.town.key];
-      p.push("<b>Side road " + dirWord(r) + ": " + r.town.name + ".</b> " + r.route.name.split(" · ")[1] + " (Lv " + r.route.lv[0] + "–" + r.route.lv[1] + ") leads to " + r.town.name +
-        (what ? ", home of " + (r.town.trial ? "the " + what.name + " (this Well's trial)" : "the " + what.name + ", a trainer tower") : "") + ". " +
-        "It's barred by " + (r.lock.kind === "wall" ? "a plasma wall" : r.lock.guard) + ": " + (st.open ? "✓ open to you now." : "🔒 needs " + st.need + "."));
+      p.push("<b>" + (r.fromArea ? "Branch road " + dirWord(r) + " from " + roadFromName(r) : "Side road " + dirWord(r)) + ": " + r.town.name + ".</b> " + r.route.name.split(" · ")[1] + " (Lv " + r.route.lv[0] + "–" + r.route.lv[1] + ") leads to " + r.town.name +
+        (what ? ", home of " + (r.town.trial ? "the " + what.name + " (this Well's trial)" : "the " + what.name + ", a trainer tower") : "") +
+        (r.town.mission ? ", a town with no Well. Its people need help: " + MISSIONS[r.town.mission].giver + " has a town mission, \"" + MISSIONS[r.town.mission].title + "\"" : "") +
+        (r.more ? ", and the road runs on past it into " + r.more.map(m => m.name.split(" · ")[1]).join(", ") : "") + ". " +
+        "It's barred by " + (r.lock.kind === "wall" ? (r.lock.label === "Aurora veil" ? "an Aurora veil" : "a plasma wall") : r.lock.guard) + ": " + (st.open ? "✓ open to you now." : "🔒 needs " + st.need + "."));
     });
     return { icon: t.final ? "✨" : "📍", h: t.name + (t.final ? "" : " · " + t.family + " Well"), p, img: t.final ? sprite(151) : null };
   }
@@ -64273,18 +65568,28 @@ void main() {
           "<b>Keeper Rank</b> (1–100) rises with almost everything you do and pays Wellcoins, packs and perks.",
           "<b>Field research</b> (Keeper › Research) has 8 tasks per creature: see it, catch it, beat it 25 times, catch one at night...",
           "Berry bushes, fruit trees, glints, crystals, Alphas and fishing docks refill every day. Keepers you've beaten rematch once a day.",
-          "Keeper › Missions always shows your next goal."] }
+          "Keeper › Missions always shows your next goal."] },
+        { h: "More to do", p: [
+          "<b>Sable Quinn</b>, a keeper who started the same day you did, turns up five times on the road south, stronger each time. After the story, Sable battles once a day in Farwatch.",
+          "<b>📋 Card requests:</b> customers at your shop ask for particular creature cards and pay " + "2–3.6× book value in shop cash. Open the board from the 📋 button in the shop or Keeper › Orders; each request says where the creature lives.",
+          "<b>Nursery:</b> any Wellspring keeper will raise a new copy from two of the same creature (" + NURSERY_DAYS + " days, Wellcoins). It leans toward the better parent's DNA, and now and then comes out shimmering.",
+          "<b>Weekly events:</b> every 7th day there's a Catching Contest, a Fishing Tournament or the Wellspring Festival. Prizes are claimed in Keeper › Missions.",
+          "<b>Roaming guardians:</b> each day one story guardian wanders onto a route you can reach. Keeper › Map has the rumour, and your lead creature perks up when something rare is close. It also sniffs out berries and coins as you walk."] }
       ] },
       { id: "map", icon: "🗺️", title: "How the Wilds fit together", sub: "The main road, side roads and secrets", pages: [
         { h: "The main road", p: [
           "The gate at the south end of your shop's road leads to <b>Mossgate</b>. From there the main road runs south through seven towns: " + TOWNS.map(t => t.name).join(", ") + ".",
           "Between each pair of towns there are three areas: a route, a <b>landmark</b> (bigger, with an Alpha and a camp), and a second route. Levels rise as you go south.",
           "Each town's south exit is barred until you beat its Warden (Mossgate's barrier stands at the end of Hollowroot Wood, so you can train on Route 1 and in the wood first). The order is always: the town's two keepers, then its trial, then the Warden."] },
+        { h: "Branch roads and towns without a Well", p: [
+          "Some roads branch off a landmark instead of a town: <b>Reedhollow</b> off Brinelight Cove (2 sigils) and <b>Cairnmoor</b> off the Echoing Quarry (4 sigils). After Crownmorrow, an Aurora veil west of the summit opens the way to <b>Farwatch</b> and the Unmapped Steppe.",
+          "These towns have no Warden. Instead someone in the square (look for the <b>!</b>) has a <b>town mission</b>: a chain of five jobs (beat the road's keepers, find things, fetch, show a creature) that ends in a battle.",
+          "The map bends and branches as you explore. The surveyors are still mapping past the Steppe."] },
         { h: "Side roads east and west", p: [
           "Six towns also have a road running <b>east or west</b> to a small town of its own, with a route on the way.",
           "Each one is barred at the town's edge by a <b>guard</b> or a <b>plasma wall</b> until you've earned the way through: enough sigils, the town's keepers beaten, or a creature strong enough.",
           "Three Wells' trials (the Cinderdeep Mine, the Keeper's Spire and Gloamhaven Manor) are out on side roads, and three trainer towers reward strong keepers.",
-          ...SIDE_ROADS.map(r => { const st = sideLock(r); return (st.open ? "✓ " : "🔒 ") + r.town.name + ", " + dirWord(r) + " of " + TOWNS[r.from].name + (st.open ? "" : " (needs " + st.need + ")"); })] },
+          ...SIDE_ROADS.map(r => { const st = sideLock(r); return (st.open ? "✓ " : "🔒 ") + r.town.name + ", " + dirWord(r) + " of " + roadFromName(r) + (st.open ? "" : " (needs " + st.need + ")"); })] },
         { h: "Off the path", p: [
           "Look for <b>gaps in the tree lines</b>: short trails lead to hidden places (a quiet pool, old ruins, an overlook, a den or a hollow of rare grass). Finding one pays Wellshards.",
           "Some routes have <b>sealed caches</b> behind brambles, boulders and stranger things. Each one opens once you hold the right sigil.",
@@ -64405,7 +65710,7 @@ void main() {
     const h = panel("Keeper");
     const tabs = el("div", "wq-tabs");
     h.body.before(tabs);
-    const tabNames = [["team", "Team"], ["bag", "Bag"], ["quests", "Missions"], ["research", "Research"], ["map", "Map"], ["journey", "Journey"], ["guide", "📖 Guide"]];
+    const tabNames = [["team", "Team"], ["bag", "Bag"], ["quests", "Missions"], ["research", "Research"], ["map", "Map"], ["orders", "📋 Orders"], ["journey", "Journey"], ["guide", "📖 Guide"]];
     const show = name => {
       tab = name;
       tabs.innerHTML = "";
@@ -64418,6 +65723,7 @@ void main() {
       else if (tab === "map") mapTab(h);
       else if (tab === "research") researchTab(h);
       else if (tab === "guide") renderGuide(h.body, { ch: -1, pg: 0 });
+      else if (tab === "orders") requestsBody(h.body, () => show("orders"));
       else journeyTab(h);
     };
     show(tab);
@@ -64469,57 +65775,79 @@ void main() {
     if (prints.some(p => p.tier === "CR" || p.tier === "Crown")) out.push([1.5, .002]);
     return out;
   }
-  function sampleCopies(base, creatureId, n, rand, into) {
-    const boosts = boostsFor(creatureId), wsum = boosts.reduce((t, x) => t + x[1], 0);
-    for (let i = 0; i < n; i++) {
-      let r = rand() * wsum, mult = 1;
-      for (const [m, wt] of boosts) { if ((r -= wt) <= 0) { mult = m; break; } }
-      const st = {};
-      Q_KEYS.forEach(k => st[k] = Math.round(base[k] * mult) + Math.floor(rand() * 21));
-      into.score.push(qualityScore(st));
-      if (into.stat) Q_KEYS.forEach(k => into.stat[k].push(st[k]));
+  // r274: exact percentiles instead of 1,500 random samples (which let any shiny copy beat every sample and show 100%).
+  // Levels don't count: these are the card's own stats (base x finish boost + DNA). Every finish the creature can come
+  // in is included at its real odds (standard, reverse, holo, Super Rare, Special Illustration Rare, Crown), and every
+  // DNA roll (0-20 per stat). The DNA part of the score has the same spread for every creature, so it is worked out once
+  // as a fine histogram and each creature/finish just shifts it.
+  const DNA_BIN = 1 / 20000;
+  let dnaHist = null;
+  function dnaCdf() {
+    if (dnaHist) return dnaHist;
+    qualityScore({ hp: 0, power: 0, defense: 0, speed: 0 });
+    const inv = Q_KEYS.map(k => 1 / statMean[k]), maxX = 20 * inv.reduce((t, v) => t + v, 0);
+    const n = Math.ceil(maxX / DNA_BIN) + 2, h = new Float64Array(n), unit = 1 / 194481;
+    for (let a = 0; a <= 20; a++) for (let b = 0; b <= 20; b++) for (let c = 0; c <= 20; c++) {
+      const x0 = a * inv[0] + b * inv[1] + c * inv[2];
+      for (let d = 0; d <= 20; d++) h[Math.floor((x0 + d * inv[3]) / DNA_BIN + 1e-9)] += unit;
     }
+    const cum = new Float64Array(n + 1);
+    for (let i = 0; i < n; i++) cum[i + 1] = cum[i] + h[i];
+    return dnaHist = { h, cum, n };
+  }
+  // Share of DNA rolls whose DNA part is below x (rolls in the same tiny bin count half, like a tie).
+  function dnaBelow(x) {
+    const H = dnaCdf(), i = Math.floor(x / DNA_BIN + 1e-9);
+    if (i < 0) return 0;
+    if (i >= H.n) return 1;
+    return H.cum[i] + H.h[i] / 2;
+  }
+  function finishShifts(base, creatureId) {
+    const boosts = boostsFor(creatureId), wsum = boosts.reduce((t, x) => t + x[1], 0);
+    return boosts.map(([m, wt]) => {
+      const st = {};
+      Q_KEYS.forEach(k => st[k] = Math.round(base[k] * m));
+      return { st, shift: qualityScore(st), w: wt / wsum };
+    });
   }
   const speciesRef = new Map();
-  function speciesSamples(info) {
-    if (speciesRef.has(info.creatureId)) return speciesRef.get(info.creatureId);
-    const ref = { score: [], stat: { hp: [], power: [], defense: [], speed: [] } };
-    sampleCopies(info.base, info.creatureId, 1500, sampleRand(9173 + info.creatureId * 7919), ref);
-    ref.score.sort((x, y) => x - y);
-    Q_KEYS.forEach(k => ref.stat[k].sort((x, y) => x - y));
-    speciesRef.set(info.creatureId, ref);
-    return ref;
+  function speciesShifts(info) {
+    if (!speciesRef.has(info.creatureId)) speciesRef.set(info.creatureId, finishShifts(info.base, info.creatureId));
+    return speciesRef.get(info.creatureId);
   }
   let allRef = null;
-  function allSamples() {
+  function allShifts() {
     if (allRef) return allRef;
-    const ref = { score: [] }, rand = sampleRand(424242);
+    const list = [];
     W().roster.filter(c => c.id !== 151 && (!c.story || !W().storyAvailable || W().storyAvailable(c))).forEach(c => {
       const pr = basePrint(c.id);
       if (!pr) return;
       const info = W().dna({ id: "qref-" + c.id, wildboundPrintId: pr.id, finish: "standard", brand: "wildbound" });
-      if (info) sampleCopies(info.base, c.id, 60, rand, ref);
+      if (info) list.push(...finishShifts(info.base, c.id));
     });
-    ref.score.sort((x, y) => x - y);
-    return allRef = ref;
+    const tot = list.reduce((t, x) => t + x.w, 0);
+    list.forEach(x => x.w /= tot);
+    return allRef = list;
   }
-  // Share of samples this value beats (ties count half), rounded down so 100% means it beats every sample.
-  function beatPct(arr, v) {
-    let lo = 0, hi = arr.length;
-    while (lo < hi) { const m = (lo + hi) >> 1; if (arr[m] < v) lo = m + 1; else hi = m; }
-    let eq = lo; while (eq < arr.length && arr[eq] === v) eq++;
-    return Math.floor((lo + (eq - lo) / 2) / Math.max(1, arr.length) * 100);
-  }
+  function beatShare(shifts, sc) { return shifts.reduce((t, f) => t + f.w * dnaBelow(sc - f.shift), 0); }
+  // Rounded down to 0.1%, so 100.0% only when it beats every possible copy.
+  const pct1 = p => Math.max(0, Math.min(100, Math.floor(p * 1000 + 1e-7) / 10));
   function quality(info) {
-    const ref = qualityRef(), sp = speciesSamples(info), stat = {}, base = {};
-    Q_KEYS.forEach(k => { stat[k] = beatPct(sp.stat[k], info.stats[k]); base[k] = pctOf(ref[k], info.base[k] + 10); });
+    const ref = qualityRef(), sp = speciesShifts(info), stat = {}, base = {};
+    Q_KEYS.forEach(k => {
+      const v = info.stats[k];
+      let p = 0;
+      sp.forEach(f => { const g = v - f.st[k], lo = Math.max(0, Math.min(21, g)), eq = g >= 0 && g <= 20 ? 1 : 0; p += f.w * (lo + eq / 2) / 21; });
+      stat[k] = pct1(p);
+      base[k] = pctOf(ref[k], info.base[k] + 10);
+    });
     const sc = qualityScore(info.stats);
-    const species = beatPct(sp.score, sc), all = beatPct(allSamples().score, sc);
+    const species = pct1(beatShare(sp, sc)), all = pct1(beatShare(allShifts(), sc));
     const grade = species >= 88 ? "S" : species >= 70 ? "A" : species >= 45 ? "B" : species >= 20 ? "C" : "D";
     return { stat, base, score: species, species, all, grade, word: { S: "Elite", A: "Great", B: "Good", C: "Okay", D: "Weak" }[grade] };
   }
   function qualityLine(qq, name) {
-    return "Grade " + qq.grade + " \u00b7 " + qq.word + ": better than " + qq.species + "% of " + name + " copies and " + qq.all + "% of all creatures.";
+    return "Grade " + qq.grade + " \u00b7 " + qq.word + ": better than " + qq.species.toFixed(1) + "% of " + name + " copies and " + qq.all.toFixed(1) + "% of all creatures (same level, every finish counted).";
   }
   const GRADE_COLOR = { S: "#d58cff", A: "#3ddc97", B: "#b5e35f", C: "#f6c453", D: "#ff6b6b" };
   const statColor = p => p >= 90 ? "#7cc8ff" : p >= 66 ? "#3ddc97" : p >= 33 ? "#f6c453" : "#ff6b6b";
@@ -64623,6 +65951,7 @@ void main() {
     const p = B.le.player.position;
     const show = !!cid && inside && !battleOn && !fading;
     if (!show) { if (f) f.visible = false; return; }
+    try { leadExtras(lead, cid); } catch (e) { console.warn(e); }
     if (!f) {
       f = world.follower = new T.Sprite(new T.SpriteMaterial({ transparent: true, alphaTest: .1 }));
       f.center.set(.5, 0);
@@ -64901,6 +66230,27 @@ void main() {
         h.body.append(det);
       }
     }
+    eventBox(h);
+    // r273: the rival.
+    if (q.flags.started) {
+      const met = RIVAL_MEETS.filter((m, i) => rivalDone(i)).length, cur = rivalCurrent();
+      h.body.append(el("p", "wq-muted", "Rival · " + RIVAL + ": beaten " + met + " of " + RIVAL_MEETS.length + (cur >= 0 ? ". Sable is waiting on " + AREAS.find(a => a.key === RIVAL_MEETS[cur].area).name + "." : met === RIVAL_MEETS.length ? ". Sable battles once a day in Farwatch." : ". Sable is somewhere further down the road.")));
+    }
+    // r273: town missions in the towns without a Well.
+    Object.entries(MISSIONS).forEach(([key, m]) => {
+      const road = SIDE_ROADS.find(r => r.town.key === key);
+      if (!road || !q.visited.includes(key)) return;
+      const cur = missionStep(key), det = el("details", "wq-mission");
+      det.open = !!cur && !!q.side[cur];
+      const doneN = m.steps.filter(id => q.side[id]?.s === 2).length;
+      det.append(el("summary", "", (cur ? "Town mission" : "✓ Town mission") + " · " + road.town.name + ": " + m.title + " (" + doneN + "/" + m.steps.length + ")"));
+      m.steps.forEach(id => {
+        const st = q.side[id], d = SIDE[id];
+        if (!st && id !== cur) return;
+        det.append(el("div", "wq-step", (st?.s === 2 ? "✓ " : !st ? "· Talk to " + m.giver + ": " : missionReady(id) ? "↩ " : "… ") + d.title + (st?.s === 1 ? " · " + d.hint : "")));
+      });
+      h.body.append(det);
+    });
     const sig = el("div", "wq-sigils");
     SIGILS.forEach((n, i) => sig.append(el("span", "wq-sigil" + (q.sigils.includes(i) ? " got" : ""), q.sigils.includes(i) ? "✦ " + n : "? Sigil " + (i + 1))));
     h.body.append(sig);
@@ -64927,7 +66277,7 @@ void main() {
       const st = S().side[id], g = GIVERS[id];
       const row = el("div", "wq-row");
       const text = el("div", "wq-row-text");
-      const ready = st.got || (d.kind === "fetch" && hasAll(d.need)) || (d.kind === "show" && partyCards().some(c => showMatch(d, c))) || (d.kind === "sportscard" && sportsCardMatch(d).length > 0);
+      const ready = st.got || (d.kind === "beat" && beatReady(d)) || (d.kind === "fetch" && hasAll(d.need)) || (d.kind === "show" && partyCards().some(c => showMatch(d, c))) || (d.kind === "sportscard" && sportsCardMatch(d).length > 0);
       text.append(el("b", "", d.title + (ready ? " ✓" : "")),
         el("small", "", ready && d.kind !== "deliver" ? "Return to " + g.name + " (" + g.house + ", " + g.town + ")." : d.hint));
       row.append(text);
@@ -65388,10 +66738,10 @@ void main() {
   }
 
   // Outside: each trial's entrance sits on the east side of town, south of the Well arena, facing the street.
-  function buildTrialEntrance(area, info, lit, glow, solid, keepClear, zc, town = area.town) {
+  function buildTrialEntrance(area, info, lit, glow, solid, keepClear, zc, town = area.town, opt = {}) {
     const t = TRIALS[town.key];
     if (!t) return;
-    const th = TRIAL_THEME[t.theme], ex = 17.5, ez = zc - 22.3, fam = familyColor(town.family);
+    const th = TRIAL_THEME[t.theme], ex = opt.ex ?? 17.5, ez = opt.ez ?? zc - 22.3, fam = familyColor(town.family);
     const doorX = ex - 4.2;
     if (tkind(t) === "cave") {
       for (const [dx, dz, s, h] of [[0, 0, 4.2, 3.6], [1.5, -2.4, 3, 2.8], [1, 2.6, 3.2, 3], [3, 0, 3.4, 4.2]]) put(lit, G.rock, ex + dx, h * .45, ez + dz, s, h, s * .9, shade(th.wall, (dx - 1) * .02));
@@ -65470,12 +66820,14 @@ void main() {
     put(lit, G.box, doorX - 1.6, 1.15, ez + 2.4, .12, 2.3, .12, "#3a3530");
     solid(doorX - 1.6, ez + 2.4, .2, .2);
     keepClear.push([ex, ez, 6, 5]);
-    // A signpost by the street pointing the way (r256).
+    // A signpost by the street pointing the way (r256; r273 towns put their own by the street).
+    if (!opt.noSign) {
     const sign = textPlane(t.name + " →", { pw: 2.6, ph: .5, size: t.name.length > 13 ? 34 : 42, bg: shade(fam, -.32), edge: "#1b1820" });
     sign.position.set(3.7, 1.9, ez + 3.6);
     info.group.add(sign);
     put(lit, G.box, 3.7, .95, ez + 3.55, .1, 1.9, .1, "#3a3530");
     solid(3.7, ez + 3.55, .15, .15);
+    }
     const door = { x: doorX - .5, z: ez, face: -1, area: info, town, trial: t, house: { name: t.name } };
     (world.trialDoors || (world.trialDoors = [])).push(door);
   }
@@ -66258,10 +67610,10 @@ void main() {
 
   // r252: side road keepers get teams from their route's families (at most one Rare each).
   function fillSideTeams() {
-    SIDE_ROADS.forEach(road => road.route.trainers.forEach((t, j) => {
+    SIDE_ROADS.forEach(road => [road.route, ...(road.more || [])].forEach((route, ri) => route.trainers.forEach((t, j) => {
       if (t.team) return;
-      const r = seeded(hashStr("side:" + road.key + j));
-      const pool = W().roster.filter(c => c.id <= 150 && t.fams.includes(c.family) && road.route.tiers.includes(basePrint(c.id)?.tier));
+      const r = seeded(hashStr("side:" + road.key + (ri ? ri + ":" : "") + j));
+      const pool = W().roster.filter(c => c.id <= 150 && t.fams.includes(c.family) && route.tiers.includes(basePrint(c.id)?.tier));
       const team = [], levels = [];
       for (let guard = 0; team.length < t.size && guard < 400; guard++) {
         const c = pool[Math.floor(r() * pool.length)];
@@ -66272,7 +67624,7 @@ void main() {
       }
       t.team = team;
       t.levels = levels;
-    }));
+    })));
   }
   function attach(bridge) {
     if (B || !bridge || !window.Wildbound) return;
@@ -66283,6 +67635,7 @@ void main() {
     mixTeams();
     buildWorld();
     ensureUi();
+    requestsButton();
     bridge.le.scene.userData.wildsCollision = (x, z) => collide(x, z);
   }
 
@@ -66292,15 +67645,21 @@ void main() {
     const p = B.le.player.position;
     if (world.interior) {
       const d = world.interior.door, doors = world.areas.flatMap(i => i.doors || []);
-      return { x: d.x + d.face * .4, z: d.z - 1.2, yaw: Math.PI, door: doors.indexOf(d) };
+      return { x: d.ang != null ? d.x + Math.cos(d.ang) * .5 : d.x + (d.face || 0) * .4, z: d.ang != null ? d.z + Math.sin(d.ang) * .5 : d.fz ? d.z + d.fz * .5 : d.z - 1.2, yaw: Math.PI, door: doors.indexOf(d), v: LAYOUT_V };
     }
-    return { x: p.x, z: p.z, yaw: B.le.player.rotation.y };
+    return { x: p.x, z: p.z, yaw: B.le.player.rotation.y, v: LAYOUT_V };
   }
   // Put the player back where they were when the game was closed. Without today's day pass
   // (or before the intro), they're left at the gate on the shop side instead. Returns true if placed in the Wilds.
   function resumeAt(r) {
     if (!world || !r || world.saved) return false;
     const q = S();
+    if (r.v !== LAYOUT_V) {
+      // r273: saved before the towns grew. Start at the entrance of the same area instead.
+      const nz = oldToNewZ(r.z), a = nz != null && areaAt(nz);
+      if (!a) return false;
+      r = { x: 0, z: a.index === 0 && a.kind === "town" && !a.side ? RETURN_GATE_Z - 3 : a.z0 - 3, yaw: Math.PI };
+    }
     if (!q.flags.started || !today().pass || !areaAt(r.z)) return false;
     const sc = B.le.scene;
     world.saved = { commute: true, background: sc.background?.getHex?.(), fog: sc.fog.color.getHex(), near: sc.fog.near, far: sc.fog.far };
@@ -66322,7 +67681,7 @@ void main() {
     routes: ROUTES,
     // Story creatures live in the Wildbound script (storyCreatures / storyPrints).
     debug: {
-      teleport(z, x = 0) { placeAt(x, z, Math.PI); },
+      teleport(z, x = 0) { placeAt(x, z, Math.PI); }, collide, npcTalk, eventToday, eventState, roamToday, nursery, requestsToday, requestsPanel, requestMatches, rivalTeam, rivalCurrent, missions: MISSIONS, missionTeam, missionStep, quality, qualityLine,
       wild(id, lv) { return wildEncounter(ROUTES[0], { id, lv }); },
       roll: (i = 0) => rollWild(ROUTES[i]), weatherFor, weatherHere, conditionsFor, encounterTable,
       spots: () => world.areas.flatMap(i => i.spots || []), useSpot, fishTable, alphaFor, mapTab,
