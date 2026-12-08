@@ -55808,12 +55808,31 @@ void main() {
   // --- Areas -------------------------------------------------------------------
   const AREAS = [];
   const LANDMARK_LEN = 86, LANDMARK_HALF = 24;
+  // r273: towns are bigger and each has its own shape (see TOWN_STYLE and layoutTown). LAYOUT_V marks the
+  // world layout; saves from an older layout get their explored map and position moved over (migrateLayout).
+  const LAYOUT_V = 2;
+  const TOWN_STYLE = {
+    mossgate: { len: 86, half: 36, curve: 7, wellSide: 1, plaza: "elder", props: "grove", seed: 11 },
+    tidewater: { len: 92, half: 40, curve: 9, wellSide: -1, plaza: "fountain", props: "tide", seed: 23 },
+    emberfall: { len: 88, half: 38, curve: 5, wellSide: 1, plaza: "forge", props: "ember", seed: 37 },
+    stonehollow: { len: 90, half: 40, curve: 11, wellSide: -1, plaza: "cairn", props: "stone", seed: 41 },
+    galecrest: { len: 94, half: 40, curve: 8, wellSide: 1, plaza: "windmill", props: "gale", seed: 53 },
+    duskmere: { len: 90, half: 38, curve: 12, wellSide: -1, plaza: "lantern", props: "dusk", seed: 67 },
+    aurora: { len: 62, half: 36, curve: 4, plaza: "none", props: "aurora", seed: 71 },
+    thornwick: { len: 66, half: 34, curve: 8, plaza: "elder", props: "grove", seed: 83 },
+    gullhaven: { len: 70, half: 36, curve: 9, plaza: "fountain", props: "tide", seed: 89 },
+    slagford: { len: 66, half: 34, curve: 5, plaza: "forge", props: "ember", seed: 97 },
+    belltop: { len: 68, half: 34, curve: 10, plaza: "cairn", props: "stone", seed: 101 },
+    cloudharbor: { len: 70, half: 36, curve: 8, plaza: "windmill", props: "gale", seed: 107 },
+    gloamwick: { len: 66, half: 34, curve: 11, plaza: "lantern", props: "dusk", seed: 113 }
+  };
+  const styleOf = key => TOWN_STYLE[key] || { len: 64, half: 34, curve: 7, plaza: "fountain", props: "grove", seed: hashStr(key) % 997 };
   (() => {
     let z = START_Z;
     TOWNS.forEach((town, i) => {
-      const len = town.final ? 44 : TOWN_LEN;
+      const len = styleOf(town.key).len;
       AREAS.push({ kind: "town", index: i, town, key: town.key, name: town.name, family: town.family, z0: z, z1: z - len,
-        half: TOWN_HALF, ground: town.ground, path: town.path, sky: town.sky, fog: town.fog });
+        half: styleOf(town.key).half, ground: town.ground, path: town.path, sky: town.sky, fog: town.fog });
       z -= len;
       if (!ROUTES[i]) return;
       [ROUTES[i], ...(LEGS[i] || [])].forEach((route, leg) => {
@@ -55837,9 +55856,10 @@ void main() {
       const ra = { kind: "route", index: road.from, leg: 0, route: r, key: r.key, name: r.name, family: r.families[0], z0: z, z1: z - ROUTE_LEN,
         half: ROUTE_HALF, ground: r.ground, path: r.path, sky: r.sky || t.sky, fog: r.fog || t.fog, side: road };
       z -= ROUTE_LEN;
-      const ta = { kind: "town", index: road.from, town: t, key: t.key, name: t.name, family: t.family, z0: z, z1: z - SIDE_TOWN_LEN,
-        half: TOWN_HALF, ground: t.ground, path: t.path, sky: t.sky, fog: t.fog, side: road, song: parent.key };
-      z -= SIDE_TOWN_LEN + SIDE_GAP;
+      const tl = styleOf(t.key).len;
+      const ta = { kind: "town", index: road.from, town: t, key: t.key, name: t.name, family: t.family, z0: z, z1: z - tl,
+        half: styleOf(t.key).half, ground: t.ground, path: t.path, sky: t.sky, fog: t.fog, side: road, song: parent.key };
+      z -= tl + SIDE_GAP;
       road.routeArea = ra;
       road.townArea = ta;
       AREAS.push(ra, ta);
@@ -55855,6 +55875,24 @@ void main() {
   const areaAt = z => AREAS.find(a => z <= a.z0 && z > a.z1) || null;
   const townArea = i => AREAS.find(a => a.kind === "town" && a.index === i);
   const townCenter = i => { const a = townArea(i); return (a.z0 + a.z1) / 2; };
+  // r273: where every area was before the towns grew (towns 52 long, Aurora 44), to move old saves over.
+  const OLD_SIDE_COUNT = 6;
+  const OLD_ZONES = (() => {
+    const out = [];
+    let z = START_Z;
+    for (let i = 0; i < MAIN_AREAS; i++) { const a = AREAS[i], l = a.kind === "town" ? (a.town.final ? 44 : 52) : a.z0 - a.z1; out.push([z, z - l]); z -= l; }
+    z -= SIDE_GAP;
+    for (let k = 0; k < OLD_SIDE_COUNT; k++) { out.push([z, z - ROUTE_LEN]); z -= ROUTE_LEN; out.push([z, z - 52]); z -= 52 + SIDE_GAP; }
+    return out;
+  })();
+  const OLD_SOUTH = OLD_ZONES[OLD_ZONES.length - 1][1] + 1;
+  function oldToNewZ(z) {
+    for (let i = 0; i < OLD_ZONES.length; i++) {
+      const [a, b] = OLD_ZONES[i];
+      if (z <= a && z >= b) { const A = AREAS[i], f = (a - z) / (a - b); return A.z0 - f * (A.z0 - A.z1); }
+    }
+    return null;
+  }
 
   // --- Small helpers -------------------------------------------------------------
   function seeded(seed) {
@@ -58044,6 +58082,17 @@ void main() {
             if (w > 0) { tmp.copy(pathC).offsetHSL(0, (n2 - .5) * .05, (n3 - .5) * .07 + (n1 - .5) * .04); c.lerp(tmp, w); }
           }
         }
+        if (!isRoute && info.lanes && ax < h0 + 2) {
+          // r273: town streets, lanes to every door, and paved plazas.
+          let w = 0;
+          for (const l of info.lanes) {
+            let d = 99;
+            for (let q = 0; q < l.pts.length - 1; q++) d = Math.min(d, segDist(x, z, l.pts[q][0], l.pts[q][1], l.pts[q + 1][0], l.pts[q + 1][1]));
+            w = Math.max(w, 1 - smooth(l.w - .35, l.w + .3, d + jit * .5));
+          }
+          for (const pv of info.paved || []) w = Math.max(w, 1 - smooth(pv.r - .3, pv.r + .4, Math.hypot(x - pv.x, z - pv.z)));
+          if (w > 0) { tmp.copy(pathC).offsetHSL(0, (n2 - .5) * .05, (n3 - .5) * .08 + (n1 - .5) * .05); c.lerp(tmp, w); }
+        }
         for (const g of info.grass) {
           const u = (x - g.x) / (g.w / 2 + .5), v = (z - g.z) / (g.d / 2 + .5);
           const s4 = u * u * u * u + v * v * v * v;
@@ -58219,16 +58268,7 @@ void main() {
     // --- Paths ---
     const pathPts = [];
     if (area.kind === "town") {
-      cube(lit, 0, .02, zc, 4, .05, len, area.path);
-      // cobbles and kerb stones
-      for (let z = area.z1 + .3; z < area.z0 - .3; z += .55) {
-        for (let x = -1.7 + (Math.round(z / .55) % 2) * .3; x < 1.8; x += .62 + rand() * .1) {
-          if (rand() < .18) continue;
-          cube(lit, x, .05, z, .5, .025, .42, shade(area.path, (rand() - .5) * .12), (rand() - .5) * .2);
-        }
-      }
-      for (const sx of [-2.1, 2.1]) for (let z = area.z1 + .5; z < area.z0; z += 1) cube(lit, sx, .07, z, .25, .14, .92, shade(area.path, -.18));
-      keepClear.push([0, zc, 2.6, len / 2]);
+      // r273: the street bends; layoutTown lays it out and buildGround paints it in.
       pathPts.push([0, area.z0], [0, area.z1]);
     } else {
       // A path that weaves left and right down the route.
@@ -58404,7 +58444,7 @@ void main() {
   };
   function buildWellHall(info, lit, glow, solid, town, ax, az, sign) {
     const th = WELL_HALL[town.family] || WELL_HALL.Grove;
-    const x0 = 4.2, x1 = 22.6, z0 = az - 8.2, z1 = az + 8.4, LH = 1.3, WH = 5.6, DH = 3.6, DW = 2.2, T2 = .25;
+    const x0 = ax - 8.8, x1 = ax + 9.6, z0 = az - 8.2, z1 = az + 8.4, LH = 1.3, WH = 5.6, DH = 3.6, DW = 2.2, T2 = .25;
     const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, W = x1 - x0, D = z1 - z0;
     const u = batch(), ug = batch();
     // Floor.
@@ -58487,37 +58527,424 @@ void main() {
     return any;
   }
 
-  function buildTown(area, info, lit, glow, solid, keepClear, zc) {
-    const town = area.town, half = area.half;
-    const z0 = area.z0, z1 = area.z1;
-    const fam = familyColor(town.family);
-
-    // Buildings line both sides of the main street and face it. Every one can be entered.
-    const svc = serviceHouses(area.index);
-    const plan = town.final ? [[svc.heal, -1, 14], [0, -1, 4], [1, 1, 14]]
-      : [[svc.heal, -1, 17], [0, -1, 8.5], [svc.ranger, -1, 0], [svc.coach, -1, -8], [1, -1, -16.5], [svc.mart, 1, 17], [2, 1, 8.5]];
-    plan.forEach(([what, side, dz], i) => {
-      const hd = typeof what === "number" ? (HOUSES[town.key] || [])[what] : what;
-      if (!hd) return;
-      const door = placeBuilding(info, lit, glow, solid, keepClear, side * 9.5, zc + dz, -side, hd, town, i, side * 2.1);
-      if (hd.service === "heal") { info.heal = { x: door.x, z: door.z }; world.heals.push({ ...info.heal, area: info }); }
-    });
-    SIDE_ROADS.filter(r => r.from === area.index).forEach(road => buildSideGate(area, info, lit, glow, solid, keepClear, zc, road));
-    // Street lamps.
-    const townLen = area.z0 - area.z1;
-    for (const dz of [21, 12.5, 4, -4, -12.5, -21]) for (const side of [-1, 1]) {
-      if (Math.abs(dz) > townLen / 2 - 3 || (area.index === 0 && dz > 18) || (town.final && Math.abs(dz + 6) < 9)) continue;
-      if (SIDE_ROADS.some(r => r.from === area.index && r.dir === side && Math.abs(dz - r.gateDz) < 2)) continue;
-      const x = side * 3, z = zc + dz;
-      put(lit, G.cyl6, x, 1.3, z, .07, 2.6, .07, "#3a3530");
-      put(lit, G.box, x, 2.65, z, .32, .12, .32, "#3a3530");
-      put(glow, G.ball, x, 2.45, z, .16, .2, .16, "#ffe7a8");
-      solid(x, z, .15, .15);
+  // --- Town layouts (r273) -----------------------------------------------------------------------------
+  // Each town is laid out from its style (TOWN_STYLE): a street that bends on its way through, a plaza,
+  // the Well hall on one side of the street, the trial entrance if the town has one, then every building
+  // set back from the street at its own distance and angle with its own path, lamps along the street and
+  // props in the town's theme. It's seeded, so a town looks the same on every visit, and every piece is
+  // placed by checking rectangles, so nothing overlaps. info.layout keeps the helpers for later additions.
+  // A building at any angle. ang is the direction its door faces (0 = east, PI = west).
+  function houseAt(lit, glow, x, z, w, d, wall, roof, ang, solid) {
+    const c = Math.cos(ang), s = Math.sin(ang), ry = -ang;
+    const P = (lx, lz) => [x + lx * c - lz * s, z + lx * s + lz * c];
+    cube(lit, x, 1.6, z, w, 3.2, d, wall, ry);
+    cube(lit, x, .12, z, w + .3, .24, d + .3, shade(wall, -.25), ry);
+    put(lit, G.cone4, x, 4.1, z, w * .78, 1.9, d * .78, roof, Math.PI / 4 + ry);
+    cube(lit, x, 3.25, z, w + .5, .14, d + .5, shade(roof, -.1), ry);
+    let q = P(w / 2 + .03, 0);
+    cube(lit, q[0], 1.05, q[1], .08, 2.1, 1.2, "#4a3324", ry);
+    for (const k of [-1, 1]) {
+      q = P(w / 2 + .03, k * (d / 2 - 1.1));
+      cube(lit, q[0], 2.0, q[1], .06, .8, .8, "#2b3a4a", ry);
+      q = P(w / 2 + .04, k * (d / 2 - 1.1));
+      put(glow, G.box, q[0], 2.0, q[1], .05, .62, .62, "#ffe7a8", ry);
     }
+    q = P(-w / 2 - .03, 0);
+    cube(lit, q[0], 2.0, q[1], .06, .8, .8, "#2b3a4a", ry);
+    const ex = Math.abs(c) * w / 2 + Math.abs(s) * d / 2, ez = Math.abs(s) * w / 2 + Math.abs(c) * d / 2;
+    solid(x, z, ex + .2, ez + .2);
+  }
+  // Rebuilds what fn makes turned half a turn around (cx, cz): the Well hall and the trial entrances are
+  // modelled with their door facing west, and this faces them east for towns where they stand west of the street.
+  function flip180(info, lit, glow, solid, keepClear, cx, cz, fn) {
+    const tl = batch(), tg = batch(), tk = [];
+    world.trialDoors = world.trialDoors || [];
+    world.wellHalls = world.wellHalls || [];
+    const kids = info.group.children.length;
+    const lists = [info.npcs, info.doors, info.wells, world.wells, world.heals, world.trialDoors, world.wellHalls, info.solids];
+    const marks = lists.map(l => l.length);
+    fn(tl, tg, solid, tk);
+    const X = x => 2 * cx - x, Z = z => 2 * cz - z;
+    for (const [src, dst] of [[tl, lit], [tg, glow]])
+      for (let i = 0; i < src.p.length; i += 3) {
+        dst.p.push(X(src.p[i]), src.p[i + 1], Z(src.p[i + 2]));
+        dst.n.push(-src.n[i], src.n[i + 1], -src.n[i + 2]);
+        dst.c.push(src.c[i], src.c[i + 1], src.c[i + 2]);
+      }
+    tk.forEach(k => keepClear.push([X(k[0]), Z(k[1]), k[2], k[3]]));
+    const qf = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), Math.PI);
+    for (let i = kids; i < info.group.children.length; i++) {
+      const o = info.group.children[i];
+      o.position.x = X(o.position.x); o.position.z = Z(o.position.z);
+      o.quaternion.premultiply(qf);
+    }
+    const done = new Set();
+    lists.forEach((l, li) => {
+      for (let i = marks[li]; i < l.length; i++) {
+        const o = l[i];
+        if (done.has(o)) continue;
+        done.add(o);
+        if (Array.isArray(o)) { const a = X(o[1]), b = X(o[0]), c = Z(o[3]), d = Z(o[2]); o[0] = a; o[1] = b; o[2] = c; o[3] = d; continue; }
+        if ("x0" in o) { const a = X(o.x1), b = X(o.x0), c = Z(o.z1), d = Z(o.z0); o.x0 = a; o.x1 = b; o.z0 = c; o.z1 = d; }
+        if ("x" in o) { o.x = X(o.x); o.z = Z(o.z); }
+        if ("homeX" in o) { o.homeX = X(o.homeX); o.homeZ = Z(o.homeZ); }
+        if (typeof o.yaw === "number") o.yaw += Math.PI;
+        if (o.face) o.face = -o.face;
+      }
+    });
+  }
+  // A building at any angle with a path from its door to `to` (a point on the street), flower boxes,
+  // a lantern and a name plate. Returns the door (also added to info.doors).
+  function placeBuildingAt(info, lit, glow, solid, keepClear, x, z, ang, hd, town, index) {
+    const w = hd.big ? 7 : 6, d = hd.big ? 6 : 5, c = Math.cos(ang), s = Math.sin(ang), ry = -ang;
+    const P = (lx, lz) => [x + lx * c - lz * s, z + lx * s + lz * c];
+    houseAt(lit, glow, x, z, w, d, hd.wall, hd.roof, ang, solid);
+    for (const k of [-1, 1]) {
+      const q = P(w / 2 + .38, k * 1.2);
+      cube(lit, q[0], .25, q[1], .6, .5, .9, "#6b4a2e", ry);
+      for (let f = 0; f < 3; f++) {
+        const r = P(w / 2 + .38, k * 1.2 + (f - 1) * .26);
+        put(lit, G.ball, r[0], .55, r[1], .13, .12, .13, pick(["#f2d36b", "#e98ab0", "#fff", "#b49cf0"], seeded(index * 7 + f + k)));
+      }
+      solid(q[0], q[1], .4, .4);
+    }
+    const lq = P(w / 2 + .1, .85);
+    put(glow, G.ball, lq[0], 2.35, lq[1], .1, .13, .1, "#ffe7a8");
+    if (hd.tower) {
+      const t = P(0, -d / 2 - 1.9);
+      for (let k = 0; k < 4; k++) put(lit, G.cyl10, t[0], 1 + k * 2, t[1], 1.25 - k * .08, 2, 1.25 - k * .08, k % 2 ? "#c0392b" : "#f4f1ea");
+      put(lit, G.cyl10, t[0], 8.25, t[1], 1.1, .3, 1.1, "#2b2420");
+      put(glow, G.cyl10, t[0], 8.9, t[1], .7, 1, .7, "#ffe7a8");
+      put(lit, G.cone8, t[0], 9.8, t[1], 1, .9, 1, hd.roof);
+      solid(t[0], t[1], 1.3, 1.3);
+    }
+    const pl = hd.plate || {};
+    const plate = textPlane(hd.name, { pw: 2.3, ph: .42, w: 512, h: 96, size: hd.name.length > 16 ? 32 : 40, bg: pl.bg, edge: pl.edge, color: pl.color });
+    const pq = P(w / 2 + .06, 0);
+    plate.position.set(pq[0], hd.big ? 2.85 : 2.75, pq[1]);
+    plate.rotation.y = Math.PI / 2 - ang;
+    info.group.add(plate);
+    const dq = P(w / 2 + .9, 0);
+    const door = { x: dq[0], z: dq[1], face: Math.abs(c) > .7 ? Math.sign(c) : 0, fz: Math.abs(c) > .7 ? 0 : Math.sign(s), ang, house: hd, town, area: info, index };
+    info.doors.push(door);
+    return door;
+  }
 
-    if (!town.final) {
-      // The Well arena.
-      const ax = 13, az = zc - 10;
+  function layoutTown(area, info, lit, glow, solid, keepClear, zc, opts) {
+    const st = styleOf(area.key), half = area.half, len = area.z0 - area.z1, z0 = area.z0, z1 = area.z1;
+    const rand = seeded(5000 + st.seed * 17), theme = THEMES[opts.theme] || THEMES.grove, fam = familyColor(area.family);
+    // The street: control points every ~14 units that wander by the style's curve, straight at both ends, then smoothed.
+    const n = Math.max(3, Math.round(len / 14));
+    let pts = [];
+    for (let k = 0; k <= n; k++) {
+      const t = k / n, edge = Math.min(1, Math.min(t, 1 - t) * n / 1.5);
+      pts.push([k === 0 || k === n ? 0 : (rand() * 2 - 1) * st.curve * edge, z0 - len * t]);
+    }
+    for (let it = 0; it < 3; it++) {
+      const out = [pts[0]];
+      for (let k = 0; k < pts.length - 1; k++) {
+        const [ax, az] = pts[k], [bx, bz] = pts[k + 1];
+        out.push([ax * .75 + bx * .25, az * .75 + bz * .25], [ax * .25 + bx * .75, az * .25 + bz * .75]);
+      }
+      out.push(pts[pts.length - 1]);
+      pts = out;
+    }
+    pts[1][0] = pts[1][0] * .3; pts[pts.length - 2][0] *= .3;
+    const streetX = z => {
+      if (z >= pts[0][1]) return pts[0][0];
+      for (let k = 0; k < pts.length - 1; k++) {
+        const a = pts[k], b = pts[k + 1];
+        if (z <= a[1] && z >= b[1]) return a[0] + (b[0] - a[0]) * ((a[1] - z) / Math.max(1e-6, a[1] - b[1]));
+      }
+      return pts[pts.length - 1][0];
+    };
+    const samples = [];
+    for (let z = z0; z >= z1; z -= .8) samples.push([streetX(z), z]);
+    const lanes = [{ pts, w: 2.2, main: true }];
+    const occ = [];
+    const overlaps = (r, pad = 0) => occ.some(o => r[0] < o[1] + pad && r[1] > o[0] - pad && r[2] < o[3] + pad && r[3] > o[2] - pad);
+    const onStreet = (r, pad) => samples.some(([x, z]) => x > r[0] - pad && x < r[1] + pad && z > r[2] - 1 && z < r[3] + 1);
+    const laneHit = (r, pad) => lanes.some(l => !l.main && l.pts.some((p, i) => i && segBox(l.pts[i - 1], p, r, pad)));
+    const inside = r => r[0] > -half + 2 && r[1] < half - 2 && r[2] > z1 + 3 && r[3] < z0 - 3;
+    const fits = (r, pad = 1.2, street = 3) => inside(r) && !overlaps(r, pad) && !onStreet(r, street) && !laneHit(r, .8);
+    const reserve = r => occ.push(r);
+    const rectAt = (x, z, hx, hz) => [x - hx, x + hx, z - hz, z + hz];
+    // A path from a point to the street (to the nearest street point a little ahead), painted into the ground.
+    const laneTo = (x, z, w = .95) => {
+      let best = null, bd = 1e9;
+      for (const p of samples) { const dd = (p[0] - x) ** 2 + (p[1] - z) ** 2; if (dd < bd) { bd = dd; best = p; } }
+      const l = { pts: [[x, z], [best[0], best[1]]], w };
+      lanes.push(l);
+      return l;
+    };
+    const laneClear = (x, z) => {
+      let best = null, bd = 1e9;
+      for (const p of samples) { const dd = (p[0] - x) ** 2 + (p[1] - z) ** 2; if (dd < bd) { bd = dd; best = p; } }
+      const steps = Math.ceil(Math.sqrt(bd));
+      for (let k = 1; k < steps - 2; k++) {
+        const t = k / steps, px = x + (best[0] - x) * t, pz = z + (best[1] - z) * t;
+        if (overlaps([px - .6, px + .6, pz - .6, pz + .6], 0)) return false;
+      }
+      return true;
+    };
+    // Fixed pieces first.
+    (opts.reserve || []).forEach(r => reserve(r));
+    reserve(rectAt(4, z0 - (opts.first ? 11 : 3), 1.6, 1));                // town sign
+    if (opts.first) reserve([-7, 9, z0 - 15, z0 + 1]);                       // Mossgate's gate home and Warden Ilse
+    const gates = [];
+    (opts.roads || []).forEach(road => {
+      const gz = zc + road.gateDz, sx = streetX(gz), s = road.dir;
+      const r = [Math.min(sx + s * 2, s * (half + 1)), Math.max(sx + s * 2, s * (half + 1)), gz - 3.2, gz + 3.2];
+      reserve(r);
+      gates.push({ road, sx });
+    });
+    const out = { streetX, pts, lanes, occ, fits, reserve, rectAt, laneTo, laneClear, rand, gates, folk: [], chat: null };
+    info.layout = out;
+    // The Well hall: arena centre (ax, az), the doorway facing the street.
+    if (opts.well) {
+      const s = st.wellSide || 1, az = zc - len * .17 + (rand() - .5) * 4, sx = Math.max(streetX(az + 8), streetX(az - 8)) * (s > 0 ? 1 : 0) + Math.min(streetX(az + 8), streetX(az - 8)) * (s > 0 ? 0 : 1);
+      let gap = 5 + rand() * 2.5, ax = s > 0 ? sx + gap + 8.8 : sx - gap - 8.8;
+      if (s > 0 && ax + 9.6 > half - 2.5) ax = half - 12.1;
+      if (s < 0 && ax - 9.6 < -half + 2.5) ax = -half + 12.1;
+      const r = s > 0 ? [ax - 8.8, ax + 9.6, az - 8.4, az + 8.6] : [ax - 9.6, ax + 8.8, az - 8.6, az + 8.4];
+      reserve([r[0] - 1, r[1] + 1, r[2] - 1, r[3] + 1]);
+      const doorX = s > 0 ? ax - 8.8 : ax + 8.8;
+      lanes.push({ pts: [[doorX - s * .3, az], [streetX(az), az]], w: 1.6 });
+      reserve([Math.min(doorX, streetX(az)), Math.max(doorX, streetX(az)), az - 1.8, az + 1.8]);
+      if (s > 0) opts.well(ax, az);
+      else flip180(info, lit, glow, solid, keepClear, ax, az, (l2, g2, s2, k2) => opts.well(ax, az, l2, g2, s2, k2));
+      out.well = { x: ax, z: az, side: s };
+    }
+    // The trial entrance: modelled facing west at (ex, ez); flipped for the west side.
+    if (opts.trial) {
+      const ws = out.well ? out.well.side : 0;
+      let s = ws ? -ws : (rand() < .5 ? -1 : 1);
+      const tryAt = (s, ez) => {
+        const sx = s > 0 ? Math.max(streetX(ez + 6), streetX(ez - 6)) : Math.min(streetX(ez + 6), streetX(ez - 6));
+        let ex = s > 0 ? sx + 11 : sx - 11;
+        if (s > 0) ex = Math.min(ex, half - 8); else ex = Math.max(ex, -half + 8);
+        const r = s > 0 ? [ex - 7, ex + 6, ez - 6.2, ez + 6.2] : [ex - 6, ex + 7, ez - 6.2, ez + 6.2];
+        return fits(r, .5, 2.6) ? { ex, ez, r, s } : null;
+      };
+      let at = null;
+      for (let k = 0; k < 40 && !at; k++) {
+        const ss = k % 3 === 2 ? -s : s, ez = zc - len * (opts.side ? .12 : .32) + (k % 2 ? 1 : -1) * Math.floor(k / 2) * 2.5;
+        at = tryAt(ss, ez);
+      }
+      if (at) {
+        reserve(at.r);
+        const doorX = at.s > 0 ? at.ex - 4.7 : at.ex + 4.7;
+        lanes.push({ pts: [[doorX, at.ez], [streetX(at.ez), at.ez]], w: 1.2 });
+        const go = (l2, g2, s2, k2) => buildTrialEntrance(area, info, l2 || lit, g2 || glow, s2 || solid, k2 || keepClear, zc, opts.trial, { ex: at.ex, ez: at.ez, noSign: true });
+        if (at.s > 0) go(); else flip180(info, lit, glow, solid, keepClear, at.ex, at.ez, go);
+        // A signpost by the street pointing the way.
+        const t = TRIALS[opts.trial.key], sxp = streetX(at.ez + 4.2) + at.s * 3.1;
+        if (t) {
+          const sg = textPlane((at.s < 0 ? "← " : "") + t.name + (at.s > 0 ? " →" : ""), { pw: 2.6, ph: .5, size: t.name.length > 13 ? 34 : 42, bg: shade(familyColor(opts.trial.family), -.32), edge: "#1b1820" });
+          sg.position.set(sxp, 1.9, at.ez + 4.25);
+          info.group.add(sg);
+          put(lit, G.box, sxp, .95, at.ez + 4.2, .1, 1.9, .1, "#3a3530");
+          solid(sxp, at.ez + 4.2, .15, .15);
+        }
+        out.trial = at;
+      }
+    }
+    // The plaza.
+    if (st.plaza !== "none") {
+      const r0 = 5.2 + rand() * 1.6;
+      let ps = out.well ? -out.well.side : (rand() < .5 ? -1 : 1), placed = null;
+      for (let k = 0; k < 60 && !placed; k++) {
+        const s = k % 4 === 3 ? -ps : ps, pz = zc + len * (.08 + rand() * .2) * (k % 5 === 4 ? -1 : 1), sx = streetX(pz);
+        const px = sx + s * (r0 + 4 + rand() * 2.5), r = rectAt(px, pz, r0 + 1, r0 + 1);
+        if (fits(r, 1, 2.4)) placed = { x: px, z: pz, r: r0, s };
+      }
+      if (placed) {
+        reserve(rectAt(placed.x, placed.z, placed.r + 1, placed.r + 1));
+        lanes.push({ pts: [[placed.x - placed.s * placed.r * .8, placed.z], [streetX(placed.z), placed.z]], w: 1.5 });
+        out.plaza = placed;
+        buildPlaza(info, lit, glow, solid, keepClear, placed, st.plaza, area, theme, fam);
+      }
+    }
+    // Buildings: the Wellspring toward the north, the Mart near it, then everything else wherever it fits.
+    const bands = { heal: [.1, .42], mart: [-.05, .4], any: [-.44, .44] };
+    let sidePref = rand() < .5 ? -1 : 1;
+    (opts.buildings || []).forEach((hd, i) => {
+      if (!hd) return;
+      const w = hd.big ? 7 : 6, d = hd.big ? 6 : 5, band = bands[hd.service === "heal" ? "heal" : hd.service === "mart" ? "mart" : "any"];
+      let ok = null;
+      for (let k = 0; k < 400 && !ok; k++) {
+        const s = k % 3 === 2 ? -sidePref : sidePref;
+        const bb = k < 260 ? band : bands.any, dz = len * (bb[0] + rand() * (bb[1] - bb[0])), z = zc + dz, sx = streetX(z);
+        const jit = (rand() - .5) * .3, ang = (s > 0 ? Math.PI : 0) + jit;
+        const setback = 3.4 + rand() * (k < 120 ? 7 : k < 260 ? 13 : 20);
+        const x = sx + s * (setback + w / 2 + .8);
+        const c = Math.abs(Math.cos(ang)), sn = Math.abs(Math.sin(ang));
+        const ex = c * w / 2 + sn * d / 2 + 1, ez = sn * w / 2 + c * d / 2 + 1.4 + (hd.tower ? 2.6 : 0);
+        const r = [x - ex - (s < 0 ? 0 : .8), x + ex + (s > 0 ? 0 : .8), z - ez - (hd.tower ? 0 : 0), z + ez];
+        if (!fits(r, 1.3, 2.9)) continue;
+        const dx = x - s * (w / 2 + .9) * Math.abs(Math.cos(ang));
+        if (!laneClear(dx, z)) continue;
+        ok = { x, z, ang, r, s };
+      }
+      if (!ok) return;
+      reserve(ok.r);
+      const door = placeBuildingAt(info, lit, glow, solid, keepClear, ok.x, ok.z, ok.ang, hd, opts.town, i);
+      const l = laneTo(door.x, door.z);
+      const lx0 = Math.min(l.pts[0][0], l.pts[1][0]), lx1 = Math.max(l.pts[0][0], l.pts[1][0]), lz0 = Math.min(l.pts[0][1], l.pts[1][1]), lz1 = Math.max(l.pts[0][1], l.pts[1][1]);
+      reserve([lx0 - .9, lx1 + .9, lz0 - .9, lz1 + .9]);
+      if (hd.service === "heal") { info.heal = { x: door.x, z: door.z }; world.heals.push({ ...info.heal, area: info }); }
+      sidePref = -ok.s;
+    });
+    // Street lamps, alternating sides, kerbs and a few cobbles.
+    let ls = rand() < .5 ? -1 : 1;
+    for (let z = z0 - 5; z > z1 + 4; z -= 8 + rand() * 3) {
+      const x = streetX(z) + ls * 3.2, r = rectAt(x, z, .3, .3);
+      if (!overlaps(r, .4) && inside(r)) {
+        put(lit, G.cyl6, x, 1.3, z, .07, 2.6, .07, "#3a3530");
+        put(lit, G.box, x, 2.65, z, .32, .12, .32, "#3a3530");
+        put(glow, G.ball, x, 2.45, z, .16, .2, .16, "#ffe7a8");
+        solid(x, z, .15, .15);
+        reserve(r);
+      }
+      ls = -ls;
+    }
+    for (let k = 0; k < samples.length - 1; k += 1) {
+      const [ax, az] = samples[k], [bx, bz] = samples[k + 1], a = Math.atan2(bx - ax, az - bz);
+      if (k % 2) continue;
+      for (const sd of [-1, 1]) {
+        const x = ax + sd * 2.25 * Math.cos(a), z = az + sd * 2.25 * Math.sin(a);
+        if (gates.some(g => Math.abs(z - (zc + g.road.gateDz)) < 1.4 && Math.sign(x - g.sx) === g.road.dir)) continue;
+        if (lanes.some(l => !l.main && Math.abs(l.pts[1][1] - z) < l.w + .4 && Math.abs(l.pts[1][0] - x) < 3.5)) continue;
+        cube(lit, x, .07, z, .25, .14, 1.45, shade(area.path, -.18), -a);
+      }
+    }
+    for (let k = 0; k < len * 3; k++) {
+      const z = z1 + rand() * len, x = streetX(z) + (rand() - .5) * 3.4;
+      cube(lit, x, .045, z, .5, .02, .42, shade(area.path, (rand() - .5) * .14), (rand() - .5) * .4);
+    }
+    // Props in the town's theme, and market stalls.
+    townProps(info, lit, glow, solid, out, st.props, area, theme, fam, opts);
+    // Spots for townsfolk and the chatting pair.
+    for (let k = 0; k < 400 && out.folk.length < 6; k++) {
+      const z = z1 + 8 + rand() * (len - 16), s = rand() < .5 ? -1 : 1, x = streetX(z) + s * (3.4 + rand() * 2.5);
+      if (overlaps(rectAt(x, z, .7, .7), .2) || out.folk.some(f => Math.hypot(f.x - x, f.z - z) < 7)) continue;
+      out.folk.push({ x, z, s });
+    }
+    if (out.plaza) out.chat = { x: out.plaza.x + out.plaza.s * (out.plaza.r + .2), z: out.plaza.z + out.plaza.r * .6 };
+    // Keep scattered trees off everything placed, and paint the streets into the ground (buildGround).
+    occ.forEach(r => keepClear.push([(r[0] + r[1]) / 2, (r[2] + r[3]) / 2, (r[1] - r[0]) / 2, (r[3] - r[2]) / 2]));
+    for (const p of samples) keepClear.push([p[0], p[1], 3, .6]);
+    for (const l of lanes) if (!l.main) for (let t = 0; t <= 1; t += .1) keepClear.push([l.pts[0][0] + (l.pts[1][0] - l.pts[0][0]) * t, l.pts[0][1] + (l.pts[1][1] - l.pts[0][1]) * t, l.w + .8, l.w + .8]);
+    info.lanes = lanes;
+    return out;
+  }
+  // Does the segment a-b come within pad of rectangle r?
+  function segBox(a, b, r, pad) {
+    const steps = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / .8));
+    for (let k = 0; k <= steps; k++) {
+      const t = k / steps, x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t;
+      if (x > r[0] - pad && x < r[1] + pad && z > r[2] - pad && z < r[3] + pad) return true;
+    }
+    return false;
+  }
+  // The plaza at the heart of each town.
+  function buildPlaza(info, lit, glow, solid, keepClear, p, kind, area, theme, fam) {
+    const { x, z, r } = p;
+    (info.paved || (info.paved = [])).push({ x, z, r });
+    put(lit, G.cyl16, x, .03, z, r, .05, r, shade(area.path, .03));
+    for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2; cube(lit, x + Math.cos(a) * (r - .15), .07, z + Math.sin(a) * (r - .15), .3, .14, r * .27, shade(area.path, -.18), -a); }
+    const bench = (a, d) => { const bx = x + Math.cos(a) * d, bz = z + Math.sin(a) * d; cube(lit, bx, .45, bz, .55, .1, 1.8, "#6b4a2e", -a); cube(lit, bx, .22, bz, .4, .44, 1.5, "#4a3324", -a); solid(bx, bz, .5, .5); };
+    if (kind === "elder") {
+      put(lit, G.cyl10, x, 2.6, z, 1.1, 5.2, 1.1, "#5b4330");
+      for (let k = 0; k < 5; k++) { const a = k * 1.256; put(lit, G.cyl6, x + Math.cos(a) * 1.1, .4, z + Math.sin(a) * 1.1, .35, .8, .9, "#4e3a2a", -a, 0, .5); }
+      const leaf = [[0, 6.6, 0, 3.4], [1.8, 5.6, 1, 2.4], [-1.9, 5.4, -.6, 2.5], [.4, 5.2, -2, 2.3], [-.6, 5.8, 1.9, 2.3], [0, 7.8, 0, 2.2]];
+      for (const [lx, ly, lz, lr] of leaf) put(lit, G.leaf, x + lx, ly, z + lz, lr, lr * .75, lr, shade(theme.leaf[0], (lx + lz) * .02));
+      for (let k = 0; k < 7; k++) { const a = k / 7 * 6.28 + .3; put(glow, G.ball, x + Math.cos(a) * 2.6, 4.2 + (k % 3) * .4, z + Math.sin(a) * 2.6, .1, .14, .1, "#ffe7a8"); }
+      solid(x, z, 1.5, 1.5);
+      bench(0, r - 1.4); bench(Math.PI, r - 1.4);
+    } else if (kind === "fountain") {
+      put(lit, G.cyl16, x, .35, z, 2.6, .7, 2.6, "#b8b0a0");
+      put(glow, G.cyl16, x, .66, z, 2.3, .04, 2.3, "#6fc3e8");
+      put(lit, G.cyl10, x, 1.2, z, .35, 1.7, .35, "#a39d8d");
+      put(lit, G.cyl10, x, 2.1, z, 1, .14, 1, "#b8b0a0");
+      put(glow, G.ball, x, 2.4, z, .5, .35, .5, "#9fdcf5");
+      solid(x, z, 2.7, 2.7);
+      bench(Math.PI / 2, r - 1.2); bench(-Math.PI / 2, r - 1.2);
+    } else if (kind === "forge") {
+      cube(lit, x, .9, z, 2.6, 1.8, 2, "#4a3a34");
+      put(glow, G.box, x, 1.25, z + 1.02, 1.2, .6, .05, "#ff8a2a");
+      put(lit, G.cyl10, x, 3.1, z, .5, 2.8, .5, "#2a2422");
+      put(glow, G.cyl10, x, 4.55, z, .4, .1, .4, "#ff7a2a");
+      cube(lit, x + 2.6, .45, z + 1.2, .9, .3, .5, "#3a3a40"); cube(lit, x + 2.6, .2, z + 1.2, .4, .4, .3, "#2a2a30");
+      for (let k = 0; k < 6; k++) put(lit, G.rock, x - 2.4 + (k % 3) * .4, .2, z + 1.4 + Math.floor(k / 3) * .4, .25, .2, .25, "#222");
+      solid(x, z, 1.5, 1.2); solid(x + 2.6, z + 1.2, .5, .3);
+      bench(Math.PI / 2, r - 1.2);
+    } else if (kind === "cairn") {
+      for (let k = 0; k < 5; k++) put(lit, G.rock, x, .35 + k * .55, z, 1.3 - k * .2, .5, 1.2 - k * .18, shade(theme.rock, k * .03), k);
+      for (let k = 0; k < 6; k++) { const a = k / 6 * 6.28, sx2 = x + Math.cos(a) * (r - 1.2), sz2 = z + Math.sin(a) * (r - 1.2); cube(lit, sx2, 1.1, sz2, .6, 2.2, .45, shade(theme.rock, -.08), -a); solid(sx2, sz2, .4, .4); }
+      solid(x, z, 1.3, 1.3);
+    } else if (kind === "windmill") {
+      put(lit, G.cyl10, x, 3, z, 1.6, 6, 1.6, "#f4f1fb");
+      put(lit, G.cone8, x, 6.8, z, 2, 1.6, 2, "#b5523b");
+      cube(lit, x - 1.62, 1, z, .1, 2, 1, "#6b4a2e");
+      const b = batch();
+      for (let a = 0; a < 4; a++) put(b, G.box, 0, Math.cos(a * Math.PI / 2) * 2.4, Math.sin(a * Math.PI / 2) * 2.4, .08, 4.8, .6, a % 2 ? "#f4f1fb" : "#e8dcc8", 0, a * Math.PI / 2);
+      const blades = bake(b, G.lit);
+      blades.position.set(x - 1.8, 5.4, z);
+      blades.userData.speed = .8;
+      info.group.add(blades);
+      (world.trialSpin || (world.trialSpin = [])).push(blades);
+      solid(x, z, 1.7, 1.7);
+    } else if (kind === "lantern") {
+      put(lit, G.cyl16, x, .05, z, 2.8, .1, 2.8, "#2a3440");
+      put(glow, G.cyl16, x, .11, z, 2.5, .02, 2.5, "#3b4f7a");
+      for (let k = 0; k < 8; k++) { const a = k / 8 * 6.28, lx = x + Math.cos(a) * (r - 1), lz = z + Math.sin(a) * (r - 1);
+        put(lit, G.cyl6, lx, 1, lz, .06, 2, .06, "#1b1622"); put(glow, G.ball, lx, 2.1, lz, .22, .28, .22, k % 2 ? "#c9a7ff" : "#ffcf7a"); solid(lx, lz, .15, .15); }
+      solid(x, z, 2.8, 2.8);
+    }
+  }
+  // Theme props: what each town does shows up around its streets.
+  function townProps(info, lit, glow, solid, L, kind, area, theme, fam, opts) {
+    const rand = seeded(7300 + styleOf(area.key).seed), half = area.half, len = area.z0 - area.z1;
+    const spot = (hx, hz, near) => {
+      for (let k = 0; k < 120; k++) {
+        const z = area.z1 + 5 + rand() * (len - 10), sx = L.streetX(z), s = rand() < .5 ? -1 : 1;
+        const x = near ? sx + s * (3.6 + rand() * 3) : sx + s * (4 + rand() * (half - 6));
+        const r = L.rectAt(x, z, hx, hz);
+        if (L.fits(r, .9, 2.8)) { L.reserve(r); return { x, z, s }; }
+      }
+      return null;
+    };
+    const P = {
+      grove: () => { const p = spot(1.2, 1.2); if (!p) return; for (let k = 0; k < 4; k++) { const a = rand() * 6.28, d = rand() * .8; put(lit, G.cyl6, p.x + Math.cos(a) * d, .25, p.z + Math.sin(a) * d, .08, .5, .08, "#efe2c4"); put(lit, G.ball, p.x + Math.cos(a) * d, .52, p.z + Math.sin(a) * d, .3, .15, .3, pick(["#c0392b", "#d98a3a", "#e8d6bf"], rand)); } },
+      log: () => { const p = spot(1.4, .8); if (!p) return; for (let k = 0; k < 3; k++) put(lit, G.cyl10, p.x, .3 + (k === 2 ? .5 : 0), p.z + (k === 2 ? 0 : (k ? .3 : -.3)), .3, 2.2, .3, "#6b4a2e", 0, 0, Math.PI / 2); solid(p.x, p.z, 1.1, .6); },
+      tide: () => { const p = spot(3.4, 2.6); if (!p) return; put(glow, G.cyl16, p.x, .04, p.z, 3.2, .03, 2.4, "#4f9fcf"); put(lit, G.cyl16, p.x, .02, p.z, 3.5, .03, 2.7, "#c9b98a");
+        cube(lit, p.x + 1.4, .3, p.z - .4, 2.4, .1, .9, "#8a6a48"); cube(lit, p.x - .9, .25, p.z + .6, 1.6, .4, .7, "#a0522d"); solid(p.x, p.z, 3.2, 2.3); },
+      net: () => { const p = spot(1.4, .5, true); if (!p) return; for (const s of [-1, 1]) put(lit, G.cyl6, p.x + s, .8, p.z, .05, 1.6, .05, "#6b4a2e"); cube(lit, p.x, 1.1, p.z, 2, 1, .04, "#cfc6a8"); solid(p.x, p.z, 1.1, .3); },
+      barrel: () => { const p = spot(1, 1, true); if (!p) return; for (let k = 0; k < 3; k++) { put(lit, G.cyl10, p.x + (k - 1) * .65, .45, p.z + (k === 1 ? .4 : 0), .32, .9, .32, "#7a5230"); } solid(p.x, p.z, 1, .7); },
+      ember: () => { const p = spot(.9, .9, true); if (!p) return; put(lit, G.cyl6, p.x, .45, p.z, .45, .9, .45, "#4a3a34"); put(glow, G.ball, p.x, 1.05, p.z, .35, .35, .35, "#ffb03a"); solid(p.x, p.z, .5, .5); },
+      anvil: () => { const p = spot(1, .8); if (!p) return; cube(lit, p.x, .25, p.z, .5, .5, .4, "#3a3a40"); cube(lit, p.x, .58, p.z, 1, .18, .38, "#2a2a30"); put(lit, G.rock, p.x + 1, .3, p.z, .5, .4, .5, "#5a5a62"); put(glow, G.rock, p.x + 1, .55, p.z, .25, .14, .2, "#ffb03a"); solid(p.x, p.z, .6, .4); },
+      stone: () => { const p = spot(1, 1); if (!p) return; for (let k = 0; k < 4; k++) put(lit, G.rock, p.x, .3 + k * .42, p.z, .8 - k * .15, .38, .75 - k * .14, shade(theme.rock, k * .04), k * 1.3); solid(p.x, p.z, .8, .8); },
+      block: () => { const p = spot(1.6, 1.2); if (!p) return; cube(lit, p.x, .55, p.z, 1.6, 1.1, 1.1, shade(theme.rock, .05), .2); cube(lit, p.x + .4, 1.45, p.z - .1, 1.1, .7, .8, shade(theme.rock, -.04), -.3); solid(p.x, p.z, 1.1, .8); },
+      gale: () => { const p = spot(.6, .6, true); if (!p) return; put(lit, G.cyl6, p.x, 2, p.z, .06, 4, .06, "#5b5a62"); cube(lit, p.x, 3.6, p.z + .5, .04, .9, .9, pick(["#f2c14e", "#e86a5a", "#6ac08a", "#7fb0d8", "#c98ae0"], rand), .7); solid(p.x, p.z, .15, .15); },
+      hay: () => { const p = spot(1.2, 1); if (!p) return; for (let k = 0; k < 2; k++) put(lit, G.cyl10, p.x + k * 1.1, .45, p.z, .55, .9, .55, "#d9b85a", 0, 0, Math.PI / 2); solid(p.x + .5, p.z, 1.1, .6); },
+      dusk: () => { const p = spot(.4, .4, true); if (!p) return; put(lit, G.cyl6, p.x, 1, p.z, .06, 2, .06, "#1b1622"); put(glow, G.ball, p.x, 2.1, p.z, .22, .28, .22, rand() < .5 ? "#c9a7ff" : "#ffcf7a"); solid(p.x, p.z, .15, .15); },
+      grave: () => { const p = spot(2, 1.4); if (!p) return; for (let k = 0; k < 4; k++) { cube(lit, p.x - 1.2 + (k % 2) * 2.2, .5, p.z - .5 + Math.floor(k / 2) * 1.2, .6, 1, .18, "#6a6672", (rand() - .5) * .2); } solid(p.x, p.z, 1.8, 1.2); },
+      aurora: () => { const p = spot(.6, .6); if (!p) return; put(lit, G.cyl6, p.x, .5, p.z, .45, 1, .45, "#dfe8e4"); put(glow, G.ball, p.x, 1.4, p.z, .3, .6, .3, "#b5eef0"); solid(p.x, p.z, .5, .5); },
+      stall: () => { const p = spot(1.6, 1.2, true); if (!p) return; const col = pick(["#c0392b", "#2f6f96", "#d9a53a", "#4f8f3f", "#7a4fa0"], rand);
+        cube(lit, p.x, .5, p.z, 2.2, 1, 1, "#8a6a48"); for (const a of [-1, 1]) for (const b of [-1, 1]) put(lit, G.cyl6, p.x + a, 1.2, p.z + b * .45, .05, 2.4, .05, "#5b4330");
+        cube(lit, p.x, 2.45, p.z, 2.5, .1, 1.3, col, 0); for (let k = 0; k < 5; k++) put(lit, G.ball, p.x - .8 + k * .4, 1.1, p.z, .14, .14, .14, pick(["#e8c34a", "#d9534f", "#7fbf5a", "#f0a050"], rand)); solid(p.x, p.z, 1.2, .6); },
+      bench: () => { const p = spot(1, .5, true); if (!p) return; cube(lit, p.x, .45, p.z, 1.8, .1, .55, "#6b4a2e"); cube(lit, p.x, .22, p.z, 1.5, .44, .4, "#4a3324"); solid(p.x, p.z, .9, .3); }
+    };
+    const plan = {
+      grove: { grove: 5, log: 3, bench: 3, stall: 2 }, tide: { tide: 2, net: 3, barrel: 4, bench: 2, stall: 3 }, ember: { ember: 6, anvil: 3, barrel: 2, stall: 2 },
+      stone: { stone: 5, block: 4, bench: 2, stall: 2 }, gale: { gale: 7, hay: 3, bench: 2, stall: 2 }, dusk: { dusk: 8, grave: 2, bench: 2, stall: 1 }, aurora: { aurora: 8, bench: 3 }
+    }[kind] || { bench: 3, stall: 2 };
+    for (const k in plan) for (let i = 0; i < plan[k]; i++) P[k]();
+  }
+  // The Well arena, its hall, the Warden and two keepers, modelled with the hall's doorway facing west (r273: from buildTown).
+  function buildWellAt(area, info, lit, glow, solid, keepClear, town, ax, az) {
+    const fam = familyColor(town.family);
       put(lit, G.cyl16, ax, .12, az, 8, .24, 8, "#a49d8c");
       put(lit, G.cyl16, ax, .26, az, 7.2, .06, 7.2, shade(fam, -.18));
       put(lit, G.cyl16, ax, .3, az, 5.2, .04, 5.2, "#b8b0a0");
@@ -58556,10 +58983,26 @@ void main() {
         x: ax - 3.4, z: az + (i ? -4.2 : 4.2), yaw: -Math.PI / 2, sight: 4.5, town,
         lines: ["The " + town.family + " Well tests every keeper who passes.", "You'll have to get past me first!"],
         loseLine: "The Warden will be harder than me.", look: { coat: shade(fam, -.2), hat: "hood", hatColor: shade(fam, -.3) } }));
-      if (!SIDE_ROADS.some(r => r.town.trial === town.key)) buildTrialEntrance(area, info, lit, glow, solid, keepClear, zc);
-    } else {
+  }
+  function buildTown(area, info, lit, glow, solid, keepClear, zc) {
+    const town = area.town, half = area.half;
+    const z0 = area.z0, z1 = area.z1;
+    const fam = familyColor(town.family);
+
+    // r273: the town is laid out from its style (layoutTown): a bending street, plaza, Well hall, trial, buildings.
+    const svc = serviceHouses(area.index), homes = HOUSES[town.key] || [];
+    const blds = town.final ? [svc.heal, homes[0], homes[1]] : [svc.heal, svc.mart, svc.ranger, svc.coach, ...homes];
+    const auroraShrine = town.final ? { x: 0, z: z1 + 20 } : null;
+    const L = layoutTown(area, info, lit, glow, solid, keepClear, zc, {
+      town, theme: TOWN_THEME[area.index], first: area.index === 0, buildings: blds.filter(Boolean),
+      roads: SIDE_ROADS.filter(r => r.from === area.index),
+      trial: !town.final && !SIDE_ROADS.some(r => r.town.trial === town.key) ? town : null,
+      reserve: town.final ? [[-10, 10, z1 + 9, z1 + 31], [9, 19, z1 + 24, z1 + 36]] : [],
+      well: town.final ? null : (ax, az, l2, g2, s2, k2) => buildWellAt(area, info, l2 || lit, g2 || glow, s2 || solid, k2 || keepClear, town, ax, az) });
+    SIDE_ROADS.filter(r => r.from === area.index).forEach(road => buildSideGate(area, info, lit, glow, solid, keepClear, zc, road));
+    if (town.final) {
       // Aurora shrine.
-      const sx = 0, sz = zc - 6;
+      const sx = auroraShrine.x, sz = auroraShrine.z;
       put(lit, G.cyl6, sx, .1, sz, 7.5, .2, 7.5, "#c9d3d0");
       put(lit, G.cyl6, sx, .24, sz, 6, .08, 6, "#e6efe8");
       for (let k = 0; k < 6; k++) {
@@ -58588,31 +59031,31 @@ void main() {
       keepClear.push([sx, sz, 8, 8]);
       // The Rift Gate: endless floors of echoes for keepers who've seen everything else.
       const rift = new T.Group();
-      rift.position.set(12, 0, zc + 4);
+      rift.position.set(14, 0, sz + 10);
       rift.rotation.y = Math.PI / 2;
       info.group.add(rift);
       gateArch(rift, "#b48cff");
-      solid(12, zc + 4 - 2.6, .65, .65);
-      solid(12, zc + 4 + 2.6, .65, .65);
-      keepClear.push([12, zc + 4, 4, 5]);
+      solid(14, sz + 10 - 2.6, .65, .65);
+      solid(14, sz + 10 + 2.6, .65, .65);
+      keepClear.push([14, sz + 10, 4, 5]);
       const rSign = textPlane("RIFT GATE", { pw: 2.6, ph: .55, size: 48, bg: "#3d2a6b", edge: "#1b1430", color: "#e9dcff" });
-      rSign.position.set(10.4, 1.4, zc + 7.6);
+      rSign.position.set(12.4, 1.4, sz + 13.6);
       rSign.rotation.y = -Math.PI / 2;
       info.group.add(rSign);
-      addNpc(info, { kind: "rift", name: "Rift Keeper Oren", x: 9.2, z: zc + 1.2, yaw: -Math.PI / 2,
+      addNpc(info, { kind: "rift", name: "Rift Keeper Oren", x: 11.2, z: sz + 7.2, yaw: -Math.PI / 2,
         look: { coat: "#3d2a6b", cape: "#2a1c4d", hat: "hood", hatColor: "#2a1c4d", staff: "#b48cff", hair: "#d8d0ff" } });
     }
 
     // Town sign, townsfolk and the hedges that close the town's ends.
     sign(info, town.name, 4, z0 - (area.index === 0 ? 11 : 3), Math.PI);
     (FOLK[town.key] || []).forEach(([name, line], i) => {
-      const spot = [[-4.6, zc + 12.6], [5.5, zc - 21], [-5, zc - 22]][i];
-      addNpc(info, { kind: "talk", name, x: spot[0], z: spot[1], yaw: i ? Math.PI : Math.PI / 2, lines: [line], townIndex: area.index, look: LOOKS[(area.index * 3 + i) % LOOKS.length] });
+      const spot = L.folk[i] || { x: L.streetX(zc) + 3.5, z: zc - i * 4, s: 1 };
+      addNpc(info, { kind: "talk", name, x: spot.x, z: spot.z, yaw: spot.s > 0 ? -Math.PI / 2 : Math.PI / 2, lines: [line], townIndex: area.index, look: LOOKS[(area.index * 3 + i) % LOOKS.length] });
     });
-    // Two townsfolk chatting on the street (a speech bubble floats over them).
+    // Two townsfolk chatting by the plaza (a speech bubble floats over them).
     {
-      const cz = zc + (town.final ? 5 : 12.8), names = CHAT_PAIRS[area.index % CHAT_PAIRS.length];
-      [[4.5, -Math.PI / 2 + Math.PI], [5.9, -Math.PI / 2]].forEach(([x, yaw], k) => {
+      const cs = L.chat || L.folk[4] || { x: L.streetX(zc + 6) + 4.5, z: zc + 6 }, cz = cs.z, names = CHAT_PAIRS[area.index % CHAT_PAIRS.length];
+      [[cs.x - .7, 0], [cs.x + .7, 0]].forEach(([x, yaw], k) => {
         const npc = addNpc(info, { kind: "chat", name: names[0] + " and " + names[1], x, z: cz, yaw: k ? -Math.PI / 2 : Math.PI / 2, townIndex: area.index, look: LOOKS[(area.index * 5 + k + 3) % LOOKS.length] });
         if (!k) {
           const bubble = bubbleSprite();
@@ -58684,7 +59127,7 @@ void main() {
   // In the town: a trail out through a gap in the tree wall to a gate, barred by a guard or a plasma wall.
   function buildSideGate(area, info, lit, glow, solid, keepClear, zc, road) {
     const s = road.dir, half = area.half, gz = zc + road.gateDz;
-    const x0 = s * 2.1, x1 = s * (half + 6.6), gx = s * (half + 4.6);
+    const x0 = (info.layout ? info.layout.streetX(gz) : 0) + s * 2.1, x1 = s * (half + 6.6), gx = s * (half + 4.6);
     const path = shade(area.path, -.05);
     cube(lit, (x0 + x1) / 2, .028, gz, Math.abs(x1 - x0), .05, 2.3, path);
     for (let k = 0; k < Math.abs(x1 - x0); k += 1.3) cube(lit, x0 + s * k, .056, gz + (k % 2.6 < 1.3 ? .4 : -.4), .5, .02, .4, shade(path, -.08));
@@ -58814,38 +59257,14 @@ void main() {
     const town = area.town, road = area.side, half = area.half;
     const svc = serviceHouses(road.from);
     const homes = HOUSES[town.key] || [];
-    const plan = [[svc.heal, -1, 15], [homes[0], -1, 3], [svc.mart, 1, 15], [homes[1], 1, 3]];
-    plan.forEach(([hd, side, dz], i) => {
-      if (!hd) return;
-      const door = placeBuilding(info, lit, glow, solid, keepClear, side * 9.5, zc + dz, -side, hd, town, i, side * 2.1);
-      if (hd.service === "heal") { info.heal = { x: door.x, z: door.z }; world.heals.push({ ...info.heal, area: info }); }
-    });
-    for (const dz of [21, 9, -4, -16]) for (const side of [-1, 1]) {
-      const x = side * 3, z = zc + dz;
-      put(lit, G.cyl6, x, 1.3, z, .07, 2.6, .07, "#3a3530");
-      put(lit, G.box, x, 2.65, z, .32, .12, .32, "#3a3530");
-      put(glow, G.ball, x, 2.45, z, .16, .2, .16, "#ffe7a8");
-      solid(x, z, .15, .15);
-    }
     // The trial (a Well's own, moved out here) or the tower.
     const trialTown = town.trial ? TOWNS.find(t => t.key === town.trial) : town;
-    buildTrialEntrance(area, info, lit, glow, solid, keepClear, zc, trialTown);
+    const L = layoutTown(area, info, lit, glow, solid, keepClear, zc, { town, theme: town.theme, side: true, buildings: [svc.heal, svc.mart, ...homes], trial: trialTown });
     sign(info, town.name, 4, area.z0 - 3, Math.PI);
     (town.folk || []).forEach(([name, line], i) => {
-      const spot = [[-4.4, zc + 8.5], [4.6, zc - 9]][i];
-      addNpc(info, { kind: "talk", name, x: spot[0], z: spot[1], yaw: i ? -Math.PI / 2 : Math.PI / 2, lines: [line], townIndex: road.from, look: LOOKS[(road.from * 3 + i + 5) % LOOKS.length] });
+      const spot = L.folk[i] || { x: L.streetX(zc) + 3.5, z: zc - i * 5, s: 1 };
+      addNpc(info, { kind: "talk", name, x: spot.x, z: spot.z, yaw: spot.s > 0 ? -Math.PI / 2 : Math.PI / 2, lines: [line], townIndex: road.from, look: LOOKS[(road.from * 3 + i + 5) % LOOKS.length] });
     });
-    // A little square with a bench and planters on the west side.
-    {
-      const bx = -12, bz = zc - 14;
-      put(lit, G.cyl16, bx, .03, bz, 5, .06, 5, shade(area.path, .04));
-      put(lit, G.cyl16, bx, .4, bz, 1.4, .8, 1.4, "#8b8577");
-      put(glow, G.cyl16, bx, .82, bz, 1.1, .04, 1.1, familyColor(town.family));
-      cube(lit, bx + 3, .45, bz, .6, .1, 2, "#6b4a2e");
-      solid(bx, bz, 1.5, 1.5);
-      solid(bx + 3, bz, .4, 1.1);
-      keepClear.push([bx, bz, 5.5, 5.5]);
-    }
     for (let x = -half; x <= half; x += 2.4) tree(lit, x, area.z1 + 1.5, seeded(57 + x * 7), 1.2, THEMES[town.theme]);
   }
 
@@ -59864,6 +60283,23 @@ void main() {
       return u;
     };
     mapBits = { q, seen: dec(q.map?.seen), walk: dec(q.map?.walk), dirty: false };
+    if (q.map && q.mapV !== LAYOUT_V) {
+      // r273: the towns grew, so everything south of Mossgate moved. Move each explored cell to its new row.
+      const oldRows = Math.ceil((START_Z - OLD_SOUTH) / MAP_CELL) + 2, move = u => {
+        const v = new Uint8Array(n);
+        for (let r = 0; r < oldRows; r++) {
+          const nz = oldToNewZ(START_Z - (r + .5) * MAP_CELL);
+          if (nz == null) continue;
+          const nr0 = Math.floor((START_Z - nz) / MAP_CELL), span = r < oldRows ? 2 : 1;
+          for (let c = 0; c < MAP_COLS; c++) if (bitHas(u, r * MAP_COLS + c)) for (let k = 0; k < span; k++) { const nr = nr0 + k; if (nr >= 0 && nr < MAP_ROWS) bitPut(v, nr * MAP_COLS + c); }
+        }
+        return v;
+      };
+      mapBits.seen = move(mapBits.seen);
+      mapBits.walk = move(mapBits.walk);
+      mapBits.dirty = true;
+    }
+    q.mapV = LAYOUT_V;
     return mapBits;
   }
   function mapStore() {
@@ -59900,7 +60336,7 @@ void main() {
   // A point on a side road, in main-map coordinates.
   function sideToMain(road, x, z) {
     const gz = townCenter(road.from) + road.gateDz, d = road.routeArea.z0 - z;
-    return { x: road.dir * (TOWN_HALF + SIDE_REACH + d), z: gz + road.dir * x };
+    return { x: road.dir * (townArea(road.from).half + SIDE_REACH + d), z: gz + road.dir * x };
   }
   function drawMap(wrap, width) {
     mapStore();
@@ -59918,7 +60354,7 @@ void main() {
     const rows = Math.min(MAIN_ROWS, Math.max(last, hereRow) + 10);
     // Side roads you've set foot on widen the map on their side.
     const roads = SIDE_ROADS.filter(r => anySeen(r.routeArea.z0, r.townArea.z1 + 1));
-    const reach = road => TOWN_HALF + SIDE_REACH + (road.routeArea.z0 - road.townArea.z1) + 4 - (-MAP_X0);
+    const reach = road => townArea(road.from).half + SIDE_REACH + (road.routeArea.z0 - road.townArea.z1) + 4 - (-MAP_X0);
     const extW = Math.max(0, ...roads.filter(r => r.dir < 0).map(reach)), extE = Math.max(0, ...roads.filter(r => r.dir > 0).map(reach));
     const sc = width / (MAP_COLS * MAP_CELL), W2 = Math.ceil(width + (extW + extE) * sc), H2 = Math.ceil(rows * MAP_CELL * sc);
     const dpr = W2 * H2 < 2.5e6 ? Math.min(2, window.devicePixelRatio || 1) : 1;
@@ -59951,7 +60387,7 @@ void main() {
         const area = areaAt(z);
         if (!area || !list.includes(area)) continue;
         const info = world.areas.find(i => i.area === area);
-        const x = area.kind === "town" ? 0 : info?.pathX ? info.pathX(z) : 0;
+        const x = area.kind === "town" ? (info?.layout ? info.layout.streetX(z) : 0) : info?.pathX ? info.pathX(z) : 0;
         if (!seenAt(x, z)) continue;
         g.fillStyle = area.path || "#d8c89a";
         g.fillRect(X(x - 1.8), Z(z), 3.6 * sc, sc + .5);
@@ -59959,13 +60395,13 @@ void main() {
       for (const info of world.areas) {
         if (!list.includes(info.area)) continue;
         for (const door of info.doors || []) {
-          const cx = door.x - (door.face || 0) * 3.6;
+          const cx = door.ang != null ? door.x - Math.cos(door.ang) * 3.9 : door.x - (door.face || 0) * 3.6, dzc = door.ang != null ? door.z - Math.sin(door.ang) * 3.9 : door.z - (door.fz || 0) * 3.6;
           if (!seenAt(cx, door.z) && !seenAt(door.x, door.z)) continue;
           g.fillStyle = door.house.roof || "#7a5a3a";
-          g.fillRect(X(cx - 2.8), Z(door.z + 2.6), 5.6 * sc, 5.2 * sc);
+          g.fillRect(X(cx - 2.8), Z(dzc + 2.6), 5.6 * sc, 5.2 * sc);
           if (door.house.service === "heal") {
             g.fillStyle = "#fff"; g.font = "900 " + Math.max(10, 4 * sc) + "px system-ui"; g.textAlign = "center"; g.textBaseline = "middle";
-            g.fillText("✚", X(cx), Z(door.z));
+            g.fillText("✚", X(cx), Z(dzc));
           }
         }
         for (const pk of info.pocketList || []) {
@@ -59993,9 +60429,9 @@ void main() {
       g.restore();
       // The trail from the town's gate to the start of the road.
       const gz = townCenter(road.from) + road.gateDz;
-      if (seenAt(road.dir * (TOWN_HALF + 2), gz)) {
+      if (seenAt(road.dir * (townArea(road.from).half + 2), gz)) {
         g.fillStyle = road.routeArea.path;
-        const a = X(road.dir * TOWN_HALF), b = X(start.x);
+        const a = X(road.dir * townArea(road.from).half), b = X(start.x);
         g.fillRect(Math.min(a, b), Z(gz) - 1.8 * sc, Math.abs(b - a), 3.6 * sc);
       }
     }
@@ -60032,7 +60468,7 @@ void main() {
     }
     // Closed roads you've found: a small padlock by the gate.
     for (const road of SIDE_ROADS) {
-      const gz = townCenter(road.from) + road.gateDz, gx = road.dir * (TOWN_HALF + 3);
+      const gz = townCenter(road.from) + road.gateDz, gx = road.dir * (townArea(road.from).half + 3);
       if (!seenAt(gx, gz) || sideOpen(road)) continue;
       g.font = "900 " + Math.max(11, 4 * sc) + "px system-ui"; g.textAlign = "center"; g.textBaseline = "middle";
       g.fillText("🔒", X(gx), Z(gz));
@@ -61203,7 +61639,7 @@ void main() {
     if (!world.interior) return;
     await fade(() => {
       const r = dropInterior(), le = B.le;
-      const x = r.door.x + r.door.face * .4, z = r.door.z - 1.2;
+      const dA = r.door.ang, x = dA != null ? r.door.x + Math.cos(dA) * .5 : r.door.x + (r.door.face || 0) * .4, z = dA != null ? r.door.z + Math.sin(dA) * .5 : r.door.fz ? r.door.z + r.door.fz * .5 : r.door.z - 1.2;
       le.placePlayer(x, z);
       le.player.rotation.y = Math.PI;
       le.camSph.yaw = Math.PI;
@@ -65388,10 +65824,10 @@ void main() {
   }
 
   // Outside: each trial's entrance sits on the east side of town, south of the Well arena, facing the street.
-  function buildTrialEntrance(area, info, lit, glow, solid, keepClear, zc, town = area.town) {
+  function buildTrialEntrance(area, info, lit, glow, solid, keepClear, zc, town = area.town, opt = {}) {
     const t = TRIALS[town.key];
     if (!t) return;
-    const th = TRIAL_THEME[t.theme], ex = 17.5, ez = zc - 22.3, fam = familyColor(town.family);
+    const th = TRIAL_THEME[t.theme], ex = opt.ex ?? 17.5, ez = opt.ez ?? zc - 22.3, fam = familyColor(town.family);
     const doorX = ex - 4.2;
     if (tkind(t) === "cave") {
       for (const [dx, dz, s, h] of [[0, 0, 4.2, 3.6], [1.5, -2.4, 3, 2.8], [1, 2.6, 3.2, 3], [3, 0, 3.4, 4.2]]) put(lit, G.rock, ex + dx, h * .45, ez + dz, s, h, s * .9, shade(th.wall, (dx - 1) * .02));
@@ -65470,12 +65906,14 @@ void main() {
     put(lit, G.box, doorX - 1.6, 1.15, ez + 2.4, .12, 2.3, .12, "#3a3530");
     solid(doorX - 1.6, ez + 2.4, .2, .2);
     keepClear.push([ex, ez, 6, 5]);
-    // A signpost by the street pointing the way (r256).
+    // A signpost by the street pointing the way (r256; r273 towns put their own by the street).
+    if (!opt.noSign) {
     const sign = textPlane(t.name + " →", { pw: 2.6, ph: .5, size: t.name.length > 13 ? 34 : 42, bg: shade(fam, -.32), edge: "#1b1820" });
     sign.position.set(3.7, 1.9, ez + 3.6);
     info.group.add(sign);
     put(lit, G.box, 3.7, .95, ez + 3.55, .1, 1.9, .1, "#3a3530");
     solid(3.7, ez + 3.55, .15, .15);
+    }
     const door = { x: doorX - .5, z: ez, face: -1, area: info, town, trial: t, house: { name: t.name } };
     (world.trialDoors || (world.trialDoors = [])).push(door);
   }
@@ -66292,15 +66730,21 @@ void main() {
     const p = B.le.player.position;
     if (world.interior) {
       const d = world.interior.door, doors = world.areas.flatMap(i => i.doors || []);
-      return { x: d.x + d.face * .4, z: d.z - 1.2, yaw: Math.PI, door: doors.indexOf(d) };
+      return { x: d.ang != null ? d.x + Math.cos(d.ang) * .5 : d.x + (d.face || 0) * .4, z: d.ang != null ? d.z + Math.sin(d.ang) * .5 : d.fz ? d.z + d.fz * .5 : d.z - 1.2, yaw: Math.PI, door: doors.indexOf(d), v: LAYOUT_V };
     }
-    return { x: p.x, z: p.z, yaw: B.le.player.rotation.y };
+    return { x: p.x, z: p.z, yaw: B.le.player.rotation.y, v: LAYOUT_V };
   }
   // Put the player back where they were when the game was closed. Without today's day pass
   // (or before the intro), they're left at the gate on the shop side instead. Returns true if placed in the Wilds.
   function resumeAt(r) {
     if (!world || !r || world.saved) return false;
     const q = S();
+    if (r.v !== LAYOUT_V) {
+      // r273: saved before the towns grew. Start at the entrance of the same area instead.
+      const nz = oldToNewZ(r.z), a = nz != null && areaAt(nz);
+      if (!a) return false;
+      r = { x: 0, z: a.index === 0 && a.kind === "town" && !a.side ? RETURN_GATE_Z - 3 : a.z0 - 3, yaw: Math.PI };
+    }
     if (!q.flags.started || !today().pass || !areaAt(r.z)) return false;
     const sc = B.le.scene;
     world.saved = { commute: true, background: sc.background?.getHex?.(), fog: sc.fog.color.getHex(), near: sc.fog.near, far: sc.fog.far };
@@ -66322,7 +66766,7 @@ void main() {
     routes: ROUTES,
     // Story creatures live in the Wildbound script (storyCreatures / storyPrints).
     debug: {
-      teleport(z, x = 0) { placeAt(x, z, Math.PI); },
+      teleport(z, x = 0) { placeAt(x, z, Math.PI); }, collide,
       wild(id, lv) { return wildEncounter(ROUTES[0], { id, lv }); },
       roll: (i = 0) => rollWild(ROUTES[i]), weatherFor, weatherHere, conditionsFor, encounterTable,
       spots: () => world.areas.flatMap(i => i.spots || []), useSpot, fishTable, alphaFor, mapTab,
