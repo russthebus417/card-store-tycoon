@@ -62554,6 +62554,9 @@ void main() {
     world.wxChip = chip;
     return uiRoot;
   }
+  let layerZ = 3;
+  // r274: a shop page (inventory, binder, upgrades, help…) is open over the Wilds: hide the Wilds buttons.
+  function shopPageOpen() { return !!document.querySelector(".overlay.show"); }
   function openLayer(cls) {
     ensureUi();
     uiDepth++;
@@ -62561,7 +62564,14 @@ void main() {
     if (world.keeperBtn) world.keeperBtn.style.display = "none";
     if (world.portalBtn) world.portalBtn.style.display = "none";
     if (world.leadBtn) world.leadBtn.style.display = "none";
+    if (world.coinChip) world.coinChip.style.display = "none";
+    if (world.wxChip) world.wxChip.style.display = "none";
     const layer = el("div", "wq-layer " + (cls || ""));
+    // r274: each new layer stacks above the ones already open. The battle layer used to sit above everything
+    // (z-index 2), so a question asked during a battle (learn a new move on level-up) opened underneath it and
+    // the battle waited forever for an answer you couldn't see.
+    layerZ = uiRoot.children.length ? layerZ + 1 : 3;
+    layer.style.zIndex = String(layerZ);
     uiRoot.append(layer);
     let closed = false;
     return {
@@ -62820,8 +62830,9 @@ void main() {
       BSFX.setArea(key, !!world.interior);
       if (!battleOn) window.__cstMusicDuck = inside;
     }
-    if (world.keeperBtn) world.keeperBtn.style.display = inside && !busy() && !world.lock ? "block" : "none";
+    if (world.keeperBtn) world.keeperBtn.style.display = inside && !busy() && !world.lock && !shopPageOpen() ? "block" : "none";
     if (world.portalBtn) world.portalBtn.style.display = world.keeperBtn?.style.display || "none";
+    if (world.keeperBtn?.style.display !== "block") { if (world.wxChip) world.wxChip.style.display = "none"; if (world.coinChip) world.coinChip.style.display = "none"; }
     leadFrame(inside, dt, now);
     if (!inside) {
       wxFrame(null);

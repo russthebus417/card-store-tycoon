@@ -313,6 +313,11 @@ Code: the "Keeper's Field Guide" block before `keeperMenu` in wilds-quest.
 - **Lead extras (`leadExtras`, from `leadFrame`):** the lead finds things on routes (up to 6 a day: berries, coins, a Tonic, a Wellshard), reacts to weather and night with a toast, and perks up when the roaming guardian or an unfought Alpha is in the area.
 - The day pass, the 12-cards-a-day cap and team loss on a wipe are unchanged (the owner wants the punishing parts kept).
 
+#### Layers and HUD (r274)
+
+- **Every new Wilds layer stacks above the ones already open** (`openLayer` sets an increasing `zIndex`, `layerZ`). The battle layer used to have z-index 2 over everything, so the level-up "learn a new move?" question (`offerMove` → `choose`) opened underneath the battle and the battle waited forever (looked frozen after "X grew to Lv 12!").
+- **Wilds buttons hide when a shop page is open** (`shopPageOpen()`: any `.overlay.show`): Keeper, Portal, lead button, Wellcoins and weather chips. `openLayer` also hides the Wellcoins and weather chips with the others.
+
 #### Item info (r255)
 
 - **Press and hold** (or right-click) an item in the battle bag or in Keeper › Bag to see a card with what it does: heal/cure/revive amounts, how many you have, Mart price or sell price, where it can be used, where to get it, and (in battle) what it would do for the creature that's out right now. A normal tap still uses the item. Code: `itemFacts`, `itemNotes`, `itemInfoBox`, `holdFor` (before `itemUsable` in wilds-quest).
