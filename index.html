@@ -665,7 +665,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.07-r253</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.08-r254</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -35546,6 +35546,8 @@ void main() {
       // The Wilds sit far south of town and keep their own walls (their house interiors are at x 420, so check them first).
       if (H < -300) return !!e.userData.wildsCollision?.(U, H, driving);
       // Russ Records' shop room sits at x 260, z -200 (r238).
+      // The Rally Room sports bar's room sits at x 340, z -200 (r254).
+      if (U > 320 && H < -150 && e.userData.barCollision) return !!e.userData.barCollision(U, H);
       if (U > 230 && H < -150 && e.userData.recordsCollision) return !!e.userData.recordsCollision(U, H);
       if (U > 200) return e.userData.upstairsCollision ? !!e.userData.upstairsCollision(U, H) : !0;
       if (e.userData.upstairsCollision?.(U, H)) return !0;
@@ -35555,7 +35557,7 @@ void main() {
         if (U + .38 > ue.minX && U - .38 < ue.maxX && H + .38 > ue.minZ && H - .38 < ue.maxZ) return !0
       }
       return U < -34 || U > 24 || H < -164 || H > p + 1.2 || (driving && H > -4) || !!e.userData.lifeCollision84?.(U, H) ||
-        !!e.userData.wildsCollision?.(U, H, driving) || !!e.userData.recordsCollision?.(U, H)
+        !!e.userData.wildsCollision?.(U, H, driving) || !!e.userData.recordsCollision?.(U, H) || !!e.userData.barCollision?.(U, H)
     }
 
     function xo() {
@@ -37311,6 +37313,7 @@ void main() {
       if (t.records238 && typeof t.records238 === "object" && !Array.isArray(t.records238)) e.records238 = t.records238;
       if (t.convPay238 && typeof t.convPay238 === "object" && Array.isArray(t.convPay238.paid)) e.convPay238 = t.convPay238;
       if (t.music238 && typeof t.music238 === "object" && Array.isArray(t.music238.owned)) e.music238 = t.music238;
+      if (t.sportsbook254 && typeof t.sportsbook254 === "object" && Array.isArray(t.sportsbook254.bets)) e.sportsbook254 = t.sportsbook254;
       if (t.venueEventDays73 && typeof t.venueEventDays73 === "object") {
         const ids = ["convention-double", "casino-free-bets"];
         e.venueEventDays73 = Object.fromEntries(ids.flatMap(id =>
@@ -37392,7 +37395,8 @@ void main() {
       try {
         let p = le.player.position;
         if (!p) return;
-        const rr = window.RussRecords && window.RussRecords.outsideSpot && window.RussRecords.outsideSpot();
+        const rr = (window.RussRecords && window.RussRecords.outsideSpot && window.RussRecords.outsideSpot()) ||
+          (window.Sportsbook && window.Sportsbook.outsideSpot && window.Sportsbook.outsideSpot());
         if (rr) p = { x: rr.x, z: rr.z };
         const car = lifeWorld84 && lifeWorld84.car;
         w.where230 = {
@@ -43860,6 +43864,8 @@ void main() {
       box(root, -16, 1.85, -85, .65, .45, .15, "#292332");
       staff96(-16, -86);
       solids.push([-17.6, -14.4, -85.6, -84.4]);
+      // The sportsbook corner (r254) is built by the "sportsbook" script against the casino's west wall.
+      le.scene.userData.casinoHook = { root, west: casinoCutaway.walls.west[0], solids };
 
       function venueBoard(x, y, z, width, height, title, line, colors, yaw = 0, parent = root) {
         const canvas = document.createElement("canvas");
@@ -44239,6 +44245,8 @@ void main() {
       if (wildsLabel !== null) return wildsLabel;
       const rrLabel = window.RussRecords ? window.RussRecords.label(p) : null;
       if (rrLabel !== null) return rrLabel;
+      const sbLabel = window.Sportsbook ? window.Sportsbook.label(p) : null;
+      if (sbLabel !== null) return sbLabel;
       const upLabel = window.Upstairs ? window.Upstairs.label(p) : null;
       if (upLabel !== null) return upLabel;
       if (driving84 && Math.hypot(p.x + 22, p.z + 76) < 4) return "Park at casino";
@@ -44299,6 +44307,9 @@ void main() {
         getCommute: () => commute84,
         setCommute: value => { commute84 = value },
         driving: () => driving84,
+        // Sportsbook (r254): pay winnings into shop cash; paid bets count toward casino rewards.
+        earn: amount => Is(amount, true),
+        casinoWager: amount => { rewardsState96().wagered += amount },
         releaseStick: () => { try { hg() } catch (e) {} },
         // Open n packs of one product right now (other copies of it stay on the pack shelf).
         openPacks: (id, n) => {
@@ -44356,12 +44367,14 @@ void main() {
       window.WildsQuest?.attach(window.__wildsBridge);
       window.Upstairs?.attach(window.__wildsBridge);
       window.RussRecords?.attach(window.__wildsBridge);
+      window.Sportsbook?.attach(window.__wildsBridge);
     }
 
     function wildsFrame97() {
       window.WildsQuest?.frame();
       window.Upstairs?.frame();
       try { window.RussRecords?.frame(); } catch (e) { console.warn(e); }
+      try { window.Sportsbook?.frame(); } catch (e) { console.warn(e); }
       try { loftSales237(); } catch (e) { console.warn(e); }
     }
 
@@ -44868,6 +44881,7 @@ void main() {
       if (wildsAction97(label)) return true;
       if (window.Upstairs?.action(label)) return true;
       if (window.RussRecords?.action(label)) return true;
+      if (window.Sportsbook?.action(label)) return true;
       let l = lifeWorld84;
       if (label === "Wildbound battle table") {
         z("wildboundDialog").close();
@@ -51972,6 +51986,1374 @@ void main() {
     // Where to put the player in a save made inside the shop: just outside its door.
     outsideSpot: () => st.inside ? { x: EX + EW + 1.1, z: EZ } : null,
     debug: { enter, leave, openShop, openPlayer, st, dogDo, room: () => st.room, door: () => ({ x: EX + EW + .8, z: EZ }) }
+  };
+  if (window.__wildsBridge) attach(window.__wildsBridge);
+})();
+</script>
+<script id="sportsbook">
+// Sportsbook and sports bar (r254). Every in-game day has a slate of games across the six sports, spread through
+// the shop day (8 AM to 8 PM). Each game is decided ahead of time from a seed (day + slot), and plays out live on
+// the shop clock. Bet on spreads, totals and moneylines at the Sportsbook window in the casino; watch any game
+// on the TVs there or in the Rally Room, the sports bar across from the casino. Bets settle when the game ends.
+(() => {
+  let B = null, T = null;
+  const SPORTS = ["football", "basketball", "baseball", "hockey", "soccer", "mma"];
+  const ICON = { football: "🏈", basketball: "🏀", baseball: "⚾", hockey: "🏒", soccer: "⚽", mma: "🥊" };
+  const SPORT_NAME = { football: "Football", basketball: "Basketball", baseball: "Baseball", hockey: "Hockey", soccer: "Soccer", mma: "MMA" };
+  // How long a game lasts, as a share of the shop day (a day is about 8.5 real minutes at 1×).
+  const DUR = { football: .3, basketball: .26, baseball: .3, hockey: .26, soccer: .26, mma: .17 };
+  const STARTS = [.02, .08, .15, .22, .3, .38, .47, .56, .64];
+  const MIN_BET = 5, MAX_BET = 500;
+  // Bar outside (centre, half sizes; the door faces the road, -x) and the room inside (built away from town).
+  const EX = 16, EZ = -107, EW = 5.5, ED = 5;
+  const X0 = 340, Z0 = -200, W2 = 8, D2 = 6;
+  const st = { ext: null, room: null, inside: false, saved: null, solids: [], tvs: [], casino: null, casinoHook: null, panel: null,
+    watch: null, lastTv: 0, lastSettle: 0, lastBoard: 0, slates: new Map(), people: [], t: 0, last: 0, cheerAt: 0, seen: new Map() };
+
+  // --- Random numbers that always come out the same for the same seed.
+  function hash(s) { let h = 2166136261; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function rng(seed) {
+    let a = seed >>> 0;
+    return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  }
+  const pick = (a, r) => a[Math.floor(r() * a.length) % a.length];
+  const gauss = r => Math.sqrt(-2 * Math.log(r() || 1e-9)) * Math.cos(2 * Math.PI * r());
+  function poisson(l, r) {
+    if (l > 30) return Math.max(0, Math.round(l + Math.sqrt(l) * gauss(r)));
+    const L = Math.exp(-l); let k = 0, p = 1;
+    do { k++; p *= r(); } while (p > L);
+    return k - 1;
+  }
+  function weighted(list, r) { let x = r(); for (const [v, w] of list) { if ((x -= w) <= 0) return v; } return list[list.length - 1][0]; }
+  const S = () => B && B.sports;
+  const today = () => B.day();
+  const progress = () => B.sports.dayProgress();
+  const money = n => B.money(n);
+
+  // --- Teams, fighters and ratings.
+  let teamCache = null;
+  function teams() {
+    if (teamCache) return teamCache;
+    const list = S().teams(), by = {};
+    for (const t of list) {
+      const roster = S().roster(t.id);
+      t.roster = roster;
+      t.stars = roster.filter(p => p.star).length;
+      t.abbr = (t.short || t.name).replace(/[^A-Za-z ]/g, "").split(" ").filter(Boolean).map(w => w.slice(0, 3)).join("").slice(0, 3).toUpperCase();
+      (by[t.sport] = by[t.sport] || []).push(t);
+    }
+    return (teamCache = by);
+  }
+  function rating(id, stars, day) {
+    const base = 40 + (hash("rt" + id) % 1000) / 1000 * 30 + Math.min(4, stars) * 2.5;
+    return base + (rng(hash("form" + id) + day * 31)() - .5) * 10;
+  }
+  function scorer(team, r) {
+    const pool = team.roster.flatMap(p => p.star ? [p, p, p] : [p]);
+    return pool.length ? pick(pool, r).name : team.short;
+  }
+
+  // --- Scoring models: scoring plays per team per game and what each is worth.
+  const MODEL = {
+    football: { lam: 3.9, k: .25, hfa: .05, vals: [[7, .55], [3, .38], [8, .05], [2, .02]] },
+    basketball: { lam: 46, k: .06, hfa: .015, vals: [[2, .62], [3, .3], [1, .08]] },
+    baseball: { lam: 2.8, k: .2, hfa: .03, vals: [[1, .62], [2, .25], [3, .09], [4, .04]] },
+    hockey: { lam: 3, k: .2, hfa: .04, vals: [[1, 1]] },
+    soccer: { lam: 1.25, k: .3, hfa: .08, vals: [[1, 1]] }
+  };
+  const VERBS = {
+    football: { 7: ["scores a touchdown", "catches a touchdown pass", "runs it in from close range", "breaks a long touchdown run"], 3: ["kicks a field goal"], 8: ["scores, and they convert the two-point try"], 2: ["gets a safety"] },
+    basketball: { 2: ["drives for a layup", "throws down a dunk", "hits a pull-up jumper", "scores in the paint"], 3: ["drains a three", "hits a corner three", "buries a step-back three"], 1: ["hits a free throw"] },
+    baseball: { 1: ["drives in a run", "scores on a sacrifice fly", "lines an RBI single"], 2: ["hits a two-run homer", "clears the bases with a double"], 3: ["crushes a three-run homer"], 4: ["hits a GRAND SLAM"] },
+    hockey: { 1: ["scores on a wrist shot", "tips one in", "scores on the power play", "buries a one-timer", "snipes it top shelf"] },
+    soccer: { 1: ["scores a header", "curls one into the top corner", "scores from the spot", "taps in at the back post", "fires in from outside the box"] }
+  };
+  function simTeam(g, r) {
+    const m = MODEL[g.sport], ev = [];
+    const lam = [g.lam[0], g.lam[1]];
+    for (let side = 0; side < 2; side++) {
+      // Basketball scores are steadier than a pure Poisson count, so its count spread is narrowed.
+      const n = g.sport === "basketball" ? Math.max(20, Math.round(lam[side] + gauss(r) * 3.5)) : poisson(lam[side], r);
+      for (let k = 0; k < n; k++) {
+        const pts = weighted(m.vals, r);
+        let t = r();
+        if (g.sport === "baseball") { const inn = Math.floor(r() * 9); t = (inn * 2 + (side ? 0 : 1) + .1 + r() * .8) / 18; }   // the away side bats first
+        ev.push({ t: Math.min(.995, t), side, pts });
+      }
+    }
+    ev.sort((a, b) => a.t - b.t);
+    const sc = [0, 0];
+    ev.forEach(e => { sc[e.side] += e.pts; });
+    let ot = false;
+    if (sc[0] === sc[1] && g.sport !== "soccer") {
+      ot = true;
+      const side = r() < g.pWin ? 0 : 1;
+      const pts = { football: r() < .6 ? 3 : 6, basketball: 0, baseball: 1, hockey: 1 }[g.sport];
+      if (g.sport === "basketball") {
+        const a = 6 + Math.floor(r() * 8), b = Math.max(2, a - 1 - Math.floor(r() * 7));
+        const add = side ? [b, a] : [a, b];
+        for (let s2 = 0; s2 < 2; s2++) for (let k = 0; k < add[s2]; ) { const p = Math.min(add[s2] - k, k % 3 === 2 ? 1 : 2); ev.push({ t: .996 + r() * .003, side: s2, pts: p, ot: true }); sc[s2] += p; k += p; }
+      } else { ev.push({ t: .998, side, pts, ot: true }); sc[side] += pts; }
+      ev.sort((a, b) => a.t - b.t);
+    }
+    return { ev, score: sc, ot };
+  }
+  function simFight(g, r) {
+    const R = g.rounds, ev = [], pA = g.pWin;
+    let len = R, winner, method, round = R, at = 1;
+    for (let k = 1; k <= R; k++) {
+      // A few big moments every round.
+      const n = 2 + Math.floor(r() * 3);
+      for (let i = 0; i < n; i++) ev.push({ t: (k - 1 + r()) / R, side: r() < pA ? 0 : 1, kind: weighted([["strike", .55], ["takedown", .25], ["knockdown", .08], ["scramble", .12]], r) });
+      if (r() < .17 + Math.abs(g.r[0] - g.r[1]) / 220) {
+        winner = r() < pA ? 0 : 1;
+        method = weighted([["KO/TKO", .55], ["Submission", .32], ["Doctor stoppage", .13]], r);
+        at = .08 + r() * .88; round = k; len = k - 1 + at;
+        break;
+      }
+    }
+    if (winner == null) { winner = r() < pA ? 0 : 1; method = r() < .78 ? "Unanimous decision" : "Split decision"; }
+    const end = len / R;
+    const kept = ev.filter(e => e.t < end).sort((a, b) => a.t - b.t);
+    kept.push({ t: end, side: winner, kind: "finish", method });
+    return { ev: kept, winner, method, len, round, at, end };
+  }
+
+  // --- Prices. American odds with a small house edge.
+  function american(p) {
+    p = Math.max(.02, Math.min(.98, p));
+    const q = Math.min(.985, p * 1.045);
+    const raw = q >= .5 ? -q / (1 - q) * 100 : (1 - q) / q * 100;
+    return Math.max(-2500, Math.min(2500, Math.round(raw / 5) * 5)) || -110;
+  }
+  const decimal = o => o < 0 ? 1 + 100 / -o : 1 + o / 100;
+  const oddsStr = o => o > 0 ? "+" + o : "" + o;
+  const lineStr = l => (l > 0 ? "+" : l < 0 ? "−" : "") + Math.abs(l);
+
+  function priceTeam(g) {
+    const r = rng(hash("price" + g.id)), N = 700, mg = [], tot = [];
+    let win = 0, draw = 0;
+    for (let i = 0; i < N; i++) {
+      const s = simTeam(g, r), d = s.score[0] - s.score[1];
+      mg.push(d); tot.push(s.score[0] + s.score[1]);
+      if (d > 0) win++; else if (d === 0) draw++;
+    }
+    const P = f => mg.filter(f).length / N;
+    mg.sort((a, b) => a - b); tot.sort((a, b) => a - b);
+    const med = mg[N >> 1], tmed = tot[N >> 1];
+    const m = { ml: [], spread: null, total: null };
+    if (g.sport === "soccer") m.ml = [american(win / N), american((N - win - draw) / N), american(draw / N)];
+    else m.ml = [american(win / N), american(1 - win / N)];
+    let hl;   // the home side's spread
+    if (g.sport === "football" || g.sport === "basketball") hl = -(Math.floor(med) + .5);
+    else hl = win / N >= .5 ? -1.5 : 1.5;
+    m.spread = { line: hl, odds: [american(P(d => d + hl > 0)), american(P(d => d + hl < 0))] };
+    const tl = Math.floor(tmed) + .5;
+    const over = tot.filter(t => t > tl).length / N;
+    m.total = { line: tl, odds: [american(over), american(1 - over)] };
+    return m;
+  }
+  function priceFight(g) {
+    const r = rng(hash("price" + g.id)), N = 600;
+    let win = 0; const lens = [];
+    for (let i = 0; i < N; i++) { const f = simFight(g, r); if (f.winner === 0) win++; lens.push(f.len); }
+    const lines = g.rounds === 5 ? [2.5, 3.5, 4.5] : [1.5, 2.5];
+    let best = lines[0], bd = 9;
+    for (const l of lines) { const p = lens.filter(x => x > l).length / N; if (Math.abs(p - .5) < bd) { bd = Math.abs(p - .5); best = l; } }
+    const over = lens.filter(x => x > best).length / N;
+    return { ml: [american(win / N), american(1 - win / N)], spread: null, total: { line: best, odds: [american(over), american(1 - over)], rounds: true } };
+  }
+
+  // --- The day's slate.
+  function slate(day) {
+    if (st.slates.has(day)) return st.slates.get(day);
+    const by = teams(), r = rng(hash("slate" + day));
+    const order = SPORTS.slice().sort(() => r() - .5);
+    while (order.length < STARTS.length) order.push(pick(SPORTS.filter(s => s !== "mma" && order.filter(o => o === s).length < 2), r));
+    const used = {}, games = [];
+    order.forEach((sport, slot) => {
+      const id = day + ":" + slot, t0 = STARTS[slot], gr = rng(hash("game" + id));
+      const g = { id, day, slot, sport, t0, dur: DUR[sport] };
+      if (sport === "mma") {
+        // Two fighters from different camps in the same weight class.
+        const camps = by.mma || [];
+        const fighters = camps.flatMap(c => c.roster.map(p => ({ ...p, camp: c })));
+        const classes = [...new Set(fighters.map(f => f.position))].filter(c => fighters.filter(f => f.position === c && f.camp).length >= 2);
+        let cls = pick(classes, gr), pool = fighters.filter(f => f.position === cls);
+        const a = pick(pool, gr);
+        const others = pool.filter(f => f.camp.id !== a.camp.id);
+        const b = pick(others.length ? others : pool.filter(f => f !== a), gr);
+        const side = (f) => ({ id: f.id, name: f.name, short: f.name.split(" ").slice(-1)[0], abbr: f.name.split(" ").slice(-1)[0].slice(0, 3).toUpperCase(),
+          primary: f.camp.primary, secondary: f.camp.secondary, camp: f.camp.name, star: f.star });
+        g.home = side(a); g.away = side(b); g.cls = cls;
+        g.rounds = slot === STARTS.length - 1 || a.star || b.star ? 5 : 3;
+        g.r = [rating(a.id, a.star ? 4 : 0, day) + (a.star ? 8 : 0), rating(b.id, b.star ? 4 : 0, day) + (b.star ? 8 : 0)];
+        g.pWin = 1 / (1 + Math.exp(-(g.r[0] - g.r[1]) / 9));
+        g.m = priceFight(g);
+        g.res = simFight(g, rng(hash("play" + id)));
+      } else {
+        const pool = (by[sport] || []).filter(t => !(used[sport] || []).includes(t.id));
+        const list = pool.length >= 2 ? pool : by[sport];
+        const h = pick(list, gr), a = pick(list.filter(t => t !== h), gr);
+        used[sport] = (used[sport] || []).concat([h.id, a.id]);
+        g.home = h; g.away = a;
+        g.r = [rating(h.id, h.stars, day), rating(a.id, a.stars, day)];
+        const M = MODEL[sport], d = (g.r[0] - g.r[1]) / 20;
+        g.lam = [M.lam * Math.exp(M.k * d + M.hfa), M.lam * Math.exp(-M.k * d)];
+        g.pWin = 1 / (1 + Math.exp(-(g.r[0] - g.r[1]) / 10));
+        g.m = priceTeam(g);
+        g.res = simTeam(g, rng(hash("play" + id)));
+        const nr = rng(hash("names" + id));
+        g.res.ev.forEach(e => { const tm = e.side ? a : h; e.who = scorer(tm, nr); const vs = VERBS[sport][e.pts] || ["scores"]; e.verb = pick(vs, nr); });
+        g.end = 1;
+      }
+      if (sport === "mma") g.end = g.res.end;
+      games.push(g);
+    });
+    st.slates.set(day, games);
+    if (st.slates.size > 4) st.slates.delete(st.slates.keys().next().value);
+    return games;
+  }
+  function gameById(id) { const [d, s] = String(id).split(":").map(Number); return slate(d)[s]; }
+  // Where a game is right now: f is how far through the game (0..1); "pre", "live" or "final".
+  function gstate(g) {
+    const d = today();
+    let f;
+    if (g.day < d) f = 1;
+    else if (g.day > d) f = -1;
+    else f = (progress() - g.t0) / g.dur;
+    const end = g.end || 1;
+    if (f < 0) return { s: "pre", f: 0 };
+    if (f >= end) return { s: "final", f: Math.min(1, Math.max(f, end)) };
+    return { s: "live", f };
+  }
+  function scoreAt(g, f) {
+    const sc = [0, 0];
+    if (g.sport === "mma") return sc;
+    for (const e of g.res.ev) if (e.t <= f) sc[e.side] += e.pts; else break;
+    return sc;
+  }
+  function clockTime(t0) {
+    const mins = Math.round((8 * 60 + t0 * 12 * 60) / 5) * 5, h = Math.floor(mins / 60), m = mins % 60;
+    return ((h + 11) % 12 + 1) + ":" + String(m).padStart(2, "0") + (h >= 12 ? " PM" : " AM");
+  }
+  const mmss = x => Math.floor(x) + ":" + String(Math.floor((x % 1) * 60)).padStart(2, "0");
+  function periodText(g, f, s) {
+    if (s === "pre") return (g.day > today() ? "Tomorrow " : "") + clockTime(g.t0);
+    const sp = g.sport;
+    if (s === "final") {
+      if (sp === "mma") return g.res.method.includes("decision") ? "Final · " + g.res.method : "Final · R" + g.res.round + " " + mmss(g.res.at * 5) + " · " + g.res.method;
+      return g.res.ot ? (sp === "baseball" ? "Final/10" : sp === "hockey" ? "Final/OT" : "Final/OT") : "Final";
+    }
+    if (sp === "football") return "Q" + (1 + Math.floor(f * 4)) + " " + mmss(15 * (1 - (f * 4) % 1));
+    if (sp === "basketball") return "Q" + (1 + Math.floor(f * 4)) + " " + mmss(12 * (1 - (f * 4) % 1));
+    if (sp === "hockey") return "P" + (1 + Math.floor(f * 3)) + " " + mmss(20 * (1 - (f * 3) % 1));
+    if (sp === "soccer") { const m = Math.floor(f * 90) + 1; return m === 46 ? "HT" : m + "'"; }
+    if (sp === "baseball") { const h = Math.floor(f * 18), outs = Math.floor(((f * 18) % 1) * 3); return (h % 2 ? "▼ " : "▲ ") + (Math.floor(h / 2) + 1) + " · " + outs + " out"; }
+    if (sp === "mma") { const k = Math.floor(f * g.rounds); return "R" + (k + 1) + " " + mmss(5 * (1 - (f * g.rounds) % 1)); }
+    return "";
+  }
+  // Significant strikes landed so far in a fight.
+  function strikes(g, f) {
+    const tot = f * g.rounds * 5;
+    return [0, 1].map(s => Math.floor(tot * (3 + (g.r[s] - 40) / 12 + (hash(g.id + s) % 10) / 10)));
+  }
+  function evLine(g, e) {
+    const tm = e.side ? g.away : g.home;
+    if (g.sport === "mma") {
+      if (e.kind === "finish") return e.method.includes("decision") ? "The judges score it for " + tm.name + " (" + e.method.toLowerCase() + ")." : tm.name + " wins by " + e.method + "!";
+      return tm.name + " " + { strike: "lands a big combination", takedown: "scores a takedown", knockdown: "drops their opponent with a counter!", scramble: "wins a wild scramble" }[e.kind] + ".";
+    }
+    return (tm.short || tm.name) + ": " + e.who + " " + e.verb + (e.ot ? " in overtime" : "") + ".";
+  }
+  function evClock(g, e) {
+    if (g.sport === "baseball") { const h = Math.floor(e.t * 18); return (h % 2 ? "B" : "T") + (Math.floor(h / 2) + 1); }
+    if (e.ot) return "OT";
+    if (g.sport === "soccer") return (Math.floor(e.t * 90) + 1) + "'";
+    if (g.sport === "mma") return "R" + Math.min(g.rounds, Math.floor(e.t * g.rounds) + 1);
+    const n = g.sport === "hockey" ? 3 : 4;
+    return (g.sport === "hockey" ? "P" : "Q") + Math.min(n, Math.floor(e.t * n) + 1);
+  }
+  const matchup = g => g.sport === "mma" ? g.home.name + " vs " + g.away.name : g.away.short + " @ " + g.home.short;
+
+  // --- Bets.
+  function book() {
+    const w = B.w;
+    const b = w.sportsbook254 && typeof w.sportsbook254 === "object" ? w.sportsbook254 : (w.sportsbook254 = {});
+    if (!Array.isArray(b.bets)) b.bets = [];
+    if (!Array.isArray(b.hist)) b.hist = [];
+    if (!b.stats || typeof b.stats !== "object") b.stats = { wagered: 0, returned: 0, won: 0, lost: 0, best: 0 };
+    return b;
+  }
+  function pickLabel(g, market, side, line) {
+    const nm = s => s === 2 ? "Draw" : (s ? g.away : g.home).short || (s ? g.away : g.home).name;
+    if (market === "ml") return nm(side) + (side === 2 ? "" : g.sport === "mma" ? " to win" : " moneyline");
+    if (market === "spread") return nm(side) + " " + lineStr(side ? -line : line);
+    return (side ? "Under " : "Over ") + line + (g.sport === "mma" ? " rounds" : "");
+  }
+  function marketOdds(g, market, side) {
+    if (market === "ml") return g.m.ml[side];
+    if (market === "spread") return g.m.spread.odds[side];
+    return g.m.total.odds[side];
+  }
+  function placeBet(g, market, side, stake) {
+    stake = Math.round(stake * 100) / 100;
+    if (gstate(g).s !== "pre") { B.toast("Betting on that game has closed."); return false; }
+    if (!(stake >= MIN_BET) || stake > MAX_BET) { B.toast("Bets are " + money(MIN_BET) + " to " + money(MAX_BET) + "."); return false; }
+    if (!B.spend(stake)) { B.toast("Not enough cash for that bet."); return false; }
+    const bk = book(), line = market === "spread" ? g.m.spread.line : market === "total" ? g.m.total.line : 0, odds = marketOdds(g, market, side);
+    bk.bets.push({ id: Date.now().toString(36) + Math.floor(Math.random() * 1e4), game: g.id, day: g.day, sport: g.sport, market, side, line, odds, stake,
+      label: pickLabel(g, market, side, line), match: matchup(g) });
+    bk.stats.wagered += stake;
+    if (B.casinoWager) B.casinoWager(stake);
+    B.save(); B.hud();
+    return true;
+  }
+  function grade(bet, g) {
+    if (g.sport === "mma") {
+      if (bet.market === "ml") return g.res.winner === bet.side ? "win" : "loss";
+      const over = g.res.len > bet.line;
+      return (bet.side === 0) === over ? "win" : "loss";
+    }
+    const sc = g.res.score, d = sc[0] - sc[1];
+    if (bet.market === "ml") return bet.side === 2 ? (d === 0 ? "win" : "loss") : (bet.side === 0 ? d > 0 : d < 0) ? "win" : "loss";
+    if (bet.market === "spread") { const v = bet.side === 0 ? d + bet.line : -d - bet.line; return v > 0 ? "win" : v < 0 ? "loss" : "push"; }
+    const t = sc[0] + sc[1];
+    if (t === bet.line) return "push";
+    return (bet.side === 0) === (t > bet.line) ? "win" : "loss";
+  }
+  function finalText(g) {
+    if (g.sport === "mma") return (g.res.winner ? g.away : g.home).name + " by " + g.res.method;
+    return g.away.short + " " + g.res.score[1] + ", " + g.home.short + " " + g.res.score[0] + (g.res.ot ? " (OT)" : "");
+  }
+  function settle(quiet) {
+    if (!B) return;
+    const bk = book(), done = [];
+    for (const bet of bk.bets) {
+      let g;
+      try { g = gameById(bet.game); } catch (e) { g = null; }
+      if (!g) { bet.result = "push"; done.push(bet); continue; }
+      if (gstate(g).s !== "final") continue;
+      bet.result = grade(bet, g);
+      bet.final = finalText(g);
+      done.push(bet);
+    }
+    if (!done.length) return;
+    let cash = 0;
+    for (const bet of done) {
+      bk.bets.splice(bk.bets.indexOf(bet), 1);
+      const pay = bet.result === "win" ? Math.round(bet.stake * decimal(bet.odds) * 100) / 100 : bet.result === "push" ? bet.stake : 0;
+      bet.payout = pay;
+      cash += pay;
+      bk.stats.returned += pay;
+      if (bet.result === "win") { bk.stats.won++; bk.stats.best = Math.max(bk.stats.best, pay - bet.stake); }
+      if (bet.result === "loss") bk.stats.lost++;
+      bk.hist.unshift(bet);
+      if (!quiet) B.toast(bet.result === "win" ? "🎟️ Bet won! " + bet.label + " · " + money(pay) + " paid (" + bet.final + ")"
+        : bet.result === "push" ? "🎟️ Push: " + bet.label + " · stake back" : "🎟️ Bet lost: " + bet.label + " (" + bet.final + ")");
+    }
+    bk.hist.length = Math.min(bk.hist.length, 40);
+    if (cash > 0) B.earn(cash);
+    B.save(); B.hud();
+    if (st.panel && st.panel.redraw) st.panel.redraw();
+  }
+
+  // --- Drawing a game: field, players, ball and the score bug. Used by the TVs and the live view.
+  function teamCol(t, i) { return i ? t.secondary : t.primary; }
+  function lum(hex) { const n = parseInt(String(hex).slice(1, 7), 16); return ((n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11) / 255; }
+  function kit(t) { const a = t.primary, b = t.secondary; return { fill: a, edge: Math.abs(lum(a) - lum(b)) > .2 ? b : (lum(a) > .5 ? "#111" : "#fff") }; }
+  // Which side has the ball, and how far along its attack is, from the scoring plays.
+  function possession(g, f, perGame) {
+    const ev = g.res.ev;
+    let prev = 0, next = null;
+    for (const e of ev) { if (e.t <= f) prev = e.t; else { next = e; break; } }
+    const end = next ? next.t : 1, span = Math.max(.0001, end - prev);
+    const n = Math.max(1, Math.round(span * perGame)), k = Math.min(n - 1, Math.floor((f - prev) / span * n));
+    const u = ((f - prev) / span * n) % 1;
+    const lastSide = next ? next.side : (hash(g.id + "p" + Math.floor(prev * 1000)) & 1);
+    const side = (n - 1 - k) % 2 === 0 ? lastSide : 1 - lastSide;
+    return { side, u, scoring: !!next && k === n - 1 };
+  }
+  function dot(c, x, y, r, fill, edge) { c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = fill; c.fill(); if (edge) { c.lineWidth = Math.max(1, r * .35); c.strokeStyle = edge; c.stroke(); } }
+  function drawField(c, g, W, H, f, now) {
+    const sp = g.sport, top = H * .17, fh = H - top, k0 = kit(g.home), k1 = kit(g.away);
+    const wob = (i, s) => Math.sin(now / 700 + i * 1.7 + s) * .012;
+    if (sp === "football" || sp === "soccer" || sp === "hockey" || sp === "basketball") {
+      const L = W * .06, R = W * .94, T0 = top + fh * .08, B0 = H - fh * .06, len = R - L, hgt = B0 - T0;
+      if (sp === "football") {
+        c.fillStyle = "#2f7d32"; c.fillRect(0, top, W, fh);
+        for (let i = 0; i < 10; i++) { c.fillStyle = i % 2 ? "#2b7430" : "#33853a"; c.fillRect(L + len * (.08 + i * .084), T0, len * .084, hgt); }
+        c.fillStyle = g.home.primary; c.fillRect(L, T0, len * .08, hgt);
+        c.fillStyle = g.away.primary; c.fillRect(R - len * .08, T0, len * .08, hgt);
+        c.strokeStyle = "rgba(255,255,255,.75)"; c.lineWidth = Math.max(1, W / 320);
+        c.strokeRect(L, T0, len, hgt);
+        for (let i = 0; i <= 10; i++) { const x = L + len * (.08 + i * .084); c.beginPath(); c.moveTo(x, T0); c.lineTo(x, B0); c.stroke(); }
+      } else if (sp === "soccer") {
+        c.fillStyle = "#2e8b3e"; c.fillRect(0, top, W, fh);
+        for (let i = 0; i < 12; i++) { c.fillStyle = i % 2 ? "#2a8239" : "#33933f"; c.fillRect(L + len * i / 12, T0, len / 12, hgt); }
+        c.strokeStyle = "rgba(255,255,255,.8)"; c.lineWidth = Math.max(1, W / 320);
+        c.strokeRect(L, T0, len, hgt);
+        c.beginPath(); c.moveTo(W / 2, T0); c.lineTo(W / 2, B0); c.stroke();
+        c.beginPath(); c.arc(W / 2, T0 + hgt / 2, hgt * .16, 0, 7); c.stroke();
+        for (const s of [0, 1]) { const x = s ? R - len * .14 : L; c.strokeRect(x, T0 + hgt * .22, len * .14, hgt * .56); c.strokeRect(s ? R - len * .05 : L, T0 + hgt * .38, len * .05, hgt * .24); }
+      } else if (sp === "hockey") {
+        c.fillStyle = "#0d1a2a"; c.fillRect(0, top, W, fh);
+        c.fillStyle = "#eef4f8"; c.beginPath(); c.roundRect ? c.roundRect(L, T0, len, hgt, hgt * .28) : c.rect(L, T0, len, hgt); c.fill();
+        c.strokeStyle = "#c33"; c.lineWidth = Math.max(2, W / 200); c.beginPath(); c.moveTo(W / 2, T0); c.lineTo(W / 2, B0); c.stroke();
+        c.strokeStyle = "#3a6ad0"; for (const x of [L + len * .35, L + len * .65]) { c.beginPath(); c.moveTo(x, T0); c.lineTo(x, B0); c.stroke(); }
+        c.strokeStyle = "#c33"; c.lineWidth = 1; for (const x of [L + len * .07, R - len * .07]) { c.beginPath(); c.moveTo(x, T0 + 3); c.lineTo(x, B0 - 3); c.stroke(); }
+        c.strokeStyle = "#555"; c.lineWidth = Math.max(1.5, W / 260); c.beginPath(); c.roundRect ? c.roundRect(L, T0, len, hgt, hgt * .28) : c.rect(L, T0, len, hgt); c.stroke();
+      } else {
+        c.fillStyle = "#3a2a1c"; c.fillRect(0, top, W, fh);
+        c.fillStyle = "#c98f52"; c.fillRect(L, T0, len, hgt);
+        for (let i = 0; i < 18; i++) { c.fillStyle = i % 2 ? "rgba(0,0,0,.05)" : "rgba(255,255,255,.04)"; c.fillRect(L, T0 + hgt * i / 18, len, hgt / 18); }
+        c.strokeStyle = "#fff"; c.lineWidth = Math.max(1, W / 320); c.strokeRect(L, T0, len, hgt);
+        c.beginPath(); c.moveTo(W / 2, T0); c.lineTo(W / 2, B0); c.stroke();
+        c.beginPath(); c.arc(W / 2, T0 + hgt / 2, hgt * .14, 0, 7); c.stroke();
+        for (const s of [0, 1]) {
+          c.fillStyle = s ? g.away.primary : g.home.primary; c.globalAlpha = .55;
+          const x = s ? R - len * .19 : L; c.fillRect(x, T0 + hgt * .34, len * .19, hgt * .32); c.globalAlpha = 1;
+          c.strokeRect(x, T0 + hgt * .34, len * .19, hgt * .32);
+          c.beginPath(); c.arc(s ? R - len * .05 : L + len * .05, T0 + hgt / 2, hgt * .04, 0, 7); c.strokeStyle = "#ff7a2a"; c.stroke(); c.strokeStyle = "#fff";
+          c.beginPath(); c.arc(s ? R : L, T0 + hgt / 2, hgt * .42, s ? Math.PI * .5 : -Math.PI * .5, s ? Math.PI * 1.5 : Math.PI * .5); c.stroke();
+        }
+      }
+      // Possession and the ball. Home attacks right, away attacks left.
+      const per = { football: 12, soccer: 28, hockey: 34, basketball: 95 }[sp];
+      const pos = possession(g, f, per);
+      let y;
+      if (sp === "football") y = .25 + (pos.scoring ? .75 * Math.min(1, pos.u * 1.1) : .45 * pos.u);
+      else if (sp === "basketball") y = .5 + (pos.scoring ? .45 * Math.min(1, pos.u * 1.3) : .4 * Math.min(1, pos.u * 1.3));
+      else y = .4 + (pos.scoring ? .6 * Math.min(1, pos.u * 1.15) : .38 * pos.u + Math.sin(pos.u * 9) * .05);
+      const play = sp === "football" ? .08 + .84 * y : y;
+      const bx = pos.side ? R - len * play : L + len * play;
+      const by = T0 + hgt * (.5 + Math.sin(now / 900 + f * 40) * (sp === "basketball" ? .18 : .28));
+      // Players: a formation per side, pulled toward the ball.
+      const n = { football: 11, soccer: 11, hockey: 6, basketball: 5 }[sp];
+      const forms = {
+        soccer: [[.04, .5], [.18, .2], [.18, .4], [.18, .6], [.18, .8], [.36, .3], [.36, .5], [.36, .7], [.52, .25], [.55, .5], [.52, .75]],
+        hockey: [[.06, .5], [.28, .35], [.28, .65], [.45, .3], [.48, .5], [.45, .7]],
+        basketball: [[.3, .5], [.38, .22], [.38, .78], [.46, .35], [.46, .65]]
+      };
+      for (let s = 0; s < 2; s++) {
+        const kk = s ? k1 : k0, att = pos.side === s;
+        for (let i = 0; i < n; i++) {
+          let px, py;
+          if (sp === "football") {
+            const off = att ? -1 : 1;   // offence lines up behind the ball, defence in front
+            const dir = pos.side ? -1 : 1;
+            const row = i < 7 ? 0 : 1;
+            px = (bx - L) / len + dir * off * (row ? .045 : .012) + wob(i, s);
+            py = i < 7 ? .26 + i * .08 : .3 + (i - 7) * .14 + (row ? .03 : 0);
+          } else {
+            const fm = forms[sp][i];
+            if (sp === "basketball") {
+              // Everyone in the half the ball is going to; defenders a step nearer the hoop.
+              const d = .5 + (fm[0] - .25) * 1.6 + (s === pos.side ? 0 : .05) - (1 - Math.min(1, pos.u * 1.3)) * .25;
+              px = (pos.side ? 1 - d : d) + wob(i, s) * 2;
+            } else {
+              const fx = s ? 1 - fm[0] : fm[0];
+              px = fx + ((bx - L) / len - .5) * .55 * (fm[0] < .1 ? .2 : 1) + wob(i, s);
+            }
+            py = fm[1] + Math.cos(now / 800 + i * 2.3 + s) * .03 + ((by - T0) / hgt - .5) * .25;
+          }
+          px = Math.max(.01, Math.min(.99, px)); py = Math.max(.04, Math.min(.96, py));
+          dot(c, L + len * px, T0 + hgt * py, Math.max(2.2, W / 95), kk.fill, kk.edge);
+        }
+      }
+      if (sp === "football") { c.fillStyle = "#7a4a20"; c.beginPath(); c.ellipse(bx, by, W / 110, W / 170, 0, 0, 7); c.fill(); c.strokeStyle = "#fff"; c.lineWidth = 1; c.beginPath(); c.moveTo(bx - W / 260, by); c.lineTo(bx + W / 260, by); c.stroke();
+        c.strokeStyle = "rgba(80,160,255,.8)"; c.lineWidth = 2; c.beginPath(); c.moveTo(bx, T0); c.lineTo(bx, B0); c.stroke(); }
+      else if (sp === "soccer") dot(c, bx, by, Math.max(2, W / 130), "#fff", "#222");
+      else if (sp === "hockey") dot(c, bx, by, Math.max(1.8, W / 150), "#111");
+      else dot(c, bx, by - Math.abs(Math.sin(now / 160)) * H * .02, Math.max(2.2, W / 115), "#e06a1c", "#5a2a0a");
+    } else if (sp === "baseball") {
+      c.fillStyle = "#2e7d32"; c.fillRect(0, top, W, fh);
+      const hx = W / 2, hy = H - fh * .08, s = fh * .55;
+      c.fillStyle = "#3a8f3e"; c.beginPath(); c.moveTo(hx, hy); c.arc(hx, hy, fh * .95, Math.PI * 1.25, Math.PI * 1.75); c.closePath(); c.fill();
+      c.fillStyle = "#b7834f"; c.beginPath(); c.moveTo(hx, hy); c.lineTo(hx + s * .7, hy - s * .7); c.lineTo(hx, hy - s * 1.4); c.lineTo(hx - s * .7, hy - s * .7); c.closePath(); c.fill();
+      c.fillStyle = "#3a8f3e"; c.beginPath(); c.moveTo(hx, hy - s * .25); c.lineTo(hx + s * .45, hy - s * .7); c.lineTo(hx, hy - s * 1.15); c.lineTo(hx - s * .45, hy - s * .7); c.closePath(); c.fill();
+      c.strokeStyle = "#fff"; c.lineWidth = 1; c.beginPath(); c.moveTo(hx, hy); c.lineTo(hx + fh, hy - fh); c.moveTo(hx, hy); c.lineTo(hx - fh, hy - fh); c.stroke();
+      const bases = [[hx + s * .7, hy - s * .7], [hx, hy - s * 1.4], [hx - s * .7, hy - s * .7]];
+      bases.forEach(([x, y]) => { c.fillStyle = "#fff"; c.fillRect(x - 3, y - 3, 6, 6); });
+      dot(c, hx, hy - s * .7, s * .08, "#c4925a");
+      const half = Math.floor(f * 18), bat = half % 2 ? 0 : 1, def = 1 - bat, kd = kit(def ? g.away : g.home), kb = kit(bat ? g.away : g.home);
+      const fpos = [[0, -.7], [0, .02], [.55, -.72], [.32, -1.0], [-.32, -1.0], [-.55, -.72], [-1.0, -1.35], [0, -1.75], [1.0, -1.35]];
+      fpos.forEach(([x, y], i) => dot(c, hx + x * s + Math.sin(now / 900 + i) * 1.5, hy + y * s, Math.max(2.2, W / 100), kd.fill, kd.edge));
+      // Runners on base: seeded by the half-inning and how far through it.
+      const sub = Math.floor(((f * 18) % 1) * 4), rr = rng(hash(g.id + "b" + half + ":" + sub));
+      bases.forEach(([x, y]) => { if (rr() < .3) dot(c, x + 5, y - 4, Math.max(2.2, W / 100), kb.fill, kb.edge); });
+      dot(c, hx - s * .08, hy - 2, Math.max(2.4, W / 95), kb.fill, kb.edge);
+      const ph = (now / 1400) % 1;
+      if (ph < .45) dot(c, hx, hy - s * .7 + (s * .68) * (ph / .45), Math.max(1.5, W / 200), "#fff");
+      else if (rr() < .5 || ph > .8) { const a = rng(hash(g.id + Math.floor(now / 1400)))(); const q = (ph - .45) / .55; dot(c, hx + (a - .5) * fh * 1.4 * q, hy - fh * 1.1 * q * (1 - q * .3), Math.max(1.5, W / 200), "#fff"); }
+    } else {
+      // MMA: a side view of the cage, two fighters trading shots under the lights.
+      const fl = top + fh * .82, S2 = fh * .56;
+      const bg = c.createLinearGradient(0, top, 0, fl);
+      bg.addColorStop(0, "#07070b"); bg.addColorStop(1, "#1b1824");
+      c.fillStyle = bg; c.fillRect(0, top, W, fh);
+      c.fillStyle = "#0e0d13";
+      for (let i = 0; i < 26; i++) { const x = (i + .5) * W / 26; c.beginPath(); c.arc(x, top + fh * .16 + (i % 2) * 4, W / 70, 0, 7); c.fill(); c.fillRect(x - W / 60, top + fh * .16 + (i % 2) * 4, W / 30, fh * .1); }
+      c.globalAlpha = .18; c.fillStyle = "#fff8d0";
+      for (const x of [.3, .7]) { c.beginPath(); c.moveTo(W * x - W * .02, top); c.lineTo(W * x + W * .02, top); c.lineTo(W * x + W * .16, fl); c.lineTo(W * x - W * .16, fl); c.closePath(); c.fill(); }
+      c.globalAlpha = 1;
+      // The fence: posts and chain-link.
+      c.strokeStyle = "rgba(170,175,190,.28)"; c.lineWidth = 1;
+      const ft = top + fh * .3;
+      for (let x = -fh; x < W + fh; x += W / 40) { c.beginPath(); c.moveTo(x, ft); c.lineTo(x + (fl - ft), fl); c.moveTo(x, ft); c.lineTo(x - (fl - ft), fl); c.stroke(); }
+      c.fillStyle = "#30303a"; for (const x of [.04, .5, .96]) c.fillRect(W * x - W / 160, ft - fh * .04, W / 80, fl - ft + fh * .04);
+      c.fillStyle = "#c0272d"; c.fillRect(0, ft - fh * .04, W, fh * .025);
+      // The mat.
+      c.fillStyle = "#d9d2c3"; c.fillRect(0, fl, W, H - fl);
+      c.fillStyle = "rgba(160,30,40,.35)"; c.beginPath(); c.ellipse(W / 2, fl + (H - fl) * .5, W * .2, (H - fl) * .32, 0, 0, 7); c.fill();
+      const ended = f >= g.res.end - 1e-9 && f > 0;
+      const ko = ended && !g.res.method.includes("decision");
+      const cx = W / 2 + Math.sin(now / 1700) * W * .05, sep = W * (.1 + .025 * Math.sin(now / 900));
+      const att = Math.floor(now / 650) % 2, ph = (now % 650) / 650, punch = ph < .22 ? Math.sin(ph / .22 * Math.PI) : 0;
+      for (let s = 0; s < 2; s++) {
+        const k = kit(s ? g.away : g.home), dir = s ? -1 : 1;
+        const won = ended && s === g.res.winner, lost = ended && !won;
+        const x = ended ? W / 2 + (s ? 1 : -1) * W * .14 : cx + (s ? sep : -sep);
+        fighter(c, x, fl, S2, dir, k, s ? "#2d5bd0" : "#c0272d", lost && ko ? "down" : won ? "win" : lost ? "idle" : (s === att ? punch : 0), now / 170 + s * 2);
+      }
+    }
+  }
+  // A fighter seen from the side: dir 1 faces right. pose is a punch amount (0..1), "win", "idle" or "down".
+  function fighter(c, x, fl, S, dir, k, glove, pose, t) {
+    const skin = "#d9a57c", lw = Math.max(2, S * .07);
+    c.lineCap = "round"; c.lineJoin = "round";
+    const line = (pts, col, w) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); pts.forEach(([a, b], i) => c[i ? "lineTo" : "moveTo"](a, b)); c.stroke(); };
+    if (pose === "down") {
+      const y = fl - S * .06;
+      line([[x - S * .45 * dir, y], [x + S * .1 * dir, y]], skin, lw * 1.6);
+      c.fillStyle = k.fill; c.fillRect(x + S * .05 * dir - (dir < 0 ? S * .2 : 0), y - S * .06, S * .2, S * .12);
+      line([[x + S * .2 * dir, y], [x + S * .5 * dir, y + S * .02]], skin, lw);
+      dot(c, x - S * .52 * dir, y - S * .02, S * .085, skin);
+      dot(c, x - S * .25 * dir, y - S * .08, S * .05, glove);
+      return;
+    }
+    const bob = pose === "win" ? 0 : Math.sin(t) * S * .015;
+    const hip = [x, fl - S * .46 + bob], sh = [x + S * .04 * dir, fl - S * .8 + bob], head = [x + S * .07 * dir, fl - S * .92 + bob];
+    line([hip, [x + S * .14 * dir, fl - S * .24], [x + S * .2 * dir, fl]], skin, lw);
+    line([hip, [x - S * .08 * dir, fl - S * .22], [x - S * .16 * dir, fl]], skin, lw);
+    line([hip, sh], skin, lw * 1.9);
+    c.fillStyle = k.fill; c.fillRect(x - S * .1, hip[1] - S * .06, S * .2, S * .14);
+    c.fillStyle = k.edge; c.fillRect(x - S * .1, hip[1] - S * .07, S * .2, S * .025);
+    dot(c, head[0], head[1], S * .085, skin);
+    c.fillStyle = "#2a1a10"; c.fillRect(head[0] - S * .08, head[1] - S * .095, S * .16, S * .05);
+    if (pose === "win") {
+      line([sh, [sh[0] - S * .1, sh[1] - S * .2], [sh[0] - S * .12, sh[1] - S * .38]], skin, lw);
+      line([sh, [sh[0] + S * .1, sh[1] - S * .2], [sh[0] + S * .12, sh[1] - S * .38]], skin, lw);
+      dot(c, sh[0] - S * .12, sh[1] - S * .4, S * .055, glove); dot(c, sh[0] + S * .12, sh[1] - S * .4, S * .055, glove);
+      return;
+    }
+    const p = typeof pose === "number" ? pose : 0;
+    const lead = [sh[0] + S * (.16 + .26 * p) * dir, sh[1] - S * (.06 - .02 * p)];
+    line([sh, [sh[0] + S * (.1 + .08 * p) * dir, sh[1] + S * .08 - S * .06 * p], lead], skin, lw);
+    line([sh, [sh[0] + S * .02 * dir, sh[1] + S * .12], [sh[0] + S * .1 * dir, sh[1] - S * .04]], skin, lw);
+    dot(c, sh[0] + S * .1 * dir, sh[1] - S * .05, S * .055, glove);
+    dot(c, lead[0], lead[1], S * .055, glove);
+  }
+  function flashFor(g, f, s) {
+    if (s !== "live" && !(g.sport === "mma" && s === "final" && f - g.res.end < .03)) return null;
+    const win = g.sport === "mma" ? .03 : .014;
+    for (let i = g.res.ev.length - 1; i >= 0; i--) {
+      const e = g.res.ev[i];
+      if (e.t > f) continue;
+      if (f - e.t > win) break;
+      if (g.sport === "mma") { if (e.kind === "finish" || e.kind === "knockdown") return { e, text: e.kind === "finish" ? (e.method.includes("decision") ? "DECISION!" : e.method.toUpperCase() + "!") : "KNOCKDOWN!" }; continue; }
+      const word = { football: e.pts >= 6 ? "TOUCHDOWN!" : e.pts === 3 ? "FIELD GOAL" : "SAFETY", basketball: e.pts === 3 ? "THREE!" : "", baseball: e.pts === 4 ? "GRAND SLAM!" : e.pts > 1 ? "HOME RUN!" : "RUN SCORES", hockey: "GOAL!", soccer: "GOAL!" }[g.sport];
+      if (word) return { e, text: word };
+    }
+    return null;
+  }
+  function drawGame(c, W, H, g, now, opts = {}) {
+    const { s, f } = gstate(g), k0 = g.home, k1 = g.away;
+    c.save();
+    c.fillStyle = "#08090d"; c.fillRect(0, 0, W, H);
+    if (s === "pre") {
+      // The pregame card: team colours split down the middle.
+      c.fillStyle = k1.primary; c.fillRect(0, 0, W / 2, H);
+      c.fillStyle = k0.primary; c.fillRect(W / 2, 0, W / 2, H);
+      c.fillStyle = "rgba(0,0,0,.35)"; c.fillRect(0, H * .66, W, H * .34);
+      c.textAlign = "center"; c.textBaseline = "middle";
+      const tx = (t, x, y, sz, col) => { c.font = "800 " + sz + "px system-ui,sans-serif"; c.fillStyle = col; c.fillText(t, x, y, W * .46); };
+      const n1 = g.sport === "mma" ? k1.short : k1.short, n0 = g.sport === "mma" ? k0.short : k0.short;
+      tx(n1.toUpperCase(), W * .25, H * .34, Math.round(H * .13), lum(k1.primary) > .55 ? "#111" : "#fff");
+      tx(n0.toUpperCase(), W * .75, H * .34, Math.round(H * .13), lum(k0.primary) > .55 ? "#111" : "#fff");
+      tx(g.sport === "mma" ? "VS" : "@", W / 2, H * .34, Math.round(H * .11), "#ffd45e");
+      tx(ICON[g.sport] + " " + (g.sport === "mma" ? g.cls.toUpperCase() + " · " + g.rounds + " ROUNDS" : SPORT_NAME[g.sport].toUpperCase()), W / 2, H * .55, Math.round(H * .075), "#fff");
+      tx("STARTS " + periodText(g, 0, "pre").toUpperCase(), W / 2, H * .76, Math.round(H * .09), "#ffd45e");
+      const ml = g.m.ml;
+      tx(k1.abbr + " " + oddsStr(ml[1]) + "   " + k0.abbr + " " + oddsStr(ml[0]) + (g.m.total ? "   O/U " + g.m.total.line : ""), W / 2, H * .9, Math.round(H * .065), "#e8eef8");
+      c.restore();
+      return;
+    }
+    drawField(c, g, W, H, f, now);
+    // Score bug.
+    const bh = H * .17, sc = scoreAt(g, f);
+    c.fillStyle = "#0b0d14"; c.fillRect(0, 0, W, bh);
+    const cell = (t, x, w, val) => {
+      c.fillStyle = t.primary; c.fillRect(x, 0, w * .07, bh);
+      c.fillStyle = "#fff"; c.textBaseline = "middle"; c.textAlign = "left";
+      c.font = "800 " + Math.round(bh * .48) + "px system-ui,sans-serif";
+      c.fillText(t.abbr, x + w * .11, bh / 2, w * .5);
+      c.textAlign = "right"; c.fillStyle = "#ffd45e"; c.fillText(val, x + w * .95, bh / 2);
+    };
+    if (g.sport === "mma") { const ss = strikes(g, Math.min(f, g.res.end)); cell(k0, 0, W * .32, ss[0]); cell(k1, W * .32, W * .32, ss[1]); }
+    else { cell(k1, 0, W * .32, sc[1]); cell(k0, W * .32, W * .32, sc[0]); }
+    c.textAlign = "center"; c.fillStyle = s === "final" ? "#ffd45e" : "#fff";
+    c.font = "700 " + Math.round(bh * .4) + "px system-ui,sans-serif";
+    c.fillText(s === "final" ? (g.sport === "mma" ? "FINAL" : periodText(g, f, s).toUpperCase()) : periodText(g, f, s), W * .82, bh / 2, W * .34);
+    if (s === "live") { dot(c, W * .655, bh / 2, bh * .13, Math.floor(now / 500) % 2 ? "#ff3b3b" : "#a01818"); }
+    // Big moments flash across the screen.
+    const fl = flashFor(g, f, s);
+    if (fl) {
+      const t = fl.e.side ? k1 : k0;
+      c.globalAlpha = .88; c.fillStyle = t.primary; c.fillRect(0, H * .44, W, H * .2); c.globalAlpha = 1;
+      c.fillStyle = lum(t.primary) > .55 ? "#111" : "#fff"; c.textAlign = "center";
+      c.font = "900 " + Math.round(H * .12) + "px system-ui,sans-serif";
+      c.fillText(fl.text, W / 2, H * .54, W * .9);
+    }
+    if (s === "final" && g.sport !== "mma" && !opts.noFinalCard) {
+      c.fillStyle = "rgba(6,7,12,.72)"; c.fillRect(W * .12, H * .32, W * .76, H * .46);
+      c.textAlign = "center"; c.fillStyle = "#ffd45e"; c.font = "800 " + Math.round(H * .08) + "px system-ui,sans-serif";
+      c.fillText(g.res.ot ? "FINAL · OT" : "FINAL", W / 2, H * .41);
+      c.fillStyle = "#fff"; c.font = "900 " + Math.round(H * .13) + "px system-ui,sans-serif";
+      c.fillText(k1.abbr + " " + sc[1] + " – " + sc[0] + " " + k0.abbr, W / 2, H * .58, W * .72);
+      c.font = "600 " + Math.round(H * .06) + "px system-ui,sans-serif"; c.fillStyle = "#cfd6e4";
+      c.fillText("Highlights", W / 2, H * .71);
+    }
+    c.restore();
+  }
+
+  // Which games the TVs show: live games first, then the next to start, then finals.
+  function tvList() {
+    const d = today(), list = slate(d).map(g => ({ g, s: gstate(g).s }));
+    const rank = x => x.s === "live" ? 0 : x.s === "pre" ? 1 : 2;
+    list.sort((a, b) => rank(a) - rank(b) || (a.s === "final" ? b.g.t0 - a.g.t0 : a.g.t0 - b.g.t0));
+    return list.map(x => x.g);
+  }
+
+  // --- 3D helpers.
+  const matCache = new Map();
+  function mat(color, glow) {
+    const key = color + (glow ? "g" : "");
+    if (!matCache.has(key)) matCache.set(key, glow ? new T.MeshBasicMaterial({ color }) : new T.MeshLambertMaterial({ color }));
+    return matCache.get(key);
+  }
+  function box(parent, x, y, z, w, h, d, color, glow) {
+    const m = new T.Mesh(new T.BoxGeometry(w, h, d), mat(color, glow));
+    m.position.set(x, y, z);
+    parent.add(m);
+    return m;
+  }
+  function cyl(parent, x, y, z, r, h, color, seg = 12) {
+    const m = new T.Mesh(new T.CylinderGeometry(r, r, h, seg), mat(color));
+    m.position.set(x, y, z);
+    parent.add(m);
+    return m;
+  }
+  function canvasPlane(parent, cw, ch, x, y, z, w, h, ry, draw) {
+    const cv = document.createElement("canvas");
+    cv.width = cw; cv.height = ch;
+    const ctx = cv.getContext("2d");
+    if (draw) draw(ctx, cw, ch);
+    const tex = new T.CanvasTexture(cv);
+    if (T.SRGB) tex.colorSpace = T.SRGB;
+    const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: tex, toneMapped: false }));
+    m.position.set(x, y, z);
+    m.rotation.y = ry || 0;
+    parent.add(m);
+    return { mesh: m, canvas: cv, ctx, tex };
+  }
+  function text(ctx, W, H, t, opts = {}) {
+    if (opts.bg) { ctx.fillStyle = opts.bg; ctx.fillRect(0, 0, W, H); }
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = (opts.weight || "900") + " " + Math.round(H * (opts.size || .55)) + "px " + (opts.font || "system-ui,sans-serif");
+    if (opts.glow) { ctx.shadowColor = opts.glow; ctx.shadowBlur = 20; }
+    ctx.fillStyle = opts.color || "#fff";
+    ctx.fillText(t, W / 2, H / 2 + (opts.dy || 0), W * .94);
+    if (opts.glow) ctx.fillText(t, W / 2, H / 2 + (opts.dy || 0), W * .94);
+    ctx.shadowBlur = 0;
+  }
+  // A TV: dark bezel and a screen whose canvas is redrawn with a game.
+  function tv(parent, x, y, z, w, h, ry, list, idx) {
+    const bez = box(parent, x, y, z, w + .14, h + .14, .1, "#111216");
+    bez.rotation.y = ry;
+    const dx = Math.sin(ry) * .056, dz = Math.cos(ry) * .056;
+    const scr = canvasPlane(parent, 320, 180, x + dx, y, z + dz, w, h, ry);
+    const t = { ...scr, idx, x, z, ry, game: null };
+    list.push(t);
+    return t;
+  }
+  function drawTvs(list, now) {
+    const games = tvList();
+    for (const t of list) {
+      const g = games[t.idx % games.length];
+      t.game = g;
+      drawGame(t.ctx, 320, 180, g, now);
+      t.tex.needsUpdate = true;
+    }
+  }
+
+  // --- The sportsbook corner inside the casino (the casino's west wall, left of the door).
+  function buildCasino(hook) {
+    st.casino = { tvs: [], board: null };
+    const root = hook.root, wall = hook.west, X = -30.82;
+    const ry = Math.PI / 2;
+    // Odds board in the middle, two TVs either side (stacked).
+    const board = canvasPlane(wall, 512, 320, X + .06, 2.95, -88, 3.1, 1.94, ry);
+    box(wall, X + .02, 2.95, -88, .06, 2.06, 3.22, "#111216");
+    st.casino.board = board;
+    tv(wall, X + .02, 2.15, -84.5, 2.1, 1.18, ry, st.casino.tvs, 0);
+    tv(wall, X + .02, 3.5, -84.5, 2.1, 1.18, ry, st.casino.tvs, 2);
+    tv(wall, X + .02, 2.15, -91.5, 2.1, 1.18, ry, st.casino.tvs, 1);
+    tv(wall, X + .02, 3.5, -91.5, 2.1, 1.18, ry, st.casino.tvs, 3);
+    canvasPlane(wall, 512, 96, X + .06, 4.42, -88, 3.6, .68, ry, (c, W, H) => text(c, W, H, "SPORTSBOOK", { bg: "#120a18", color: "#9ff7ff", glow: "#3df5ff", size: .62 }));
+    // The betting window: a counter with a clerk behind it.
+    box(root, -28.9, .82, -88, .72, 1.3, 3.2, "#2a2234");
+    box(root, -28.9, 1.5, -88, .9, .08, 3.4, "#d5ac62");
+    box(root, -28.52, .82, -88, .04, 1.1, 3.0, "#3df5ff", true);
+    for (const z of [-87.2, -88.8]) { const m = box(root, -28.95, 1.72, z, .1, .36, .5, "#16181f"); m.rotation.z = .12; box(root, -28.88, 1.73, z, .02, .3, .44, "#2d6b8a", true); }
+    const clerk = new T.Group();
+    clerk.position.set(-30.1, 0, -88);
+    clerk.rotation.y = Math.PI / 2;
+    person(clerk, { shirt: "#1d1a24", vest: "#d5ac62", skin: "#b98466", hair: "#1e1a18" });
+    root.add(clerk);
+    // A couple of stools to watch from.
+    for (const [x, z] of [[-27.2, -84.6], [-27.6, -85.8], [-27.2, -91.3], [-27.6, -90.2]]) { cyl(root, x, .36, z, .05, .72, "#8a8f99", 6); cyl(root, x, .76, z, .24, .08, "#9c263e", 12); }
+    hook.solids.push([-29.3, -28.5, -89.7, -86.3]);
+  }
+  function drawBoard(now) {
+    const b = st.casino && st.casino.board;
+    if (!b) return;
+    const c = b.ctx, W = 512, H = 320;
+    c.fillStyle = "#0a0c12"; c.fillRect(0, 0, W, H);
+    c.fillStyle = "#ffd45e"; c.font = "800 22px system-ui,sans-serif"; c.textAlign = "left"; c.textBaseline = "middle";
+    c.fillText("TODAY'S LINES", 14, 18);
+    c.fillStyle = "#8fa3c0"; c.font = "700 14px system-ui,sans-serif"; c.textAlign = "right";
+    c.fillText("SPREAD", 330, 18); c.fillText("TOTAL", 410, 18); c.fillText("MONEY", 500, 18);
+    let rows = openGames().slice(0, 6), y = 44;
+    if (!rows.length) { c.textAlign = "center"; c.fillStyle = "#cfd6e4"; c.font = "700 20px system-ui"; c.fillText("No open games right now.", W / 2, H / 2); }
+    for (const g of rows) {
+      c.fillStyle = "#1a1f2c"; c.fillRect(8, y - 4, W - 16, 44);
+      c.textAlign = "left"; c.fillStyle = "#fff"; c.font = "700 15px system-ui,sans-serif";
+      const t1 = g.away.abbr, t0 = g.home.abbr;
+      c.fillText(ICON[g.sport] + " " + t1 + (g.sport === "mma" ? " vs " : " @ ") + t0, 16, y + 8);
+      c.fillStyle = "#8fa3c0"; c.font = "600 12px system-ui,sans-serif";
+      c.fillText(clockTime(g.t0) + (g.day > today() ? " tmrw" : ""), 16, y + 28);
+      c.textAlign = "right"; c.font = "700 14px system-ui,sans-serif"; c.fillStyle = "#e8eef8";
+      if (g.m.spread) { c.fillText(t1 + " " + lineStr(-g.m.spread.line), 330, y + 8); c.fillText(t0 + " " + lineStr(g.m.spread.line), 330, y + 28); }
+      if (g.m.total) { c.fillText("O " + g.m.total.line, 410, y + 8); c.fillText("U " + g.m.total.line, 410, y + 28); }
+      c.fillStyle = "#ffd45e"; c.fillText(oddsStr(g.m.ml[1]), 500, y + 8); c.fillText(oddsStr(g.m.ml[0]), 500, y + 28);
+      y += 46;
+    }
+    b.tex.needsUpdate = true;
+  }
+
+  // --- People (bar regulars, the clerk, the bartender).
+  function person(g, o) {
+    for (const s of [-1, 1]) box(g, s * .12, .42, 0, .18, .84, .22, o.legs || "#2b3448");
+    box(g, 0, 1.14, 0, .62, .66, .36, o.shirt);
+    if (o.vest) box(g, 0, 1.16, .19, .44, .5, .02, o.vest);
+    if (o.num) box(g, 0, 1.2, .185, .2, .22, .02, o.num);
+    for (const s of [-1, 1]) box(g, s * .4, 1.12, 0, .16, .56, .2, o.shirt);
+    box(g, 0, 1.68, 0, .38, .4, .36, o.skin || "#d9a57c");
+    box(g, 0, 1.92, -.02, .42, .1, .4, o.hair || "#3a2a1a");
+    if (o.cap) { box(g, 0, 1.96, 0, .42, .12, .42, o.cap); box(g, 0, 1.93, .26, .36, .04, .16, o.cap); }
+    for (const s of [-1, 1]) box(g, s * .09, 1.72, .185, .05, .05, .02, "#1a1410");
+    return g;
+  }
+  function seated(parent, x, z, ry, o) {
+    const g = new T.Group();
+    g.position.set(x, .28, z);
+    g.rotation.y = ry;
+    person(g, o);
+    g.userData.phase = Math.random() * 6;
+    parent.add(g);
+    st.people.push(g);
+    return g;
+  }
+
+  // --- The Rally Room: outside.
+  function buildExterior() {
+    const g = new T.Group();
+    g.position.set(EX, 0, EZ);
+    B.le.scene.add(g);
+    box(g, 0, 2.3, 0, EW * 2, 4.6, ED * 2, "#3b2f2a");
+    box(g, 0, 4.7, 0, EW * 2 + .3, .24, ED * 2 + .3, "#1d1715");
+    for (let k = 0; k < 6; k++) box(g, -EW - .01, .4 + k * .76, 0, .02, .04, ED * 2 - .2, "#2e2420");
+    const fx = -EW - .02, ry = -Math.PI / 2;
+    box(g, -EW - .05, 1.1, 0, .1, 2.2, 1.3, "#1b1d22");                        // door
+    box(g, -EW - .12, 1.35, 0, .04, 1.2, .9, "#ffcf7a", true);                  // door glass
+    box(g, -EW - .18, 1.05, -.45, .06, .08, .14, "#d8b45a");
+    for (const s of [-1, 1]) {
+      box(g, -EW - .05, 1.65, s * 2.8, .1, 1.9, 2.8, "#15171c");              // windows
+      const win = canvasPlane(g, 256, 160, -EW - .12, 1.65, s * 2.8, 2.6, 1.7, ry, (c, W, H) => {
+        c.fillStyle = "#3a2410"; c.fillRect(0, 0, W, H);
+        const gr = c.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, "#ffb85a"); gr.addColorStop(1, "#7a3c14"); c.fillStyle = gr; c.fillRect(0, 0, W, H);
+        c.fillStyle = "#101318"; c.fillRect(W * .2, H * .12, W * .6, H * .36);
+        c.fillStyle = s > 0 ? "#2f7d32" : "#c98f52"; c.fillRect(W * .22, H * .15, W * .56, H * .3);
+        c.fillStyle = "#1a0e08"; for (let i = 0; i < 5; i++) { c.beginPath(); c.arc(W * (.12 + i * .19), H * .92, H * .2, Math.PI, 0); c.fill(); }
+      });
+      st.windows = (st.windows || []).concat(win);
+    }
+    // Sign and neon.
+    canvasPlane(g, 1024, 220, fx - .04, 3.55, 0, 8.6, 1.4, ry, (c, W, H) => {
+      c.fillStyle = "#120c0a"; c.fillRect(0, 0, W, H);
+      c.strokeStyle = "#ffb640"; c.lineWidth = 8; c.strokeRect(10, 10, W - 20, H - 20);
+      text(c, W, H * .72, "THE RALLY ROOM", { color: "#ffe6a8", glow: "#ff9a2a", size: .66, font: "Georgia,serif", dy: H * .05 });
+      c.save(); c.translate(0, H * .66); text(c, W, H * .34, "SPORTS BAR  •  EVERY GAME ON", { color: "#7fe7ff", glow: "#3df5ff", size: .58, weight: "800" }); c.restore();
+    });
+    box(g, fx + .02, 3.55, 0, .06, 1.5, 8.7, "#0c0807");
+    // Neon ball signs either side of the door.
+    canvasPlane(g, 128, 128, fx - .04, 2.55, -1.6, .8, .8, ry, (c, W, H) => { c.strokeStyle = "#ff7a2a"; c.shadowColor = "#ff7a2a"; c.shadowBlur = 14; c.lineWidth = 7; c.beginPath(); c.arc(W / 2, H / 2, W * .38, 0, 7); c.stroke(); c.beginPath(); c.moveTo(W * .12, H / 2); c.lineTo(W * .88, H / 2); c.moveTo(W / 2, H * .12); c.lineTo(W / 2, H * .88); c.stroke(); });
+    canvasPlane(g, 128, 128, fx - .04, 2.55, 1.6, .8, .8, ry, (c, W, H) => { c.strokeStyle = "#7dff6a"; c.shadowColor = "#7dff6a"; c.shadowBlur = 14; c.lineWidth = 7; c.beginPath(); c.ellipse(W / 2, H / 2, W * .42, H * .26, 0, 0, 7); c.stroke(); c.beginPath(); c.moveTo(W * .36, H / 2); c.lineTo(W * .64, H / 2); c.stroke(); for (let i = 0; i < 4; i++) { c.beginPath(); c.moveTo(W * (.4 + i * .06), H * .44); c.lineTo(W * (.4 + i * .06), H * .56); c.stroke(); } });
+    // Awning.
+    for (let k = 0; k < 8; k++) box(g, fx - .55, 2.75, -1.75 + k * .5, 1.1, .08, .5, k % 2 ? "#f4ead2" : "#1f6b3a").rotation.z = .35;
+    // A chalkboard on the pavement.
+    const sb = new T.Group();
+    sb.position.set(EX - EW - 1.5, 0, EZ + 2);
+    B.le.scene.add(sb);
+    for (const s of [-1, 1]) { const b = box(sb, s * .16, .5, 0, .04, 1, .7, "#1d2420"); b.rotation.z = s * .15; }
+    canvasPlane(sb, 256, 200, -.2, .55, 0, .66, .5, ry, (c, W, H) => {
+      c.fillStyle = "#1d2420"; c.fillRect(0, 0, W, H);
+      c.fillStyle = "#f4f1e6"; c.textAlign = "center"; c.font = "700 34px 'Comic Sans MS',cursive"; c.fillText("GAME DAY!", W / 2, 50);
+      c.font = "600 26px 'Comic Sans MS',cursive"; c.fillText("Wings · Every game", W / 2, 110); c.fillText("on the big screen", W / 2, 150);
+    });
+    const light = new T.PointLight("#ffb860", 1.2, 9, 2);
+    light.position.set(EX - EW - 1.2, 2.6, EZ);
+    B.le.scene.add(light);
+    st.ext = g;
+  }
+
+  // --- The Rally Room: inside.
+  function buildRoom() {
+    dropRoom();
+    const g = new T.Group();
+    B.le.scene.add(g);
+    st.room = g; st.solids = []; st.tvs = []; st.people = [];
+    const X = X0, Z = Z0, HT = 4.2;
+    box(g, X, -.05, Z, W2 * 2, .1, D2 * 2, "#5a3a22");
+    for (let i = 0; i < 16; i++) box(g, X - W2 + .5 + i, .005, Z, .04, .01, D2 * 2, "#4a2e1a");
+    box(g, X, HT / 2, Z - D2, W2 * 2, HT, .2, "#2f3a33");                 // back wall
+    box(g, X - W2, HT / 2, Z, .2, HT, D2 * 2, "#3a2e2a");                 // left
+    box(g, X + W2, HT / 2, Z, .2, HT, D2 * 2, "#3a2e2a");                 // right
+    // The front is left open (a low lip) so the camera can look in, like the other rooms.
+    for (const s of [-1, 1]) box(g, X + s * (W2 / 2 + 1.2), .15, Z + D2, W2 - 2.4, .3, .2, "#3a2e2a");
+    box(g, X, .02, Z + D2 - .6, 1.6, .02, .9, "#1f6b3a");                 // doormat
+    box(g, X, -.14, Z + D2 + 9, 44, .1, 18, "#100c0b");
+    box(g, X, 3, Z + D2 + 18, 44, 6.2, .2, "#100c0b");
+    box(g, X, 6, Z - D2 - .4, 44, 12, .2, "#100c0b");
+    for (const s2 of [-1, 1]) box(g, X + s2 * (W2 + .4), 6, Z + 6, .2, 12, 28, "#100c0b");
+    // Wainscot and trim.
+    box(g, X, .55, Z - D2 + .12, W2 * 2, 1.1, .04, "#4a2e1a");
+    for (const s of [-1, 1]) box(g, X + s * (W2 - .12), .55, Z, .04, 1.1, D2 * 2, "#4a2e1a");
+    // The bar along the back with stools and bottles.
+    box(g, X, .55, Z - 3.2, W2 * 2, 1.1, .8, "#4a2c18");
+    box(g, X, 1.14, Z - 3.2, W2 * 2, .08, 1.0, "#2a1a10");
+    box(g, X, .12, Z - 2.75, W2 * 2, .06, .06, "#b8a070");
+    st.solids.push([X - W2, X + W2, Z - 3.65, Z - 2.75]);
+    for (let i = 0; i < 3; i++) box(g, X, 1.45 + i * .45, Z - D2 + .32, W2 * 2 - 1, .05, .36, "#5a3a22");
+    const bottles = ["#2f6b3a", "#8a4a1c", "#c9b27a", "#3a5a8a", "#6a2a2a", "#d8d0b8"];
+    for (let i = 0; i < 3; i++) for (let k = 0; k < 26; k++) {
+      const bx = X - W2 + 1 + k * .54 + (i % 2) * .2;
+      if (Math.abs(bx - X) < 1.9 && i > 0) continue;
+      cyl(g, bx, 1.62 + i * .45, Z - D2 + .32, .06, .3, bottles[(k + i * 3) % bottles.length], 6);
+    }
+    for (let k = 0; k < 8; k++) { const sx = X - 6.3 + k * 1.8; cyl(g, sx, .38, Z - 2.3, .05, .76, "#8a8f99", 6); cyl(g, sx, .8, Z - 2.3, .25, .08, "#7a1f2a", 12); }
+    // Taps.
+    for (let k = 0; k < 5; k++) { cyl(g, X - 1.2 + k * .6, 1.35, Z - 3.45, .04, .34, "#c8c8d0", 6); box(g, X - 1.2 + k * .6, 1.55, Z - 3.4, .08, .14, .08, ["#f6c453", "#1f6b3a", "#c0392b", "#2f5d8a", "#ffffff"][k]); }
+    // The bartender.
+    const bt = new T.Group();
+    bt.position.set(X + 2.6, 0, Z - 4.3);
+    person(bt, { shirt: "#141414", vest: "#f4ead2", skin: "#c99068", hair: "#5a3a22" });
+    g.add(bt);
+    st.bartender = bt;
+    // TVs: a big screen on the back wall with two either side, and two on each side wall.
+    const by = 3.05;
+    tv(g, X, by, Z - D2 + .14, 3.4, 1.9, 0, st.tvs, 0);
+    tv(g, X - 4.6, by, Z - D2 + .14, 2.3, 1.3, 0, st.tvs, 1);
+    tv(g, X + 4.6, by, Z - D2 + .14, 2.3, 1.3, 0, st.tvs, 2);
+    tv(g, X - W2 + .14, 2.7, Z - 1.2, 2.2, 1.24, Math.PI / 2, st.tvs, 3);
+    tv(g, X - W2 + .14, 2.7, Z + 2.6, 2.2, 1.24, Math.PI / 2, st.tvs, 4);
+    tv(g, X + W2 - .14, 2.7, Z - 1.2, 2.2, 1.24, -Math.PI / 2, st.tvs, 5);
+    tv(g, X + W2 - .14, 2.7, Z + 2.6, 2.2, 1.24, -Math.PI / 2, st.tvs, 6);
+    // Neon sign over the big screen.
+    canvasPlane(g, 512, 96, X, 3.85 + .05, Z - D2 + .13, 3.6, .5, 0, (c, W, H) => text(c, W, H, "THE RALLY ROOM", { bg: "#120c0a", color: "#ffe6a8", glow: "#ff9a2a", size: .62, font: "Georgia,serif" }));
+    // Team pennants along the side walls.
+    const all = Object.values(teams()).flat().filter(t => t.sport !== "mma");
+    all.slice(0, 18).forEach((t, i) => {
+      const left = i % 2 === 0, k = Math.floor(i / 2), z = Z - 4.6 + k * 1.15;
+      if (Math.abs(z - (Z - 1.2)) < 1.3 || Math.abs(z - (Z + 2.6)) < 1.3) return;
+      const px = left ? X - W2 + .13 : X + W2 - .13;
+      canvasPlane(g, 192, 96, px, 3.55, z, 1.0, .5, left ? Math.PI / 2 : -Math.PI / 2, (c, W, H) => {
+        c.fillStyle = t.primary; c.beginPath(); c.moveTo(0, 0); c.lineTo(W, H / 2); c.lineTo(0, H); c.closePath(); c.fill();
+        c.fillStyle = t.secondary; c.fillRect(0, 0, 14, H);
+        c.fillStyle = lum(t.primary) > .55 ? "#111" : "#fff"; c.font = "800 26px system-ui"; c.textBaseline = "middle"; c.fillText(t.abbr, 24, H / 2);
+      });
+    });
+    // High-top tables with regulars in jerseys.
+    const jerseys = all.slice().sort(() => Math.random() - .5);
+    let ji = 0;
+    const regular = () => { const t = jerseys[ji++ % jerseys.length]; return { shirt: t.primary, num: t.secondary, skin: ["#d9a57c", "#b98466", "#8a5a3a", "#f0c8a0", "#6a4026"][ji % 5], hair: ["#3a2a1a", "#1e1a18", "#c9a36a", "#7a4a2a", "#9a948a"][ji % 5], cap: ji % 3 === 0 ? t.secondary : null, legs: "#2b3448" }; };
+    for (const [tx, tz] of [[X - 4.2, Z + .4], [X + 4.2, Z + .4], [X - 4.2, Z + 3.2], [X + 4.2, Z + 3.2]]) {
+      cyl(g, tx, .55, tz, .07, 1.1, "#222", 8);
+      cyl(g, tx, 1.1, tz, .55, .06, "#5a3a22", 16);
+      cyl(g, tx, .03, tz, .3, .06, "#222", 12);
+      st.solids.push([tx - .6, tx + .6, tz - .6, tz + .6]);
+      for (let s = 0; s < 2; s++) {
+        if (Math.random() < .25) continue;
+        const sx = tx + (s ? .8 : -.8);
+        cyl(g, sx, .4, tz, .05, .8, "#8a8f99", 6); cyl(g, sx, .82, tz, .22, .08, "#1f2a3a", 12);
+        seated(g, sx, tz, s ? -Math.PI / 2 + .6 : Math.PI / 2 - .6, regular());
+      }
+      cyl(g, tx + .15, 1.2, tz, .05, .16, "#e8b84a", 8);
+      box(g, tx - .15, 1.15, tz + .1, .3, .05, .2, "#c0592a");
+    }
+    // Regulars at the bar, facing the big screen.
+    for (const k of [0, 2, 3, 5, 7]) { if (Math.random() < .3) continue; seated(g, X - 6.3 + k * 1.8, Z - 2.3 + .05, Math.PI, regular()); }
+    // A dartboard by the door and a jukebox glow.
+    const dart = cyl(g, X + W2 - .14, 1.7, Z + 4.7, .36, .05, "#1a1a1a", 20); dart.rotation.z = Math.PI / 2;
+    const ring = cyl(g, X + W2 - .17, 1.7, Z + 4.7, .22, .05, "#c0392b", 20); ring.rotation.z = Math.PI / 2;
+    box(g, X - W2 + .5, .9, Z + 4.8, .7, 1.8, .6, "#5a2a5a");
+    box(g, X - W2 + .86, 1.2, Z + 4.8, .02, .9, .4, "#ff7ab8", true);
+    st.solids.push([X - W2, X - W2 + .9, Z + 4.4, Z + 5.2]);
+    for (const [lx, lz] of [[X - 4, Z - 1], [X + 4, Z - 1], [X, Z + 2]]) {
+      const l = new T.PointLight("#ffc880", 1.15, 12, 1.6);
+      l.position.set(lx, 3.4, lz);
+      g.add(l);
+    }
+    for (const s2 of [-1, 1]) box(g, X + s2 * (W2 - .16), 3.95, Z, .08, .08, D2 * 2 - .6, "#ffcf8a", true);   // warm light strips along the walls
+    const tvGlow = new T.PointLight("#9fc8ff", .6, 9, 2);
+    tvGlow.position.set(X, 2.6, Z - 4);
+    g.add(tvGlow);
+    drawTvs(st.tvs, performance.now());
+  }
+  function dropRoom() {
+    if (!st.room) return;
+    B.le.scene.remove(st.room);
+    st.room.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.map) { o.material.map.dispose(); o.material.dispose(); } });
+    st.room = null; st.solids = []; st.tvs = []; st.people = []; st.bartender = null;
+  }
+  function roomCollide(x, z) {
+    if (x < X0 - W2 + .45 || x > X0 + W2 - .45 || z < Z0 - D2 + .45 || z > Z0 + D2 - .3) return true;
+    return st.solids.some(([a, b, c, d]) => x + .3 > a && x - .3 < b && z + .3 > c && z - .3 < d);
+  }
+  function collide(x, z) {
+    if (x > 320) return st.inside ? roomCollide(x, z) : true;
+    return x + .38 > EX - EW && x - .38 < EX + EW && z + .38 > EZ - ED && z - .38 < EZ + ED;
+  }
+  function fadeTo(fn) {
+    const f = document.createElement("div");
+    f.style.cssText = "position:fixed;inset:0;background:#000;opacity:0;transition:opacity .25s;z-index:9000;pointer-events:none";
+    document.body.append(f);
+    requestAnimationFrame(() => { f.style.opacity = "1"; });
+    setTimeout(() => { try { fn(); } catch (e) { console.error(e); } f.style.opacity = "0"; setTimeout(() => f.remove(), 300); }, 260);
+  }
+  function enter() {
+    fadeTo(() => {
+      buildRoom();
+      const le = B.le;
+      if (!st.inside) st.saved = { dist: le.camSph.dist, pitch: le.camSph.pitch, yaw: le.camSph.yaw };
+      le.placePlayer(X0, Z0 + D2 - 1.2);
+      le.player.rotation.y = Math.PI;
+      le.camSph.yaw = Math.PI; le.camSph.pitch = .45; le.camSph.dist = 8.6;
+      le.snapCamera();
+      st.inside = true;
+      const live = slate(today()).filter(g => gstate(g).s === "live");
+      B.toast(live.length ? "The Rally Room. " + live.length + (live.length === 1 ? " game is" : " games are") + " on right now." : "The Rally Room. Tap a TV to watch.");
+    });
+  }
+  function leave() {
+    closePanel();
+    fadeTo(() => {
+      dropRoom();
+      st.inside = false;
+      const le = B.le;
+      if (st.saved) { le.camSph.dist = st.saved.dist; le.camSph.pitch = st.saved.pitch; le.camSph.yaw = st.saved.yaw; }
+      le.placePlayer(EX - EW - 1.1, EZ);
+      le.player.rotation.y = -Math.PI / 2;
+      le.snapCamera();
+    });
+  }
+
+  // --- Sheets: the betting window, the live view, the bartender.
+  function ensureCss() {
+    if (document.getElementById("sb-css")) return;
+    const css = document.createElement("style");
+    css.id = "sb-css";
+    css.textContent = `.sb-layer{position:fixed;inset:0;z-index:8600;background:rgba(6,8,12,.6);display:flex;align-items:flex-end;justify-content:center}
+.sb-sheet{width:min(100%,520px);max-height:90vh;overflow:auto;background:#141821;color:#e8eef8;border-radius:18px 18px 0 0;padding:14px 14px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.55);font-family:system-ui,sans-serif}
+.sb-sheet h2{margin:0 0 4px;font:800 21px system-ui;color:#9ff7ff}.sb-sheet p{margin:5px 0;color:#c4cede;line-height:1.35;font-size:14px}
+.sb-tabs{display:flex;gap:6px;margin:8px 0}.sb-tabs button{flex:1}
+.sb-btn{min-height:40px;padding:0 12px;border-radius:10px;border:0;background:#2a3142;color:#e8eef8;font-weight:700;font-size:14px}
+.sb-btn.on,.sb-btn.gold{background:#ffd45e;color:#231a06}.sb-btn.teal{background:#3df5ff;color:#05252a}.sb-btn:disabled{opacity:.42}
+.sb-game{background:#1b2130;border-radius:12px;padding:10px;margin:8px 0}
+.sb-gh{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:#9fb0c8;margin-bottom:6px}
+.sb-gh b{color:#fff;font-size:15px}.sb-live{color:#ff6b6b;font-weight:800}
+.sb-grid{display:grid;grid-template-columns:1.25fr 1fr 1fr 1fr;gap:5px;align-items:center}
+.sb-grid .nm{display:flex;align-items:center;gap:6px;font-weight:700;font-size:14px;min-width:0}.sb-grid .nm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sb-chip{flex:0 0 12px;height:12px;border-radius:3px}
+.sb-hd{font-size:11px;color:#7f8ea6;text-align:center;font-weight:700}
+.sb-odd{min-height:42px;border-radius:8px;border:1px solid #2f3a52;background:#222a3b;color:#e8eef8;font-size:12.5px;font-weight:700;line-height:1.15;padding:2px}
+.sb-odd small{display:block;color:#ffd45e;font-size:12px}.sb-odd.sel{background:#ffd45e;color:#231a06}.sb-odd.sel small{color:#5a3a00}.sb-odd:disabled{opacity:.35}
+.sb-slip{position:sticky;bottom:-16px;background:#0f131b;border:1px solid #3df5ff;border-radius:12px;padding:10px;margin-top:10px}
+.sb-slip input{width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid #2f3a52;background:#1b2130;color:#fff;font-size:16px;margin:6px 0}
+.sb-row{display:flex;gap:6px;flex-wrap:wrap}.sb-row .sb-btn{flex:1}
+.sb-bet{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.07);font-size:13.5px}
+.sb-bet b{display:block;color:#fff}.sb-bet small{color:#8fa3c0}.sb-w{color:#7fe7a0;font-weight:800}.sb-l{color:#ff7b7b;font-weight:800}
+.sb-watch{position:fixed;inset:0;z-index:8700;background:#05070b;display:flex;flex-direction:column;color:#e8eef8;font-family:system-ui,sans-serif}
+.sb-watch canvas{width:100%;max-width:820px;margin:0 auto;display:block;aspect-ratio:16/9;background:#000}
+.sb-wbody{flex:1;overflow:auto;padding:10px 14px calc(14px + env(safe-area-inset-bottom));max-width:820px;margin:0 auto;width:100%;box-sizing:border-box}
+.sb-board{display:flex;align-items:stretch;gap:8px;margin:8px 0}.sb-side{flex:1 1 0;min-width:0;border-radius:10px;padding:8px;text-align:center;font-weight:800}
+.sb-side .sc{font-size:34px;line-height:1.1}.sb-side .tn{font-size:13px;opacity:.95;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sb-mid{flex:0 0 96px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;color:#ffd45e;font-weight:800;text-align:center}
+.sb-pbp{font-size:13.5px;color:#c4cede}.sb-pbp div{padding:5px 0;border-bottom:1px solid rgba(255,255,255,.06)}.sb-pbp em{color:#7f8ea6;font-style:normal;margin-right:6px}`;
+    document.head.append(css);
+  }
+  function el(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  function closePanel() { if (st.panel) { st.panel.remove(); st.panel = null; } closeWatch(); }
+  function sheet(title) {
+    ensureCss();
+    if (st.panel) st.panel.remove();
+    const layer = el("div", "sb-layer"), sh = el("div", "sb-sheet");
+    sh.append(el("h2", null, title));
+    layer.append(sh);
+    layer.onclick = e => { if (e.target === layer) closePanel(); };
+    document.body.append(layer);
+    st.panel = layer;
+    return sh;
+  }
+  function btn(parent, t, cls, fn) { const b = el("button", "sb-btn " + (cls || ""), t); b.type = "button"; b.onclick = fn; parent.append(b); return b; }
+  function openGames() {
+    const d = today();
+    let list = slate(d).filter(g => gstate(g).s === "pre");
+    if (list.length < 4) list = list.concat(slate(d + 1).slice(0, 5 - list.length));
+    return list;
+  }
+  function gameHead(g, parent) {
+    const { s, f } = gstate(g), gh = el("div", "sb-gh");
+    const left = el("div");
+    left.append(el("b", null, ICON[g.sport] + " " + matchup(g)));
+    left.append(el("div", null, g.sport === "mma" ? g.cls + " · " + g.rounds + " rounds" : SPORT_NAME[g.sport]));
+    const right = el("div", s === "live" ? "sb-live" : null);
+    if (s === "pre") right.textContent = periodText(g, 0, "pre");
+    else if (s === "live") { const sc = scoreAt(g, f); right.textContent = "LIVE " + (g.sport === "mma" ? periodText(g, f, s) : g.away.abbr + " " + sc[1] + "–" + sc[0] + " " + g.home.abbr + " · " + periodText(g, f, s)); }
+    else right.textContent = finalText(g);
+    gh.append(left, right);
+    parent.append(gh);
+    return { s, f };
+  }
+  function openWindow(tab = "games", sel = null) {
+    settle(true);
+    const sh = sheet("🎟️ Sportsbook");
+    const bk = book();
+    sh.append(el("p", null, "Cash " + money(B.w.cash) + " · Bets " + money(MIN_BET) + "–" + money(MAX_BET) + ". Lines close at the start. Winnings are paid when the game ends."));
+    const tabs = el("div", "sb-tabs");
+    [["games", "Games"], ["bets", "My bets (" + bk.bets.length + ")"], ["watch", "📺 Watch"]].forEach(([k, t]) => btn(tabs, t, k === tab ? "on" : "", () => openWindow(k)));
+    sh.append(tabs);
+    const body = el("div");
+    sh.append(body);
+    st.panel.redraw = () => openWindow(tab, sel);
+    if (tab === "games") {
+      const list = openGames();
+      if (!list.length) body.append(el("p", null, "No games are open right now. Check back tomorrow."));
+      let lastDay = null;
+      for (const g of list) {
+        if (g.day !== lastDay) { body.append(el("p", null, g.day === today() ? "Today" : "Tomorrow")); lastDay = g.day; }
+        const card = el("div", "sb-game");
+        gameHead(g, card);
+        const grid = el("div", "sb-grid");
+        grid.append(el("div"));
+        ["Spread", g.sport === "mma" ? "Rounds" : "Total", "Money"].forEach(h => grid.append(el("div", "sb-hd", h)));
+        const odd = (market, side, top) => {
+          if (market === "spread" && !g.m.spread) { grid.append(el("div")); return; }
+          const b = el("button", "sb-odd");
+          b.type = "button";
+          b.append(document.createTextNode(top));
+          b.append(el("small", null, oddsStr(marketOdds(g, market, side))));
+          if (sel && sel.game === g.id && sel.market === market && sel.side === side) b.classList.add("sel");
+          b.onclick = () => openWindow("games", { game: g.id, market, side });
+          grid.append(b);
+        };
+        const sides = g.sport === "mma" ? [0, 1] : [1, 0];
+        for (const side of sides) {
+          const t = side ? g.away : g.home, nm = el("div", "nm"), chip = el("span", "sb-chip");
+          chip.style.background = t.primary; chip.style.border = "2px solid " + t.secondary;
+          nm.append(chip, el("span", null, g.sport === "mma" ? t.name : t.short));
+          grid.append(nm);
+          odd("spread", side, g.m.spread ? lineStr(side ? -g.m.spread.line : g.m.spread.line) : "");
+          const tsd = side === sides[0] ? 0 : 1;
+          odd("total", tsd, (tsd ? "U " : "O ") + g.m.total.line);
+          odd("ml", side, g.sport === "mma" ? "Win" : "ML");
+        }
+        if (g.sport === "soccer") {
+          const nm = el("div", "nm"); nm.append(el("span", null, "Draw")); grid.append(nm, el("div"), el("div"));
+          odd("ml", 2, "Draw");
+        }
+        card.append(grid);
+        body.append(card);
+      }
+      if (sel) {
+        const g = gameById(sel.game);
+        if (g && gstate(g).s === "pre") {
+          const slip = el("div", "sb-slip"), odds = marketOdds(g, sel.market, sel.side);
+          const label = pickLabel(g, sel.market, sel.side, sel.market === "spread" ? g.m.spread.line : g.m.total.line);
+          slip.append(el("b", null, label + " (" + oddsStr(odds) + ")"));
+          slip.append(el("div", null, matchup(g)));
+          const inp = el("input"); inp.type = "number"; inp.min = MIN_BET; inp.max = MAX_BET; inp.step = 1; inp.value = st.lastStake || 25;
+          const win = el("p");
+          const upd = () => { const v = Number(inp.value) || 0; win.textContent = "To win " + money(Math.round(v * (decimal(odds) - 1) * 100) / 100) + " · Total payout " + money(Math.round(v * decimal(odds) * 100) / 100); };
+          inp.oninput = upd; upd();
+          slip.append(inp);
+          const chips = el("div", "sb-row");
+          [10, 25, 50, 100, 250].forEach(v => btn(chips, "$" + v, "", () => { inp.value = v; upd(); }));
+          slip.append(chips, win);
+          const row = el("div", "sb-row");
+          btn(row, "Cancel", "", () => openWindow("games"));
+          btn(row, "Place bet", "gold", () => { const v = Number(inp.value); if (placeBet(g, sel.market, sel.side, v)) { st.lastStake = v; B.toast("🎟️ Bet placed: " + label + " · " + money(v)); openWindow("bets"); } });
+          slip.append(row);
+          sh.append(slip);
+          setTimeout(() => slip.scrollIntoView({ block: "nearest" }), 30);
+        }
+      }
+    } else if (tab === "bets") {
+      const s2 = bk.stats;
+      body.append(el("p", null, "Lifetime: wagered " + money(s2.wagered) + " · paid back " + money(s2.returned) + " · " + s2.won + " won, " + s2.lost + " lost" + (s2.best ? " · best win +" + money(s2.best) : "")));
+      body.append(el("h2", null, "Open bets"));
+      if (!bk.bets.length) body.append(el("p", null, "No open bets."));
+      for (const bet of bk.bets) {
+        const g = gameById(bet.game), row = el("div", "sb-bet"), l = el("div");
+        l.append(el("b", null, bet.label + " (" + oddsStr(bet.odds) + ")"), el("small", null, bet.match + " · " + (g ? statusText(g) : "")));
+        const r = el("div"); r.style.textAlign = "right";
+        r.append(el("b", null, money(bet.stake)), el("small", null, "to win " + money(Math.round(bet.stake * (decimal(bet.odds) - 1) * 100) / 100)));
+        row.append(l, r);
+        if (g && gstate(g).s === "live") row.onclick = () => watch(g.id);
+        body.append(row);
+      }
+      body.append(el("h2", null, "Settled"));
+      if (!bk.hist.length) body.append(el("p", null, "Nothing settled yet."));
+      for (const bet of bk.hist.slice(0, 20)) {
+        const row = el("div", "sb-bet"), l = el("div");
+        l.append(el("b", null, bet.label + " (" + oddsStr(bet.odds) + ")"), el("small", null, bet.final || bet.match));
+        const r = el("div"); r.style.textAlign = "right";
+        r.append(el("b", bet.result === "win" ? "sb-w" : bet.result === "loss" ? "sb-l" : null, bet.result === "win" ? "WON " + money(bet.payout) : bet.result === "loss" ? "LOST " + money(bet.stake) : "PUSH"));
+        row.append(l, r);
+        body.append(row);
+      }
+    } else watchList(body);
+    const foot = el("div", "sb-row"); foot.style.marginTop = "12px";
+    btn(foot, "Close", "", closePanel);
+    sh.append(foot);
+  }
+  function statusText(g) {
+    const { s, f } = gstate(g);
+    if (s === "pre") return "starts " + periodText(g, 0, "pre");
+    if (s === "final") return finalText(g);
+    if (g.sport === "mma") return "LIVE " + periodText(g, f, s);
+    const sc = scoreAt(g, f);
+    return "LIVE " + g.away.abbr + " " + sc[1] + "–" + sc[0] + " " + g.home.abbr + " · " + periodText(g, f, s);
+  }
+  function watchList(body) {
+    body.append(el("p", null, "Tap a game to watch it."));
+    for (const g of tvList()) {
+      const card = el("div", "sb-game");
+      gameHead(g, card);
+      card.style.cursor = "pointer";
+      card.onclick = () => watch(g.id);
+      body.append(card);
+    }
+  }
+  function openBartender() {
+    const sh = sheet("🍺 The Rally Room");
+    const lines = ["“Grab a stool. Every game's on, all day.”", "“The big screen always has the best game going. Tap any TV to watch.”", "“Want to put money on it? The Sportsbook window at the casino across the road takes bets.”"];
+    sh.append(el("p", null, "Bartender " + lines[Math.floor(Math.random() * lines.length)]));
+    const bk = book();
+    if (bk.bets.length) sh.append(el("p", null, "Your open bets: " + bk.bets.map(b => b.label).join(", ") + "."));
+    const row = el("div", "sb-row");
+    btn(row, "Order wings · $9", "gold", () => { if (!B.spend(9)) return B.toast("Not enough cash."); B.hud(); B.toast(["Hot wings! The bartender slides over a basket and extra napkins.", "Honey-garlic wings. The regulars nod in approval.", "Lemon-pepper wings. Perfect game food."][Math.floor(Math.random() * 3)]); });
+    btn(row, "Soda · $3", "", () => { if (!B.spend(3)) return B.toast("Not enough cash."); B.hud(); B.toast("A tall soda with too much ice. Just how you like it."); });
+    sh.append(row);
+    sh.append(el("h2", null, "Today's games"));
+    const body = el("div");
+    sh.append(body);
+    watchList(body);
+    const foot = el("div", "sb-row"); foot.style.marginTop = "12px";
+    btn(foot, "Close", "", closePanel);
+    sh.append(foot);
+  }
+  // The live view: a big picture of the game, the scoreboard, play-by-play, lines and your bets on it.
+  function closeWatch() { if (st.watch) { cancelAnimationFrame(st.watch.raf); st.watch.root.remove(); st.watch = null; } }
+  function watch(id) {
+    ensureCss();
+    closeWatch();
+    if (st.panel) { st.panel.remove(); st.panel = null; }
+    const list = tvList(), ids = list.map(g => g.id);
+    let gi = Math.max(0, ids.indexOf(id));
+    const root = el("div", "sb-watch"), cv = el("canvas");
+    cv.width = 800; cv.height = 450;
+    const body = el("div", "sb-wbody");
+    root.append(cv, body);
+    document.body.append(root);
+    const W = st.watch = { root, raf: 0, last: "" };
+    const ctx = cv.getContext("2d");
+    const info = () => {
+      const g = list[gi], { s, f } = gstate(g);
+      const sig = g.id + s + (g.sport === "mma" ? Math.floor(f * 40) : scoreAt(g, f).join()) + (s === "live" ? periodText(g, f, s).replace(/:\d\d$/, "") : "") + book().bets.length;
+      if (sig === W.last) return;
+      W.last = sig;
+      body.innerHTML = "";
+      const top = el("div", "sb-gh");
+      top.append(el("b", null, ICON[g.sport] + " " + (g.sport === "mma" ? g.cls + " · " + g.rounds + " rounds" : SPORT_NAME[g.sport])), el("span", s === "live" ? "sb-live" : null, s === "live" ? "● LIVE" : s === "pre" ? "Starts " + periodText(g, 0, s) : "FINAL"));
+      body.append(top);
+      const board = el("div", "sb-board"), sc = scoreAt(g, f), ss = g.sport === "mma" ? strikes(g, Math.min(f, g.res.end)) : null;
+      const side = (t, v, sub) => { const d = el("div", "sb-side"); d.style.background = t.primary; d.style.color = lum(t.primary) > .55 ? "#111" : "#fff"; d.style.border = "3px solid " + t.secondary; d.append(el("div", "tn", t.name), el("div", "sc", String(v)), el("div", "tn", sub)); return d; };
+      const mid = el("div", "sb-mid", s === "pre" ? "VS" : periodText(g, f, s));
+      if (g.sport === "mma") board.append(side(g.home, s === "pre" ? oddsStr(g.m.ml[0]) : ss[0], s === "pre" ? g.home.camp : "sig. strikes"), mid, side(g.away, s === "pre" ? oddsStr(g.m.ml[1]) : ss[1], s === "pre" ? g.away.camp : "sig. strikes"));
+      else board.append(side(g.away, s === "pre" ? oddsStr(g.m.ml[1]) : sc[1], s === "pre" ? "away" : g.away.city || "away"), mid, side(g.home, s === "pre" ? oddsStr(g.m.ml[0]) : sc[0], s === "pre" ? "home" : g.home.city || "home"));
+      body.append(board);
+      const lines = [];
+      if (g.m.spread) lines.push("Spread " + g.home.abbr + " " + lineStr(g.m.spread.line));
+      lines.push((g.sport === "mma" ? "Rounds O/U " : "Total O/U ") + g.m.total.line);
+      lines.push("Money " + g.away.abbr + " " + oddsStr(g.m.ml[1]) + " / " + g.home.abbr + " " + oddsStr(g.m.ml[0]) + (g.sport === "soccer" ? " / Draw " + oddsStr(g.m.ml[2]) : ""));
+      body.append(el("p", null, lines.join(" · ")));
+      const mine = book().bets.filter(b => b.game === g.id).concat(book().hist.filter(b => b.game === g.id));
+      if (mine.length) body.append(el("p", null, "🎟️ Your bets: " + mine.map(b => b.label + " " + money(b.stake) + (b.result ? " (" + b.result + ")" : "")).join(" · ")));
+      const pbp = el("div", "sb-pbp");
+      const shown = g.res.ev.filter(e => e.t <= f && (s !== "pre"));
+      const key = g.sport === "mma" ? shown : shown;
+      if (!key.length) pbp.append(el("div", null, s === "pre" ? "Pregame show. The panel can't agree on anything." : "No scoring yet."));
+      let run = [0, 0];
+      const rows = key.map(e => { if (g.sport !== "mma") run[e.side] += e.pts; return { e, sc: run.slice() }; }).reverse().slice(0, 14);
+      for (const { e, sc: r } of rows) { const d = el("div"); d.append(el("em", null, evClock(g, e)), document.createTextNode(evLine(g, e) + (g.sport === "mma" ? "" : " (" + g.away.abbr + " " + r[1] + "–" + r[0] + " " + g.home.abbr + ")"))); pbp.append(d); }
+      body.append(pbp);
+      const row = el("div", "sb-row"); row.style.marginTop = "10px";
+      btn(row, "◀ Channel", "", () => { gi = (gi + list.length - 1) % list.length; W.last = ""; });
+      btn(row, "Channel ▶", "", () => { gi = (gi + 1) % list.length; W.last = ""; });
+      if (atWindow() && s === "pre") btn(row, "Bet on it", "gold", () => { closeWatch(); openWindow("games"); });
+      btn(row, "Close", "teal", closeWatch);
+      body.append(row);
+    };
+    const loop = () => {
+      if (st.watch !== W) return;
+      const g = list[gi], now = performance.now();
+      drawGame(ctx, 800, 450, g, now);
+      info();
+      W.raf = requestAnimationFrame(loop);
+    };
+    loop();
+  }
+  const atWindow = () => { const p = B.le.player.position; return Math.hypot(p.x + 27.9, p.z + 88) < 4; };
+
+  // --- Labels and actions.
+  function near(x, z, r) { const p = B.le.player.position; return Math.hypot(p.x - x, p.z - z) < r; }
+  const tvLabel = t => "Watch TV: " + (t && t.game ? matchup(t.game) : "the game");
+  function label(p) {
+    if (!B) return null;
+    if (st.inside) {
+      if (p.x < 320) return null;
+      if (near(X0, Z0 + D2 - .8, 1.4)) return "Leave the Rally Room";
+      if (near(X0 + 2.6, Z0 - 2.25, 1.05)) return "Talk to the bartender";
+      if (near(X0, Z0 - 2.0, 1.5)) return "Watch the big screen";
+      if (near(X0 - 4.6, Z0 - 2.1, 1.4)) return tvLabel(st.tvs[1]);
+      if (near(X0 + 4.9, Z0 - 2.1, 1.3)) return tvLabel(st.tvs[2]);
+      for (const i of [3, 4, 5, 6]) { const t = st.tvs[i]; if (t && near(t.x + (i < 5 ? .9 : -.9), t.z, 1.4)) return tvLabel(t); }
+      return "";
+    }
+    if (p.x > 200 || p.z < -300) return null;
+    if (B.driving && B.driving()) return null;
+    if (near(EX - EW - .8, EZ, 1.8)) return "Enter the Rally Room";
+    if (p.x < -13 && p.x > -31 && p.z < -82 && p.z > -100 && st.casino) {
+      if (near(-27.9, -88, 1.35)) return "Sportsbook window";
+      if (near(-29.6, -84.5, 1.6)) return tvLabel(st.casino.tvs[0]);
+      if (near(-29.6, -91.5, 1.6)) return tvLabel(st.casino.tvs[2]);
+    }
+    return null;
+  }
+  function tvAt(text) {
+    const pool = st.inside ? st.tvs : st.casino ? st.casino.tvs : [];
+    if (text === "Watch the big screen") return pool[0];
+    let best = null, bd = 9;
+    for (const t of pool) { const d = Math.hypot(B.le.player.position.x - t.x, B.le.player.position.z - t.z); if (d < bd && tvLabel(t) === text) { bd = d; best = t; } }
+    return best;
+  }
+  function action(text) {
+    if (!B || !text) return false;
+    if (text === "Enter the Rally Room") { enter(); return true; }
+    if (text === "Leave the Rally Room") { leave(); return true; }
+    if (text === "Talk to the bartender") { openBartender(); return true; }
+    if (text === "Sportsbook window") { openWindow("games"); return true; }
+    if (text === "Watch the big screen" || text.startsWith("Watch TV: ")) {
+      const t = tvAt(text), g = t && t.game ? t.game : tvList()[0];
+      watch(g.id);
+      return true;
+    }
+    return false;
+  }
+
+  // --- Every frame.
+  function frame() {
+    if (!B && window.__wildsBridge) attach(window.__wildsBridge);
+    if (!B || !B.sports) return;
+    const now = performance.now(), dt = Math.min(.1, (now - (st.last || now)) / 1000);
+    st.last = now; st.t += dt;
+    if (st.inside && B.le.player.position.x < 320) { dropRoom(); st.inside = false; }
+    const hook = B.le.scene.userData.casinoHook;
+    if (hook && hook !== st.casinoHook) {
+      st.casinoHook = hook;
+      try { buildCasino(hook); } catch (e) { console.warn(e); }
+    }
+    const p = B.le.player.position;
+    const nearCasino = st.casino && p.x > -40 && p.x < -5 && p.z > -110 && p.z < -74;
+    try {
+      if (now - st.lastTv > 280) {
+        st.lastTv = now;
+        if (st.inside) drawTvs(st.tvs, now);
+        else if (nearCasino) drawTvs(st.casino.tvs, now);
+      }
+      if (nearCasino && now - st.lastBoard > 2000) { st.lastBoard = now; drawBoard(now); }
+      if (now - st.lastSettle > 2000) { st.lastSettle = now; settle(false); cheer(); }
+    } catch (e) { console.warn(e); }
+    if (st.people.length) {
+      const hype = now - st.cheerAt < 2500;
+      for (const g of st.people) g.position.y = .28 + Math.max(0, Math.sin(st.t * (hype ? 9 : 2) + g.userData.phase)) * (hype ? .12 : .02);
+    }
+    if (st.bartender) st.bartender.position.x = X0 + 2.6 + Math.sin(st.t * .5) * 1.2;
+  }
+  // The bar reacts to big plays in games that are on.
+  function cheer() {
+    if (!st.inside) return;
+    for (const g of slate(today())) {
+      const { s, f } = gstate(g);
+      if (s === "pre") continue;
+      const n = g.res.ev.filter(e => e.t <= f).length, was = st.seen.get(g.id);
+      st.seen.set(g.id, n);
+      if (was == null || n <= was || s === "final" && was === n) continue;
+      const e = g.res.ev[n - 1];
+      if (g.sport === "basketball" && e.pts < 3) continue;
+      if (g.sport === "mma" && e.kind !== "finish" && e.kind !== "knockdown") continue;
+      if (performance.now() - st.cheerAt < 15000) continue;
+      st.cheerAt = performance.now();
+      const t = e.side ? g.away : g.home;
+      B.toast(pick(["The bar erupts! ", "Half the room jumps up: ", "Groans and cheers: ", "Someone spills their drink: "], Math.random) + evLine(g, e));
+      return;
+    }
+  }
+  function attach(bridge) {
+    if (B || !bridge || !bridge.sports) return;
+    B = bridge;
+    T = bridge.THREE;
+    buildExterior();
+    B.le.scene.userData.barCollision = (x, z) => collide(x, z);
+  }
+  window.Sportsbook = {
+    attach, frame, label, action,
+    inside: () => st.inside,
+    outsideSpot: () => st.inside ? { x: EX - EW - 1.1, z: EZ } : null,
+    debug: { st, slate, gameById, gstate, settle, placeBet, grade, openWindow, watch, openBartender, enter, leave, tvList, drawGame, book, scoreAt,
+      door: () => ({ x: EX - EW - .8, z: EZ }), simTeam, priceTeam }
   };
   if (window.__wildsBridge) attach(window.__wildsBridge);
 })();
