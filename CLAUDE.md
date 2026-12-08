@@ -39,7 +39,8 @@ Stats:
 - **Might table (r233):** `creatureMight` (ids 1–150, 1 = dainty, 5 = fearsome) was hand-rated from each creature's art.
   - **HP** comes from might (`mightHp`); power, defense and a little speed get a lift per might step.
   - **Rarity** is explicit (`rareCreatures`, `uncommonCreatures`, the rest Common), with exactly 4 Rare, 6 Uncommon and 15 Common in every type (24 / 36 / 90 overall). The biggest, fiercest-looking creatures in each type are Rare. Keep the split even per type.
-  - The starters are might 2 and Common. Story creatures and Crownmorrow keep their own numbers.
+  - The starters are might 2 and Common. Story creatures keep their own numbers.
+  - **Crownmorrow (r257):** base 110 HP / 64 Power / 62 Defense / 77 Speed (was 208/110/100/95, which won ~99% of fights), Dawnlight 3 uses. In a level-50 one-on-one sim it beats about 87% of creatures and about 63% of holo Rares. The shrine battle alone gives it a boss boost (HP ×2, Power/Defense ×1.25, battle only).
   - To retune a creature, change its might or its set membership.
   - **Applied everywhere:** values, packs, binder, card faces, vendors and Wilds encounters all read the print's tier live.
     - Saved copies carry a `parallel` label, which `refreshWildboundLabels233()` brings up to date on load and on Continue.
@@ -79,7 +80,7 @@ Lives in `<script id="wilds-quest">` (`window.WildsQuest`). The main script hand
 #### Wilds round 2 (r220)
 
 - **Moves:** `wildsMovePools` entries are `[name, power, acc, uses, effect, chance%]`. Pool sizes and slot order are fixed (DNA picks by index): change a slot's move in place, never add or remove one. Every copy gets at least two damaging moves.
-- **Effects:** burn, soak (−Spd), crack (−Def), weaken (−Pow), root (trap + sap 1/16 HP to the rooter), daze = confusion (2–4 turns, 1/3 self-hit), hex (4 turns: double use cost, half healing), flinch (only if acting first), multi (2–5 hits), crit (1/4), haste (+2 Spd), veil (protect, not twice in a row), heal 40%, guard, boost, quick, drain, recoil. Status-only moves (0 power) still roll accuracy.
+- **Effects:** sleep (r257: can't move for 1–3 turns; can't be slept again for 2 turns after waking; cured by Clear Leaf, Mintberry, Flask, Goldberry), burn, soak (−Spd), crack (−Def), weaken (−Pow), root (trap + sap 1/16 HP to the rooter), daze = confusion (2–4 turns, 1/3 self-hit), hex (4 turns: double use cost, half healing), flinch (only if acting first), multi (2–5 hits), crit (1/4), haste (+2 Spd), veil (protect, not twice in a row), heal 40%, guard, boost, quick, drain, recoil. Status-only moves (0 power) still roll accuracy. Sleep moves (r257, swapped in place): Grove Drowse Spores (was Bark Brace), Neutral/Wild Lull Song (was Feint Guard), Dusk level move Nightmare 15% sleep (was hex), Neutral level move Drowsy Bash 10% sleep (was Rush Tackle). Saved moves that no longer exist fall back to the DNA move.
 - **Traits** announce themselves with a pop-up the first time they matter. Pack Leader works for both sides; Focused blocks confusion and flinch.
 - **Balance:** level cap = 14 + 8 per sigil (60 after Crownmorrow). Over-cap creatures fight at the cap and earn no XP. Stats soften past a knee (HP 140, Power/Defense 90, Speed 95, ×0.4 above), so Crown/SIR cards help without auto-winning.
 - **Battle screen:** sprites show the card finish (reverse = rainbow outline, holo = shimmer and shine, SR = sparkles and a gold glow, SIR = intense rainbow glow, Crown = golden radiance). PERFECT/ELITE DNA badge on the info card. Press and hold a move for its details. Wild creatures roll their variation before the battle ("A shimmering wild …").
