@@ -665,7 +665,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.08-r265</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.08-r266</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -34845,14 +34845,15 @@ void main() {
     }
     ye(-4.2, -1.6), ye(4.2, -1.6), c.add(oe), pe.Decor = oe;
     let ce = new Ot,
-      ee = new Wt(new Xn(.28, .34, 1.1, 10), We("pbody", "#3a6ad0"));
+      ee = new Wt(new Xn(.31, .26, .86, 10), We("pbody", "#3a6ad0"));
     ee.position.y = .9;
     let ne = new Wt(new ps(.26, 10, 8), We("phead", "#f0c8a0"));
     ne.position.y = 1.65;
     ce.add(ee, ne);
-    ee.position.y = 1.0;
+    ee.position.y = 1.08;
     const playerArms = [], playerLegs = [];
     const playerHair = dressCharacter(ce, "player", "#3a6ad0", "#f0c8a0", 1, playerArms, playerLegs);
+    Qe(.5, .2, .3, We("playerpants", "#29364b"), 0, .66, 0, ce);
     ce.position.set(0, 0, -7.2);
     c.add(ce);
     worldRig(ce, playerArms, playerLegs, .9, () => ee.visible);
@@ -34984,11 +34985,12 @@ void main() {
     function _() {
       let U = new Ot,
         H = se[ge.length % se.length],
-        Y = new Wt(new Xn(.24, .28, 1, 8), We("nshirt" + H, H));
-      Y.position.y = .8;
+        Y = new Wt(new Xn(.26, .22, .74, 8), We("nshirt" + H, H));
+      Y.position.y = .99; // r266: was 1 tall from .3, hanging over the legs like a dress
       let Z = new Wt(new ps(.22, 8, 6), We("nhead" + ge.length, k[ge.length % k.length]));
       const npcArms = [], npcLegs = [];
       const npcHairTop = (Z.position.y = 1.5, U.add(Y, Z), dressCharacter(U, "npc" + ge.length, H, k[ge.length % k.length], .92, npcArms, npcLegs));
+      Qe(.46, .2, .28, We("npc" + ge.length + "pants", "#29364b"), 0, .6, 0, U); // r266: hips, so the shirt ends at the waist
       U
         .visible = !1, c.add(U);
       const style = ge.length % 7;
@@ -37982,8 +37984,9 @@ void main() {
       }
       const c = document.createElement("div");
       c.style.cssText = "max-width:56vw;background:rgba(20,14,30,.78);border:1px solid #3f6b4a;color:#d8f5df;border-radius:999px;padding:4px 10px;font:700 12px/1.25 system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;transform:translateY(6px);transition:opacity .25s,transform .25s";
-      const b = document.createElement("b"); b.style.color = "#7dff9a"; b.textContent = "+" + Pe(amount) + " ";
-      c.append(b, document.createTextNode(label));
+      if (amount != null) { const b = document.createElement("b"); b.style.color = "#7dff9a"; b.textContent = "+" + Pe(amount) + " "; c.append(b) }
+      else c.style.borderColor = "#6b5a8f"; // r266: notices without money (card dropper) use the same spot
+      c.append(document.createTextNode(label));
       box.append(c);
       while (box.children.length > 3) box.firstChild.remove();
       requestAnimationFrame(() => { c.style.opacity = "1"; c.style.transform = "none" });
@@ -38490,7 +38493,7 @@ void main() {
         c = Math.min(B.buyChanceCap, (B.buyChanceBase + B.buyChancePerSlot * t.length + .005 * Object.values(w
           .unlocks || {}).filter(Boolean).length) * (.7 + satisfaction() / 160));
       l && (l.customerType = n, customerProfile(l, n), l.linePatienceMax = rollLinePatience(n), l.linePatience = l
-        .linePatienceMax, l.isVIP = Math.random() < .01);
+        .linePatienceMax, l.isVIP = !!window.__cstVipNext || Math.random() < .01, window.__cstVipNext = false);
       if (l && l.isVIP) {
         vipMark(l, true);
         Ue("A VIP walked in. They will want a word before they buy.")
@@ -38525,12 +38528,16 @@ void main() {
       if (!npc || !npc.mesh) return;
       let mark = npc.mesh.userData.vipMark;
       if (on && !mark) {
-        mark = new Wt(new Xn(.2, .26, .08, 12), new Gs({
+        // r266: a thin glowing ring that floats and bobs above the head (was a solid gold disc that read as a hat)
+        mark = new Wt(new Xn(.2, .2, .045, 24, 1, !0), new Gs({
           color: 16767838,
           emissive: 16767838,
-          emissiveIntensity: .7
+          emissiveIntensity: 1.1,
+          side: 2
         }));
-        mark.position.y = 1.96;
+        mark.rotation.x = .12;
+        mark.position.y = 1.98;
+        mark.onBeforeRender = () => { mark.position.y = 1.98 + Math.sin(performance.now() / 380) * .035 };
         npc.mesh.add(mark);
         npc.mesh.userData.vipMark = mark
       }
@@ -40051,7 +40058,7 @@ void main() {
       eu = 0;
       let i = sh(Eu(), Math.random, 0).cards[0];
       i && (i.parallel = "Base", i.serial = 0, i.serialTo = 0, i.insert = null, i.auto = !1, i.rpa = !1, i
-        .imageVar = !1, w.shop.push(i), Ue("The dropper produced a Base card."), Et(), Rt())
+        .imageVar = !1, w.shop.push(i), saleChip263("🃏 Dropper made a Base card"), Et(), Rt())
     }
 
     function Eu() {
