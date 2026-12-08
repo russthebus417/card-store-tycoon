@@ -665,7 +665,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.08-r263</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.08-r264</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -55820,7 +55820,9 @@ void main() {
           for (let b = 0; b < P; b++) {
             let lead = sec === "H" ? head[b] : null;
             if (sec === "S") {
-              const r1 = rng() < (road ? .45 : .35) ? runBar(rng, notes, prev, rng() < .5 ? 8 : 12, rng() < .5 ? 0 : 4) : melodyBar(rng, notes, chordPcsOf(sp.root, sp.prog[b]), sp.root, prev, rhythms, { leap: .25 });
+              // r264: the bar band's solo stays melodic (no fast scale runs, no blue-note clashes over the chords).
+              const soloNotes = road ? scaleNotes(sp.root, PENT_MIN, 62, 84) : notes;
+              const r1 = !road && rng() < .35 ? runBar(rng, notes, prev, rng() < .5 ? 8 : 12, rng() < .5 ? 0 : 4) : melodyBar(rng, soloNotes, chordPcsOf(sp.root, sp.prog[b]), sp.root, prev, rhythms, { leap: road ? .12 : .25 });
               lead = r1.notes; prev = r1.last;
             }
             plan.push({ sec, c: sp.prog[b], lead });
@@ -56101,11 +56103,12 @@ void main() {
         if (i % 2 === 0) mDrum(bus, tt, "h", .022);
         if (i === 0 && barNo % 8 === 0) mDrum(bus, t, "c", .05);
         const lastOfSec = !plan[barNo + 1] || plan[barNo + 1].sec !== bar.sec;
-        if (lastOfSec && i >= 12) tom(bus, t, 190 - (i - 12) * 28, .2);
+        // r264: a light snare pickup into the next section (the old falling tom fill sounded like a breakdown).
+        if (lastOfSec && (i === 13 || i === 14 || i === 15)) mDrum(bus, t, "s", i === 15 ? .1 : .06);
         for (const [st, d, n] of bar.lead || []) if (st === i) {
           const at = shuffle && st % 4 === 2 ? t + sd * .34 : t;
           if (bar.sec === "H" && shuffle) aOrgan(bus, at, d * sd * .85, n, .03);
-          else aGuitar(m, at, d * sd * .95, n, d >= 4 ? .1 : .085, d >= 6 ? 1 : 0);
+          else aGuitar(m, at, d * sd * .95, n, d >= 4 ? .075 : .065, 0);
         }
       } else if (sp.style === "expo") {
         // Show-floor pop: four on the floor, offbeat hats, octave bass, vibes arpeggio, piano stabs, a bright lead.
