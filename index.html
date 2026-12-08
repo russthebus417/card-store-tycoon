@@ -57729,13 +57729,15 @@ void main() {
 .wq-res-head img { width: 110px; image-rendering: pixelated; }
 .wq-res-head div { display: grid; gap: 2px; }
 .wq-sigil small { font-size: 10px; color: #cbbfd8; }
-.wq-keeper { position: fixed; right: 12px; top: calc(118px + env(safe-area-inset-top)); z-index: 40; display: none; min-height: 44px; padding: 8px 16px;
-  border-radius: 99px; border: 3px solid #2b2340; background: linear-gradient(#f9d470, #e2a93a); color: #2b2340; font: 900 15px/1 system-ui, sans-serif;
-  box-shadow: 0 4px 14px #0007; cursor: pointer; }
-.wq-portal { position: fixed; right: 12px; top: calc(208px + env(safe-area-inset-top)); z-index: 40; display: none; min-height: 40px; padding: 7px 14px;
-  border-radius: 99px; border: 3px solid #2b2340; background: linear-gradient(#b9a2ff, #7a5cd6); color: #fff; font: 900 14px/1 system-ui, sans-serif;
-  box-shadow: 0 4px 14px #0007; cursor: pointer; text-shadow: 0 1px 2px #0008; }
-.wq-lead { position: fixed; left: 12px; top: calc(204px + env(safe-area-inset-top)); z-index: 40; display: none; align-items: center; gap: 6px; min-height: 40px; padding: 3px 12px 3px 4px;
+.wq-keeper, .wq-portal { display: none; text-align: center; border: 0; color: #fff; font-size: 0.75rem; cursor: pointer; }
+.wq-keeper .sub, .wq-portal .sub { display: block; margin-top: 3px; }
+.wq-keeper { background: linear-gradient(180deg, #f59a52, #cf5e2c); color: #fff; text-shadow: 0 1px 2px #0008; order: -1; font-size: 0.82rem; }
+.wq-portal { background: linear-gradient(180deg, #a68cf6, #6a4cc8); order: 9; text-shadow: 0 1px 2px #0008; }
+body.cst-wilds .actions { grid-template-columns: repeat(4, 1fr); }
+body.cst-wilds #btnBuy, body.cst-wilds #btnShop, body.cst-wilds #btnUp,
+body.cst-wilds #btnCustomers, body.cst-wilds #btnPause, body.cst-wilds #btnSpeed,
+body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { display: none !important; }
+.wq-lead { position: fixed; left: 12px; top: calc(146px + env(safe-area-inset-top)); z-index: 40; display: none; align-items: center; gap: 6px; min-height: 40px; padding: 3px 12px 3px 4px;
   border-radius: 99px; border: 3px solid #2b2340; background: linear-gradient(#8fe0b0, #3f9c6a); color: #10251a; font: 900 13px/1 system-ui, sans-serif; box-shadow: 0 4px 14px #0007; cursor: pointer; }
 .wq-lead img { width: 34px; height: 34px; image-rendering: pixelated; object-fit: contain; background: #ffffff55; border-radius: 99px; }
 .wq-lead-row { display: flex; gap: 6px; align-items: stretch; margin-bottom: 6px; }
@@ -57745,6 +57747,8 @@ void main() {
   background: #3b2d12e6; color: #ffe08a; border: 1px solid #c9a34a; border-radius: 99px; padding: 5px 11px; font: 800 12px/1.2 system-ui, sans-serif; box-shadow: 0 2px 8px #0006; }
 .wq-wx { position: fixed; right: 12px; top: calc(168px + env(safe-area-inset-top)); z-index: 40; display: none; pointer-events: none;
   background: #292338d9; color: #fff; border-radius: 99px; padding: 5px 11px; font: 800 12px/1.2 system-ui, sans-serif; box-shadow: 0 2px 8px #0006; }
+.view-btns .wq-coins, .view-btns .wq-wx { position: static; padding: 7px 11px; font-size: 0.78rem; box-shadow: none; }
+.view-btns .wq-wx { border: 1px solid #534568; }
 .wq-forecast { display: grid; gap: 3px; margin: 0 0 10px; padding: 9px 12px; border-radius: 12px; background: #ffffff14; color: #fff; font-size: 12.5px; }
 .wq-forecast b { font-size: 13.5px; }
 .wq-forecast small { color: #cbbfd8; }
@@ -62519,13 +62523,18 @@ void main() {
     const style = el("style");
     style.textContent = CSS;
     document.head.append(style);
-    const btn = el("button", "wq-keeper", "Keeper");
+    // r274: in the Wilds, Keeper and Portal sit in the bottom action bar next to Open and Collection
+    // (the shop-only buttons hide; see the cst-wilds rules in CSS), and the Wellcoins and weather chips join the
+    // small pill row under the cash box.
+    const btn = el("button", "wq-keeper action");
+    btn.innerHTML = "\ud83c\udf92 Keeper<span class=\"sub\">team \u00b7 bag \u00b7 map</span>";
     btn.type = "button";
     btn.id = "wqKeeperBtn";
     btn.onclick = () => keeperMenu();
     document.body.append(btn);
     world.keeperBtn = btn;
-    const portalBtn = el("button", "wq-portal", "🌀 Portal");
+    const portalBtn = el("button", "wq-portal action");
+    portalBtn.innerHTML = "\ud83c\udf00 Portal<span class=\"sub\">to the shop</span>";
     portalBtn.type = "button";
     portalBtn.id = "wqPortalBtn";
     portalBtn.title = "Head back to the portal to your shop";
@@ -62552,6 +62561,9 @@ void main() {
     chip.title = "Weather and time in this area";
     document.body.append(chip);
     world.wxChip = chip;
+    const nav = document.querySelector("nav.actions"), row = document.querySelector(".view-btns");
+    if (nav) { nav.prepend(btn); nav.append(portalBtn); }
+    if (row) row.append(coin, chip);
     return uiRoot;
   }
   let layerZ = 3;
@@ -62831,6 +62843,7 @@ void main() {
       if (!battleOn) window.__cstMusicDuck = inside;
     }
     if (world.keeperBtn) world.keeperBtn.style.display = inside && !busy() && !world.lock && !shopPageOpen() ? "block" : "none";
+    if (!!inside !== world.wildsMode) { world.wildsMode = !!inside; document.body.classList.toggle("cst-wilds", !!inside); }
     if (world.portalBtn) world.portalBtn.style.display = world.keeperBtn?.style.display || "none";
     if (world.keeperBtn?.style.display !== "block") { if (world.wxChip) world.wxChip.style.display = "none"; if (world.coinChip) world.coinChip.style.display = "none"; }
     leadFrame(inside, dt, now);

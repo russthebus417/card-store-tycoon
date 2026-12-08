@@ -316,6 +316,7 @@ Code: the "Keeper's Field Guide" block before `keeperMenu` in wilds-quest.
 #### Layers and HUD (r274)
 
 - **Every new Wilds layer stacks above the ones already open** (`openLayer` sets an increasing `zIndex`, `layerZ`). The battle layer used to have z-index 2 over everything, so the level-up "learn a new move?" question (`offerMove` → `choose`) opened underneath the battle and the battle waited forever (looked frozen after "X grew to Lv 12!").
+- **Wilds HUD layout (r274):** while you're in the Wilds, `body.cst-wilds` (toggled in `frame()`) hides the shop-only buttons (Customers, pause, speed, Market, Sales, Reset, Buy Pack, Shop, Upgrades). Keeper (orange, "team · bag · map") and Portal (purple, "to the shop") are moved into the bottom action bar (`nav.actions`, 4 columns: Keeper, Open, Collection, Portal). The Wellcoins and weather chips sit in the pill row under the cash box (`.view-btns`, beside 📋 requests), and the lead button is just below it. ❓ help stays. Leaving the Wilds brings the shop buttons back.
 - **Wilds buttons hide when a shop page is open** (`shopPageOpen()`: any `.overlay.show`): Keeper, Portal, lead button, Wellcoins and weather chips. `openLayer` also hides the Wellcoins and weather chips with the others.
 
 #### Item info (r255)
