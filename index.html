@@ -55776,9 +55776,65 @@ void main() {
         folk: [["Lamplighter Bess", "Every night I light the lanterns up to the manor gate. Never past it."],
           ["Little Fenn", "My gran says Lady Ombrine still dances in the ballroom. My gran says a lot of things."]] } }
   ];
+  // r273: branches. A road can also leave from a landmark (fromArea: the area's key, gateDz from its middle)
+  // and can run on past its town (more: extra routes). Their towns have no Well: each has a town mission
+  // instead (town.mission, MISSIONS), a chain of jobs that ends in a battle. New regions go here.
+  SIDE_ROADS.push(
+    { key: "reedhollow", from: 1, fromArea: "brinelight", dir: 1, gateDz: 22, branch: true,
+      lock: { kind: "guard", sigils: 2, guard: "Dyke-keeper Osric",
+        say: ["The marsh road's closed. Water's up past the causeway stones, and the wild ones out there are in a foul mood.",
+          "I'll let a keeper through once they've got two sigils. Anyone less, I'd only be fishing out of the reeds."],
+        open: ["Two sigils. All right, you'll do. Reedhollow's at the far end. Tell the Reeve I sent you."] },
+      route: { key: "route19", name: "Route 19 · Saltreed Marsh", families: ["Tide", "Grove", "Dusk"], lv: [15, 19], tiers: ["C", "U"],
+        ground: "#7f9a6a", path: "#c6b48a", theme: "coast",
+        trainers: [{ name: "Reed-cutter Wenna", fams: ["Grove", "Tide"], size: 3, lv: [16, 17] }, { name: "Eel-catcher Dob", fams: ["Tide"], size: 3, lv: [17, 18] },
+          { name: "Marsh-keeper Ansel", fams: ["Tide", "Dusk"], size: 4, lv: [18, 19] }],
+        feat: { berries: 4, trees: 1, glints: 2, ponds: 3 } },
+      town: { key: "reedhollow", name: "Reedhollow", family: "Tide", theme: "coast", ground: "#8ea371", path: "#cfbf95", roof: "#5e7a3a", wall: "#efe6cc",
+        sky: "#a9d6d2", fog: "#b8d8d0", mission: "reedhollow",
+        blurb: "A village of stilt-houses and reed mills on the edge of the Saltreed Marsh. No Well here, just mud, eels and good people.",
+        folk: [["Miller Tansy", "The sluice keeps the marsh off our fields. When it jammed, the water came up the street in a single night."],
+          ["Young Hobb", "I've got a Puddlewink that can hold its breath for an hour. Probably. I counted to a hundred and got bored."]] } },
+    { key: "cairnmoor", from: 3, fromArea: "echoquarry", dir: -1, gateDz: -18, branch: true,
+      lock: { kind: "wall", sigils: 4, label: "Plasma wall",
+        say: ["A plasma wall hums across a cut in the quarry's west face. A survey plate is bolted beside it:",
+          "'Moorstone Track: survey crews and keepers with four sigils only. By order of the Cairnmoor Survey Office.'"] },
+      route: { key: "route20", name: "Route 20 · Moorstone Track", families: ["Stone", "Ember", "Gale"], lv: [28, 32], tiers: ["C", "U", "R"],
+        ground: "#8c8a6c", path: "#c9bb94", theme: "stone",
+        trainers: [{ name: "Chainman Orrin", fams: ["Stone", "Gale"], size: 4, lv: [29, 30] }, { name: "Peat-digger Maud", fams: ["Stone", "Ember"], size: 4, lv: [30, 31] },
+          { name: "Moor Ranger Cobb", fams: ["Gale", "Stone"], size: 4, lv: [31, 32] }],
+        feat: { berries: 2, trees: 1, glints: 3, crystals: 3 } },
+      town: { key: "cairnmoor", name: "Cairnmoor", family: "Stone", theme: "stone", ground: "#8f8b70", path: "#cdbf98", roof: "#5a4a3a", wall: "#e2dccb",
+        sky: "#c3c6b8", fog: "#b8bcae", mission: "cairnmoor",
+        blurb: "A moorland town of drystone walls and cairns, home of the Survey Office that maps the Wilds. Lately its maps have holes in them.",
+        folk: [["Drystone Abel", "Every cairn on the moor marks something. Most of them mark other cairns."],
+          ["Clerk Pennywhistle", "The Survey Office has mapped every inch of the Wilds. Well. Every inch we've found."]] } },
+    { key: "farwatch", from: 6, dir: -1, gateDz: 14, branch: true,
+      lock: { kind: "wall", flag: "crown", need: "Crownmorrow beaten at the shrine", label: "Aurora veil",
+        say: ["A veil of Aurora light hangs across the old west trail. Something on the other side hums back at you.",
+          "Nobody crosses it until Crownmorrow has been met at the shrine."] },
+      route: { key: "route21", name: "Route 21 · Farwatch Trail", families: ["Gale", "Dusk", "Stone", "Ember", "Tide", "Grove"], lv: [54, 60], tiers: ["C", "U", "R"],
+        ground: "#9aa7a0", path: "#d9d3bd", theme: "gale",
+        trainers: [{ name: "Expedition Scout Rhee", fams: ["Gale", "Stone"], size: 5, lv: [55, 57] }, { name: "Frontier Keeper Mabry", fams: ["Ember", "Dusk"], size: 5, lv: [56, 58] },
+          { name: "Veteran Keeper Isak", fams: ["Tide", "Grove", "Gale"], size: 6, lv: [57, 59] }],
+        feat: { berries: 3, trees: 2, glints: 3, crystals: 2 } },
+      town: { key: "farwatch", name: "Farwatch", family: "Gale", theme: "gale", ground: "#9fac9f", path: "#ddd6c0", roof: "#3e4f6a", wall: "#f0ede4",
+        sky: "#bccbe0", fog: "#c6d0dc", mission: "farwatch",
+        blurb: "The last outpost on the old west trail: an expedition camp that grew into a town. Past it, the maps stop.",
+        folk: [["Cartographer Lio", "Our maps end about a day's walk west of here. Every week we add a little more."],
+          ["Quartermaster Bo", "Supplies come up from Aurora once a week. The rest we catch, trade or go without."]] },
+      more: [{ key: "route22", name: "Route 22 · The Unmapped Steppe", families: ["Gale", "Stone", "Dusk", "Ember", "Tide", "Grove"], lv: [58, 66], tiers: ["C", "U", "R"],
+        ground: "#a3a68a", path: "#d6cda8", theme: "stone", end: true,
+        trainers: [{ name: "Surveyor Captain Hale", fams: ["Stone", "Gale", "Dusk"], size: 6, lv: [61, 63] }, { name: "Wanderer Esk", fams: ["Ember", "Tide", "Grove"], size: 6, lv: [62, 64] }],
+        feat: { berries: 3, trees: 2, glints: 4, crystals: 3, ponds: 1 } }] }
+  );
   const SIDE_THEME = { Grove: "grove", Tide: "coast", Ember: "ember", Stone: "stone", Gale: "gale", Dusk: "dusk" };
   const sideRoadOf = key => SIDE_ROADS.find(r => r.key === key || r.town.key === key || r.route.key === key) || null;
   const dirWord = road => road.dir < 0 ? "west" : "east";
+  // r273: where a road leaves from (a town, or a landmark for branches) and the gate's z.
+  const roadParent = road => road.fromArea ? AREAS.find(a => a.key === road.fromArea && !a.side) : AREAS.find(a => a.kind === "town" && !a.side && a.index === road.from);
+  const roadGateZ = road => road.gz != null ? road.gz : (() => { const a = roadParent(road); return (a.z0 + a.z1) / 2 + road.gateDz; })();
+  const roadFromName = road => road.fromArea ? roadParent(road).name : TOWNS[road.from].name;
 
   const ITEMS = {
     tonic: { name: "Tonic", price: 4, desc: "Restores 40 HP.", heal: 40, sigils: 0 },
@@ -55824,7 +55880,10 @@ void main() {
     slagford: { len: 66, half: 34, curve: 5, plaza: "forge", props: "ember", seed: 97 },
     belltop: { len: 68, half: 34, curve: 10, plaza: "cairn", props: "stone", seed: 101 },
     cloudharbor: { len: 70, half: 36, curve: 8, plaza: "windmill", props: "gale", seed: 107 },
-    gloamwick: { len: 66, half: 34, curve: 11, plaza: "lantern", props: "dusk", seed: 113 }
+    gloamwick: { len: 66, half: 34, curve: 11, plaza: "lantern", props: "dusk", seed: 113 },
+    reedhollow: { len: 74, half: 38, curve: 12, plaza: "fountain", props: "tide", seed: 127 },
+    cairnmoor: { len: 72, half: 36, curve: 9, plaza: "cairn", props: "stone", seed: 131 },
+    farwatch: { len: 70, half: 36, curve: 6, plaza: "windmill", props: "gale", seed: 137 }
   };
   const styleOf = key => TOWN_STYLE[key] || { len: 64, half: 34, curve: 7, plaza: "fountain", props: "grove", seed: hashStr(key) % 997 };
   (() => {
@@ -55859,10 +55918,20 @@ void main() {
       const tl = styleOf(t.key).len;
       const ta = { kind: "town", index: road.from, town: t, key: t.key, name: t.name, family: t.family, z0: z, z1: z - tl,
         half: styleOf(t.key).half, ground: t.ground, path: t.path, sky: t.sky, fog: t.fog, side: road, song: parent.key };
-      z -= tl + SIDE_GAP;
+      z -= tl;
       road.routeArea = ra;
       road.townArea = ta;
-      AREAS.push(ra, ta);
+      road.areas = [ra, ta];
+      // r273: a road can run on past its town.
+      (road.more || []).forEach((m, k) => {
+        m.side = road;
+        const len = m.landmark ? LANDMARK_LEN : ROUTE_LEN;
+        road.areas.push({ kind: "route", index: road.from, leg: k + 1, route: m, key: m.key, name: m.name, family: m.families[0], z0: z, z1: z - len,
+          half: m.landmark ? LANDMARK_HALF : ROUTE_HALF, ground: m.ground, path: m.path, sky: m.sky || t.sky, fog: m.fog || t.fog, side: road });
+        z -= len;
+      });
+      z -= SIDE_GAP;
+      AREAS.push(...road.areas);
     });
   })();
   // Neighbours along the same road (a side road's ends have none).
@@ -58995,11 +59064,11 @@ void main() {
     const auroraShrine = town.final ? { x: 0, z: z1 + 20 } : null;
     const L = layoutTown(area, info, lit, glow, solid, keepClear, zc, {
       town, theme: TOWN_THEME[area.index], first: area.index === 0, buildings: blds.filter(Boolean),
-      roads: SIDE_ROADS.filter(r => r.from === area.index),
+      roads: SIDE_ROADS.filter(r => r.from === area.index && !r.fromArea),
       trial: !town.final && !SIDE_ROADS.some(r => r.town.trial === town.key) ? town : null,
       reserve: town.final ? [[-10, 10, z1 + 9, z1 + 31], [9, 19, z1 + 24, z1 + 36]] : [],
       well: town.final ? null : (ax, az, l2, g2, s2, k2) => buildWellAt(area, info, l2 || lit, g2 || glow, s2 || solid, k2 || keepClear, town, ax, az) });
-    SIDE_ROADS.filter(r => r.from === area.index).forEach(road => buildSideGate(area, info, lit, glow, solid, keepClear, zc, road));
+    SIDE_ROADS.filter(r => r.from === area.index && !r.fromArea).forEach(road => buildSideGate(area, info, lit, glow, solid, keepClear, zc, road));
     if (town.final) {
       // Aurora shrine.
       const sx = auroraShrine.x, sz = auroraShrine.z;
@@ -59120,14 +59189,18 @@ void main() {
       if (!t.keepers.every((k, i) => q.beaten[t.key + "-k" + i])) return { open: false, need: t.keepers.map(k => k.name).join(" and ") + " beaten in " + t.name };
     }
     if (L.level && topTeamLevel() < L.level) return { open: false, need: "a team creature at Lv " + L.level };
+    if (L.flag && !q.flags[L.flag]) return { open: false, need: L.need || L.flag };
     return { open: true, need: "" };
   }
   const sideOpen = road => sideLock(road).open;
 
   // In the town: a trail out through a gap in the tree wall to a gate, barred by a guard or a plasma wall.
   function buildSideGate(area, info, lit, glow, solid, keepClear, zc, road) {
-    const s = road.dir, half = area.half, gz = zc + road.gateDz;
-    const x0 = (info.layout ? info.layout.streetX(gz) : 0) + s * 2.1, x1 = s * (half + 6.6), gx = s * (half + 4.6);
+    const s = road.dir, half = area.half;
+    let gz = zc + road.gateDz;
+    for (let k = 0; k < 12 && (info.branches || []).some(b => b.side === s && Math.abs(b.z - gz) < 9); k++) gz = zc + road.gateDz + (k % 2 ? -1 : 1) * 6 * Math.ceil((k + 1) / 2);
+    road.gz = gz;
+    const x0 = (info.layout ? info.layout.streetX(gz) : info.pathX ? info.pathX(gz) : 0) + s * 2.1, x1 = s * (half + 6.6), gx = s * (half + 4.6);
     const path = shade(area.path, -.05);
     cube(lit, (x0 + x1) / 2, .028, gz, Math.abs(x1 - x0), .05, 2.3, path);
     for (let k = 0; k < Math.abs(x1 - x0); k += 1.3) cube(lit, x0 + s * k, .056, gz + (k % 2.6 < 1.3 ? .4 : -.4), .5, .02, .4, shade(path, -.08));
@@ -59135,8 +59208,9 @@ void main() {
     (info.branches || (info.branches = [])).push({ side: s, z: gz });
     (info.pockets || (info.pockets = [])).push([Math.min(s * (half - 1), x1), Math.max(s * (half - 1), x1), gz - 1.6, gz + 1.6]);
     // Trees close the trail's end and sides beyond the town's tree wall.
-    for (const dz of [-3.4, 3.4]) for (let x = half + 4; x < half + 9; x += 2) { tree(lit, s * x, gz + dz, seeded(77 + x * 3 + dz), 1.05, THEMES[TOWN_THEME[area.index]]); solid(s * x, gz + dz, .9, .9); }
-    for (let dz = -4; dz <= 4; dz += 2) tree(lit, s * (half + 9.4), gz + dz, seeded(91 + dz * 5), 1.15, THEMES[TOWN_THEME[area.index]]);
+    const gTheme = THEMES[area.kind === "town" ? TOWN_THEME[area.index] : area.route.theme];
+    for (const dz of [-3.4, 3.4]) for (let x = half + 4; x < half + 9; x += 2) { tree(lit, s * x, gz + dz, seeded(77 + x * 3 + dz), 1.05, gTheme); solid(s * x, gz + dz, .9, .9); }
+    for (let dz = -4; dz <= 4; dz += 2) tree(lit, s * (half + 9.4), gz + dz, seeded(91 + dz * 5), 1.15, gTheme);
     solid(s * (half + 8.4), gz, .6, 2.4);
     // The gate: an arch across the trail, turned to face the town.
     const arch = new T.Group();
@@ -59190,10 +59264,10 @@ void main() {
     const back = new T.Group();
     back.position.set(0, 0, z);
     info.group.add(back);
-    gateArch(back, familyColor(TOWNS[road.from].family));
+    gateArch(back, familyColor(roadParent(road).family));
     solid(-2.6, z, .65, .65);
     solid(2.6, z, .65, .65);
-    const plate = textPlane("TO " + TOWNS[road.from].name.toUpperCase(), { pw: 2.6, ph: .5, size: 44, bg: "#2d3a4a", color: "#f2ecd8", edge: "#141a22" });
+    const plate = textPlane("TO " + roadFromName(road).toUpperCase(), { pw: 2.6, ph: .5, size: 44, bg: "#2d3a4a", color: "#f2ecd8", edge: "#141a22" });
     plate.position.set(0, 6.35, z - .56);
     plate.rotation.y = Math.PI;
     back.parent.add(plate);
@@ -59209,6 +59283,7 @@ void main() {
     return false;
   }
   function sideFrame(now) {
+    missionFrame();
     for (const g of world.sideGates || []) {
       if (!g.area.group.visible) continue;
       const open = sideOpen(g.road);
@@ -59258,14 +59333,15 @@ void main() {
     const svc = serviceHouses(road.from);
     const homes = HOUSES[town.key] || [];
     // The trial (a Well's own, moved out here) or the tower.
-    const trialTown = town.trial ? TOWNS.find(t => t.key === town.trial) : town;
+    const trialTown = town.trial ? TOWNS.find(t => t.key === town.trial) : TRIALS[town.key] ? town : null;
     const L = layoutTown(area, info, lit, glow, solid, keepClear, zc, { town, theme: town.theme, side: true, buildings: [svc.heal, svc.mart, ...homes], trial: trialTown });
     sign(info, town.name, 4, area.z0 - 3, Math.PI);
     (town.folk || []).forEach(([name, line], i) => {
       const spot = L.folk[i] || { x: L.streetX(zc) + 3.5, z: zc - i * 5, s: 1 };
       addNpc(info, { kind: "talk", name, x: spot.x, z: spot.z, yaw: spot.s > 0 ? -Math.PI / 2 : Math.PI / 2, lines: [line], townIndex: road.from, look: LOOKS[(road.from * 3 + i + 5) % LOOKS.length] });
     });
-    for (let x = -half; x <= half; x += 2.4) tree(lit, x, area.z1 + 1.5, seeded(57 + x * 7), 1.2, THEMES[town.theme]);
+    if (!area.next) for (let x = -half; x <= half; x += 2.4) tree(lit, x, area.z1 + 1.5, seeded(57 + x * 7), 1.2, THEMES[town.theme]);
+    if (town.mission) missionGiver(area, info, L, town);
   }
 
   // Mossgate's Well barrier (r256): across the trail at the south end of Hollowroot Wood.
@@ -59387,6 +59463,8 @@ void main() {
 
     // Landmarks get their own scenery; every route gets activity spots.
     buildSpots(area, info, lit, glow, solid, keepClear, zc, rand, theme, pathX);
+    if (!area.side) SIDE_ROADS.filter(r => r.fromArea === area.key).forEach(road => buildSideGate(area, info, lit, glow, solid, keepClear, zc, road));
+    if (area.side && !area.next && area.route.end) buildRoadEnd(area, info, lit, glow, solid, keepClear);
 
     // Theme details.
     if (route.landmark) {
@@ -59835,6 +59913,10 @@ void main() {
           hidden: () => { const st = sideState(id); return !st || st.s !== 1 || !!st.got; } };
         info.npcs.push(npc);
         world.npcs.push(npc);
+      } else if (d.kind === "boss") {
+        const npc = addNpc(info, { kind: "missionBoss", quest: id, name: d.boss, x, z, yaw: rand() * 6, look: d.look });
+        info.solids.pop();
+        npc.hidden = () => { const st = sideState(id); return !st || st.s !== 1 || !!st.got; };
       }
     }
 
@@ -60330,14 +60412,44 @@ void main() {
   }
   // Draws the explored world: ground you've seen, the road, buildings, places you discovered,
   // and dots along the exact way you walked. Nothing you haven't been near is shown.
-  // Side roads (r252) are drawn turned, running east or west from their town's gate.
-  const MAIN_ROWS = Math.ceil((START_Z - MAIN_SOUTH) / MAP_CELL) + 2;
-  const SIDE_REACH = 6.6; // the side road's map start, beyond the town's edge
-  // A point on a side road, in main-map coordinates.
-  function sideToMain(road, x, z) {
-    const gz = townCenter(road.from) + road.gateDz, d = road.routeArea.z0 - z;
-    return { x: road.dir * (townArea(road.from).half + SIDE_REACH + d), z: gz + road.dir * x };
+  // r273: the map bends. Each area is drawn turned by its own heading and hinged to the one before it;
+  // side roads and branches leave from their gates at right angles, so the Wilds read as a country rather
+  // than one long line, with room for new regions to branch off anywhere (MAP_BEND, mapPlace, mapPt).
+  const SIDE_REACH = 6.6; // a side road's map start, beyond its parent's edge
+  const MAP_BEND = { town: [.12, -.1], r0: [.42, -.38], lm: [-.18, .22], r2: [-.3, .34] };
+  const MAP_REGION = [0, .5, .12, -.45, -.15, .4, 0]; // each region's overall heading, so the road meanders
+  let mapPlaces = null;
+  function mapPlace(area) {
+    if (!mapPlaces) {
+      mapPlaces = new Map();
+      let o = { x: 0, y: 0 };
+      for (let i = 0; i < MAIN_AREAS; i++) {
+        const a = AREAS[i], alt = a.index % 2;
+        const kind = a.kind === "town" ? "town" : a.route.landmark ? "lm" : a.leg === 0 ? "r0" : "r2";
+        const ang = (MAP_REGION[a.index] || 0) + MAP_BEND[kind][alt], len = a.z0 - a.z1;
+        mapPlaces.set(a, { x: o.x, y: o.y, ang });
+        o = { x: o.x - len * Math.sin(ang), y: o.y + len * Math.cos(ang) };
+      }
+      for (const road of SIDE_ROADS) {
+        const par = roadParent(road);
+        mapPlaces.set(road.areas[0], { x: 0, y: 0, ang: 0 });
+        const st = mapPtRaw(mapPlaces.get(par), par, road.dir * (par.half + SIDE_REACH), roadGateZ(road));
+        let at = { x: st.x, y: st.y };
+        const base = mapPlaces.get(par).ang - road.dir * Math.PI / 2;
+        road.areas.forEach((a, k) => {
+          const ang = base + (k === 0 ? 0 : (k % 2 ? .28 : -.22) * road.dir), len = a.z0 - a.z1;
+          mapPlaces.set(a, { x: at.x, y: at.y, ang });
+          at = { x: at.x - len * Math.sin(ang), y: at.y + len * Math.cos(ang) };
+        });
+      }
+    }
+    return mapPlaces.get(area) || { x: 0, y: 0, ang: 0 };
   }
+  function mapPtRaw(P, area, x, z) {
+    const d = area.z0 - z, c = Math.cos(P.ang), s = Math.sin(P.ang);
+    return { x: P.x + x * c - d * s, y: P.y + x * s + d * c };
+  }
+  const mapPt = (area, x, z) => mapPtRaw(mapPlace(area), area, x, z);
   function drawMap(wrap, width) {
     mapStore();
     const m = mapData(), q = S(), p = B.le.player.position;
@@ -60346,17 +60458,18 @@ void main() {
       for (let r = Math.max(0, rowOf(z0)); r <= Math.min(MAP_ROWS - 1, rowOf(z1)); r++) for (let c = 0; c < MAP_COLS; c++) if (bitHas(m.seen, r * MAP_COLS + c)) return true;
       return false;
     };
-    let last = 0;
-    for (let r = MAIN_ROWS - 1; r >= 0 && !last; r--) for (let c = 0; c < MAP_COLS; c++) if (bitHas(m.seen, r * MAP_COLS + c)) { last = r; break; }
+    const seenAt = (x, z) => { const r = rowOf(z), c = Math.floor((x - MAP_X0) / MAP_CELL); return r >= 0 && r < MAP_ROWS && c >= 0 && c < MAP_COLS && bitHas(m.seen, r * MAP_COLS + c); };
     const hereArea = world.interior ? world.interior.door.area.area : areaAt(p.z);
-    const hereRoad = hereArea && hereArea.side ? hereArea.side : null;
-    const hereRow = world.interior || hereRoad ? (hereRoad ? rowOf(townCenter(hereRoad.from)) : 0) : rowOf(p.z);
-    const rows = Math.min(MAIN_ROWS, Math.max(last, hereRow) + 10);
-    // Side roads you've set foot on widen the map on their side.
-    const roads = SIDE_ROADS.filter(r => anySeen(r.routeArea.z0, r.townArea.z1 + 1));
-    const reach = road => townArea(road.from).half + SIDE_REACH + (road.routeArea.z0 - road.townArea.z1) + 4 - (-MAP_X0);
-    const extW = Math.max(0, ...roads.filter(r => r.dir < 0).map(reach)), extE = Math.max(0, ...roads.filter(r => r.dir > 0).map(reach));
-    const sc = width / (MAP_COLS * MAP_CELL), W2 = Math.ceil(width + (extW + extE) * sc), H2 = Math.ceil(rows * MAP_CELL * sc);
+    const shown = AREAS.filter(a => a === hereArea || anySeen(a.z0, a.z1 + 1));
+    if (!shown.length) shown.push(AREAS[0]);
+    // The box around everything shown, with a margin.
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (const a of shown) for (const lx of [-a.half - 16, a.half + 16]) for (const z of [a.z0, a.z1]) {
+      const t = mapPt(a, lx, z);
+      x0 = Math.min(x0, t.x); x1 = Math.max(x1, t.x); y0 = Math.min(y0, t.y); y1 = Math.max(y1, t.y);
+    }
+    y0 -= 8; y1 += 24;
+    const sc = width / (MAP_COLS * MAP_CELL), W2 = Math.ceil((x1 - x0) * sc), H2 = Math.ceil((y1 - y0) * sc);
     const dpr = W2 * H2 < 2.5e6 ? Math.min(2, window.devicePixelRatio || 1) : 1;
     const cv = el("canvas");
     cv.width = Math.round(W2 * dpr);
@@ -60367,128 +60480,103 @@ void main() {
     g.scale(dpr, dpr);
     g.fillStyle = "#15111f";
     g.fillRect(0, 0, W2, H2);
-    const ox = extW * sc;
-    g.translate(ox, 0);
-    const X = x => (x - MAP_X0) * sc, Z = z => (START_Z - z) * sc, cellPx = MAP_CELL * sc;
-    const seenAt = (x, z) => { const r = rowOf(z), c = Math.floor((x - MAP_X0) / MAP_CELL); return r >= 0 && r < MAP_ROWS && c >= 0 && c < MAP_COLS && bitHas(m.seen, r * MAP_COLS + c); };
-    // One stretch of the world (the main road, or a side road under a turned canvas).
-    function region(zTop, zBot, list) {
-      const r0 = Math.max(0, rowOf(zTop)), r1 = Math.min(MAP_ROWS - 1, rowOf(zBot + .01));
+    const MX = x => (x - x0) * sc, MY = y => (y - y0) * sc, cellPx = MAP_CELL * sc;
+    const at = (a, x, z) => { const t = mapPt(a, x, z); return [MX(t.x), MY(t.y)]; };
+    const infoOf = a => world.areas.find(i => i.area === a);
+    // Each area in its own turned frame: x across, distance from its north end down.
+    for (const a of shown) {
+      const P = mapPlace(a), info = infoOf(a);
+      g.save();
+      g.translate(MX(P.x), MY(P.y));
+      g.rotate(P.ang);
+      const LX = x => x * sc, LY = z => (a.z0 - z) * sc;
+      const r0 = Math.max(0, rowOf(a.z0)), r1 = Math.min(MAP_ROWS - 1, rowOf(a.z1 + .01));
+      g.fillStyle = a.ground;
       for (let r = r0; r <= r1; r++) {
-        const area = areaAt(START_Z - (r + .5) * MAP_CELL);
-        if (!area || !list.includes(area)) continue;
-        for (let c = 0; c < MAP_COLS; c++) {
-          if (!bitHas(m.seen, r * MAP_COLS + c)) continue;
-          g.fillStyle = area.ground;
-          g.fillRect(c * cellPx - .5, r * cellPx - .5, cellPx + 1, cellPx + 1);
-        }
+        const zc = START_Z - (r + .5) * MAP_CELL;
+        if (zc > a.z0 || zc <= a.z1) continue;
+        for (let c = 0; c < MAP_COLS; c++) if (bitHas(m.seen, r * MAP_COLS + c)) g.fillRect(LX(MAP_X0 + c * MAP_CELL) - .5, LY(START_Z - r * MAP_CELL) - .5, cellPx + 1, cellPx + 1);
       }
-      for (let z = zTop; z > zBot; z -= 1) {
-        const area = areaAt(z);
-        if (!area || !list.includes(area)) continue;
-        const info = world.areas.find(i => i.area === area);
-        const x = area.kind === "town" ? (info?.layout ? info.layout.streetX(z) : 0) : info?.pathX ? info.pathX(z) : 0;
-        if (!seenAt(x, z)) continue;
-        g.fillStyle = area.path || "#d8c89a";
-        g.fillRect(X(x - 1.8), Z(z), 3.6 * sc, sc + .5);
+      g.fillStyle = a.path || "#d8c89a";
+      for (let z = a.z0; z > a.z1; z -= 1) {
+        const x = a.kind === "town" ? (info?.layout ? info.layout.streetX(z) : 0) : info?.pathX ? info.pathX(z) : 0;
+        if (seenAt(x, z)) g.fillRect(LX(x - 1.8), LY(z), 3.6 * sc, sc + .5);
       }
-      for (const info of world.areas) {
-        if (!list.includes(info.area)) continue;
+      if (info) {
         for (const door of info.doors || []) {
           const cx = door.ang != null ? door.x - Math.cos(door.ang) * 3.9 : door.x - (door.face || 0) * 3.6, dzc = door.ang != null ? door.z - Math.sin(door.ang) * 3.9 : door.z - (door.fz || 0) * 3.6;
           if (!seenAt(cx, door.z) && !seenAt(door.x, door.z)) continue;
           g.fillStyle = door.house.roof || "#7a5a3a";
-          g.fillRect(X(cx - 2.8), Z(dzc + 2.6), 5.6 * sc, 5.2 * sc);
+          g.fillRect(LX(cx - 2.8), LY(dzc + 2.6), 5.6 * sc, 5.2 * sc);
           if (door.house.service === "heal") {
+            g.save(); g.translate(LX(cx), LY(dzc)); g.rotate(-P.ang);
             g.fillStyle = "#fff"; g.font = "900 " + Math.max(10, 4 * sc) + "px system-ui"; g.textAlign = "center"; g.textBaseline = "middle";
-            g.fillText("✚", X(cx), Z(dzc));
+            g.fillText("✚", 0, 0);
+            g.restore();
           }
         }
         for (const pk of info.pocketList || []) {
           if (!q.flags["found:" + pk.key]) continue;
           g.strokeStyle = "#ffd76a"; g.lineWidth = 2;
-          g.beginPath(); g.arc(X(pk.cx), Z(pk.cz), 6 * sc, 0, Math.PI * 2); g.stroke();
+          g.beginPath(); g.arc(LX(pk.cx), LY(pk.cz), 6 * sc, 0, Math.PI * 2); g.stroke();
         }
       }
       g.fillStyle = "#ffffffb0";
-      for (let r = r0; r <= r1; r++) for (let c = 0; c < MAP_COLS; c++) {
-        if (!bitHas(m.walk, r * MAP_COLS + c)) continue;
-        g.beginPath(); g.arc((c + .5) * cellPx, (r + .5) * cellPx, Math.max(1.4, cellPx * .16), 0, Math.PI * 2); g.fill();
+      for (let r = r0; r <= r1; r++) {
+        const zc = START_Z - (r + .5) * MAP_CELL;
+        if (zc > a.z0 || zc <= a.z1) continue;
+        for (let c = 0; c < MAP_COLS; c++) {
+          if (!bitHas(m.walk, r * MAP_COLS + c)) continue;
+          g.beginPath(); g.arc(LX(MAP_X0 + (c + .5) * MAP_CELL), LY(zc), Math.max(1.4, cellPx * .16), 0, Math.PI * 2); g.fill();
+        }
       }
-    }
-    const mainAreas = AREAS.slice(0, MAIN_AREAS);
-    region(START_Z, START_Z - rows * MAP_CELL, mainAreas);
-    // Side roads, turned to run east or west from their gate.
-    for (const road of roads) {
-      const start = sideToMain(road, 0, road.routeArea.z0);
-      g.save();
-      g.translate(X(start.x), Z(start.z));
-      g.rotate(-road.dir * Math.PI / 2);
-      g.translate(-X(0), -Z(road.routeArea.z0));
-      region(road.routeArea.z0, road.townArea.z1, [road.routeArea, road.townArea]);
       g.restore();
-      // The trail from the town's gate to the start of the road.
-      const gz = townCenter(road.from) + road.gateDz;
-      if (seenAt(road.dir * (townArea(road.from).half + 2), gz)) {
-        g.fillStyle = road.routeArea.path;
-        const a = X(road.dir * townArea(road.from).half), b = X(start.x);
-        g.fillRect(Math.min(a, b), Z(gz) - 1.8 * sc, Math.abs(b - a), 3.6 * sc);
-      }
+    }
+    // The trail from each gate you've seen to the start of its road.
+    for (const road of SIDE_ROADS) {
+      const par = roadParent(road), gz = roadGateZ(road);
+      if (!seenAt(road.dir * (par.half + 2), gz)) continue;
+      const [ax, ay] = at(par, road.dir * par.half, gz), [bx, by] = at(road.areas[0], 0, road.areas[0].z0);
+      g.strokeStyle = road.routeArea.path; g.lineWidth = 3.6 * sc; g.lineCap = "round";
+      g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke();
+      if (!sideOpen(road)) { g.font = "900 " + Math.max(11, 4 * sc) + "px system-ui"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("🔒", (ax + bx) / 2, (ay + by) / 2); }
     }
     // Names of discovered hidden places.
-    g.textAlign = "left";
     for (const info of world.areas) for (const pk of info.pocketList || []) {
-      if (!q.flags["found:" + pk.key]) continue;
-      let px = pk.cx, pz = pk.cz;
-      if (info.area.side) { if (!roads.includes(info.area.side)) continue; const t = sideToMain(info.area.side, pk.cx, pk.cz); px = t.x; pz = t.z; }
-      g.fillStyle = "#ffd76a"; g.font = "700 10px system-ui";
-      g.textAlign = px > 0 ? "right" : "left";
-      g.fillText(pk.name, X(px) + (px > 0 ? -8 * sc : 8 * sc), Z(pz) + 3);
+      if (!q.flags["found:" + pk.key] || !shown.includes(info.area)) continue;
+      const [px, py] = at(info.area, pk.cx, pk.cz);
+      g.fillStyle = "#ffd76a"; g.font = "700 10px system-ui"; g.textBaseline = "alphabetic";
+      g.textAlign = pk.cx > 0 ? "right" : "left";
+      g.fillText(pk.name, px + (pk.cx > 0 ? -8 * sc : 8 * sc), py + 3);
     }
     // Area names, once you've been there.
-    const nameTag = (label, x, y, town, align) => {
+    const nameTag = (label, x, y, town) => {
       g.font = (town ? "900 13px" : "700 10px") + " system-ui";
+      g.textAlign = "left"; g.textBaseline = "alphabetic";
       label.split("\n").forEach((line, i) => {
-        const w = g.measureText(line).width, yy = y + i * 12, xx = align === "center" ? x - w / 2 - 4 : x;
+        const w = g.measureText(line).width, yy = y + i * 12, xx = Math.max(4, Math.min(W2 - w - 4, x - w / 2));
         g.fillStyle = "#15111fcc"; g.fillRect(xx - 4, yy - 10, w + 8, 14);
-        g.fillStyle = town ? "#ffd76a" : "#e6dcf0"; g.textAlign = "left"; g.fillText(line, xx, yy + 1);
+        g.fillStyle = town ? "#ffd76a" : "#e6dcf0"; g.fillText(line, xx, yy + 1);
       });
     };
-    for (const area of mainAreas) {
-      const zc = (area.z0 + area.z1) / 2;
-      if (Z(area.z0) > H2) break;
-      if (!anySeen(area.z0, area.z1 + 1)) continue;
-      const star = Object.entries(SIDE).some(([id, d]) => d.area === area.key && q.side[id]?.s === 1 && !q.side[id].got);
-      nameTag((area.kind === "town" ? area.name : area.name.replace(" · ", "\n")) + (star ? " ★" : ""), 7, Z(zc), area.kind === "town");
-    }
-    for (const road of roads) for (const area of [road.routeArea, road.townArea]) {
-      if (!anySeen(area.z0, area.z1 + 1)) continue;
-      const c = sideToMain(road, 0, (area.z0 + area.z1) / 2);
-      nameTag(area.kind === "town" ? area.name : area.name.replace(" · ", "\n"), X(c.x), Z(c.z) - (area.kind === "town" ? 34 : 24) * (sc / 3.75), area.kind === "town", "center");
-    }
-    // Closed roads you've found: a small padlock by the gate.
-    for (const road of SIDE_ROADS) {
-      const gz = townCenter(road.from) + road.gateDz, gx = road.dir * (townArea(road.from).half + 3);
-      if (!seenAt(gx, gz) || sideOpen(road)) continue;
-      g.font = "900 " + Math.max(11, 4 * sc) + "px system-ui"; g.textAlign = "center"; g.textBaseline = "middle";
-      g.fillText("🔒", X(gx), Z(gz));
+    for (const a of shown) {
+      if (!anySeen(a.z0, a.z1 + 1)) continue;
+      const star = Object.entries(SIDE).some(([id, d]) => d.area === a.key && q.side[id]?.s === 1 && !q.side[id].got);
+      const [lx, ly] = at(a, -(a.half + 4), (a.z0 + a.z1) / 2);
+      nameTag((a.kind === "town" ? a.name : a.name.replace(" · ", "\n")) + (star ? " ★" : ""), lx, ly, a.kind === "town");
     }
     // You.
     let me = null;
-    if (!world.interior && p.z < START_Z + 2) me = hereRoad ? sideToMain(hereRoad, p.x, p.z) : { x: p.x, z: p.z };
+    if (!world.interior && p.z < START_Z + 2 && hereArea) { const [mx, my] = at(hereArea, p.x, p.z); me = { x: mx, y: my }; }
     if (me) {
       g.fillStyle = "#ef4f45"; g.strokeStyle = "#fff"; g.lineWidth = 2.5;
-      g.beginPath(); g.arc(X(me.x), Z(me.z), 6, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.beginPath(); g.arc(me.x, me.y, 6, 0, Math.PI * 2); g.fill(); g.stroke();
     }
     wrap.append(cv);
-    if (extW + extE > 0) wrap.style.overflowX = "auto";
+    wrap.style.overflowX = "auto";
     let focus = me;
-    if (!focus && world.interior) {
-      const a = world.interior.door.area.area;
-      focus = a.side ? sideToMain(a.side, 0, (a.z0 + a.z1) / 2) : { x: 0, z: (a.z0 + a.z1) / 2 };
-    }
-    focus = focus || { x: 0, z: p.z };
-    return { y: Z(focus.z), x: X(focus.x) + ox };
+    if (!focus && hereArea) { const [fx, fy] = at(hereArea, 0, (hereArea.z0 + hereArea.z1) / 2); focus = { x: fx, y: fy }; }
+    return focus || { x: W2 / 2, y: 0 };
   }
   function mapTab(h) {
     const q = S();
@@ -60510,13 +60598,13 @@ void main() {
     }
     // Side roads you know about: open, or what they still need.
     {
-      const known = SIDE_ROADS.filter(r => q.visited.includes(TOWNS[r.from].key));
+      const known = SIDE_ROADS.filter(r => q.visited.includes(TOWNS[r.from].key) && (!r.fromArea || anySeenArea(roadParent(r))));
       if (known.length) {
         const box = el("div", "wq-forecast");
         box.append(el("b", "", "Side roads"));
         known.forEach(r => {
           const st = sideLock(r), what = TRIALS[r.town.trial || r.town.key];
-          const name = r.town.name + " (" + dirWord(r) + " of " + TOWNS[r.from].name + ")";
+          const name = r.town.name + " (" + dirWord(r) + " of " + roadFromName(r) + ")";
           box.append(el("span", "", (st.open ? (q.visited.includes(r.town.key) ? "✓ " : "➜ ") : "🔒 ") + name + (what ? " · " + what.name + (r.town.trial ? "" : ", a trainer tower") : "") +
             (st.open ? (q.visited.includes(r.town.key) ? "" : " · open") : " · needs " + st.need)));
         });
@@ -60530,6 +60618,11 @@ void main() {
     h.body.append(wrap);
     const pos = drawMap(wrap, Math.max(240, (h.body.clientWidth || 360) - 4));
     requestAnimationFrame(() => { h.body.scrollTop = Math.max(0, wrap.offsetTop + pos.y - h.body.clientHeight / 2); wrap.scrollLeft = Math.max(0, pos.x - wrap.clientWidth / 2); });
+  }
+  function anySeenArea(a) {
+    const m = mapData(), rowOf = z => Math.floor((START_Z - z) / MAP_CELL);
+    for (let r = Math.max(0, rowOf(a.z0)); r <= Math.min(MAP_ROWS - 1, rowOf(a.z1 + 1)); r++) for (let c = 0; c < MAP_COLS; c++) if (bitHas(m.seen, r * MAP_COLS + c)) return true;
+    return false;
   }
 
   // Town services are buildings too, and every one can be entered.
@@ -61271,6 +61364,27 @@ void main() {
     "The Alpha you face today will remember you.", "Someone in a nearby town needs your help. Knock on doors.", "A Goldberry is closer than you think.",
     "Today, patience beats power. Use your items.", "The wind changes. So will your luck."];
   // Who hands out each quest, and where.
+  // r273: homes in the branch towns.
+  Object.assign(HOUSES, {
+    reedhollow: [
+      { name: "Stilt House", wall: "#efe6cc", roof: "#5e7a3a", read: ["A flood log scratched into the door frame. The newest mark is higher than your head."],
+        residents: [{ name: "Granny Sedge", service: "rest", lines: ["Come in out of the damp, dear. The kettle's always on in a marsh town.", "Rest your team by the stove. Nothing dries a Puddlewink like a good stove."], look: { coat: "#6a7a4a", hat: "hood", hatColor: "#4a5a34", hair: "#e4ded2" } }] },
+      { name: "Reed Mill", wall: "#e4d8b4", roof: "#7a5a2a", tower: true, read: ["A miller's ledger: 'Reeds cut: 400 bundles. Reeds lost to the flood: 400 bundles.'"],
+        residents: [{ name: "Miller Garrow", lines: ["The mill wheel runs off the sluice race. No sluice, no race, no wheel, no flour.", "The marsh-keepers on the Saltreed road used to help us. Since the flood they battle anyone who comes near."], look: { coat: "#8a6a3a", hat: "cap", hatColor: "#5a4a2a" } }] }
+    ],
+    cairnmoor: [
+      { name: "Survey Office", wall: "#e2dccb", roof: "#3e4f6a", big: true, read: ["Map drawers, floor to ceiling. One drawer is labelled 'WEST OF AURORA (EMPTY)'."],
+        residents: [{ name: "Draughtsman Teo", lines: ["Every route you've walked was drawn in this room first. Well, after someone walked it. Then drawn here.", "Our survey crews went out on the moor a week ago. Only one came back."], look: { coat: "#3e4f6a", hat: "cap", hatColor: "#2a3446" } }] },
+      { name: "Shepherd's Croft", wall: "#ddd5c0", roof: "#5a4a3a", read: ["A tally of sheep, crossed out and replaced with a tally of Stone creatures. Then another of sheep."],
+        residents: [{ name: "Shepherd Morwen", service: "rest", lines: ["You've the look of someone who walked the Moorstone Track. Sit, rest.", "The cairns along the track were built by surveyors. Follow them and you'll never get lost. Mostly."], look: { coat: "#7a6a52", hat: "wide", hatColor: "#5a4a3a", hair: "#c8b8a0" } }] }
+    ],
+    farwatch: [
+      { name: "Expedition Hall", wall: "#f0ede4", roof: "#3e4f6a", big: true, read: ["A wall map. Aurora Summit on the right edge, then a few roads, then nothing but pencil marks and question marks."],
+        residents: [{ name: "Archivist Nell", lines: ["Every keeper who comes through signs the book. You're the first who's met Crownmorrow.", "West of the Steppe? We don't know yet. That's rather the point of Farwatch."], look: { coat: "#5a6a8a", hat: "hood", hatColor: "#3e4f6a" } }] },
+      { name: "Bunk Lodge", wall: "#e6e0d2", roof: "#6a4a3a", read: ["A notice: 'Bunks are first come, first served. Creatures sleep on the floor. No exceptions, Sergeant Mopwing.'"],
+        residents: [{ name: "Camp Cook Dagny", service: "rest", lines: ["Long trail from Aurora. Sit, eat, rest your team.", "The Steppe's beautiful and it'll eat you alive. Rest before you go."], look: { coat: "#8a5a3a", hair: "#3a2a20" } }] }
+    ]
+  });
   const GIVERS = {};
   Object.entries(HOUSES).forEach(([townKey, houses]) => houses.forEach(hd => hd.residents.forEach(r => {
     if (r.quest) GIVERS[r.quest] = { name: r.name, town: TOWNS.find(t => t.key === townKey).name, house: hd.name };
@@ -61278,6 +61392,236 @@ void main() {
   Object.entries(ROUTE_HOUSES).forEach(([key, hd]) => hd.residents.forEach(r => {
     if (r.quest) GIVERS[r.quest] = { name: r.name, town: AREAS.find(a => a.key === key).name, house: hd.name };
   }));
+  // r273: town missions for the branch towns (no Warden). Each is a chain of side quests given in turn by
+  // the same person in the town square, ending in a battle ("boss"). Two step kinds only missions use:
+  // beat (the named trainers beaten) and boss (a trainer who appears on a route while the step is open).
+  const MISSIONS = {
+    reedhollow: { title: "The Silted Sluice", giver: "Reeve Marisol", look: { coat: "#3f6a5a", cape: "#2b4a3e", hat: "wide", hatColor: "#c8b88a", hair: "#4a3020" },
+      steps: ["rh_calm", "rh_key", "rh_weed", "rh_diver", "rh_grell"], idle: ["Reedhollow's dry again, thanks to you. The mill's turning and the eels are back where they belong."] },
+    cairnmoor: { title: "The Missing Surveyors", giver: "Surveyor-General Hesk", look: { coat: "#4a4a3a", cape: "#3e4f6a", hat: "cap", hatColor: "#2a3446", hair: "#d8d2c8" },
+      steps: ["cm_pip", "cm_track", "cm_lamp", "cm_line", "cm_vorn"], idle: ["The moor's mapped again, cairn by cairn. The Survey Office owes you one, keeper."] },
+    farwatch: { title: "The Edge of the Map", giver: "Expedition Leader Ysolde", look: { coat: "#5a6a8a", cape: "#2d3a4a", hat: "hood", hatColor: "#2d3a4a", hair: "#e8e0d0" },
+      steps: ["fw_trail", "fw_journal", "fw_proof", "fw_gold", "fw_kestrel"], idle: ["The maps go a little further west every week now. When the surveyors find a way through, you'll be the first to know."] }
+  };
+  const missionOf = id => Object.entries(MISSIONS).find(([k, m]) => m.steps.includes(id)) || null;
+  Object.assign(SIDE, {
+    rh_calm: { kind: "beat", mission: "reedhollow", title: "Calm the marsh-keepers", trainers: ["Reed-cutter Wenna", "Eel-catcher Dob", "Marsh-keeper Ansel"],
+      hint: "Beat all three keepers on Route 19 · Saltreed Marsh, between Brinelight Cove and Reedhollow.",
+      intro: ["You came up the marsh road? Then you've met our marsh-keepers. Since the flood they've lost their heads, battling anyone who passes.",
+        "I'm Reeve Marisol. Reedhollow's sluice gate jammed shut a week ago and the marsh is creeping up the street.", "First things first: beat Wenna, Dob and Ansel on the Saltreed road. A good loss usually brings a keeper back to their senses."],
+      remind: "Wenna, Dob and Ansel, all three, on Route 19.", done: ["They came in sheepish and soaked, all three. Thank you, keeper.", "Now we can get to the sluice itself."],
+      reward: { cash: 120, items: { tonic: 3 } } },
+    rh_key: { kind: "find", mission: "reedhollow", title: "The sluice key", area: "route19", item: "Sluice Key",
+      hint: "Find the Sluice Key somewhere on Route 19 · Saltreed Marsh.",
+      intro: ["Old Hob had the sluice key when the water came up. He ran for it, and the key didn't make it home with him.", "It's somewhere on the Saltreed road. Brass, as long as your hand. Hard to miss, if it isn't under a heron."],
+      remind: "The Sluice Key, somewhere on the Saltreed road.", done: ["That's the one! Hob will cry. He cries at most things, but still."],
+      reward: { cash: 90, items: { mintberry: 2 }, shards: 2 } },
+    rh_weed: { kind: "fetch", mission: "reedhollow", title: "Clear the eel-weed", need: { mintberry: 3 },
+      hint: "Bring 3 Mintberries to Reeve Marisol in Reedhollow. Berry bushes grow on the routes.",
+      intro: ["The key turns, but the gate won't budge. Eel-weed has grown right through the hinges.", "Mintberry juice melts the stuff. Three should do it. The bushes on the marsh road are full of them, when the herons leave any."],
+      remind: "3 Mintberries, for the eel-weed.", done: ["Smell that? Mint and mud. The hinges are clear."],
+      reward: { cash: 90, items: { clear: 3 } } },
+    rh_diver: { kind: "show", mission: "reedhollow", title: "A diver for the inner gate", family: "Tide", minLv: 22,
+      hint: "Show Reeve Marisol a Tide creature at Lv 22 or higher on your team.",
+      intro: ["One more problem: the inner gate is under three fathoms of floodwater. None of us can reach it.", "A strong Tide creature could. Lv 22 or better. Bring one on your team and it can dive down and lift the bar."],
+      remind: "A Tide creature at Lv 22 or higher, on your team.", done: ["Down it goes... and there's the bar! Listen. Hear that? The water's moving.", "But someone jammed that bar on purpose. There were boot prints on the gate."],
+      reward: { cash: 120, items: { grand: 2 } } },
+    rh_grell: { kind: "boss", mission: "reedhollow", title: "The Bog Baron", area: "route19", boss: "Bog Baron Grell",
+      team: { fams: ["Tide", "Dusk"], size: 5, lv: [24, 27], ace: "Tide" }, look: { coat: "#3a3a2a", cape: "#2a2a1e", hat: "wide", hatColor: "#1e1e16", hair: "#2a2a1e" },
+      hint: "Find Bog Baron Grell on Route 19 · Saltreed Marsh and stop him.",
+      intro: ["The boot prints lead out onto the marsh. Grell. Calls himself the Bog Baron. He floods villages so the wild ones flee into his nets.",
+        "He's out on the Saltreed road now, I'd bet, waiting for the water to come back up. Stop him, keeper."],
+      remind: "Bog Baron Grell, out on the Saltreed road.", bossLines: ["Who opened my sluice? Do you know how long it took to jam that thing?", "Floods are good business, keeper. Wild ones run, I catch. Let's see you run."],
+      bossWin: ["My nets... my lovely flood... Fine. FINE. I'm going. The marsh is all yours."],
+      done: ["Grell's gone and the sluice is running. Reedhollow is dry for the first time in a week.", "This is from all of us. And the eel-catchers say you're welcome to their best spot any time."],
+      reward: { cash: 400, rare: 1, shards: 4 } },
+
+    cm_pip: { kind: "lost", mission: "cairnmoor", title: "The last surveyor", area: "route20", who: "Surveyor Pip Tallow", look: { coat: "#3e4f6a", hat: "cap", hatColor: "#c8b88a" },
+      hint: "Find Surveyor Pip Tallow somewhere on Route 20 · Moorstone Track.",
+      intro: ["Hesk. Surveyor-General, for what that's worth when I've lost my crew.", "Four surveyors went out on the moor. One came back, babbling about stolen cairns. Pip Tallow's still out there somewhere on the Moorstone Track.", "Find Pip. Please."],
+      remind: "Pip Tallow, somewhere on the Moorstone Track.", found: ["Oh, thank the cairns. I've been walking in circles for two days. Someone MOVED the cairns, keeper.", "I'm going home. Tell Hesk the markers are wrong."],
+      done: ["Pip's home and eating like a starving Stone pup. And the news is bad: someone's been moving our cairns.", "Every map we've drawn of the moor this month is wrong."],
+      reward: { cash: 200, items: { revive: 2 } } },
+    cm_track: { kind: "beat", mission: "cairnmoor", title: "Clear the Moorstone Track", trainers: ["Chainman Orrin", "Peat-digger Maud", "Moor Ranger Cobb"],
+      hint: "Beat all three keepers on Route 20 · Moorstone Track.",
+      intro: ["If someone's moving cairns, the keepers on the track saw something. They won't talk to a clerk.", "Beat Orrin, Maud and Cobb. Keepers always talk after a good battle."],
+      remind: "Orrin, Maud and Cobb, on the Moorstone Track.", done: ["They all say the same thing: a big fellow with a Stone team and a cart full of cairnstones, working at night.", "Claim-jumpers. Move the markers, and the land they mark is anyone's."],
+      reward: { cash: 220, items: { grand: 3 } } },
+    cm_lamp: { kind: "fetch", mission: "cairnmoor", title: "Relight the survey lamp", need: { wellshard: 8 },
+      hint: "Bring 8 Wellshards to Surveyor-General Hesk in Cairnmoor. Crystals and glints give them.",
+      intro: ["To re-survey the moor at night, when he works, I need the old survey lamp lit. It burns on Wellshards.", "Eight of them. Crystals on the routes, mostly. Bring them and we'll catch him at it."],
+      remind: "8 Wellshards, for the survey lamp.", done: ["There. That lamp can see a cairn from three hills away. Now we'll know which ones moved."],
+      reward: { cash: 240, items: { ether: 2 } } },
+    cm_line: { kind: "show", mission: "cairnmoor", title: "A line across the gorge", family: "Gale", minLv: 34,
+      hint: "Show Surveyor-General Hesk a Gale creature at Lv 34 or higher on your team.",
+      intro: ["The lamp shows it: he's built a false track across the Moorstone gorge. We need a survey line across to prove it.", "A Gale creature can carry it, Lv 34 or better. Bring one on your team."],
+      remind: "A Gale creature at Lv 34 or higher, on your team.", done: ["Across in one flight! The line proves it. The real track and his false one, side by side on paper.", "Now we know where he'll be tonight."],
+      reward: { cash: 260, items: { flask: 1 }, shards: 3 } },
+    cm_vorn: { kind: "boss", mission: "cairnmoor", title: "The claim-jumper", area: "route20", boss: "Claim-jumper Vorn",
+      team: { fams: ["Stone", "Ember"], size: 6, lv: [35, 38], ace: "Stone" }, look: { coat: "#5a4030", cape: "#3a2a1e", hat: "cap", hatColor: "#2a1e14", hair: "#1e1410" },
+      hint: "Confront Claim-jumper Vorn on Route 20 · Moorstone Track.",
+      intro: ["His name's Vorn. He's out on the Moorstone Track tonight with a cart of stolen cairnstones.", "Bring him down, keeper, and the moor goes back on the map."],
+      remind: "Claim-jumper Vorn, out on the Moorstone Track.", bossLines: ["A surveyor's errand-runner? Out here, at this hour?", "Land's worth what the markers say it's worth. And I move the markers."],
+      bossWin: ["Alright, alright! Take the stones. I'll put every cairn back where I found it. Mostly."],
+      done: ["Vorn's cart came rolling into town with every stolen cairnstone in it. The moor's ours again.", "The Survey Office pays its debts."],
+      reward: { cash: 700, rare: 1, shards: 6 } },
+
+    fw_trail: { kind: "beat", mission: "farwatch", title: "Prove yourself on the trail", trainers: ["Expedition Scout Rhee", "Frontier Keeper Mabry", "Veteran Keeper Isak"],
+      hint: "Beat the three keepers on Route 21 · Farwatch Trail.",
+      intro: ["Ysolde. I lead the expedition, such as it is.", "You met Crownmorrow and walked away. Impressive. But out here we judge by the trail, not the summit.", "Beat Rhee, Mabry and Isak on the Farwatch Trail. Then we'll talk about the Steppe."],
+      remind: "Rhee, Mabry and Isak, on the Farwatch Trail.", done: ["All three? Isak hasn't lost in a year. All right, keeper. Welcome to the expedition."],
+      reward: { cash: 400, items: { flask: 2 } } },
+    fw_journal: { kind: "find", mission: "farwatch", title: "The lost survey journal", area: "route22", item: "Survey Journal",
+      hint: "Find the expedition's Survey Journal on Route 22 · The Unmapped Steppe.",
+      intro: ["Our last survey party came back from the Steppe without their journal. Weeks of notes, dropped in a storm.", "It's out on the Unmapped Steppe somewhere. Bring it back and we'll know how far they got."],
+      remind: "The Survey Journal, somewhere on the Unmapped Steppe.", done: ["Weeks of notes... and look at the last page. 'A pass through the far ridge. Something guards it.'"],
+      reward: { cash: 450, items: { ether: 3 }, shards: 4 } },
+    fw_proof: { kind: "show", mission: "farwatch", title: "A creature worth following", rare: true,
+      hint: "Show Expedition Leader Ysolde a Super Rare (or rarer) creature card on your team.",
+      intro: ["Whatever guards that pass, our crews won't follow just anyone toward it.", "Bring a Super Rare creature on your team, or rarer. A creature like that, they'll follow anywhere."],
+      remind: "A Super Rare creature card or rarer, on your team.", done: ["Now THAT is a creature people will follow. The crews are packing."],
+      reward: { cash: 500, rare: 1 } },
+    fw_gold: { kind: "fetch", mission: "farwatch", title: "Supplies for the long walk", need: { goldberry: 2 },
+      hint: "Bring 2 Goldberries to Expedition Leader Ysolde in Farwatch. They're rare finds on berry bushes.",
+      intro: ["Last thing before we march: Goldberries. Two. They're the only thing that keeps a team on its feet that far out.", "Rare, I know. Berry bushes give one now and then."],
+      remind: "2 Goldberries, for the march.", done: ["Two Goldberries. Now we march.", "Except... a rival crew's been seen on the Steppe. Kestrel's lot. They'll try to reach the pass first."],
+      reward: { cash: 500, items: { flask: 2 }, shards: 4 } },
+    fw_kestrel: { kind: "boss", mission: "farwatch", title: "Race for the pass", area: "route22", boss: "Pathfinder Kestrel",
+      team: { fams: ["Gale", "Stone", "Dusk", "Ember", "Tide", "Grove"], size: 6, lv: [62, 66], ace: "Gale", rares: 2 }, look: { coat: "#6a3a3a", cape: "#2a1e1e", hat: "hood", hatColor: "#3a1e1e", hair: "#e0d0b0" },
+      hint: "Stop Pathfinder Kestrel on Route 22 · The Unmapped Steppe.",
+      intro: ["Kestrel's crew is camped on the Steppe, near the far end. If they reach the pass first they'll seal it and sell the way through.", "Stop Kestrel, keeper. Whatever's west of here belongs to everyone."],
+      remind: "Pathfinder Kestrel, near the far end of the Unmapped Steppe.", bossLines: ["Ysolde sent the Crownmorrow keeper? Flattering.", "Whatever's past that ridge, I found it first. My team says so."],
+      bossWin: ["...Fine. The pass is yours. Ysolde's. Everyone's. But you'll need more than a good team to get through it."],
+      done: ["Kestrel's crew packed up and went home. The pass is ours, and it stays open.", "The surveyors will start mapping what's beyond. When they find a way through, you'll hear it first."],
+      reward: { cash: 1200, rare: 2, shards: 8 } }
+  });
+  Object.entries(MISSIONS).forEach(([key, m]) => m.steps.forEach(id => {
+    const road = SIDE_ROADS.find(r => r.town.key === key);
+    GIVERS[id] = { name: m.giver, town: road ? road.town.name : key, house: "" };
+  }));
+  // --- Town missions (r273) ---------------------------------------------------------------
+  function missionStep(key) { return MISSIONS[key].steps.find(id => sideState(id)?.s !== 2) || null; }
+  function beatReady(d) {
+    const q = S();
+    return d.trainers.every(name => { const n = world.trainers.find(t => t.name === name); return n && q.beaten[n.key]; });
+  }
+  function missionReady(id) {
+    const d = SIDE[id], st = sideState(id);
+    if (!st) return true;
+    if (st.s === 2) return false;
+    if (d.kind === "beat") return beatReady(d);
+    if (d.kind === "fetch") return hasAll(d.need);
+    if (d.kind === "show") return partyCards().some(c => showMatch(d, c));
+    return !!st.got;
+  }
+  // The mission giver stands in the square with a "!" while there's something to hand in or start.
+  function missionGiver(area, info, L, town) {
+    const m = MISSIONS[town.mission];
+    const sp = L.plaza ? { x: L.plaza.x + L.plaza.s * (L.plaza.r + 1.3), z: L.plaza.z - 1.2, s: L.plaza.s } : L.folk[2] || { x: L.streetX((area.z0 + area.z1) / 2) + 4, z: (area.z0 + area.z1) / 2, s: 1 };
+    const npc = addNpc(info, { kind: "mission", mission: town.mission, name: m.giver, x: sp.x, z: sp.z, yaw: sp.s > 0 ? -Math.PI / 2 : Math.PI / 2, look: m.look });
+    const mark = textPlane("!", { w: 128, h: 128, pw: .42, ph: .42, size: 96, bg: "#f6c453", edge: "#2b2340", color: "#2b2340" });
+    mark.position.set(sp.x, 2.3, sp.z);
+    info.group.add(mark);
+    npc.mark = mark;
+    (world.missionNpcs || (world.missionNpcs = [])).push(npc);
+  }
+  function missionFrame() {
+    for (const npc of world.missionNpcs || []) {
+      if (!npc.area.group.visible) continue;
+      const id = missionStep(npc.mission);
+      npc.mark.visible = !!id && missionReady(id);
+    }
+  }
+  async function missionTalk(npc) {
+    const q = S(), key = npc.mission, m = MISSIONS[key], id = missionStep(key), p = B.le.player.position;
+    npc.mesh.rotation.y = Math.atan2(p.x - npc.mesh.position.x, p.z - npc.mesh.position.z);
+    try {
+      if (!id) return await talk(m.giver, m.idle);
+      const d = SIDE[id], st = sideState(id), n = m.steps.indexOf(id) + 1;
+      if (!st) {
+        await talk(m.giver, d.intro);
+        const ok = await choose(m.giver, m.title + " · part " + n + " of " + m.steps.length + ": " + d.title, [{ label: "I'll do it!", value: 1 }, { label: "Maybe later", value: 0 }]);
+        if (!ok) return await talk(m.giver, "All right. You know where to find me.");
+        q.side[id] = { s: 1 };
+        save();
+        sfx("rare", .5);
+        await talk(m.giver, d.remind);
+        B.toast("Town mission: " + d.title + ". See Keeper › Missions.");
+        return;
+      }
+      if (d.kind === "beat") return beatReady(d) ? await finishMission(id, m.giver, d.done) : await talk(m.giver, d.remind);
+      if (d.kind === "boss") return st.got ? await finishMission(id, m.giver, d.done) : await talk(m.giver, d.remind);
+      if ((d.kind === "find" || d.kind === "lost") && st.got) return await finishMission(id, m.giver, d.done);
+      if (d.kind === "fetch" && hasAll(d.need)) {
+        const ok = await choose(m.giver, "Hand over " + needText(d.need) + "?", [{ label: "Hand them over", value: 1 }, { label: "Not yet", value: 0 }]);
+        if (!ok) return;
+        Object.entries(d.need).forEach(([k, c]) => { q.items[k] -= c; });
+        return await finishMission(id, m.giver, d.done);
+      }
+      if (d.kind === "show") {
+        const card = partyCards().find(c => showMatch(d, c));
+        if (!card) return await talk(m.giver, d.remind);
+        await talk("", "You show " + m.giver + " your " + W().dna(card).name + ".");
+        return await finishMission(id, m.giver, d.done);
+      }
+      return await talk(m.giver, d.remind);
+    } finally { npc.mesh.rotation.y = npc.yaw; }
+  }
+  async function finishMission(id, name, lines) {
+    const q = S(), [key, m] = missionOf(id);
+    await finishSide(id, name, lines);
+    if (!missionStep(key)) {
+      q.flags["mission:" + key] = true;
+      q.stats.missions = (q.stats.missions || 0) + 1;
+      rankXp(400, "mission");
+      save();
+      await talk("", "Town mission complete: " + m.title + "!");
+    }
+  }
+  // A mission's last battle: a trainer out on a route while the step is open.
+  function missionTeam(id) {
+    const d = SIDE[id], t = d.team, r = seeded(hashStr("mission:" + id));
+    const pool = tiers => W().roster.filter(c => c.id <= 150 && t.fams.includes(c.family) && tiers.includes(basePrint(c.id)?.tier));
+    const out = [], used = new Set(), nR = t.rares || 1;
+    const take = list => { for (let g = 0; g < 200; g++) { const c = list[Math.floor(r() * list.length)]; if (c && !used.has(c.id)) { used.add(c.id); return c.id; } } return null; };
+    while (out.length < t.size - nR) { const id2 = take(pool(["C", "U"])); if (id2 == null) break; out.push(id2); }
+    for (let k = 0; k < nR - 1; k++) { const id2 = take(pool(["R"])); if (id2 != null) out.push(id2); }
+    const ace = take(W().roster.filter(c => c.id <= 150 && c.family === t.ace && basePrint(c.id)?.tier === "R"));
+    if (ace != null) out.push(ace);
+    return out.map((cid, k) => ({ id: cid, lv: t.lv[0] + Math.round((t.lv[1] - t.lv[0]) * k / Math.max(1, out.length - 1)) }));
+  }
+  async function missionBossTalk(npc) {
+    const q = S(), id = npc.quest, d = SIDE[id];
+    await talk(d.boss, d.bossLines);
+    const foes = missionTeam(id).map((c, k) => trainerBattler("m-" + id, c.id, c.lv, k));
+    const res = await battle({ kind: "leader", foes, trainer: d.boss, area: world.current });
+    if (res.outcome === "win") {
+      q.stats.trainers++;
+      rankXp(300, "mission");
+      q.side[id] = { s: 1, got: true };
+      save();
+      sfx("win");
+      await talk(d.boss, d.bossWin);
+      const g = GIVERS[id];
+      B.toast("Go back to " + g.name + " in " + g.town + ".");
+    } else if (res.outcome === "lose") await blackout();
+  }
+  // The end of a road that will go on one day: a surveyors' camp and a closed trail.
+  function buildRoadEnd(area, info, lit, glow, solid, keepClear) {
+    const z = area.z1 + 6, theme = THEMES[area.route.theme];
+    for (let x = -area.half; x <= area.half; x += 2.2) { tree(lit, x, area.z1 + 1.2, seeded(31 + x * 5), 1.2, theme); }
+    solid(0, area.z1 + 1.2, area.half, 1);
+    // Tents and a cold campfire.
+    for (const [x, c] of [[-5, "#c8a86a"], [5.5, "#8aa0b8"]]) {
+      put(lit, G.cone4, x, 1.1, z + 1, 1.8, 2.2, 1.8, c, Math.PI / 4);
+      solid(x, z + 1, 1.3, 1.3);
+    }
+    put(lit, G.cyl6, 0, .12, z, .7, .24, .7, "#4a4038");
+    put(glow, G.ball, 0, .35, z, .3, .25, .3, "#ffb36a");
+    solid(0, z, .7, .7);
+    keepClear.push([0, z, 8, 4]);
+    sign(info, "Surveyors' camp\nNot yet mapped", 2.8, z + 4.2, Math.PI);
+  }
 
   function sideState(id) {
     return S().side[id] || null;
@@ -61312,7 +61656,7 @@ void main() {
     Object.entries(r.items || {}).forEach(([k, n]) => { addItem(k, n); parts.push(itemName(k, n)); });
     if (r.shards) { addItem("wellshard", r.shards); parts.push(r.shards + " Wellshards"); }
     if (r.booster) { grantPacks(BOOSTER, r.booster); packs.push([BOOSTER, r.booster]); parts.push(r.booster > 1 ? r.booster + " Wildbound Boosters" : "a Wildbound Booster"); }
-    if (r.rare) { grantPacks(RARE_PACK, r.rare); packs.push([RARE_PACK, r.rare]); parts.push("a Wellspring Rare Pack"); }
+    if (r.rare) { grantPacks(RARE_PACK, r.rare); packs.push([RARE_PACK, r.rare]); parts.push(r.rare > 1 ? r.rare + " Wellspring Rare Packs" : "a Wellspring Rare Pack"); }
     save();
     B.hud();
     const text = parts.length > 1 ? parts.slice(0, -1).join(", ") + " and " + parts[parts.length - 1] : parts[0] || "";
@@ -62208,7 +62552,7 @@ void main() {
     if (Math.hypot(p.x, p.z - (RETURN_GATE_Z - 1.6)) < 3) return { label: "Return to town", type: "return" };
     for (const g of world.sideGates || []) if (g.area.group.visible && Math.hypot(p.x - g.x, p.z - g.z) < 2.6)
       return { label: sideOpen(g.road) ? "Take the " + dirWord(g.road) + " road · " + g.road.town.name : (g.road.lock.label || "Closed road") + " · " + g.road.town.name, type: "sideGate", gate: g };
-    for (const road of SIDE_ROADS) if (road.back && Math.hypot(p.x - road.back.x, p.z - (road.back.z - 1.4)) < 2.8) return { label: "Back to " + TOWNS[road.from].name, type: "sideBack", back: road.back };
+    for (const road of SIDE_ROADS) if (road.back && Math.hypot(p.x - road.back.x, p.z - (road.back.z - 1.4)) < 2.8) return { label: "Back to " + roadFromName(road), type: "sideBack", back: road.back };
     for (const door of world.trialDoors || [])
       if (Math.hypot(p.x - door.x, p.z - door.z) < 1.8) return { label: TRIAL_THEME[door.trial.theme].label + " · " + door.trial.name, type: "trialEnter", door };
     for (const info of infos) for (const door of info.doors)
@@ -62294,7 +62638,7 @@ void main() {
   }
   async function readSign(s, info) {
     const a = info.area;
-    if (a.kind === "town" && a.side) await talk(a.town.name, [a.town.blurb, "The road back " + (a.side.dir < 0 ? "east" : "west") + " leads to " + TOWNS[a.side.from].name + "."]);
+    if (a.kind === "town" && a.side) await talk(a.town.name, [a.town.blurb, "The road back " + (a.side.dir < 0 ? "east" : "west") + " leads to " + roadFromName(a.side) + "."]);
     else if (a.kind === "town") await talk(a.town.name, [a.town.blurb, a.town.final ? "Six sigils open the way to the shrine." : "The " + a.town.family + " Well · " + a.town.warden.name]);
     else await talk(a.route.name, ["Wild creatures around Lv " + a.route.lv[0] + "–" + a.route.lv[1] + " live in the tall grass here.",
       "Most common: " + a.route.families.slice(0, 3).join(", ") + " creatures.",
@@ -62327,7 +62671,7 @@ void main() {
       await talk("Wellspring keeper", ["Your team is fully rested.", "If your team ever faints, you'll wake up back here."]);
     } else if (v === "travel") {
       const opts = TOWNS.filter(t => q.visited.includes(t.key) && t.key !== town.key).map(t => ({ label: t.name, value: t.key, sub: t.final ? "Aurora shrine" : t.family + " Well" }))
-        .concat(SIDE_ROADS.filter(r => q.visited.includes(r.town.key) && r.town.key !== town.key).map(r => ({ label: r.town.name, value: r.town.key, sub: (r.dir < 0 ? "West" : "East") + " of " + TOWNS[r.from].name })));
+        .concat(SIDE_ROADS.filter(r => q.visited.includes(r.town.key) && r.town.key !== town.key).map(r => ({ label: r.town.name, value: r.town.key, sub: (r.dir < 0 ? "West" : "East") + " of " + roadFromName(r) })));
       opts.push({ label: "Stay here", value: "" });
       const to = await choose("Kite post", "Where should the kites carry you?", opts);
       if (to) {
@@ -64276,6 +64620,8 @@ void main() {
     const p = B.le.player.position;
     if (npc.kind === "resident") return residentTalk(npc);
     if (npc.kind === "sideGuard") return sideGuardTalk(npc);
+    if (npc.kind === "mission") return missionTalk(npc);
+    if (npc.kind === "missionBoss") return missionBossTalk(npc);
     if (npc.kind === "trial") return trialTalk(npc);
     if (npc.kind === "trialFolk") return trialFolkTalk(npc);
     if (npc.kind === "lost") return lostTalk(npc);
@@ -64631,9 +64977,11 @@ void main() {
     }
     SIDE_ROADS.filter(r => r.from === i).forEach(r => {
       const st = sideLock(r), what = TRIALS[r.town.trial || r.town.key];
-      p.push("<b>Side road " + dirWord(r) + ": " + r.town.name + ".</b> " + r.route.name.split(" · ")[1] + " (Lv " + r.route.lv[0] + "–" + r.route.lv[1] + ") leads to " + r.town.name +
-        (what ? ", home of " + (r.town.trial ? "the " + what.name + " (this Well's trial)" : "the " + what.name + ", a trainer tower") : "") + ". " +
-        "It's barred by " + (r.lock.kind === "wall" ? "a plasma wall" : r.lock.guard) + ": " + (st.open ? "✓ open to you now." : "🔒 needs " + st.need + "."));
+      p.push("<b>" + (r.fromArea ? "Branch road " + dirWord(r) + " from " + roadFromName(r) : "Side road " + dirWord(r)) + ": " + r.town.name + ".</b> " + r.route.name.split(" · ")[1] + " (Lv " + r.route.lv[0] + "–" + r.route.lv[1] + ") leads to " + r.town.name +
+        (what ? ", home of " + (r.town.trial ? "the " + what.name + " (this Well's trial)" : "the " + what.name + ", a trainer tower") : "") +
+        (r.town.mission ? ", a town with no Well. Its people need help: " + MISSIONS[r.town.mission].giver + " has a town mission, \"" + MISSIONS[r.town.mission].title + "\"" : "") +
+        (r.more ? ", and the road runs on past it into " + r.more.map(m => m.name.split(" · ")[1]).join(", ") : "") + ". " +
+        "It's barred by " + (r.lock.kind === "wall" ? (r.lock.label === "Aurora veil" ? "an Aurora veil" : "a plasma wall") : r.lock.guard) + ": " + (st.open ? "✓ open to you now." : "🔒 needs " + st.need + "."));
     });
     return { icon: t.final ? "✨" : "📍", h: t.name + (t.final ? "" : " · " + t.family + " Well"), p, img: t.final ? sprite(151) : null };
   }
@@ -64720,7 +65068,7 @@ void main() {
           "Six towns also have a road running <b>east or west</b> to a small town of its own, with a route on the way.",
           "Each one is barred at the town's edge by a <b>guard</b> or a <b>plasma wall</b> until you've earned the way through: enough sigils, the town's keepers beaten, or a creature strong enough.",
           "Three Wells' trials (the Cinderdeep Mine, the Keeper's Spire and Gloamhaven Manor) are out on side roads, and three trainer towers reward strong keepers.",
-          ...SIDE_ROADS.map(r => { const st = sideLock(r); return (st.open ? "✓ " : "🔒 ") + r.town.name + ", " + dirWord(r) + " of " + TOWNS[r.from].name + (st.open ? "" : " (needs " + st.need + ")"); })] },
+          ...SIDE_ROADS.map(r => { const st = sideLock(r); return (st.open ? "✓ " : "🔒 ") + r.town.name + ", " + dirWord(r) + " of " + roadFromName(r) + (st.open ? "" : " (needs " + st.need + ")"); })] },
         { h: "Off the path", p: [
           "Look for <b>gaps in the tree lines</b>: short trails lead to hidden places (a quiet pool, old ruins, an overlook, a den or a hollow of rare grass). Finding one pays Wellshards.",
           "Some routes have <b>sealed caches</b> behind brambles, boulders and stranger things. Each one opens once you hold the right sigil.",
@@ -65337,6 +65685,21 @@ void main() {
         h.body.append(det);
       }
     }
+    // r273: town missions in the towns without a Well.
+    Object.entries(MISSIONS).forEach(([key, m]) => {
+      const road = SIDE_ROADS.find(r => r.town.key === key);
+      if (!road || !q.visited.includes(key)) return;
+      const cur = missionStep(key), det = el("details", "wq-mission");
+      det.open = !!cur && !!q.side[cur];
+      const doneN = m.steps.filter(id => q.side[id]?.s === 2).length;
+      det.append(el("summary", "", (cur ? "Town mission" : "✓ Town mission") + " · " + road.town.name + ": " + m.title + " (" + doneN + "/" + m.steps.length + ")"));
+      m.steps.forEach(id => {
+        const st = q.side[id], d = SIDE[id];
+        if (!st && id !== cur) return;
+        det.append(el("div", "wq-step", (st?.s === 2 ? "✓ " : !st ? "· Talk to " + m.giver + ": " : missionReady(id) ? "↩ " : "… ") + d.title + (st?.s === 1 ? " · " + d.hint : "")));
+      });
+      h.body.append(det);
+    });
     const sig = el("div", "wq-sigils");
     SIGILS.forEach((n, i) => sig.append(el("span", "wq-sigil" + (q.sigils.includes(i) ? " got" : ""), q.sigils.includes(i) ? "✦ " + n : "? Sigil " + (i + 1))));
     h.body.append(sig);
@@ -65363,7 +65726,7 @@ void main() {
       const st = S().side[id], g = GIVERS[id];
       const row = el("div", "wq-row");
       const text = el("div", "wq-row-text");
-      const ready = st.got || (d.kind === "fetch" && hasAll(d.need)) || (d.kind === "show" && partyCards().some(c => showMatch(d, c))) || (d.kind === "sportscard" && sportsCardMatch(d).length > 0);
+      const ready = st.got || (d.kind === "beat" && beatReady(d)) || (d.kind === "fetch" && hasAll(d.need)) || (d.kind === "show" && partyCards().some(c => showMatch(d, c))) || (d.kind === "sportscard" && sportsCardMatch(d).length > 0);
       text.append(el("b", "", d.title + (ready ? " ✓" : "")),
         el("small", "", ready && d.kind !== "deliver" ? "Return to " + g.name + " (" + g.house + ", " + g.town + ")." : d.hint));
       row.append(text);
@@ -66696,10 +67059,10 @@ void main() {
 
   // r252: side road keepers get teams from their route's families (at most one Rare each).
   function fillSideTeams() {
-    SIDE_ROADS.forEach(road => road.route.trainers.forEach((t, j) => {
+    SIDE_ROADS.forEach(road => [road.route, ...(road.more || [])].forEach((route, ri) => route.trainers.forEach((t, j) => {
       if (t.team) return;
-      const r = seeded(hashStr("side:" + road.key + j));
-      const pool = W().roster.filter(c => c.id <= 150 && t.fams.includes(c.family) && road.route.tiers.includes(basePrint(c.id)?.tier));
+      const r = seeded(hashStr("side:" + road.key + (ri ? ri + ":" : "") + j));
+      const pool = W().roster.filter(c => c.id <= 150 && t.fams.includes(c.family) && route.tiers.includes(basePrint(c.id)?.tier));
       const team = [], levels = [];
       for (let guard = 0; team.length < t.size && guard < 400; guard++) {
         const c = pool[Math.floor(r() * pool.length)];
@@ -66710,7 +67073,7 @@ void main() {
       }
       t.team = team;
       t.levels = levels;
-    }));
+    })));
   }
   function attach(bridge) {
     if (B || !bridge || !window.Wildbound) return;
@@ -66766,7 +67129,7 @@ void main() {
     routes: ROUTES,
     // Story creatures live in the Wildbound script (storyCreatures / storyPrints).
     debug: {
-      teleport(z, x = 0) { placeAt(x, z, Math.PI); }, collide,
+      teleport(z, x = 0) { placeAt(x, z, Math.PI); }, collide, npcTalk, missions: MISSIONS, missionTeam, missionStep,
       wild(id, lv) { return wildEncounter(ROUTES[0], { id, lv }); },
       roll: (i = 0) => rollWild(ROUTES[i]), weatherFor, weatherHere, conditionsFor, encounterTable,
       spots: () => world.areas.flatMap(i => i.spots || []), useSpot, fishTable, alphaFor, mapTab,
