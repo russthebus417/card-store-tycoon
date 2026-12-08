@@ -665,7 +665,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.08-r273</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.08-r274</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -35291,15 +35291,18 @@ void main() {
     const checkoutX = .45;
     let staffTime = 0;
     let staffModels = [];
-    const ROAMERS265 = [1, 3];
-    for (let idx = 0; idx < 4; idx++) {
+    // r274: Staff5/Staff6 are dedicated stock clerks (orange shirts) who only restock.
+    const ROAMERS265 = [1, 3, 4, 5], STOCKERS274 = [4, 5];
+    for (let idx = 0; idx < 6; idx++) {
       let model = new Ot;
       c.add(model);
-      Qe(.48, .72, .34, We("staffShirt", "#267c78"), 0, 1.05, 0, model);
-      Qe(.36, .36, .34, We("staffSkin" + idx, idx ? "#9a674b" : "#d8aa82"), 0, 1.58, 0, model);
+      const shirt = idx >= 4 ? "#d07a2a" : "#267c78", skin = ["#d8aa82", "#9a674b", "#9a674b", "#9a674b", "#c58f6a", "#6f4a35"][idx];
+      Qe(.48, .72, .34, We(idx >= 4 ? "stockShirt274" : "staffShirt", shirt), 0, 1.05, 0, model);
+      Qe(.36, .36, .34, We("staffSkin" + idx, skin), 0, 1.58, 0, model);
       model.userData.arms = [];
       model.userData.legs = [];
-      dressCharacter(model, "staff" + idx, "#267c78", idx ? "#9a674b" : "#d8aa82", 1, model.userData.arms, model.userData.legs);
+      model.userData.staffIdx = idx;
+      dressCharacter(model, "staff" + idx, shirt, skin, 1, model.userData.arms, model.userData.legs);
       worldRig(model, null, model.userData.legs, .9);
       staffModels.push(model)
     }
@@ -35422,7 +35425,7 @@ void main() {
         // r265: the sales assistant (Staff2) and floor associate (Staff4) roam the floor; keep them where they are.
         if (ROAMERS265.includes(i) && was && m.visible && m.userData.job) return;
         // r268: cashiers (Staff1, Staff3) stand right behind their register keypads, facing the customer.
-        m.position.set([1.6, 2.8, -2.0, -.3][i], 0, p - (i === 0 || i === 2 ? 1.62 : i === 3 ? 2 : 1.2));
+        m.position.set([1.6, 2.8, -2.0, -.3, 3.9, 2.4][i], 0, p - (i === 0 || i === 2 ? 1.62 : i === 3 ? 2 : i === 4 ? 1.3 : i === 5 ? 2.3 : 1.2));
         m.rotation.y = i === 0 || i === 2 ? Math.PI : Math.atan2(checkoutX - m.position.x, -2.9);
         m.userData.job = null;
       });
@@ -35787,7 +35790,7 @@ void main() {
     window.__cstHeld270 = held270;
     // r265: floor staff. The sales assistant and floor associate walk the shop: they restock a fixture after a customer
     // picks a card from it, go over and chat with browsing customers, and tidy shelves when it's quiet.
-    var restockQ265 = [];
+    var restockQ265 = [], stockWaiting274 = null;
     const STAFF_LINES265 = [["Need a hand?", "Ask me anything"], ["Great pick!", "That one's popular"], ["Looking for a set?", "Binders are up front"],
       ["That player's hot", "Prices are climbing"], ["Want it sleeved?", "On the house"], ["New stock today", "Fresh packs in"], ["Good eye!", "Mint corners on that"]];
     function staffSpot265(id) {
@@ -35808,7 +35811,7 @@ void main() {
       if (!d) return true;
       const dx = d.x - pos.x, dz = d.z - pos.z, dist = Math.hypot(dx, dz);
       if (dist < .06) { job.path.shift(); return !job.path.length; }
-      const step = Math.min(dist, 1.45 * dt), nx = pos.x + dx / dist * step, nz = pos.z + dz / dist * step;
+      const step = Math.min(dist, (job.speed || 1.45) * dt), nx = pos.x + dx / dist * step, nz = pos.z + dz / dist * step;
       if (Ui(nx, nz) && job.path.length > 1) { job.path = null; job.stuck = (job.stuck || 0) + 1; return job.stuck > 6; }
       pos.x = nx; pos.z = nz; pos.y = characterGround(nx, nz);
       m.rotation.y = Math.atan2(dx, dz);
@@ -35825,16 +35828,29 @@ void main() {
     function staffNewJob265(m, index, others) {
       const taken = others.map(o => o.userData.job).filter(Boolean);
       // 0. r268: new stock waiting in the back: fetch a box from behind the counter and put the cards out.
-      const un = window.__cstUnstocked268 && window.__cstUnstocked268();
-      if (un && un.n && !taken.some(j => j.kind === "fetch")) return { kind: "fetch", stage: 0, x: 3.05, z: p - 1.3, fx: 3.05, fz: p - .4, t: 1.1, sealed: !!un.sealed };
+      // r274: several staff can fetch at once; a stock clerk carries 12 cards, a floor assistant 6 (and only helps
+      // when there's no stock clerk or the pile is big). Fetching is skipped while the back room has nothing new.
+      const stocker = STOCKERS274.includes(m.userData.staffIdx), un = stockWaiting274;
+      const clerks = staffModels.filter((o, i) => STOCKERS274.includes(i) && o.visible).length;
+      if (un && un.free && (stocker || !clerks || un.free >= 14)) {
+        const slot = taken.filter(j => j.kind === "fetch").length % 3;
+        return { kind: "fetch", stage: 0, x: 3.05 - slot * .55, z: p - 1.3, fx: 3.05 - slot * .55, fz: p - .4, t: stocker ? .35 : .6, speed: stocker ? 2.6 : 1.9, cap: stocker ? 12 : 6 };
+      }
       // 1. Restock where a card was just picked up.
       while (restockQ265.length) {
         const id = restockQ265.shift(), sp = staffSpot265(id);
-        if (sp && !taken.some(j => j.kind === "stock" && j.id === id)) return { kind: "stock", id, ...sp, t: .6 + Math.random() * .3 };
+        if (sp && !taken.some(j => j.kind === "stock" && j.id === id)) return { kind: "stock", id, ...sp, t: .6 + Math.random() * .3, speed: stocker ? 2.6 : 1.9 };
       }
       // 1b. r270: any other gap that a card in the back could fill.
       const holes = window.__cstHoles270 ? window.__cstHoles270() : [];
-      for (const id of holes) { const sp = staffSpot265(id); if (sp && !taken.some(j => j.kind === "stock" && j.id === id)) return { kind: "stock", id, ...sp, t: .6 + Math.random() * .3 }; }
+      for (const id of holes) { const sp = staffSpot265(id); if (sp && !taken.some(j => j.kind === "stock" && j.id === id)) return { kind: "stock", id, ...sp, t: .6 + Math.random() * .3, speed: stocker ? 2.6 : 1.9 }; }
+      // Stock clerks don't chat: they tidy or wait by the back counter for the next delivery.
+      if (stocker) {
+        const ids = Object.keys(pe).filter(id => pe[id] && pe[id].visible && /Shelf|Display|WaxCase/.test(id));
+        if (ids.length && Math.random() < .4) { const sp = staffSpot265(ids[Math.floor(Math.random() * ids.length)]); if (sp) return { kind: "tidy", ...sp, t: 1.2 + Math.random(), speed: 2.2 }; }
+        const home = m.userData.staffIdx === 4 ? 3.9 : 2.4;
+        return { kind: "wait", x: home, z: p - 1.6, fx: home, fz: p - .4, t: 1 + Math.random() * 1.5, speed: 2.2 };
+      }
       // 2. Chat with a browsing customer nobody has talked to.
       if (Math.random() < .7) {
         const pool = ge.filter(y => y.alive && y.mesh.visible && !y.staffTalked265 && (y.phase === "browse" || (y.phase === "enter" && y.pi >= 2)) && y.mesh.position.z > 1 && !taken.some(j => j.cust === y));
@@ -35848,11 +35864,15 @@ void main() {
     function floorStaff265(dt) {
       // r270: forget cards that are no longer being carried (bought, or put back when the customer gave up).
       if (held270.size) { const live = new Set(ge.filter(y => y.alive && y.payload?.card).flatMap(y => y.taken270 || [])); for (const id of [...held270.keys()]) if (!live.has(id)) held270.delete(id); }
+      // r274: a staff member who was let go mid-delivery hands their box back.
+      staffModels.forEach(m => { const j = m.userData.job; if (!m.visible && j) { if (j.ids && window.__cstStockDrop274) window.__cstStockDrop274(j.ids, j.key); m.userData.job = null; staffBox268(m, false); } });
       const roam = ROAMERS265.map(i => staffModels[i]).filter(m => m && m.visible);
       if (!roam.length) { restockQ265.length = 0; return; }
+      stockWaiting274 = window.__cstUnstocked268 ? window.__cstUnstocked268() : null;
       roam.forEach((m, k) => {
         let job = m.userData.job;
-        if (job && restockQ265.length && (job.kind === "tidy" || job.kind === "wait")) { job = m.userData.job = null; staffArms265(m, "", 0, k); }   // a restock comes first
+        const urgent = restockQ265.length || (stockWaiting274 && stockWaiting274.free && STOCKERS274.includes(m.userData.staffIdx));
+        if (job && urgent && (job.kind === "tidy" || job.kind === "wait")) { job = m.userData.job = null; staffArms265(m, "", 0, k); }   // a restock comes first
         if (!job) job = m.userData.job = staffNewJob265(m, k, roam.filter(o => o !== m));
         if (job.kind === "chat") {
           const y = job.cust;
@@ -35885,16 +35905,19 @@ void main() {
         job.t -= dt;
         if (job.t <= 0 && job.kind === "fetch") {
           if (job.stage === 0) {
-            // picked up the box: carry it to a case or shelf
-            const ids = job.sealed ? ["WaxCase"] : Object.keys(pe).filter(id => pe[id] && pe[id].visible && /^(Shelf|DisplayCase)/.test(id));
-            const sp = staffSpot265(ids[Math.floor(Math.random() * ids.length)] || "Shelf1");
-            if (!sp) { m.userData.job = null; return; }
-            Object.assign(job, sp, { stage: 1, arrived: false, path: null, stuck: 0, t: 2.4, carry: true });
+            // r274: pick up a box of new cards meant for one fixture with room, and carry it there.
+            const plan = window.__cstStockPlan274 ? window.__cstStockPlan274(job.cap || 6) : null;
+            const sp = plan && staffSpot265(plan.key);
+            if (!sp) { if (plan) window.__cstStockDrop274(plan.ids, plan.key); m.userData.job = null; staffArms265(m, "", 0, k); return; }
+            Object.assign(job, sp, { stage: 1, arrived: false, path: null, stuck: 0, t: .25, carry: true, ids: plan.ids.slice(), key: plan.key });
             staffBox268(m, true);
             return;
           }
-          staffBox268(m, false);
-          window.__cstStockNext268 && window.__cstStockNext268(3);
+          // Put the cards out one at a time, so the shelf fills up while they work.
+          if (job.ids && job.ids.length) {
+            window.__cstStockOne274(job.ids.shift(), job.key);
+            if (job.ids.length) { job.t = STOCKERS274.includes(m.userData.staffIdx) ? .22 : .38; return; }
+          }
         }
         if (job.t <= 0 && job.kind === "stock") window.__cstFillHoles270 && window.__cstFillHoles270(job.id);   // r270: the gap is filled once they're there
         if (job.t <= 0) { if (job.kind === "fetch") staffBox268(m, false); m.userData.job = null; staffArms265(m, "", 0, k); }
@@ -37868,7 +37891,7 @@ void main() {
 
     function es() {
       let plan = fixturePlan(),
-        floorStaff = nt("Staff2") || nt("Staff4"),
+        floorStaff = nt("Staff2") || nt("Staff4") || nt("Staff5") || nt("Staff6"),
         held = window.__cstHeld270 || new Map(),
         t = $M().filter(c => !c.heldBack && !Pf(c) && !(floorStaff && c.unstocked268) && !held.has(c.id)),
         waxSlots = plan.WaxCase || 0,
@@ -38166,15 +38189,58 @@ void main() {
     // r268: with floor staff (Staff2/Staff4) hired, a card put into shop stock waits in the back until one of them walks it out
     // to the shelves (the world's floorStaff265 calls __cstStockNext268). Without floor staff you put it out yourself, at once.
     function newStock268(card) {
-      if (card && (nt("Staff2") || nt("Staff4"))) card.unstocked268 = true;
+      if (card && (nt("Staff2") || nt("Staff4") || nt("Staff5") || nt("Staff6"))) card.unstocked268 = true;
       else if (card) delete card.unstocked268;
       return card
     }
     window.__cstUnstocked268 = () => {
-      if (!(nt("Staff2") || nt("Staff4"))) { let n = 0; w.shop.forEach(c => { if (c.unstocked268) { delete c.unstocked268; n++ } }); if (n) Rt(); return { n: 0 } }
+      if (!(nt("Staff2") || nt("Staff4") || nt("Staff5") || nt("Staff6"))) { let n = 0; w.shop.forEach(c => { if (c.unstocked268) { delete c.unstocked268; n++ } }); if (n) Rt(); return { n: 0 } }
       const list = w.shop.filter(c => c.unstocked268 && !c.heldBack);
-      return { n: list.length, sealed: list.length && $e(list[0]) };
+      return { n: list.length, free: list.filter(c => !boxed274.has(c.id)).length, sealed: list.length && $e(list[0]) };
     };
+    // r274: staff carry a box of new cards to one fixture and put them out one by one. Cards in a box are "boxed"
+    // (another staff member won't take them) and the free slots they're headed for are "promised".
+    const boxed274 = new Set(), promised274 = {};
+    window.__cstStockPlan274 = (max = 6) => {
+      const list = w.shop.filter(c => c.unstocked268 && !c.heldBack && !boxed274.has(c.id));
+      if (!list.length) return null;
+      es();
+      const S = w.slots270 || {};
+      let best = null;
+      for (const [k, arr] of Object.entries(S)) {
+        if (!Array.isArray(arr)) continue;
+        const gaps = arr.filter(x => x === 0).length, free = gaps + arr.filter(x => x === null).length - (promised274[k] || 0);
+        if (free <= 0) continue;
+        const fits = list.filter(c => slotFits270(k, c));
+        if (!fits.length) continue;
+        const score = gaps * 3 + Math.min(free, fits.length) + Math.random();
+        if (!best || score > best.score) best = { k, score, ids: fits.slice(0, Math.min(max, free)).map(c => c.id) };
+      }
+      if (!best) {
+        // Every fixture is full: the new cards just go into back stock, no trip needed.
+        list.forEach(c => delete c.unstocked268);
+        Et(), Rt();
+        return null;
+      }
+      best.ids.forEach(id => boxed274.add(id));
+      promised274[best.k] = (promised274[best.k] || 0) + best.ids.length;
+      return { key: best.k, ids: best.ids };
+    };
+    window.__cstStockOne274 = (id, key) => {
+      if (boxed274.delete(id) && promised274[key]) promised274[key]--;
+      const card = w.shop.find(c => c.id === id);
+      if (!card || !card.unstocked268) return false;
+      delete card.unstocked268;
+      const arr = (w.slots270 || {})[key];
+      if (Array.isArray(arr) && slotFits270(key, card)) {
+        let i = arr.indexOf(0);
+        if (i < 0) i = arr.indexOf(null);
+        if (i >= 0) arr[i] = id;
+      }
+      Et(), Rt();
+      return true;
+    };
+    window.__cstStockDrop274 = (ids, key) => { (ids || []).forEach(id => { if (boxed274.delete(id) && promised274[key]) promised274[key]--; }); };
     window.__cstStockNext268 = (count = 1) => {
       const list = w.shop.filter(c => c.unstocked268 && !c.heldBack);
       if (!list.length) return 0;
@@ -41174,6 +41240,12 @@ void main() {
       id: "Staff4", name: "Hire floor associate", cost: 925,
       desc: "Faster checkout and more patient customers; $26 per day", requires: "Staff2"
     }, {
+      id: "Staff5", name: "Hire stock clerk", cost: 700,
+      desc: "Does nothing but restock: carries big boxes of new cards out from the back and fills gaps fast; $18 per day"
+    }, {
+      id: "Staff6", name: "Hire second stock clerk", cost: 1100,
+      desc: "Another dedicated stocker, for big shops and busy days; $18 per day", requires: "Staff5"
+    }, {
       id: "BreakRoom", name: "Staff break room", cost: 600,
       desc: "Staff mood drops half as fast each day", requires: "Staff1"
     }, {
@@ -41242,7 +41314,7 @@ void main() {
       const perDay = (w.unlocks.LoftDisplays2 ? 16 : 8) * (.6 + .6 * comfort236());
       if (L.sold >= Math.floor(ia() * perDay)) return;
       const shown = new Set(es().stocked.map(c => c && c.id));
-      const pool = w.shop.filter(c => c && !c.heldBack && !(c.unstocked268 && (nt("Staff2") || nt("Staff4"))) && !shown.has(c.id) && !Pf(c) && !(window.__cstHeld270 && window.__cstHeld270.has(c.id)));
+      const pool = w.shop.filter(c => c && !c.heldBack && !(c.unstocked268 && (nt("Staff2") || nt("Staff4") || nt("Staff5") || nt("Staff6"))) && !shown.has(c.id) && !Pf(c) && !(window.__cstHeld270 && window.__cstHeld270.has(c.id)));
       if (!pool.length) return;
       const card = pool[Math.floor(Math.random() * pool.length)];
       const price = Math.round(zr(card) * 100) / 100, book = wt(card);
@@ -41268,7 +41340,7 @@ void main() {
     const upkeep219 = { Sign: 2, Ads: 12, AdSocial: 25, AdRegional: 55, Booth: 90, LoyaltyProgram: 8, Climate: 4,
       SnackBar: 10, SnackBar2: 18, ArcadeCorner: 6, ArcadeCorner2: 12, RooftopSign: 3, EventStage: 30, VIPLounge: 40 };
     const adIds219 = ["Sign", "Ads", "AdSocial", "AdRegional", "Booth"];
-    const wages219 = { Staff1: 12, Staff2: 22, Staff3: 28, Staff4: 26 };
+    const wages219 = { Staff1: 12, Staff2: 22, Staff3: 28, Staff4: 26, Staff5: 18, Staff6: 18 };
     function biz() {
       const b = w.biz219 && typeof w.biz219 === "object" ? w.biz219 : (w.biz219 = {});
       if (typeof b.mood !== "number" || !isFinite(b.mood)) b.mood = 80;
@@ -41405,7 +41477,7 @@ void main() {
     }
 
     function staffCount() {
-      return ["Staff1", "Staff2", "Staff3", "Staff4"].filter(nt).length
+      return ["Staff1", "Staff2", "Staff3", "Staff4", "Staff5", "Staff6"].filter(nt).length
     }
 
     function finance() {
@@ -65679,57 +65751,79 @@ void main() {
     if (prints.some(p => p.tier === "CR" || p.tier === "Crown")) out.push([1.5, .002]);
     return out;
   }
-  function sampleCopies(base, creatureId, n, rand, into) {
-    const boosts = boostsFor(creatureId), wsum = boosts.reduce((t, x) => t + x[1], 0);
-    for (let i = 0; i < n; i++) {
-      let r = rand() * wsum, mult = 1;
-      for (const [m, wt] of boosts) { if ((r -= wt) <= 0) { mult = m; break; } }
-      const st = {};
-      Q_KEYS.forEach(k => st[k] = Math.round(base[k] * mult) + Math.floor(rand() * 21));
-      into.score.push(qualityScore(st));
-      if (into.stat) Q_KEYS.forEach(k => into.stat[k].push(st[k]));
+  // r274: exact percentiles instead of 1,500 random samples (which let any shiny copy beat every sample and show 100%).
+  // Levels don't count: these are the card's own stats (base x finish boost + DNA). Every finish the creature can come
+  // in is included at its real odds (standard, reverse, holo, Super Rare, Special Illustration Rare, Crown), and every
+  // DNA roll (0-20 per stat). The DNA part of the score has the same spread for every creature, so it is worked out once
+  // as a fine histogram and each creature/finish just shifts it.
+  const DNA_BIN = 1 / 20000;
+  let dnaHist = null;
+  function dnaCdf() {
+    if (dnaHist) return dnaHist;
+    qualityScore({ hp: 0, power: 0, defense: 0, speed: 0 });
+    const inv = Q_KEYS.map(k => 1 / statMean[k]), maxX = 20 * inv.reduce((t, v) => t + v, 0);
+    const n = Math.ceil(maxX / DNA_BIN) + 2, h = new Float64Array(n), unit = 1 / 194481;
+    for (let a = 0; a <= 20; a++) for (let b = 0; b <= 20; b++) for (let c = 0; c <= 20; c++) {
+      const x0 = a * inv[0] + b * inv[1] + c * inv[2];
+      for (let d = 0; d <= 20; d++) h[Math.floor((x0 + d * inv[3]) / DNA_BIN + 1e-9)] += unit;
     }
+    const cum = new Float64Array(n + 1);
+    for (let i = 0; i < n; i++) cum[i + 1] = cum[i] + h[i];
+    return dnaHist = { h, cum, n };
+  }
+  // Share of DNA rolls whose DNA part is below x (rolls in the same tiny bin count half, like a tie).
+  function dnaBelow(x) {
+    const H = dnaCdf(), i = Math.floor(x / DNA_BIN + 1e-9);
+    if (i < 0) return 0;
+    if (i >= H.n) return 1;
+    return H.cum[i] + H.h[i] / 2;
+  }
+  function finishShifts(base, creatureId) {
+    const boosts = boostsFor(creatureId), wsum = boosts.reduce((t, x) => t + x[1], 0);
+    return boosts.map(([m, wt]) => {
+      const st = {};
+      Q_KEYS.forEach(k => st[k] = Math.round(base[k] * m));
+      return { st, shift: qualityScore(st), w: wt / wsum };
+    });
   }
   const speciesRef = new Map();
-  function speciesSamples(info) {
-    if (speciesRef.has(info.creatureId)) return speciesRef.get(info.creatureId);
-    const ref = { score: [], stat: { hp: [], power: [], defense: [], speed: [] } };
-    sampleCopies(info.base, info.creatureId, 1500, sampleRand(9173 + info.creatureId * 7919), ref);
-    ref.score.sort((x, y) => x - y);
-    Q_KEYS.forEach(k => ref.stat[k].sort((x, y) => x - y));
-    speciesRef.set(info.creatureId, ref);
-    return ref;
+  function speciesShifts(info) {
+    if (!speciesRef.has(info.creatureId)) speciesRef.set(info.creatureId, finishShifts(info.base, info.creatureId));
+    return speciesRef.get(info.creatureId);
   }
   let allRef = null;
-  function allSamples() {
+  function allShifts() {
     if (allRef) return allRef;
-    const ref = { score: [] }, rand = sampleRand(424242);
+    const list = [];
     W().roster.filter(c => c.id !== 151 && (!c.story || !W().storyAvailable || W().storyAvailable(c))).forEach(c => {
       const pr = basePrint(c.id);
       if (!pr) return;
       const info = W().dna({ id: "qref-" + c.id, wildboundPrintId: pr.id, finish: "standard", brand: "wildbound" });
-      if (info) sampleCopies(info.base, c.id, 60, rand, ref);
+      if (info) list.push(...finishShifts(info.base, c.id));
     });
-    ref.score.sort((x, y) => x - y);
-    return allRef = ref;
+    const tot = list.reduce((t, x) => t + x.w, 0);
+    list.forEach(x => x.w /= tot);
+    return allRef = list;
   }
-  // Share of samples this value beats (ties count half), rounded down so 100% means it beats every sample.
-  function beatPct(arr, v) {
-    let lo = 0, hi = arr.length;
-    while (lo < hi) { const m = (lo + hi) >> 1; if (arr[m] < v) lo = m + 1; else hi = m; }
-    let eq = lo; while (eq < arr.length && arr[eq] === v) eq++;
-    return Math.floor((lo + (eq - lo) / 2) / Math.max(1, arr.length) * 100);
-  }
+  function beatShare(shifts, sc) { return shifts.reduce((t, f) => t + f.w * dnaBelow(sc - f.shift), 0); }
+  // Rounded down to 0.1%, so 100.0% only when it beats every possible copy.
+  const pct1 = p => Math.max(0, Math.min(100, Math.floor(p * 1000 + 1e-7) / 10));
   function quality(info) {
-    const ref = qualityRef(), sp = speciesSamples(info), stat = {}, base = {};
-    Q_KEYS.forEach(k => { stat[k] = beatPct(sp.stat[k], info.stats[k]); base[k] = pctOf(ref[k], info.base[k] + 10); });
+    const ref = qualityRef(), sp = speciesShifts(info), stat = {}, base = {};
+    Q_KEYS.forEach(k => {
+      const v = info.stats[k];
+      let p = 0;
+      sp.forEach(f => { const g = v - f.st[k], lo = Math.max(0, Math.min(21, g)), eq = g >= 0 && g <= 20 ? 1 : 0; p += f.w * (lo + eq / 2) / 21; });
+      stat[k] = pct1(p);
+      base[k] = pctOf(ref[k], info.base[k] + 10);
+    });
     const sc = qualityScore(info.stats);
-    const species = beatPct(sp.score, sc), all = beatPct(allSamples().score, sc);
+    const species = pct1(beatShare(sp, sc)), all = pct1(beatShare(allShifts(), sc));
     const grade = species >= 88 ? "S" : species >= 70 ? "A" : species >= 45 ? "B" : species >= 20 ? "C" : "D";
     return { stat, base, score: species, species, all, grade, word: { S: "Elite", A: "Great", B: "Good", C: "Okay", D: "Weak" }[grade] };
   }
   function qualityLine(qq, name) {
-    return "Grade " + qq.grade + " \u00b7 " + qq.word + ": better than " + qq.species + "% of " + name + " copies and " + qq.all + "% of all creatures.";
+    return "Grade " + qq.grade + " \u00b7 " + qq.word + ": better than " + qq.species.toFixed(1) + "% of " + name + " copies and " + qq.all.toFixed(1) + "% of all creatures (same level, every finish counted).";
   }
   const GRADE_COLOR = { S: "#d58cff", A: "#3ddc97", B: "#b5e35f", C: "#f6c453", D: "#ff6b6b" };
   const statColor = p => p >= 90 ? "#7cc8ff" : p >= 66 ? "#3ddc97" : p >= 33 ? "#f6c453" : "#ff6b6b";
@@ -67563,7 +67657,7 @@ void main() {
     routes: ROUTES,
     // Story creatures live in the Wildbound script (storyCreatures / storyPrints).
     debug: {
-      teleport(z, x = 0) { placeAt(x, z, Math.PI); }, collide, npcTalk, eventToday, eventState, roamToday, nursery, requestsToday, requestsPanel, requestMatches, rivalTeam, rivalCurrent, missions: MISSIONS, missionTeam, missionStep,
+      teleport(z, x = 0) { placeAt(x, z, Math.PI); }, collide, npcTalk, eventToday, eventState, roamToday, nursery, requestsToday, requestsPanel, requestMatches, rivalTeam, rivalCurrent, missions: MISSIONS, missionTeam, missionStep, quality, qualityLine,
       wild(id, lv) { return wildEncounter(ROUTES[0], { id, lv }); },
       roll: (i = 0) => rollWild(ROUTES[i]), weatherFor, weatherHere, conditionsFor, encounterTable,
       spots: () => world.areas.flatMap(i => i.spots || []), useSpot, fishTable, alphaFor, mapTab,
