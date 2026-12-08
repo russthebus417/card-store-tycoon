@@ -665,7 +665,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.08-r260</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.08-r261</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -51359,7 +51359,7 @@ void main() {
   };
 
   // --- The records: every track from the Wilds.
-  const FAM = { grove: "#4f8a3a", tide: "#2f6fa0", ember: "#c0532b", stone: "#8a7a62", gale: "#7fb7c9", dusk: "#6a4a8a", aurora: "#3f8f96", battle: "#b0303a", keys: "#e8e0cc", shred: "#d0782a", grunge: "#4a5a3a" };
+  const FAM = { grove: "#4f8a3a", tide: "#2f6fa0", ember: "#c0532b", stone: "#8a7a62", gale: "#7fb7c9", dusk: "#6a4a8a", aurora: "#3f8f96", battle: "#b0303a", keys: "#e8e0cc", shred: "#d0782a", grunge: "#4a5a3a", lounge: "#7a2a4a", roadhouse: "#a0522d", expo: "#2f8fd0" };
   const CATALOG = [
     ["area:mossgate", "Mossgate", "Town theme", 60, "grove"], ["area:tidewater", "Tidewater", "Town theme", 60, "tide"],
     ["area:emberfall", "Emberfall", "Town theme", 60, "ember"], ["area:stonehollow", "Stonehollow", "Town theme", 60, "stone"],
@@ -51379,7 +51379,11 @@ void main() {
     ["album:shred-rosa", "Desert Rosa", "Aaron's Shreds", 120, "shred"], ["album:shred-copper", "Copper Sun", "Aaron's Shreds", 120, "shred"],
     ["album:shred-caravan", "Midnight Caravan", "Aaron's Shreds", 120, "shred"],
     ["album:grunge-static", "Basement Static", "Russ Private Selection", 150, "grunge"], ["album:grunge-flannel", "Rainwater Flannel", "Russ Private Selection", 150, "grunge"],
-    ["album:grunge-gravel", "Gravel Choir", "Russ Private Selection", 150, "grunge"]
+    ["album:grunge-gravel", "Gravel Choir", "Russ Private Selection", 150, "grunge"],
+    // r261: the venue music from around town.
+    ["album:lounge-velvet", "Velvet Rope", "Casino Lounge", 95, "lounge"], ["album:lounge-highroller", "High Roller Swing", "Casino Lounge", 95, "lounge"],
+    ["album:roadhouse-taproom", "Taproom Shuffle", "Rally Room House Band", 95, "roadhouse"], ["album:roadhouse-overtime", "Overtime Rock", "Rally Room House Band", 95, "roadhouse"],
+    ["album:expo-showfloor", "Show Floor", "Convention Hall", 85, "expo"], ["album:expo-grandopening", "Grand Opening", "Convention Hall", 85, "expo"]
   ].map(([key, name, kind, price, fam]) => ({ key, name, kind, price, color: FAM[fam] }));
   const byKey = k => CATALOG.find(r => r.key === k);
   const music = () => window.WildsQuest && window.WildsQuest.music;
@@ -52409,6 +52413,7 @@ void main() {
     return { side, u: x - k, k, n, scoring: !!next && k === n - 1, next, seed: hash(g.id + ":" + Math.round(prev * 1e6) + ":" + k) };
   }
   const lerp = (a, b, t) => a + (b - a) * t;
+  const zoomFor = W => W < 500 ? .64 : 1;   // r261: the small TVs use a tighter camera so the players read
   const clamp01 = t => Math.max(0, Math.min(1, t));
   const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
   const phase = (p, a, b) => clamp01((p - a) / (b - a));
@@ -52535,7 +52540,7 @@ void main() {
       const a = alongPasses(raw, pt);
       ball = [a.pos[0], a.pos[1], a.passing ? .15 : 0]; holder = a.holder;
     }
-    const vis = 48, cu = Math.max(vis / 2 - 6, Math.min(L - vis / 2 + 6, ball[0] + dir * 5));
+    const vis = 48 * zoomFor(W) * (W < 500 ? .85 : 1), cu = Math.max(vis / 2 - 6, Math.min(L - vis / 2 + 6, ball[0] + dir * 5));
     const cam = camera(W, H, top, { cu, vis, wid: Wd, yf: .2, far: .62 });
     crowd(c, g, W, top, cam.yf - fh * .05);
     // Advertising boards behind the far touchline.
@@ -52620,7 +52625,7 @@ void main() {
       const a = alongPasses(raw, endShot ? P.u / .84 : P.u);
       ball = [a.pos[0], a.pos[1], 0];
     }
-    const vis = 36, cu = Math.max(vis / 2 - 3, Math.min(L - vis / 2 + 3, ball[0] + dir * 4));
+    const vis = 36 * zoomFor(W), cu = Math.max(vis / 2 - 3, Math.min(L - vis / 2 + 3, ball[0] + dir * 4));
     const cam = camera(W, H, top, { cu, vis, wid: Wd, yf: .26, far: .66 });
     crowd(c, g, W, top, cam.yf - fh * .02, true);
     c.fillStyle = "#1a1d26"; c.fillRect(0, cam.yf - fh * .02, W, H);
@@ -52718,7 +52723,8 @@ void main() {
       if (made) ball = [hoopU, 7.62, Math.max(0, 3.05 - q * 3.2) + (q > .9 ? Math.abs(Math.sin(q * 20)) * .2 : 0)];
       else { const reb = [hoopU - dir * (1.8 + r() * 1.5), 7.62 + (r() - .5) * 5]; ball = [lerp(hoopU, reb[0], q), lerp(7.62, reb[1], q), 3.1 + Math.sin(q * Math.PI) * 1 - q * 1.2]; }
     }
-    const cam = camera(W, H, top, { cu: L / 2, vis: 33, wid: Wd, yf: .3, far: .7 });
+    const bz = zoomFor(W), bvis = 33 * (bz < 1 ? .68 : 1);
+    const cam = camera(W, H, top, { cu: bz < 1 ? Math.max(bvis / 2 - 2, Math.min(L - bvis / 2 + 2, ball[0])) : L / 2, vis: bvis, wid: Wd, yf: bz < 1 ? .24 : .3, far: .7 });
     crowd(c, g, W, top, cam.yf - fh * .03, true);
     c.fillStyle = "#2a1e16"; c.fillRect(0, cam.yf - fh * .03, W, H);
     fill3(c, cam, rectPts(-2, -1.5, L + 2, Wd + 1.5), "#8a5a32");
@@ -52817,7 +52823,7 @@ void main() {
       else if (p < .4) { const t = (p - .33) / .07; ball = [lerp(qb[0], rb[0], t), lerp(vc, rb[1], t), 1]; carrier = "rb"; }
       else { const t = ease(phase(p, .4, .85)); ball = [lerp(rb[0], U(nextY), t), lerp(rb[1], vc + (prng() - .5) * 10, t) + Math.sin(t * 6) * .8, 1]; carrier = "rb"; }
     }
-    const vis = 40, cu = Math.max(vis / 2 - 8, Math.min(120 - vis / 2 + 8, (carrier === "air" && isKick ? ball[0] : ball[0] + dir * 6)));
+    const vis = 40 * zoomFor(W), cu = Math.max(vis / 2 - 8, Math.min(120 - vis / 2 + 8, (carrier === "air" && isKick ? ball[0] : ball[0] + dir * 6)));
     const cam = camera(W, H, top, { cu, vis, wid: Wd, yf: .22, far: .7 });
     crowd(c, g, W, top, cam.yf - fh * .04);
     c.fillStyle = "#2c6e2e"; c.fillRect(0, cam.yf - fh * .04, W, H);
@@ -52978,7 +52984,7 @@ void main() {
   function drawMma(c, g, W, H, f, now, top, fh) {
     {
       // MMA: a side view of the cage, two fighters trading shots under the lights.
-      const fl = top + fh * .82, S2 = fh * .56;
+      const fl = top + fh * .86, S2 = fh * .5;
       const bg = c.createLinearGradient(0, top, 0, fl);
       bg.addColorStop(0, "#07070b"); bg.addColorStop(1, "#1b1824");
       c.fillStyle = bg; c.fillRect(0, top, W, fh);
@@ -53044,16 +53050,18 @@ void main() {
     dot(c, sh[0] + S * .1 * dir, sh[1] - S * .05, S * .055, glove);
     dot(c, lead[0], lead[1], S * .055, glove);
   }
+  const clamp01b = t => Math.max(0, Math.min(1, t));
   function flashFor(g, f, s) {
     if (s !== "live" && !(g.sport === "mma" && s === "final" && f - g.res.end < .03)) return null;
-    const win = g.sport === "mma" ? .03 : .014;
+    const win = { mma: .03, basketball: .007, football: .011, soccer: .013, hockey: .012, baseball: .009 }[g.sport];
     for (let i = g.res.ev.length - 1; i >= 0; i--) {
       const e = g.res.ev[i];
       if (e.t > f) continue;
       if (f - e.t > win) break;
-      if (g.sport === "mma") { if (e.kind === "finish" || e.kind === "knockdown") return { e, text: e.kind === "finish" ? (e.method.includes("decision") ? "DECISION!" : e.method.toUpperCase() + "!") : "KNOCKDOWN!" }; continue; }
-      const word = { football: e.pts >= 6 ? "TOUCHDOWN!" : e.pts === 3 ? "FIELD GOAL" : "SAFETY", basketball: e.pts === 3 ? "THREE!" : "", baseball: e.pts === 4 ? "GRAND SLAM!" : e.pts > 1 ? "HOME RUN!" : "RUN SCORES", hockey: "GOAL!", soccer: "GOAL!" }[g.sport];
-      if (word) return { e, text: word };
+      if (g.sport === "mma") { if (e.kind === "finish" || e.kind === "knockdown") return { e, text: e.kind === "finish" ? (e.method.includes("decision") ? "DECISION!" : e.method.toUpperCase() + "!") : "KNOCKDOWN!", small: e.kind !== "finish", age: (f - e.t) / win }; continue; }
+      const word = { football: e.pts >= 6 ? "TOUCHDOWN!" : e.pts === 3 ? "FIELD GOAL" : "SAFETY", basketball: e.pts === 3 ? "3 PTS" : "", baseball: e.pts === 4 ? "GRAND SLAM!" : e.pts > 1 ? "HOME RUN!" : "", hockey: "GOAL!", soccer: "GOAL!" }[g.sport];
+      if (word) return { e, text: word, small: g.sport === "basketball" || (g.sport === "football" && e.pts < 6), age: (f - e.t) / win };
+      if (g.sport === "basketball" || g.sport === "baseball") return null;
     }
     return null;
   }
@@ -53099,11 +53107,24 @@ void main() {
     // Big moments flash across the screen.
     const fl = flashFor(g, f, s);
     if (fl) {
-      const t = fl.e.side ? k1 : k0;
-      c.globalAlpha = .88; c.fillStyle = t.primary; c.fillRect(0, H * .44, W, H * .2); c.globalAlpha = 1;
-      c.fillStyle = lum(t.primary) > .55 ? "#111" : "#fff"; c.textAlign = "center";
-      c.font = "900 " + Math.round(H * .12) + "px system-ui,sans-serif";
-      c.fillText(fl.text, W / 2, H * .54, W * .9);
+      // r261: big plays slide in as a lower-third banner and fade; small plays get a corner tag.
+      const t = fl.e.side ? k1 : k0, a = clamp01b(fl.age), fade = a < .12 ? a / .12 : a > .75 ? (1 - a) / .25 : 1;
+      const tc = lum(t.primary) > .55 ? "#111" : "#fff";
+      c.save(); c.globalAlpha = Math.max(0, Math.min(1, fade)); c.textBaseline = "middle";
+      if (fl.small) {
+        c.font = "900 " + Math.round(H * .07) + "px system-ui,sans-serif";
+        const label = t.abbr + "  " + fl.text, tw = c.measureText(label).width + H * .08, x = W * .03, y = H * .8, h = H * .1;
+        c.fillStyle = "rgba(8,10,16,.85)"; c.fillRect(x, y, tw + h * .25, h);
+        c.fillStyle = t.primary; c.fillRect(x, y, h * .25, h);
+        c.fillStyle = "#ffd45e"; c.textAlign = "left"; c.fillText(label, x + h * .45, y + h * .52);
+      } else {
+        const slide = a < .12 ? (1 - a / .12) * W * .3 : 0, y = H * .72, h = H * .15;
+        c.fillStyle = t.primary; c.fillRect(W * .06 - slide, y, W * .88, h);
+        c.fillStyle = t.secondary; c.fillRect(W * .06 - slide, y + h * .86, W * .88, h * .14);
+        c.fillStyle = tc; c.textAlign = "center"; c.font = "900 " + Math.round(h * .62) + "px system-ui,sans-serif";
+        c.fillText(t.abbr + " · " + fl.text, W / 2 - slide, y + h * .46, W * .82);
+      }
+      c.restore();
     }
     const age = opts.finalAge == null ? 1e9 : opts.finalAge;
     if (s === "final" && !opts.noFinalCard && (g.sport !== "mma" || age > 1800 || f - g.res.end > .04)) {
