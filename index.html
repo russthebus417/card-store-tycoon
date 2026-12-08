@@ -665,7 +665,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.08-r269</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.08-r271</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -35714,6 +35714,7 @@ void main() {
       H.vipTalked = false;
       H.staffSeen265 = false;
       H.staffTalked265 = false;
+      H.took270 = false; H.slot270 = null; H.stops270 = null; H.stopI270 = 0; H.taken270 = [];
       if (H.mesh && H.mesh.userData.vipMark) H.mesh.userData.vipMark.visible = false;
       let Y = Math.random() < .5,
         Z = Y ? {
@@ -35768,6 +35769,22 @@ void main() {
       }], H.pi = 0, H.route76 = null, H.bought = !1, H.shelf = U, H
     }
 
+    // r270: send a customer to the exact slot of the card they want (not just the first shelf).
+    function retarget270(H, key, idx) {
+      const V = pe[key];
+      if (!H || !V || !H.path || !H.path[2]) return;
+      const pip = V.pips && V.pips[idx];
+      let px = V.position.x, pz = V.position.z;
+      if (pip) { const v = pip.position.clone(); pip.getWorldPosition(v); px = v.x; pz = v.z; }
+      let ue;
+      if (String(key).indexOf("Display") === 0 || key === "WaxCase" || key === "GradedCase" || key === "RegisterCase") ue = { x: px, z: V.position.z + (V.position.z < 2 ? 1.35 : -1.35) };
+      else { const Ce = V.position.x < 0 ? 1.65 : V.position.x > 0 ? -1.65 : 0; ue = { x: V.position.x + Ce, z: pz }; }
+      if (Ui(ue.x, ue.z)) return;
+      H.path[2] = ue; H.shelf = key; H.slot270 = idx; H.route76 = null;
+    }
+    // Cards customers have taken off a fixture and are carrying (id -> fixture). The shop leaves those slots empty.
+    const held270 = new Map();
+    window.__cstHeld270 = held270;
     // r265: floor staff. The sales assistant and floor associate walk the shop: they restock a fixture after a customer
     // picks a card from it, go over and chat with browsing customers, and tidy shelves when it's quiet.
     var restockQ265 = [];
@@ -35813,8 +35830,11 @@ void main() {
       // 1. Restock where a card was just picked up.
       while (restockQ265.length) {
         const id = restockQ265.shift(), sp = staffSpot265(id);
-        if (sp && !taken.some(j => j.kind === "stock" && j.id === id)) return { kind: "stock", id, ...sp, t: 3 + Math.random() * 1.5 };
+        if (sp && !taken.some(j => j.kind === "stock" && j.id === id)) return { kind: "stock", id, ...sp, t: .6 + Math.random() * .3 };
       }
+      // 1b. r270: any other gap that a card in the back could fill.
+      const holes = window.__cstHoles270 ? window.__cstHoles270() : [];
+      for (const id of holes) { const sp = staffSpot265(id); if (sp && !taken.some(j => j.kind === "stock" && j.id === id)) return { kind: "stock", id, ...sp, t: .6 + Math.random() * .3 }; }
       // 2. Chat with a browsing customer nobody has talked to.
       if (Math.random() < .7) {
         const pool = ge.filter(y => y.alive && y.mesh.visible && !y.staffTalked265 && (y.phase === "browse" || (y.phase === "enter" && y.pi >= 2)) && y.mesh.position.z > 1 && !taken.some(j => j.cust === y));
@@ -35826,7 +35846,8 @@ void main() {
       return { kind: "wait", x: m.position.x, z: m.position.z, t: 1 + Math.random() * 2, arrived: true };
     }
     function floorStaff265(dt) {
-      ge.forEach(y => { if (y.alive && y.payload && y.shelf && y.pi >= 4 && !y.staffSeen265) { y.staffSeen265 = true; if (restockQ265.length < 8) restockQ265.push(y.shelf); } });
+      // r270: forget cards that are no longer being carried (bought, or put back when the customer gave up).
+      if (held270.size) { const live = new Set(ge.filter(y => y.alive && y.payload?.card).flatMap(y => y.taken270 || [])); for (const id of [...held270.keys()]) if (!live.has(id)) held270.delete(id); }
       const roam = ROAMERS265.map(i => staffModels[i]).filter(m => m && m.visible);
       if (!roam.length) { restockQ265.length = 0; return; }
       roam.forEach((m, k) => {
@@ -35875,6 +35896,7 @@ void main() {
           staffBox268(m, false);
           window.__cstStockNext268 && window.__cstStockNext268(3);
         }
+        if (job.t <= 0 && job.kind === "stock") window.__cstFillHoles270 && window.__cstFillHoles270(job.id);   // r270: the gap is filled once they're there
         if (job.t <= 0) { if (job.kind === "fetch") staffBox268(m, false); m.userData.job = null; staffArms265(m, "", 0, k); }
       });
     }
@@ -35891,7 +35913,7 @@ void main() {
       m.userData.box268.visible = !!on
     }
     window.__cstRestock265 = id => restockQ265.push(id);
-    window.__cstStaff265 = () => staffModels.map((m, i) => ({ i, vis: m.visible, x: +m.position.x.toFixed(2), z: +m.position.z.toFixed(2), job: m.userData.job ? m.userData.job.kind + (m.userData.job.arrived ? '*' : '') : null, q: restockQ265.length })).concat([{ cust: ge.filter(y => y.alive).map(y => y.phase + ':' + y.pi + ':' + (y.payload ? 'P' : '') + ':' + y.shelf + ':' + y.mesh.position.z.toFixed(1)) }]);
+    window.__cstStaff265 = () => staffModels.map((m, i) => ({ i, vis: m.visible, x: +m.position.x.toFixed(2), z: +m.position.z.toFixed(2), job: m.userData.job ? m.userData.job.kind + (m.userData.job.arrived ? '*' : '') : null, q: restockQ265.length })).concat([{ cust: ge.filter(y => y.alive).map(y => y.phase + ':' + y.pi + ':' + (y.payload ? 'P' : '') + ':' + y.shelf + (y.slot270 != null ? '#' + y.slot270 : '') + (y.took270 ? 'T' : '') + (y.stops270 ? '[' + y.stopI270 + '/' + y.stops270.length + ']' : '') + ':' + y.mesh.position.x.toFixed(1) + ',' + y.mesh.position.z.toFixed(1)) }]);
     function route76(start, end) {
       let obstacles = fe.concat(Object.values(Se));
       const parkedCar = e.userData.parkedCarBounds?.();
@@ -36072,6 +36094,31 @@ void main() {
           return
         }
         let queueIndex = -1;
+        if (Y.pi === 3 && !Y.took270 && Y.payload?.card && !Y.checkoutDone) {
+          // r270: the customer takes the card off the fixture: its slot stays empty until staff refill it.
+          // r271: customers with several stops take each card in turn, then head for the till.
+          const take = id => {
+            held270.set(id, Y.shelf); Y.taken270.push(id);
+            const k = window.__cstTake270 ? window.__cstTake270(id) : null;
+            if ((k || Y.shelf) && restockQ265.length < 8) restockQ265.push(k || Y.shelf);
+          };
+          const stops = Y.stops270;
+          if (stops && Y.stopI270 < stops.length) {
+            const sp = stops[Y.stopI270++], here = window.__cstSlotOf270 && window.__cstSlotOf270(sp.id);
+            if (here && !held270.has(sp.id)) take(sp.id);
+            else if (Y.payload.extras) Y.payload.extras = Y.payload.extras.filter(c => c.id !== sp.id);   // someone beat them to it
+            while (Y.stopI270 < stops.length) {
+              const nx = stops[Y.stopI270], loc = window.__cstSlotOf270 && window.__cstSlotOf270(nx.id);
+              if (loc && !held270.has(nx.id)) { retarget270(Y, loc.key, loc.index); Y.pi = 2; Y.phase = "enter"; return; }
+              if (Y.payload.extras) Y.payload.extras = Y.payload.extras.filter(c => c.id !== nx.id);
+              Y.stopI270++;
+            }
+            Y.took270 = true;
+          } else {
+            Y.took270 = true;
+            take(Y.payload.card.id);
+          }
+        }
         if (Y.pi === 3 && !Y.ushered) {
           if (Y.checkoutDone) {
             Y.pi++;
@@ -37015,6 +37062,9 @@ void main() {
       setPlaques,
       setView: Yr,
       spawnCustomer: Eo,
+      retarget270: retarget270,
+      setStops270: (H, stops) => { if (!H || !stops.length) return; H.stops270 = stops; H.stopI270 = 0; retarget270(H, stops[0].key, stops[0].index); },
+      crowd270: () => { const m = {}; ge.forEach(y => { if (!y.alive || y.checkoutDone || y.pi > 3) return; const ks = new Set([y.shelf, ...(y.stops270 || []).slice(y.stopI270 || 0).map(s => s.key)]); ks.forEach(k => { if (k) m[k] = (m[k] || 0) + 1; }); }); return m; },
       setCustomerEntryClosed,
       tick: ii,
       forceClearCustomers,
@@ -37447,6 +37497,7 @@ void main() {
       if (t.where230 && typeof t.where230 === "object" && !Array.isArray(t.where230)) e.where230 = t.where230;
       if (t.upstairs236 && typeof t.upstairs236 === "object" && !Array.isArray(t.upstairs236)) e.upstairs236 = t.upstairs236;
       if (t.loft237 && typeof t.loft237 === "object" && !Array.isArray(t.loft237)) e.loft237 = t.loft237;
+      if (t.slots270 && typeof t.slots270 === "object" && !Array.isArray(t.slots270)) e.slots270 = t.slots270;
       if (t.records238 && typeof t.records238 === "object" && !Array.isArray(t.records238)) e.records238 = t.records238;
       if (t.convPay238 && typeof t.convPay238 === "object" && Array.isArray(t.convPay238.paid)) e.convPay238 = t.convPay238;
       if (t.music238 && typeof t.music238 === "object" && Array.isArray(t.music238.owned)) e.music238 = t.music238;
@@ -37818,7 +37869,8 @@ void main() {
     function es() {
       let plan = fixturePlan(),
         floorStaff = nt("Staff2") || nt("Staff4"),
-        t = $M().filter(c => !c.heldBack && !Pf(c) && !(floorStaff && c.unstocked268)),
+        held = window.__cstHeld270 || new Map(),
+        t = $M().filter(c => !c.heldBack && !Pf(c) && !(floorStaff && c.unstocked268) && !held.has(c.id)),
         waxSlots = plan.WaxCase || 0,
         gradedSlots = plan.GradedCase || 0,
         regN = plan.RegisterCase || 0,
@@ -37868,20 +37920,105 @@ void main() {
       while (graded.length < gradedSlots && cursor < rest.length) graded.push(rest[cursor++]);
       while (wax.length < waxSlots && cursor < rest.length) wax.push(rest[cursor++]);
       rest = fillDisplays(rest.slice(cursor), bySport.get("mixed"));
-      const cases = Object.values(displayCards).flat();
       const shelfSlots = ff();
-      const shelves = rest.slice(0, shelfSlots);
+      // r270: cards keep their slot. The natural plan above only says where a card *would* go; slots270 remembers
+      // where each card actually sits. A card a customer picks up leaves a gap (0) that stays empty until floor staff
+      // refill it (fillHoles270); without floor staff gaps refill at once. Never-used slots fill straight away.
+      const nat = {};
+      let si = 0;
+      for (const [k, n] of Object.entries(plan)) {
+        if (!n) continue;
+        if (k.startsWith("Shelf")) { nat[k] = rest.slice(si, si + n); si += n; }
+        else if (k.startsWith("Display")) nat[k] = displayCards[k] || [];
+        else if (k === "RegisterCase") nat[k] = register;
+        else if (k === "GradedCase") nat[k] = graded;
+        else if (k === "WaxCase") nat[k] = wax;
+      }
+      const slotMap = placeSlots270(plan, nat, t, floorStaff);
+      const out = {};
+      const tById = new Map(t.map(c => [c.id, c]));
+      for (const [k, arr] of Object.entries(slotMap)) out[k] = arr.map(id => id ? tById.get(id) || null : null);
+      for (const k of Object.keys(displayCards)) displayCards[k] = (out[k] || []).filter(Boolean);
+      const shelfKeys = Object.keys(plan).filter(k => k.startsWith("Shelf") && plan[k]);
+      const shelves = shelfKeys.flatMap(k => (out[k] || []).filter(Boolean));
+      const reg2 = (out.RegisterCase || []).filter(Boolean), gr2 = (out.GradedCase || []).filter(Boolean), wax2 = (out.WaxCase || []).filter(Boolean);
+      const cases = Object.values(displayCards).flat();
+      const stocked = reg2.concat(gr2, cases, shelves, wax2), placed = new Set(stocked.map(c => c.id));
       return {
         cases,
         displayCards,
-        register,
-        graded,
+        register: reg2,
+        graded: gr2,
         shelves,
-        wax,
-        stocked: register.concat(graded, cases, shelves, wax),
-        back: rest.slice(shelfSlots).concat(sealed.slice(waxSlots))
+        wax: wax2,
+        slots: out,
+        stocked,
+        back: t.filter(c => !placed.has(c.id))
       }
     }
+    function slotFits270(k, c) {
+      if (!c) return false;
+      if (k === "WaxCase") return $e(c);
+      if ($e(c)) return false;
+      if (k.startsWith("Display")) { const sp = displaySport(k); return sp === "mixed" || (c.wildboundPrintId ? "wildbound" : bg(c)) === sp; }
+      return true;
+    }
+    let slotCache270 = null;
+    function placeSlots270(plan, nat, t, floorStaff) {
+      const S = w.slots270 && typeof w.slots270 === "object" ? w.slots270 : (w.slots270 = {});
+      const byId = new Map(t.map(c => [c.id, c])), used = new Set(), res = {};
+      for (const [k, n] of Object.entries(plan)) {
+        if (!n) continue;
+        const old = Array.isArray(S[k]) ? S[k] : [];
+        res[k] = Array.from({ length: n }, (_, i) => {
+          const id = old[i];
+          if (id && byId.has(id) && !used.has(id)) { used.add(id); return id; }
+          return id === 0 && floorStaff ? 0 : null;   // 0 = a gap a customer left, waiting for staff
+        });
+      }
+      // Empty slots that aren't waiting for staff fill straight away: first with what the natural plan wanted there,
+      // then with any card that fits.
+      const fill = (k, arr, pool) => { for (let i = 0; i < arr.length; i++) { if (arr[i] !== null) continue; const c = pool.find(x => !used.has(x.id) && slotFits270(k, x)); if (!c) return; arr[i] = c.id; used.add(c.id); } };
+      for (const [k, arr] of Object.entries(res)) fill(k, arr, nat[k] || []);
+      for (const [k, arr] of Object.entries(res).sort((x, y) => x[0].startsWith("Shelf") - y[0].startsWith("Shelf"))) fill(k, arr, t);
+      for (const k of Object.keys(S)) if (!res[k]) delete S[k];
+      Object.assign(S, res);
+      return res;
+    }
+    // Floor staff refill the gaps in one fixture (or anywhere when key is null) from cards waiting in the back.
+    function fillHoles270(key, max = 99) {
+      const st = es(), S = w.slots270 || {}, placed = new Set(st.stocked.map(c => c.id)), back = st.back.filter(c => !placed.has(c.id));
+      let n = 0;
+      for (const k of key ? [key] : Object.keys(S)) {
+        const arr = S[k];
+        if (!Array.isArray(arr)) continue;
+        for (let i = 0; i < arr.length && n < max; i++) {
+          if (arr[i] !== 0) continue;
+          const j = back.findIndex(c => slotFits270(k, c));
+          if (j < 0) continue;
+          arr[i] = back[j].id; back.splice(j, 1); n++;
+        }
+      }
+      if (n) { Et(), Rt(); }
+      return n;
+    }
+    window.__cstFillHoles270 = fillHoles270;
+    window.__cstHoles270 = () => {
+      const S = w.slots270 || {}, keys = Object.keys(S).filter(k => Array.isArray(S[k]) && S[k].includes(0));
+      if (!keys.length) return [];
+      const back = es().back;
+      return keys.filter(k => back.some(c => slotFits270(k, c)));
+    };
+    // A customer took a card off a fixture: leave its slot empty and redraw.
+    window.__cstTake270 = id => {
+      const S = w.slots270 || {};
+      let where = null;
+      for (const [k, arr] of Object.entries(S)) { const i = Array.isArray(arr) ? arr.indexOf(id) : -1; if (i >= 0) { arr[i] = 0; where = k; } }
+      Rt();
+      return where;
+    };
+    // Where a card sits right now: { key, index }.
+    window.__cstSlotOf270 = id => { const S = w.slots270 || {}; for (const [k, arr] of Object.entries(S)) { const i = Array.isArray(arr) ? arr.indexOf(id) : -1; if (i >= 0) return { key: k, index: i }; } return null; };
 
     function sg(t, e, i) {
       let n = wt(t),
@@ -37976,6 +38113,8 @@ void main() {
 
     function ag(t) {
       if (!t) return !1;
+      const hk = window.__cstHeld270 && window.__cstHeld270.get(t.id);
+      if (hk) return /^(Display|RegisterCase)/.test(hk);
       let stocked = es();
       return stocked.cases.some(e => e.id === t.id) || (stocked.register || []).some(e => e.id === t.id)
     }
@@ -38041,6 +38180,7 @@ void main() {
       if (!list.length) return 0;
       list.slice(0, count).forEach(c => delete c.unstocked268);
       Et(), Rt();
+      fillHoles270(null, count);
       return Math.min(count, list.length)
     };
     function Ue(t) {
@@ -38547,14 +38687,53 @@ void main() {
         vipMark(l, true);
         Ue("A VIP walked in. They will want a word before they buy.")
       }
+      // r271: spread shoppers around the store. Cards on fixtures other customers are already heading to count for less.
+      const crowd = le.crowd270 ? le.crowd270() : {}, keyOf = c => (window.__cstSlotOf270 && window.__cstSlotOf270(c.id) || {}).key;
+      const spreadPick = list => {
+        if (!list.length) return null;
+        const wts = list.map(c => 1 / (1 + 3 * (crowd[keyOf(c)] || 0)));
+        let x = Math.random() * wts.reduce((a, b) => a + b, 0);
+        for (let i = 0; i < list.length; i++) { x -= wts[i]; if (x <= 0) return list[i]; }
+        return list[list.length - 1];
+      };
       if (l && r.length && Math.random() <= c) {
-        let card = l.isVIP ? r.slice().sort((a, b) => wt(b) - wt(a))[0] : r[Math.floor(Math.random() * r.length)],
+        let card = l.isVIP ? r.slice().sort((a, b) => wt(b) - wt(a))[0] : spreadPick(r),
           premium = newsPremium(card),
           commit = Math.max(.4, Math.min(1.2, .92 + premium * 1.2));
         Math.random() <= Math.min(1, commit) && (l.payload = {
           card,
           type: n
-        })
+        });
+        if (l.payload && !l.isVIP && le.setStops270) {
+          // r271: some customers pick up a couple more cards from other spots in the store on the way.
+          const roll = Math.random(), more = roll < .1 ? 2 : roll < .38 ? 1 : 0, extras = [], keys = new Set([keyOf(card)]);
+          let budget = (l.wallet || 40) - zr(card, ag(card));
+          for (let k = 0; k < more; k++) {
+            const pool = t.filter(x => x.id !== card.id && !extras.includes(x) && !$e(x) && !keys.has(keyOf(x)) && zr(x, ag(x)) <= budget * .9 &&
+              (!n.goldPlusOrGraded || u1(x)));
+            const x = spreadPick(pool);
+            if (!x) break;
+            extras.push(x); keys.add(keyOf(x)); budget -= zr(x, ag(x));
+          }
+          l.payload.extras = extras;
+          const stops = extras.concat([card]).map(x => ({ id: x.id, ...(window.__cstSlotOf270 && window.__cstSlotOf270(x.id) || {}) })).filter(x => x.key);
+          le.setStops270(l, stops);
+        } else {
+          // r270: walk to wherever that card actually sits.
+          const loc = l.payload && window.__cstSlotOf270 && window.__cstSlotOf270(card.id);
+          if (loc && le.retarget270) le.retarget270(l, loc.key, loc.index)
+        }
+      }
+      if (l && !l.payload && le.retarget270) {
+        // r271: browsers who aren't buying wander to a quiet, stocked fixture instead of all crowding one shelf.
+        const st = es(), opts = [];
+        for (const [k, arr] of Object.entries(st.slots || {})) arr.forEach((c2, i) => { if (c2) opts.push([k, i]); });
+        if (opts.length) {
+          const wts = opts.map(([k]) => 1 / (1 + 3 * (crowd[k] || 0)));
+          let x = Math.random() * wts.reduce((a, b) => a + b, 0), pick = opts[0];
+          for (let i = 0; i < opts.length; i++) { x -= wts[i]; if (x <= 0) { pick = opts[i]; break; } }
+          le.retarget270(l, pick[0], pick[1]);
+        }
       }
     }
 
@@ -39162,7 +39341,8 @@ void main() {
         i = {},
         shelfI = 0;
       Object.entries(plan).forEach(([k, n]) => {
-        if (k.startsWith("Shelf")) i[k] = Array.from({
+        if (stock.slots && stock.slots[k]) i[k] = stock.slots[k].slice();
+        else if (k.startsWith("Shelf")) i[k] = Array.from({
           length: n
         }, () => stock.shelves[shelfI++] || null);
         else if (k.startsWith("Display")) {
@@ -39370,6 +39550,19 @@ void main() {
       }
       w.shop.splice(r, 1), t && (t.wallet = Math.max(0, (t.wallet || 0) - i), t.spent = (t.spent || 0) + i),
         registerSound(), Is(i, !0), Mf(i), pg();
+      // r271: extra cards picked up on the way ring up at the asking price.
+      const held = window.__cstHeld270 || new Map();
+      for (const x of (e && e.extras) || []) {
+        const ix = w.shop.findIndex(c => c.id === x.id);
+        if (ix < 0 || Pf(w.shop[ix])) continue;
+        const c = w.shop[ix], price = zr(c, /^(Display|RegisterCase)/.test(held.get(c.id) || ""));
+        if (t && (t.wallet || 0) < price) continue;
+        w.shop.splice(ix, 1);
+        if (t) t.wallet = Math.max(0, (t.wallet || 0) - price), t.spent = (t.spent || 0) + price;
+        Is(price, !0), Mf(price), pg();
+        vf(c, e && e.type && e.type.name || "Customer", price, wt(c));
+        saleChip263(Ci(c), price);
+      }
       if (t && !t.served238) t.served238 = 1, records238().customers += 1;
       let a = e && e.type && e.type.name || "Customer";
       vf(s, a, i, wt(s));
@@ -41049,7 +41242,7 @@ void main() {
       const perDay = (w.unlocks.LoftDisplays2 ? 16 : 8) * (.6 + .6 * comfort236());
       if (L.sold >= Math.floor(ia() * perDay)) return;
       const shown = new Set(es().stocked.map(c => c && c.id));
-      const pool = w.shop.filter(c => c && !c.heldBack && !(c.unstocked268 && (nt("Staff2") || nt("Staff4"))) && !shown.has(c.id) && !Pf(c));
+      const pool = w.shop.filter(c => c && !c.heldBack && !(c.unstocked268 && (nt("Staff2") || nt("Staff4"))) && !shown.has(c.id) && !Pf(c) && !(window.__cstHeld270 && window.__cstHeld270.has(c.id)));
       if (!pool.length) return;
       const card = pool[Math.floor(Math.random() * pool.length)];
       const price = Math.round(zr(card) * 100) / 100, book = wt(card);
