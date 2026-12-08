@@ -665,7 +665,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.08-r276</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.08-r277</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -35858,7 +35858,7 @@ void main() {
       const clerks = staffModels.filter((o, i) => STOCKERS274.includes(i) && o.visible).length;
       if (un && un.ready && (stocker || !clerks || un.free >= 14)) {
         const slot = taken.filter(j => j.kind === "fetch").length % 3;
-        return { kind: "fetch", stage: 0, x: BACKDOOR_X275 + (slot - 1) * .25, z: p - .62, fx: BACKDOOR_X275, fz: p + 1, t: stocker ? .7 : 1.1, speed: stocker ? 2.6 : 1.9, cap: stocker ? 12 : 6 };
+        return { kind: "fetch", stage: 0, x: BACKDOOR_X275 + (slot - 1) * .25, z: p - .62, fx: BACKDOOR_X275, fz: p + 1, t: stocker ? .7 : 1.1, speed: stocker ? 2.6 : 2.2, cap: stocker ? 14 : 10 };
       }
       // 1. Restock where a card was just picked up.
       while (restockQ265.length) {
@@ -36781,7 +36781,7 @@ void main() {
     function ii(U, H, commute) {
       Iu(U);
       ce.position.y = characterGround(ce.position.x,ce.position.z);
-      Wr(U), xi(U), Ru(U), ze(), !commute && Co(U, H), Ht(U), e.userData.lifeFrame84?.(), worldPolishFrame(U), s.render(e, n), ++
+      Wr(U), xi(U), Ru(U), ze(), commute ? floorStaff265(U) : Co(U, H), Ht(U), e.userData.lifeFrame84?.(), worldPolishFrame(U), s.render(e, n), ++
         graphicsDiagFrames % 180 === 0 && window.__cardStoreGraphicsReport && window.__cardStoreGraphicsReport(s
           .getContext().isContextLost() ? "WebGL context is lost" : "Renderer running")
     }
