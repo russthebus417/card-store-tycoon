@@ -665,7 +665,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.08-r256</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.08-r259</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -48705,13 +48705,22 @@ void main() {
     crit: "High critical-hit chance (1 in 4)",
     haste: "Sharply raises the user's Speed",
     weaken: "Lowers the foe's Power",
-    veil: "Blocks all damage this turn. Fails if used twice in a row"
+    veil: "Blocks all damage this turn. Fails if used twice in a row",
+    sleep: "Puts the foe to sleep for 1–3 turns: it can't move. A creature that just woke can't be put back to sleep for 2 turns",
+    toxic: "Badly poisons the foe: it loses 1/16 HP, then 2/16, up to 5/16 each turn",
+    fixed: "Always deals damage equal to the user's level, whatever the stats or types",
+    pain: "Adds the user's and the foe's HP together and shares it out evenly",
+    reversal: "The lower the user's HP, the harder it hits: up to 200 power",
+    haze: "Wipes away every stat raise and drop on both sides",
+    rest: "The user sleeps for 2 turns, restoring all its HP and curing its status",
+    yawn: "Makes the foe drowsy: it falls asleep at the end of the next turn unless it switches out",
+    dreamfeast: "Double power against a sleeping foe, and heals the user by half the damage dealt"
   });
   // [name, power, accuracy, uses, effect, chance%]. Pool sizes and slot order are fixed so that every
   // copy's DNA keeps choosing the same slots: change a slot's move in place, never add or remove one.
   const wildsMovePools = Object.freeze({
     Grove: [["Vine Lash", 45, 100, 20, ""], ["Seed Volley", 20, 95, 15, "multi"], ["Rootbind", 35, 100, 15, "root", 100],
-      ["Pollen Mend", 0, 100, 8, "heal"], ["Bark Brace", 0, 100, 10, "guard"], ["Overgrowth", 95, 80, 5, ""],
+      ["Pollen Mend", 0, 100, 8, "heal"], ["Drowse Spores", 0, 75, 10, "sleep", 100], ["Overgrowth", 95, 80, 5, ""],
       ["Sap Leech", 50, 100, 10, "drain"]],
     Ember: [["Ember Snap", 45, 100, 20, ""], ["Scorch", 40, 100, 15, "burn", 50], ["Flame Fang", 65, 95, 10, "flinch", 20],
       ["Kindle", 0, 100, 10, "boost"], ["Cinderfall", 100, 85, 5, "recoil"], ["Spark Dart", 35, 100, 15, "quick"],
@@ -48729,9 +48738,9 @@ void main() {
       ["Moonsip", 50, 100, 10, "drain"], ["Eclipse Fall", 95, 80, 5, ""], ["Dread Howl", 0, 100, 10, "weaken", 100],
       ["Gloom Pulse", 60, 95, 10, "hex", 25]],
     Aurora: [["Prism Beam", 80, 100, 10, ""], ["Aurora Veil", 0, 100, 8, "guard"], ["Crown Radiance", 100, 85, 5, ""],
-      ["Dawnlight", 0, 100, 5, "heal"]],
+      ["Dawnlight", 0, 100, 3, "heal"]],
     Wild: [["Feral Swipe", 40, 100, 25, ""], ["Wild Rush", 70, 95, 10, "recoil"], ["Dash Strike", 35, 100, 15, "quick"],
-      ["Sharp Howl", 0, 100, 10, "boost"], ["Feint Guard", 0, 100, 8, "veil"], ["Catch Breath", 0, 100, 6, "heal"]]
+      ["Sharp Howl", 0, 100, 10, "boost"], ["Lull Song", 0, 75, 8, "sleep", 100], ["Catch Breath", 0, 100, 6, "heal"]]
   });
   function wildsMoveDesc(effect, chance, power) {
     if (!effect) return "";
@@ -48764,7 +48773,7 @@ void main() {
   });
 
   function wildsBaseStats(card) {
-    if (card.name === "Crownmorrow") return { hp: 208, power: 110, defense: 100, speed: 95 };
+    if (card.name === "Crownmorrow") return { hp: 110, power: 64, defense: 62, speed: 77 };  // r257: strong, not unbeatable
     const roll = n => (card.id * n % 37) / 36;
     const bias = familyBias[card.family] || { power: 0, defense: 0, speed: 0 };
     const bulk = Math.round((Math.min(card.hp, 233) - 82) / 151 * 20);
@@ -48823,11 +48832,32 @@ void main() {
       [42, "Ironhide", 0, 100, 8, "guard"], [55, "Mountain Fall", 125, 85, 5, "recoil"]],
     Gale: [[12, "Wing Slash", 60, 100, 15, "crit"], [20, "Twister", 70, 95, 10, "daze", 30], [30, "Sky Dive", 90, 90, 10, ""],
       [42, "Jet Stream", 0, 100, 8, "haste"], [55, "Tempest Fury", 120, 85, 5, "daze", 30]],
-    Dusk: [[12, "Shadow Claw", 60, 100, 15, "crit"], [20, "Soul Sap", 70, 100, 10, "drain"], [30, "Nightmare", 85, 95, 10, "hex", 30],
+    Dusk: [[12, "Shadow Claw", 60, 100, 15, "crit"], [20, "Soul Sap", 70, 100, 10, "drain"], [30, "Nightmare", 85, 95, 10, "sleep", 15],
       [42, "Veil of Night", 0, 100, 8, "veil"], [55, "Eclipse Ray", 120, 85, 5, "weaken", 40]],
     Aurora: [[12, "Prism Beam", 70, 100, 15, ""], [30, "Aurora Veil", 0, 100, 8, "veil"], [55, "Crown Radiance", 130, 90, 5, "crit"]],
-    Neutral: [[15, "Rush Tackle", 55, 100, 20, ""], [25, "Feral Strike", 75, 95, 10, "crit"], [40, "Hyper Charge", 110, 85, 5, "recoil"]]
+    Neutral: [[15, "Drowsy Bash", 55, 100, 20, "sleep", 10], [25, "Feral Strike", 75, 95, 10, "crit"], [40, "Hyper Charge", 110, 85, 5, "recoil"]]
   });
+  // r258: niche moves. Every dainty or small creature (might 1–2) learns one signature move early, with an
+  // effect the big hitters don't get, so small creatures have a reason to be on a team. Picked by family
+  // and id, so it never changes. [name, power, accuracy, uses, effect]
+  const nicheMoves = Object.freeze({
+    Grove: [["Thornvenom", 0, 90, 10, "toxic"], ["Moss Nap", 0, 100, 5, "rest"], ["Sap Share", 0, 100, 8, "pain"], ["Pollen Drift", 0, 100, 10, "yawn"]],
+    Ember: [["Last Ember", 20, 100, 10, "reversal"], ["Spitfire Mark", 0, 100, 15, "fixed"], ["Smoke Screen", 0, 100, 10, "haze"], ["Cinder Venom", 0, 90, 10, "toxic"]],
+    Tide: [["Tidal Slumber", 0, 100, 5, "rest"], ["Clear Current", 0, 100, 10, "haze"], ["Ebb and Flow", 0, 100, 8, "pain"], ["Lull Tide", 0, 100, 10, "yawn"]],
+    Stone: [["Last Stand", 20, 100, 10, "reversal"], ["Stonesleep", 0, 100, 5, "rest"], ["Sure Stone", 0, 100, 15, "fixed"], ["Dust Reset", 0, 100, 10, "haze"]],
+    Gale: [["Hush Breeze", 0, 100, 10, "yawn"], ["Clearing Wind", 0, 100, 10, "haze"], ["Needle Gust", 0, 100, 15, "fixed"], ["Final Flurry", 20, 100, 10, "reversal"]],
+    Dusk: [["Dream Feast", 50, 100, 10, "dreamfeast"], ["Soul Share", 0, 100, 8, "pain"], ["Nightshade Bite", 0, 90, 10, "toxic"], ["Night Mark", 0, 100, 15, "fixed"]]
+  });
+  function signatureMove(card) {
+    const might = creatureMight[card.id - 1];
+    if (!might || might > 2 || card.id > 150) return null;
+    if ((card.id * 13 + 5) % 10 < 3) return null;  // about 3 in 10 stay plain: some creatures are just duds
+    const opts = nicheMoves[card.family];
+    if (!opts) return null;
+    const [name, power, accuracy, uses, effect] = opts[(card.id * 7 + might) % opts.length];
+    return Object.freeze({ lv: 8 + card.id % 5, name, family: card.family, power, accuracy, uses, effect, chance: 100,
+      desc: wildsMoveDesc(effect, 100, power), learned: true, signature: true });
+  }
   const levelMoveCache = new Map();
   function levelMoves(creatureId) {
     if (levelMoveCache.has(creatureId)) return levelMoveCache.get(creatureId);
@@ -48835,12 +48865,14 @@ void main() {
     if (!card) return [];
     const mk = (family, entry, add) => {
       const [lv, name, power, accuracy, uses, effect, chance] = entry;
-      const odds = chance || (["burn", "soak", "crack", "daze", "hex", "root", "weaken", "flinch"].includes(effect) ? 30 : 100);
+      const odds = chance || (["burn", "soak", "crack", "daze", "hex", "root", "weaken", "flinch", "sleep"].includes(effect) ? 30 : 100);
       return Object.freeze({ lv: lv + add, name, family, power, accuracy, uses, effect, chance: odds, desc: wildsMoveDesc(effect, odds, power), learned: true });
     };
     const list = (wildsLevelMoves[card.family] || []).map(e => mk(card.family, e, 0));
     const sec = card.secondaryFamily && wildsLevelMoves[card.secondaryFamily] ? card.secondaryFamily : "Neutral";
     (wildsLevelMoves[sec] || []).filter(e => e[2] > 0).slice(0, 3).forEach(e => { if (!list.some(m => m.name === e[1])) list.push(mk(sec, e, 8)); });
+    const sig = signatureMove(card);
+    if (sig && !list.some(m => m.name === sig.name)) list.push(sig);
     const out = Object.freeze(list.sort((a, b) => a.lv - b.lv));
     levelMoveCache.set(creatureId, out);
     return out;
@@ -48877,7 +48909,7 @@ void main() {
       picked.add(move[0]);
       if (move[1] > 0) attacks++;
       const [name, power, accuracy, uses, effect, chance] = move;
-      const odds = chance || (["burn", "soak", "crack", "daze", "hex", "root", "weaken", "flinch"].includes(effect) ? 30 : 100);
+      const odds = chance || (["burn", "soak", "crack", "daze", "hex", "root", "weaken", "flinch", "sleep"].includes(effect) ? 30 : 100);
       return Object.freeze({ name, family: family === "Wild" ? "Neutral" : family, power, accuracy, uses, effect, chance: odds,
         desc: wildsMoveDesc(effect, odds, power) });
     };
@@ -52362,131 +52394,589 @@ void main() {
   function teamCol(t, i) { return i ? t.secondary : t.primary; }
   function lum(hex) { const n = parseInt(String(hex).slice(1, 7), 16); return ((n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11) / 255; }
   function kit(t) { const a = t.primary, b = t.secondary; return { fill: a, edge: Math.abs(lum(a) - lum(b)) > .2 ? b : (lum(a) > .5 ? "#111" : "#fff") }; }
-  // Which side has the ball, and how far along its attack is, from the scoring plays.
-  function possession(g, f, perGame) {
+  function dot(c, x, y, r, fill, edge) { c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = fill; c.fill(); if (edge) { c.lineWidth = Math.max(1, r * .35); c.strokeStyle = edge; c.stroke(); } }
+  // ---- r259: broadcast-style TV pictures. A raised side-on camera follows the play over a field drawn
+  // to real proportions (units are yards for football, metres for the rest). Each possession is played
+  // out from a seed: passes, drives, shots and goals land exactly on the scoring plays.
+  function seg(g, f, per) {
     const ev = g.res.ev;
     let prev = 0, next = null;
     for (const e of ev) { if (e.t <= f) prev = e.t; else { next = e; break; } }
     const end = next ? next.t : 1, span = Math.max(.0001, end - prev);
-    const n = Math.max(1, Math.round(span * perGame)), k = Math.min(n - 1, Math.floor((f - prev) / span * n));
-    const u = ((f - prev) / span * n) % 1;
+    const n = Math.max(1, Math.round(span * per)), x = Math.min(n - 1e-6, (f - prev) / span * n), k = Math.floor(x);
     const lastSide = next ? next.side : (hash(g.id + "p" + Math.floor(prev * 1000)) & 1);
     const side = (n - 1 - k) % 2 === 0 ? lastSide : 1 - lastSide;
-    return { side, u, scoring: !!next && k === n - 1 };
+    return { side, u: x - k, k, n, scoring: !!next && k === n - 1, next, seed: hash(g.id + ":" + Math.round(prev * 1e6) + ":" + k) };
   }
-  function dot(c, x, y, r, fill, edge) { c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = fill; c.fill(); if (edge) { c.lineWidth = Math.max(1, r * .35); c.strokeStyle = edge; c.stroke(); } }
-  function drawField(c, g, W, H, f, now) {
-    const sp = g.sport, top = H * .17, fh = H - top, k0 = kit(g.home), k1 = kit(g.away);
-    const wob = (i, s) => Math.sin(now / 700 + i * 1.7 + s) * .012;
-    if (sp === "football" || sp === "soccer" || sp === "hockey" || sp === "basketball") {
-      const L = W * .06, R = W * .94, T0 = top + fh * .08, B0 = H - fh * .06, len = R - L, hgt = B0 - T0;
-      if (sp === "football") {
-        c.fillStyle = "#2f7d32"; c.fillRect(0, top, W, fh);
-        for (let i = 0; i < 10; i++) { c.fillStyle = i % 2 ? "#2b7430" : "#33853a"; c.fillRect(L + len * (.08 + i * .084), T0, len * .084, hgt); }
-        c.fillStyle = g.home.primary; c.fillRect(L, T0, len * .08, hgt);
-        c.fillStyle = g.away.primary; c.fillRect(R - len * .08, T0, len * .08, hgt);
-        c.strokeStyle = "rgba(255,255,255,.75)"; c.lineWidth = Math.max(1, W / 320);
-        c.strokeRect(L, T0, len, hgt);
-        for (let i = 0; i <= 10; i++) { const x = L + len * (.08 + i * .084); c.beginPath(); c.moveTo(x, T0); c.lineTo(x, B0); c.stroke(); }
-      } else if (sp === "soccer") {
-        c.fillStyle = "#2e8b3e"; c.fillRect(0, top, W, fh);
-        for (let i = 0; i < 12; i++) { c.fillStyle = i % 2 ? "#2a8239" : "#33933f"; c.fillRect(L + len * i / 12, T0, len / 12, hgt); }
-        c.strokeStyle = "rgba(255,255,255,.8)"; c.lineWidth = Math.max(1, W / 320);
-        c.strokeRect(L, T0, len, hgt);
-        c.beginPath(); c.moveTo(W / 2, T0); c.lineTo(W / 2, B0); c.stroke();
-        c.beginPath(); c.arc(W / 2, T0 + hgt / 2, hgt * .16, 0, 7); c.stroke();
-        for (const s of [0, 1]) { const x = s ? R - len * .14 : L; c.strokeRect(x, T0 + hgt * .22, len * .14, hgt * .56); c.strokeRect(s ? R - len * .05 : L, T0 + hgt * .38, len * .05, hgt * .24); }
-      } else if (sp === "hockey") {
-        c.fillStyle = "#0d1a2a"; c.fillRect(0, top, W, fh);
-        c.fillStyle = "#eef4f8"; c.beginPath(); c.roundRect ? c.roundRect(L, T0, len, hgt, hgt * .28) : c.rect(L, T0, len, hgt); c.fill();
-        c.strokeStyle = "#c33"; c.lineWidth = Math.max(2, W / 200); c.beginPath(); c.moveTo(W / 2, T0); c.lineTo(W / 2, B0); c.stroke();
-        c.strokeStyle = "#3a6ad0"; for (const x of [L + len * .35, L + len * .65]) { c.beginPath(); c.moveTo(x, T0); c.lineTo(x, B0); c.stroke(); }
-        c.strokeStyle = "#c33"; c.lineWidth = 1; for (const x of [L + len * .07, R - len * .07]) { c.beginPath(); c.moveTo(x, T0 + 3); c.lineTo(x, B0 - 3); c.stroke(); }
-        c.strokeStyle = "#555"; c.lineWidth = Math.max(1.5, W / 260); c.beginPath(); c.roundRect ? c.roundRect(L, T0, len, hgt, hgt * .28) : c.rect(L, T0, len, hgt); c.stroke();
-      } else {
-        c.fillStyle = "#3a2a1c"; c.fillRect(0, top, W, fh);
-        c.fillStyle = "#c98f52"; c.fillRect(L, T0, len, hgt);
-        for (let i = 0; i < 18; i++) { c.fillStyle = i % 2 ? "rgba(0,0,0,.05)" : "rgba(255,255,255,.04)"; c.fillRect(L, T0 + hgt * i / 18, len, hgt / 18); }
-        c.strokeStyle = "#fff"; c.lineWidth = Math.max(1, W / 320); c.strokeRect(L, T0, len, hgt);
-        c.beginPath(); c.moveTo(W / 2, T0); c.lineTo(W / 2, B0); c.stroke();
-        c.beginPath(); c.arc(W / 2, T0 + hgt / 2, hgt * .14, 0, 7); c.stroke();
-        for (const s of [0, 1]) {
-          c.fillStyle = s ? g.away.primary : g.home.primary; c.globalAlpha = .55;
-          const x = s ? R - len * .19 : L; c.fillRect(x, T0 + hgt * .34, len * .19, hgt * .32); c.globalAlpha = 1;
-          c.strokeRect(x, T0 + hgt * .34, len * .19, hgt * .32);
-          c.beginPath(); c.arc(s ? R - len * .05 : L + len * .05, T0 + hgt / 2, hgt * .04, 0, 7); c.strokeStyle = "#ff7a2a"; c.stroke(); c.strokeStyle = "#fff";
-          c.beginPath(); c.arc(s ? R : L, T0 + hgt / 2, hgt * .42, s ? Math.PI * .5 : -Math.PI * .5, s ? Math.PI * 1.5 : Math.PI * .5); c.stroke();
-        }
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const clamp01 = t => Math.max(0, Math.min(1, t));
+  const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+  const phase = (p, a, b) => clamp01((p - a) / (b - a));
+  function camera(W, H, top, o) {
+    const fh = H - top, yf = top + fh * (o.yf ?? .2), yn = H - fh * (o.yn ?? .03), sf = o.far ?? .64, ppu = W / o.vis;
+    const P = (u, v, h = 0) => { const t = v / o.wid, s = sf + (1 - sf) * t; return [W / 2 + (u - o.cu) * ppu * s, yf + (yn - yf) * t - h * ppu * s * .9, ppu * s]; };
+    return { P, ppu, yf, yn, W, H };
+  }
+  function path3(c, cam, pts, close) { c.beginPath(); pts.forEach((q, i) => { const [x, y] = cam.P(q[0], q[1], q[2] || 0); c[i ? "lineTo" : "moveTo"](x, y); }); if (close) c.closePath(); }
+  function fill3(c, cam, pts, col) { path3(c, cam, pts, true); c.fillStyle = col; c.fill(); }
+  function line3(c, cam, pts, col, lw, close) { path3(c, cam, pts, close); c.strokeStyle = col; c.lineWidth = lw; c.stroke(); }
+  function arcPts(cu, cv, r, a0, a1, n = 26) { const out = []; for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; out.push([cu + Math.cos(a) * r, cv + Math.sin(a) * r]); } return out; }
+  const rectPts = (u0, v0, u1, v1) => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
+  // Text lying flat on the ground (yard numbers, end zone and centre-court names).
+  function flatText(c, cam, t, u, v, size, col, maxw) {
+    const [x, y, s] = cam.P(u, v);
+    c.save(); c.translate(x, y); c.scale(1, .42);
+    c.font = "900 " + Math.max(4, Math.round(size * s)) + "px system-ui,sans-serif";
+    c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = col; if (maxw) c.fillText(t, 0, 0, maxw * s); else c.fillText(t, 0, 0);
+    c.restore();
+  }
+  // The crowd behind the far side: rows of seats with fans in both teams' colours. Cached per game and size.
+  const crowdCache = new Map();
+  function crowd(c, g, W, top, bottom, dark) {
+    const key = g.id + ":" + W + ":" + Math.round(bottom - top) + (dark ? "d" : "");
+    let cv = crowdCache.get(key);
+    if (!cv) {
+      if (crowdCache.size > 30) crowdCache.clear();
+      cv = document.createElement("canvas"); cv.width = W; cv.height = Math.max(4, Math.round(bottom - top));
+      const x = cv.getContext("2d"), h = cv.height, r = rng(hash(key));
+      const gr = x.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, dark ? "#05060a" : "#151820"); gr.addColorStop(1, dark ? "#141722" : "#2a2e3a");
+      x.fillStyle = gr; x.fillRect(0, 0, W, h);
+      const cols = [g.home.primary, g.home.secondary, g.away.primary, "#e8e2d6", "#3a3f52", "#8a5a3b", "#c9a27c"];
+      const rows = Math.max(3, Math.round(h / Math.max(3, W / 90)));
+      for (let i = 0; i < rows; i++) {
+        const y = (i + .6) * h / rows, sz = (h / rows) * .42, step = sz * 2.3;
+        for (let xx = (i % 2) * step / 2; xx < W; xx += step * (.8 + r() * .5)) { x.fillStyle = cols[Math.floor(r() * cols.length)]; x.globalAlpha = .55 + .45 * (i / rows); x.beginPath(); x.arc(xx, y, sz, 0, 7); x.fill(); }
       }
-      // Possession and the ball. Home attacks right, away attacks left.
-      const per = { football: 12, soccer: 28, hockey: 34, basketball: 95 }[sp];
-      const pos = possession(g, f, per);
-      let y;
-      if (sp === "football") y = .25 + (pos.scoring ? .75 * Math.min(1, pos.u * 1.1) : .45 * pos.u);
-      else if (sp === "basketball") y = .5 + (pos.scoring ? .45 * Math.min(1, pos.u * 1.3) : .4 * Math.min(1, pos.u * 1.3));
-      else y = .4 + (pos.scoring ? .6 * Math.min(1, pos.u * 1.15) : .38 * pos.u + Math.sin(pos.u * 9) * .05);
-      const play = sp === "football" ? .08 + .84 * y : y;
-      const bx = pos.side ? R - len * play : L + len * play;
-      const by = T0 + hgt * (.5 + Math.sin(now / 900 + f * 40) * (sp === "basketball" ? .18 : .28));
-      // Players: a formation per side, pulled toward the ball.
-      const n = { football: 11, soccer: 11, hockey: 6, basketball: 5 }[sp];
-      const forms = {
-        soccer: [[.04, .5], [.18, .2], [.18, .4], [.18, .6], [.18, .8], [.36, .3], [.36, .5], [.36, .7], [.52, .25], [.55, .5], [.52, .75]],
-        hockey: [[.06, .5], [.28, .35], [.28, .65], [.45, .3], [.48, .5], [.45, .7]],
-        basketball: [[.3, .5], [.38, .22], [.38, .78], [.46, .35], [.46, .65]]
-      };
-      for (let s = 0; s < 2; s++) {
-        const kk = s ? k1 : k0, att = pos.side === s;
-        for (let i = 0; i < n; i++) {
-          let px, py;
-          if (sp === "football") {
-            const off = att ? -1 : 1;   // offence lines up behind the ball, defence in front
-            const dir = pos.side ? -1 : 1;
-            const row = i < 7 ? 0 : 1;
-            px = (bx - L) / len + dir * off * (row ? .045 : .012) + wob(i, s);
-            py = i < 7 ? .26 + i * .08 : .3 + (i - 7) * .14 + (row ? .03 : 0);
-          } else {
-            const fm = forms[sp][i];
-            if (sp === "basketball") {
-              // Everyone in the half the ball is going to; defenders a step nearer the hoop.
-              const d = .5 + (fm[0] - .25) * 1.6 + (s === pos.side ? 0 : .05) - (1 - Math.min(1, pos.u * 1.3)) * .25;
-              px = (pos.side ? 1 - d : d) + wob(i, s) * 2;
-            } else {
-              const fx = s ? 1 - fm[0] : fm[0];
-              px = fx + ((bx - L) / len - .5) * .55 * (fm[0] < .1 ? .2 : 1) + wob(i, s);
-            }
-            py = fm[1] + Math.cos(now / 800 + i * 2.3 + s) * .03 + ((by - T0) / hgt - .5) * .25;
-          }
-          px = Math.max(.01, Math.min(.99, px)); py = Math.max(.04, Math.min(.96, py));
-          dot(c, L + len * px, T0 + hgt * py, Math.max(2.2, W / 95), kk.fill, kk.edge);
-        }
+      x.globalAlpha = 1;
+      crowdCache.set(key, cv);
+    }
+    c.drawImage(cv, 0, top);
+  }
+  // One athlete: shadow, legs, jersey, arms and head (or helmet). x,y = feet on screen, s = pixels per unit.
+  function athlete(c, x, y, s, k, o = {}) {
+    const ht = (o.ht || 1.85) * s * .9, w = ht * .3, run = o.run || 0, lift = (o.lift || 0) * s * .9;
+    c.fillStyle = "rgba(0,0,0,.3)"; c.beginPath(); c.ellipse(x, y, w * 1.05, w * .32, 0, 0, 7); c.fill();
+    y -= lift;
+    const leg = ht * (o.crouch ? .3 : .44), sw = Math.sin(run) * w * .6 * (o.moving ?? 1);
+    c.lineCap = "round";
+    c.strokeStyle = o.socks || "#1d1d22"; c.lineWidth = Math.max(1, w * .34);
+    c.beginPath(); c.moveTo(x - w * .18, y - leg); c.lineTo(x - w * .18 + sw, y); c.moveTo(x + w * .18, y - leg); c.lineTo(x + w * .18 - sw, y); c.stroke();
+    c.fillStyle = o.pants || "#f2f2f2"; c.fillRect(x - w * .42, y - leg - ht * .02, w * .84, leg * .42);
+    const tH = ht * .34, ty = y - leg - tH;
+    c.fillStyle = k.fill; c.beginPath(); c.roundRect ? c.roundRect(x - w * (o.pads ? .62 : .5), ty, w * (o.pads ? 1.24 : 1), tH, w * .22) : c.rect(x - w * .5, ty, w, tH); c.fill();
+    c.fillStyle = k.edge; c.fillRect(x - w * .5, ty + tH * .78, w, tH * .14);
+    if (o.num && w > 5) { c.fillStyle = k.edge; c.font = "800 " + Math.round(tH * .5) + "px system-ui,sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(o.num, x, ty + tH * .42); }
+    const arm = Math.sin(run + Math.PI) * w * .5 * (o.moving ?? 1);
+    c.strokeStyle = o.skin || "#c98f62"; c.lineWidth = Math.max(1, w * .26);
+    if (o.armsUp) { c.beginPath(); c.moveTo(x - w * .5, ty + tH * .15); c.lineTo(x - w * .7, ty - tH * .6); c.moveTo(x + w * .5, ty + tH * .15); c.lineTo(x + w * .7, ty - tH * .6); c.stroke(); }
+    else { c.beginPath(); c.moveTo(x - w * .55, ty + tH * .15); c.lineTo(x - w * .62 + arm, ty + tH * .85); c.moveTo(x + w * .55, ty + tH * .15); c.lineTo(x + w * .62 - arm, ty + tH * .85); c.stroke(); }
+    if (o.stick) { c.strokeStyle = "#3b2a1a"; c.lineWidth = Math.max(1, w * .16); c.beginPath(); c.moveTo(x + w * .55 * o.stick, ty + tH * .7); c.lineTo(x + w * 1.6 * o.stick, y + w * .05); c.lineTo(x + w * 2.1 * o.stick, y + w * .05); c.stroke(); }
+    const hr = ht * .11, hy = ty - hr * .95;
+    dot(c, x, hy, hr, o.helmet || o.skin || "#c98f62");
+    if (o.helmet) { c.fillStyle = o.mask || "#ddd"; c.fillRect(x - hr * .9, hy + hr * .1, hr * 1.8, hr * .25); }
+    else { c.fillStyle = o.hair || "#2a1a10"; c.beginPath(); c.arc(x, hy - hr * .15, hr * .95, Math.PI, 0); c.fill(); }
+  }
+  const SKINS = ["#f1c9a5", "#d9a57c", "#b5835a", "#8a5a3b", "#5e3b26"];
+  const skinOf = (g, s, i) => SKINS[hash(g.id + "s" + s + i) % SKINS.length];
+  function ballDot(c, cam, b, r, col, edge) {
+    const [gx, gy, s] = cam.P(b[0], b[1], 0);
+    if (b[2] > .05) { c.fillStyle = "rgba(0,0,0,.28)"; c.beginPath(); c.ellipse(gx, gy, r * s * 1.1, r * s * .4, 0, 0, 7); c.fill(); }
+    const [x, y] = cam.P(b[0], b[1], b[2]);
+    dot(c, x, y, Math.max(1.6, r * s), col, edge);
+    return [x, y, s];
+  }
+  function drawPeople(c, cam, list) {
+    list.sort((a, b) => a.v - b.v);
+    for (const p of list) { const [x, y, s] = cam.P(p.u, p.v, 0); athlete(c, x, y, s, p.k, p.o); }
+  }
+  // Waypoints for a passing possession inside a convex area, heading for the attacking end.
+  function passPath(r, n, u0, u1, vmin, vmax, ok) {
+    const pts = [];
+    for (let i = 0; i <= n; i++) {
+      let p;
+      for (let tries = 0; tries < 12; tries++) {
+        p = [lerp(u0, u1, i / n) + (r() - .5) * 8 * (i && i < n ? 1 : 0), vmin + r() * (vmax - vmin)];
+        if (!ok || ok(p[0], p[1])) break;
       }
-      if (sp === "football") { c.fillStyle = "#7a4a20"; c.beginPath(); c.ellipse(bx, by, W / 110, W / 170, 0, 0, 7); c.fill(); c.strokeStyle = "#fff"; c.lineWidth = 1; c.beginPath(); c.moveTo(bx - W / 260, by); c.lineTo(bx + W / 260, by); c.stroke();
-        c.strokeStyle = "rgba(80,160,255,.8)"; c.lineWidth = 2; c.beginPath(); c.moveTo(bx, T0); c.lineTo(bx, B0); c.stroke(); }
-      else if (sp === "soccer") dot(c, bx, by, Math.max(2, W / 130), "#fff", "#222");
-      else if (sp === "hockey") dot(c, bx, by, Math.max(1.8, W / 150), "#111");
-      else dot(c, bx, by - Math.abs(Math.sin(now / 160)) * H * .02, Math.max(2.2, W / 115), "#e06a1c", "#5a2a0a");
-    } else if (sp === "baseball") {
-      c.fillStyle = "#2e7d32"; c.fillRect(0, top, W, fh);
-      const hx = W / 2, hy = H - fh * .08, s = fh * .55;
-      c.fillStyle = "#3a8f3e"; c.beginPath(); c.moveTo(hx, hy); c.arc(hx, hy, fh * .95, Math.PI * 1.25, Math.PI * 1.75); c.closePath(); c.fill();
-      c.fillStyle = "#b7834f"; c.beginPath(); c.moveTo(hx, hy); c.lineTo(hx + s * .7, hy - s * .7); c.lineTo(hx, hy - s * 1.4); c.lineTo(hx - s * .7, hy - s * .7); c.closePath(); c.fill();
-      c.fillStyle = "#3a8f3e"; c.beginPath(); c.moveTo(hx, hy - s * .25); c.lineTo(hx + s * .45, hy - s * .7); c.lineTo(hx, hy - s * 1.15); c.lineTo(hx - s * .45, hy - s * .7); c.closePath(); c.fill();
-      c.strokeStyle = "#fff"; c.lineWidth = 1; c.beginPath(); c.moveTo(hx, hy); c.lineTo(hx + fh, hy - fh); c.moveTo(hx, hy); c.lineTo(hx - fh, hy - fh); c.stroke();
-      const bases = [[hx + s * .7, hy - s * .7], [hx, hy - s * 1.4], [hx - s * .7, hy - s * .7]];
-      bases.forEach(([x, y]) => { c.fillStyle = "#fff"; c.fillRect(x - 3, y - 3, 6, 6); });
-      dot(c, hx, hy - s * .7, s * .08, "#c4925a");
-      const half = Math.floor(f * 18), bat = half % 2 ? 0 : 1, def = 1 - bat, kd = kit(def ? g.away : g.home), kb = kit(bat ? g.away : g.home);
-      const fpos = [[0, -.7], [0, .02], [.55, -.72], [.32, -1.0], [-.32, -1.0], [-.55, -.72], [-1.0, -1.35], [0, -1.75], [1.0, -1.35]];
-      fpos.forEach(([x, y], i) => dot(c, hx + x * s + Math.sin(now / 900 + i) * 1.5, hy + y * s, Math.max(2.2, W / 100), kd.fill, kd.edge));
-      // Runners on base: seeded by the half-inning and how far through it.
-      const sub = Math.floor(((f * 18) % 1) * 4), rr = rng(hash(g.id + "b" + half + ":" + sub));
-      bases.forEach(([x, y]) => { if (rr() < .3) dot(c, x + 5, y - 4, Math.max(2.2, W / 100), kb.fill, kb.edge); });
-      dot(c, hx - s * .08, hy - 2, Math.max(2.4, W / 95), kb.fill, kb.edge);
-      const ph = (now / 1400) % 1;
-      if (ph < .45) dot(c, hx, hy - s * .7 + (s * .68) * (ph / .45), Math.max(1.5, W / 200), "#fff");
-      else if (rr() < .5 || ph > .8) { const a = rng(hash(g.id + Math.floor(now / 1400)))(); const q = (ph - .45) / .55; dot(c, hx + (a - .5) * fh * 1.4 * q, hy - fh * 1.1 * q * (1 - q * .3), Math.max(1.5, W / 200), "#fff"); }
+      pts.push(p);
+    }
+    return pts;
+  }
+  // Where the ball is along a list of passes: it is carried a little, then passed, at each step.
+  function alongPasses(pts, t) {
+    const n = pts.length - 1, x = Math.min(n - 1e-6, t * n), i = Math.floor(x), q = x - i;
+    const a = pts[i], b = pts[i + 1];
+    const carry = .38, d = [b[0] - a[0], b[1] - a[1]];
+    if (q < carry) return { pos: [a[0] + d[0] * .12 * (q / carry), a[1] + d[1] * .12 * (q / carry)], holder: i, passing: false };
+    const e = ease((q - carry) / (1 - carry));
+    return { pos: [lerp(a[0] + d[0] * .12, b[0], e), lerp(a[1] + d[1] * .12, b[1], e)], holder: i + 1, passing: true };
+  }
+  function nearestIdx(list, u, v, skip) { let best = -1, bd = 1e9; list.forEach((p, i) => { if (skip && skip(i)) return; const d = (p.u - u) ** 2 + (p.v - v) ** 2; if (d < bd) { bd = d; best = i; } }); return best; }
+
+  // ----- Soccer -----
+  function drawSoccer(c, g, W, H, f, now, top, fh) {
+    const L = 105, Wd = 68, P = seg(g, f, 26), r = rng(P.seed), dir = P.side ? -1 : 1;
+    const own = x => P.side ? L - x : x;   // distance from the attacking side's own goal line → field u
+    const n = 3 + Math.floor(r() * 3);
+    const ok = (u, v) => u > 1.5 && u < L - 1.5 && v > 2 && v < Wd - 2;
+    const raw = passPath(r, n, own(22 + r() * 22), own(P.scoring ? 86 + r() * 9 : 62 + r() * 28), 6, Wd - 6, ok);
+    const goalU = P.side ? -.9 : L + .9;
+    let ball, holder = -1, shot = false, saved = false;
+    const endShot = P.scoring || r() < .45;
+    const pt = endShot ? Math.min(1, P.u / .82) : P.u;
+    if (endShot && P.u > .82) {
+      shot = true;
+      const q = ease((P.u - .82) / .18), from = raw[raw.length - 1];
+      const tv = 34 + (r() - .5) * (P.scoring ? 5.6 : 10), th = P.scoring ? .4 + r() * 1.6 : .3 + r() * 2.6;
+      saved = !P.scoring;
+      const to = saved ? [goalU - dir * 1.6 + (P.side ? 2 : -2) * 0, 34 + (tv - 34) * .6] : [goalU, tv];
+      ball = [lerp(from[0], to[0], q), lerp(from[1], to[1], q), Math.sin(q * Math.PI) * th * (saved ? .6 : 1) + (saved ? 0 : q * th * .3)];
     } else {
+      const a = alongPasses(raw, pt);
+      ball = [a.pos[0], a.pos[1], a.passing ? .15 : 0]; holder = a.holder;
+    }
+    const vis = 48, cu = Math.max(vis / 2 - 6, Math.min(L - vis / 2 + 6, ball[0] + dir * 5));
+    const cam = camera(W, H, top, { cu, vis, wid: Wd, yf: .2, far: .62 });
+    crowd(c, g, W, top, cam.yf - fh * .05);
+    // Advertising boards behind the far touchline.
+    c.fillStyle = "#1c6b2c"; c.fillRect(0, cam.yf - fh * .05, W, H);
+    const ads = ["WILDBOUND", "RUSS RECORDS", "THE RALLY ROOM", "CARD SHOP", "SPORTSBOOK"];
+    for (let i = -2; i < 14; i++) {
+      const u0 = i * 9, u1 = u0 + 9, a = cam.P(u0, -2.2, 1.1), b = cam.P(u1, -2.2, 1.1), a0 = cam.P(u0, -2.2, 0);
+      if (b[0] < 0 || a[0] > W) continue;
+      c.fillStyle = i % 2 ? "#14213d" : "#7a1020"; c.fillRect(a[0], a[1], b[0] - a[0], a0[1] - a[1]);
+      c.fillStyle = "#fff"; c.font = "800 " + Math.max(5, Math.round((a0[1] - a[1]) * .6)) + "px system-ui,sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
+      c.fillText(ads[(i + 20) % ads.length], (a[0] + b[0]) / 2, (a[1] + a0[1]) / 2, b[0] - a[0] - 4);
+    }
+    // Pitch with mown stripes and markings.
+    for (let i = 0; i < 14; i++) fill3(c, cam, rectPts(i * L / 14, 0, (i + 1) * L / 14, Wd), i % 2 ? "#2f8f3f" : "#37a048");
+    const lw = Math.max(1, cam.ppu * .1), wl = "rgba(255,255,255,.9)";
+    line3(c, cam, rectPts(0, 0, L, Wd), wl, lw, true);
+    line3(c, cam, [[L / 2, 0], [L / 2, Wd]], wl, lw);
+    line3(c, cam, arcPts(L / 2, Wd / 2, 9.15, 0, Math.PI * 2), wl, lw);
+    for (const s of [0, 1]) {
+      const m = x => s ? L - x : x;
+      line3(c, cam, [[m(0), 13.85], [m(16.5), 13.85], [m(16.5), 54.15], [m(0), 54.15]], wl, lw);
+      line3(c, cam, [[m(0), 24.85], [m(5.5), 24.85], [m(5.5), 43.15], [m(0), 43.15]], wl, lw);
+      const a = Math.acos(5.5 / 9.15);
+      line3(c, cam, arcPts(m(11), 34, 9.15, s ? Math.PI - a : -a, s ? Math.PI + a : a), wl, lw);
+    }
+    // Goals: posts, crossbar and a net that bulges when the ball goes in.
+    const bulge = P.scoring && shot && P.u > .97 ? .6 : 0;
+    const goal = (s, front) => {
+      const gl = s ? L : 0, back = s ? L + 2 : -2, v0 = 34 - 3.66, v1 = 34 + 3.66, h = 2.44, bk = back + (s ? bulge : -bulge);
+      if (!front) {
+        c.globalAlpha = .55;
+        for (let i = 0; i <= 8; i++) { const v = lerp(v0, v1, i / 8); line3(c, cam, [[gl, v, h], [bk, v, h * .8], [bk, v, 0]], "#e9eef5", Math.max(.5, lw * .5)); }
+        for (let i = 0; i <= 4; i++) { const hh = h * .8 * i / 4; line3(c, cam, [[bk, v0, hh], [bk, v1, hh]], "#e9eef5", Math.max(.5, lw * .5)); }
+        line3(c, cam, [[gl, v0, h], [bk, v0, h * .8], [bk, v0, 0], [gl, v0, 0]], "#e9eef5", Math.max(.5, lw * .5));
+        c.globalAlpha = 1;
+      } else {
+        line3(c, cam, [[gl, v0, 0], [gl, v0, h], [gl, v1, h], [gl, v1, 0]], "#ffffff", Math.max(1.5, cam.ppu * .22));
+      }
+    };
+    goal(0, false); goal(1, false);
+    // Players: a 4-4-2 for each side, the block sliding with the ball; the nearest players go to it.
+    const form = [[3, 34], [18, 10], [16, 26], [16, 42], [18, 58], [36, 12], [34, 27], [34, 41], [36, 56], [52, 27], [54, 41]];
+    const people = [], bu = ball[0], bv = ball[1];
+    for (let s = 0; s < 2; s++) {
+      const k = kit(s ? g.away : g.home), att = s === P.side, team = [];
+      form.forEach(([x, y], i) => {
+        let u = s ? L - x : x, v = y;
+        if (i) { u += (bu - L / 2) * .62 + (att ? (s ? -8 : 8) : 0); v += (bv - 34) * .25; }
+        else v = 34 + (bv - 34) * .12;
+        u += Math.sin(now / 900 + i * 1.3 + s) * .8; v += Math.cos(now / 1100 + i * 2.1 + s) * .8;
+        team.push({ u: Math.max(.5, Math.min(L - .5, u)), v: Math.max(1, Math.min(Wd - 1, v)), k, o: { skin: skinOf(g, s, i), pants: k.edge, socks: k.fill, run: now / 110 + i, moving: 1, ht: 1.8 } });
+      });
+      if (att && !shot) { const j = nearestIdx(team, bu, bv, i => i === 0); team[j].u = bu - dir * .7; team[j].v = bv; }
+      if (att && shot && !saved) { const j = nearestIdx(team, bu, bv, i => i === 0); team[j].o.armsUp = P.u > .9; }
+      if (!att) { const j = nearestIdx(team, bu, bv, i => i === 0); team[j].u = lerp(team[j].u, bu + dir * 2, .8); team[j].v = lerp(team[j].v, bv, .8); }
+      team[0].o = { ...team[0].o, pants: "#111", socks: "#111" };
+      team[0].k = { fill: s ? "#f2c230" : "#35c46a", edge: "#111" };
+      if (saved && !att && P.u > .9) { team[0].u = ball[0]; team[0].v = ball[1]; team[0].o.armsUp = true; }
+      people.push(...team);
+    }
+    drawPeople(c, cam, people);
+    ballDot(c, cam, ball, .35, "#fff", "#222");
+    goal(0, true); goal(1, true);
+  }
+
+  // ----- Ice hockey -----
+  function drawHockey(c, g, W, H, f, now, top, fh) {
+    const L = 61, Wd = 26, R = 8.5, P = seg(g, f, 32), r = rng(P.seed), dir = P.side ? -1 : 1;
+    const inside = (u, v, m = 1.3) => { const cu = Math.max(R, Math.min(L - R, u)), cv = Math.max(R, Math.min(Wd - R, v)); return (u - cu) ** 2 + (v - cv) ** 2 <= (R - m) ** 2 && u > m && u < L - m && v > m && v < Wd - m; };
+    const own = x => P.side ? L - x : x;
+    const n = 3 + Math.floor(r() * 3);
+    const raw = passPath(r, n, own(18 + r() * 14), own(P.scoring ? 50 + r() * 4 : 44 + r() * 10), 3, Wd - 3, (u, v) => inside(u, v));
+    const goalLine = P.side ? 3.35 : L - 3.35;
+    let ball, shot = false, saved = false;
+    const endShot = P.scoring || r() < .55;
+    if (endShot && P.u > .84) {
+      shot = true; saved = !P.scoring;
+      const q = ease((P.u - .84) / .16), from = raw[raw.length - 1];
+      const to = saved ? [goalLine - dir * 1.2, 13 + (r() - .5) * 1.4] : [goalLine + dir * .55, 13 + (r() - .5) * 1.1];
+      ball = [lerp(from[0], to[0], q), lerp(from[1], to[1], q), 0];
+    } else {
+      const a = alongPasses(raw, endShot ? P.u / .84 : P.u);
+      ball = [a.pos[0], a.pos[1], 0];
+    }
+    const vis = 36, cu = Math.max(vis / 2 - 3, Math.min(L - vis / 2 + 3, ball[0] + dir * 4));
+    const cam = camera(W, H, top, { cu, vis, wid: Wd, yf: .26, far: .66 });
+    crowd(c, g, W, top, cam.yf - fh * .02, true);
+    c.fillStyle = "#1a1d26"; c.fillRect(0, cam.yf - fh * .02, W, H);
+    // Rink outline (rounded corners) and the ice.
+    const outline = [];
+    for (const [cu2, cv2, a0] of [[L - R, R, -Math.PI / 2], [L - R, Wd - R, 0], [R, Wd - R, Math.PI / 2], [R, R, Math.PI]]) outline.push(...arcPts(cu2, cv2, R, a0, a0 + Math.PI / 2, 10));
+    // Far boards first: a white wall with a yellow kick plate and glass above.
+    const wallSeg = (a, b, h0, h1, col) => fill3(c, cam, [[a[0], a[1], h0], [b[0], b[1], h0], [b[0], b[1], h1], [a[0], a[1], h1]], col);
+    for (let i = 0; i < outline.length; i++) {
+      const a = outline[i], b = outline[(i + 1) % outline.length];
+      if (a[1] > Wd / 2 + .5 && b[1] > Wd / 2 + .5) continue;
+      wallSeg(a, b, 1.07, 2.4, "rgba(190,220,240,.18)");
+      wallSeg(a, b, 0, 1.07, "#f4f6f8");
+      wallSeg(a, b, 0, .22, "#e8c23a");
+    }
+    // Far boards' top rail and ads.
+    fill3(c, cam, outline, "#eaf3fa");
+    c.save(); path3(c, cam, outline, true); c.clip();
+    const lw = Math.max(1, cam.ppu * .12);
+    const band = (u, col, wdt) => fill3(c, cam, rectPts(u - wdt / 2, 0, u + wdt / 2, Wd), col);
+    band(L / 2, "#d42a2a", .3); band(22.86, "#2a5bd4", .3); band(L - 22.86, "#2a5bd4", .3);
+    band(3.35, "#d42a2a", .06); band(L - 3.35, "#d42a2a", .06);
+    line3(c, cam, arcPts(L / 2, 13, 4.57, 0, Math.PI * 2), "#2a5bd4", lw);
+    for (const u of [9.45, L - 9.45]) for (const v of [13 - 6.71, 13 + 6.71]) { line3(c, cam, arcPts(u, v, 4.57, 0, Math.PI * 2), "#d42a2a", lw); fill3(c, cam, arcPts(u, v, .3, 0, Math.PI * 2, 8), "#d42a2a"); }
+    for (const s of [0, 1]) { const gl = s ? L - 3.35 : 3.35, d = s ? -1 : 1; fill3(c, cam, [[gl, 13 - 1.83], ...arcPts(gl, 13, 1.83, -Math.PI / 2, Math.PI / 2, 12).map(([u, v]) => [gl + (u - gl) * d, v])], "rgba(90,150,230,.55)"); }
+    flatText(c, cam, g.home.abbr, L / 2, 13, 2.2, "rgba(30,50,90,.35)", 7.5);
+    c.restore();
+    // Goals: red frame, white net behind the goal line.
+    const goal = (s, front) => {
+      const gl = s ? L - 3.35 : 3.35, bk = s ? gl + 1.12 : gl - 1.12, v0 = 13 - .915, v1 = 13 + .915, h = 1.22;
+      if (!front) {
+        c.globalAlpha = .7;
+        for (let i = 0; i <= 5; i++) { const v = lerp(v0, v1, i / 5); line3(c, cam, [[gl, v, h], [bk, v, h * .7], [bk, v, 0]], "#f5f7fa", Math.max(.5, lw * .5)); }
+        line3(c, cam, [[gl, v0, h], [bk, v0, h * .7], [bk, v0, 0], [gl, v0, 0]], "#f5f7fa", Math.max(.5, lw * .5));
+        c.globalAlpha = 1;
+      } else line3(c, cam, [[gl, v0, 0], [gl, v0, h], [gl, v1, h], [gl, v1, 0]], "#d42a2a", Math.max(1.5, cam.ppu * .16));
+    };
+    goal(0, false); goal(1, false);
+    // Skaters: two wings, a centre and two defenders; the goalies stay in their creases.
+    const att0 = [[44, 6], [47, 13], [44, 20], [38, 8], [38, 18]], def0 = [[54, 9], [54, 17], [48, 6], [50, 13], [48, 20]];
+    const people = [], bu = ball[0], bv = ball[1];
+    for (let s = 0; s < 2; s++) {
+      const k = kit(s ? g.away : g.home), att = s === P.side, base = att ? att0 : def0, team = [];
+      const attackDir = s ? -1 : 1, shift = (bu - (P.side ? L - 47 : 47)) * .75;
+      base.forEach(([x, y], i) => {
+        let u = P.side ? L - x : x, v = y + (bv - 13) * .2;
+        u += shift + Math.sin(now / 700 + i * 1.7 + s) * .7; v += Math.cos(now / 800 + i + s) * .6;
+        let p = [u, v];
+        for (let t = 0; t < 6 && !inside(p[0], p[1], 1); t++) p = [lerp(p[0], L / 2, .2), lerp(p[1], 13, .2)];
+        team.push({ u: p[0], v: p[1], k, o: { skin: skinOf(g, s, i), pants: "#15161a", socks: k.fill, helmet: k.edge, mask: "#888", run: now / 160 + i, moving: .6, ht: 1.9, stick: attackDir, pads: true } });
+      });
+      if (att && !(shot && saved)) { const j = nearestIdx(team, bu, bv); team[j].u = bu - dir * .9; team[j].v = bv - .3; }
+      if (!att) { const j = nearestIdx(team, bu, bv); team[j].u = lerp(team[j].u, bu + dir * 1.6, .7); team[j].v = lerp(team[j].v, bv, .7); }
+      if (att && shot && !saved && P.u > .95) team.forEach(p => p.o.armsUp = true);
+      const gl = s ? L - 3.35 : 3.35;
+      team.push({ u: gl + (s ? -.8 : .8), v: 13 + (bv - 13) * .1, k: { fill: k.fill, edge: "#fff" }, o: { skin: "#ccc", pants: "#fff", socks: k.fill, helmet: "#f0f0f0", mask: "#555", ht: 1.9, pads: true, crouch: true, moving: 0, armsUp: saved && !att && P.u > .92 } });
+      people.push(...team);
+    }
+    drawPeople(c, cam, people);
+    ballDot(c, cam, ball, .2, "#0a0a0a");
+    goal(0, true); goal(1, true);
+    // Near boards, see-through so the play behind them still shows.
+    c.globalAlpha = .5;
+    for (let i = 0; i < outline.length; i++) {
+      const a = outline[i], b = outline[(i + 1) % outline.length];
+      if (a[1] <= Wd / 2 + .5 || b[1] <= Wd / 2 + .5) continue;
+      wallSeg(a, b, 0, .9, "#f4f6f8");
+    }
+    c.globalAlpha = 1;
+  }
+
+  // ----- Basketball -----
+  function drawHoops(c, g, W, H, f, now, top, fh) {
+    const L = 28.65, Wd = 15.24, P = seg(g, f, 95), r = rng(P.seed), dir = P.side ? -1 : 1;
+    const hoopU = P.side ? 1.575 : L - 1.575, ownHoop = P.side ? L - 1.575 : 1.575;
+    const pts = P.scoring ? P.next.pts : (r() < .35 ? 3 : 2);
+    const ang = (r() - .5) * 2.4, dist = pts === 3 ? 7.25 : pts === 1 ? 4.6 : 1.2 + r() * 4.2;
+    const shotSpot = [hoopU - dir * Math.cos(pts === 1 ? 0 : ang) * dist, 7.62 + Math.sin(pts === 1 ? 0 : ang) * dist];
+    shotSpot[1] = Math.max(.6, Math.min(Wd - .6, shotSpot[1]));
+    const start = [ownHoop + dir * (2 + r() * 3), 7.62 + (r() - .5) * 6];
+    const top3 = [hoopU - dir * 7.6, 7.62 + (r() - .5) * 4];
+    const wing = [hoopU - dir * 5.5, r() < .5 ? 2.2 : Wd - 2.2];
+    const made = P.scoring, p = P.u;
+    let ball, shooting = false, airborne = 0;
+    const bounce = Math.abs(Math.sin(now / 130)) * .9 + .15;
+    if (p < .34) { const q = ease(p / .34); ball = [lerp(start[0], top3[0], q), lerp(start[1], top3[1], q), bounce]; }
+    else if (p < .46) { const q = ease((p - .34) / .12); ball = [lerp(top3[0], wing[0], q), lerp(top3[1], wing[1], q), 1.2]; }
+    else if (p < .6) { const q = ease((p - .46) / .14); ball = [lerp(wing[0], shotSpot[0], q), lerp(wing[1], shotSpot[1], q), q < .5 ? 1.2 : bounce]; }
+    else if (p < .84) {
+      shooting = true; const q = (p - .6) / .24; airborne = Math.sin(clamp01(q * 3) * Math.PI) * .5;
+      const peak = 3.05 + 1.1 + dist * .12;
+      ball = [lerp(shotSpot[0], hoopU, q), lerp(shotSpot[1], 7.62, q), lerp(2.3, 3.15, q) + Math.sin(q * Math.PI) * (peak - 2.7)];
+    } else {
+      const q = (p - .84) / .16;
+      if (made) ball = [hoopU, 7.62, Math.max(0, 3.05 - q * 3.2) + (q > .9 ? Math.abs(Math.sin(q * 20)) * .2 : 0)];
+      else { const reb = [hoopU - dir * (1.8 + r() * 1.5), 7.62 + (r() - .5) * 5]; ball = [lerp(hoopU, reb[0], q), lerp(7.62, reb[1], q), 3.1 + Math.sin(q * Math.PI) * 1 - q * 1.2]; }
+    }
+    const cam = camera(W, H, top, { cu: L / 2, vis: 33, wid: Wd, yf: .3, far: .7 });
+    crowd(c, g, W, top, cam.yf - fh * .03, true);
+    c.fillStyle = "#2a1e16"; c.fillRect(0, cam.yf - fh * .03, W, H);
+    fill3(c, cam, rectPts(-2, -1.5, L + 2, Wd + 1.5), "#8a5a32");
+    for (let i = 0; i < 16; i++) fill3(c, cam, rectPts(0, i * Wd / 16, L, (i + 1) * Wd / 16), i % 2 ? "#d39a5c" : "#cc9254");
+    const lw = Math.max(1, cam.ppu * .06), wl = "#ffffff";
+    for (const s of [0, 1]) {
+      const hu = s ? L - 1.575 : 1.575, d = s ? -1 : 1, bl = s ? L : 0;
+      fill3(c, cam, rectPts(bl, 7.62 - 2.45, bl + d * 5.8, 7.62 + 2.45), (s ? g.away : g.home).primary + "cc");
+      line3(c, cam, rectPts(bl, 7.62 - 2.45, bl + d * 5.8, 7.62 + 2.45), wl, lw, true);
+      line3(c, cam, arcPts(bl + d * 5.8, 7.62, 1.8, 0, Math.PI * 2), wl, lw);
+      const a = Math.asin(6.72 / 6.75), cx = hu + d * Math.cos(a) * 6.75;
+      line3(c, cam, [[bl, .9], [cx, .9], ...arcPts(hu, 7.62, 6.75, 0, 0, 0).slice(0, 0)], wl, lw);
+      line3(c, cam, [[bl, Wd - .9], [cx, Wd - .9]], wl, lw);
+      line3(c, cam, arcPts(hu, 7.62, 6.75, s ? Math.PI + a : -a, s ? Math.PI - a : a, 30).map(([u, v]) => s ? [u, v] : [u, v]), wl, lw);
+    }
+    line3(c, cam, rectPts(0, 0, L, Wd), wl, lw * 1.4, true);
+    line3(c, cam, [[L / 2, 0], [L / 2, Wd]], wl, lw);
+    fill3(c, cam, arcPts(L / 2, 7.62, 1.8, 0, Math.PI * 2), g.home.primary);
+    line3(c, cam, arcPts(L / 2, 7.62, 1.8, 0, Math.PI * 2), wl, lw);
+    flatText(c, cam, g.home.abbr, L / 2, 7.62, 1.4, lum(g.home.primary) > .55 ? "#111" : "#fff", 3.1);
+    // Five a side: spread around the arc on offence; defenders between their player and the hoop.
+    const spots = [[7.3, 0], [6.6, 1.05], [6.6, -1.05], [2.6, 1.35], [2.6, -1.35]];
+    const bring = clamp01(p / .34);
+    const offence = spots.map(([d2, a2], i) => {
+      let u = hoopU - dir * Math.cos(a2) * d2, v = 7.62 + Math.sin(a2) * d2;
+      u = lerp(lerp(ownHoop, L / 2, .7) + dir * (i % 3), u, bring);
+      return [u + Math.sin(now / 600 + i) * .25, Math.max(.4, Math.min(Wd - .4, v + Math.cos(now / 700 + i * 2) * .25))];
+    });
+    const people = [], ko = kit(P.side ? g.away : g.home), kd = kit(P.side ? g.home : g.away);
+    const bh = nearestIdx(offence.map(([u, v]) => ({ u, v })), ball[0], ball[1]);
+    if (!shooting && p < .84) offence[bh] = [ball[0] - dir * .3, ball[1] + .25];
+    offence.forEach(([u, v], i) => {
+      people.push({ u, v, k: ko, o: { skin: skinOf(g, P.side, i), pants: ko.fill, socks: "#fff", run: now / 120 + i, moving: .8, ht: 2.0, num: String(hash(g.id + P.side + i) % 40), lift: shooting && i === bh ? airborne : 0, armsUp: shooting && i === bh && airborne > .1 } });
+      const du = hoopU - u, dv = 7.62 - v, dl = Math.hypot(du, dv) || 1;
+      people.push({ u: u + du / dl * 1.1, v: v + dv / dl * 1.1, k: kd, o: { skin: skinOf(g, 1 - P.side, i), pants: kd.fill, socks: "#fff", run: now / 140 + i, moving: .5, ht: 2.0, armsUp: shooting && i === bh } });
+    });
+    drawPeople(c, cam, people);
+    // Hoops: stanchion, backboard, orange rim and net.
+    for (const s of [0, 1]) {
+      const d = s ? -1 : 1, hu = s ? L - 1.575 : 1.575, bb = s ? L - 1.2 : 1.2, pole = s ? L + 1.2 : -1.2;
+      line3(c, cam, [[pole, 7.62, 0], [pole, 7.62, 3.3], [bb, 7.62, 3.3]], "#3a3d44", Math.max(1.5, cam.ppu * .14));
+      fill3(c, cam, [[bb, 6.7, 2.9], [bb, 8.54, 2.9], [bb, 8.54, 3.97], [bb, 6.7, 3.97]], "rgba(235,245,255,.75)");
+      line3(c, cam, [[bb, 6.7, 2.9], [bb, 8.54, 2.9], [bb, 8.54, 3.97], [bb, 6.7, 3.97]], "#e33", Math.max(1, lw), true);
+      const rim = arcPts(hu, 7.62, .23, 0, Math.PI * 2, 14).map(([u, v]) => [u, v, 3.05]);
+      const net = arcPts(hu, 7.62, .14, 0, Math.PI * 2, 14).map(([u, v]) => [u, v, 2.6]);
+      c.globalAlpha = .8; for (let i = 0; i < 14; i += 2) line3(c, cam, [rim[i], net[i]], "#fff", Math.max(.5, lw * .6)); c.globalAlpha = 1;
+      line3(c, cam, rim, "#ff6a1a", Math.max(1, cam.ppu * .08));
+    }
+    ballDot(c, cam, ball, .24, "#e0701e", "#5a2a0a");
+  }
+
+  // ----- Football -----
+  function drawFootball(c, g, W, H, f, now, top, fh) {
+    const Wd = 53.3, P = seg(g, f, 10), r = rng(P.seed);
+    const e = P.scoring ? P.next : null;
+    const kind = e ? (e.pts >= 6 ? "td" : e.pts === 3 ? "fg" : "safety") : (r() < .72 ? "punt" : "turnover");
+    const off = kind === "safety" ? 1 - P.side : P.side, dir = off ? -1 : 1;
+    const U = y => off ? 110 - y : 10 + y;   // yards from the offence's own goal line → field u
+    const plays = 3 + Math.floor(r() * 3);
+    const kick = kind === "fg" || kind === "punt";
+    const runs = kick ? plays - 1 : plays;
+    const startY = kind === "safety" ? 4 + r() * 6 : 18 + r() * 18;
+    const endY = kind === "td" ? 104 : kind === "fg" ? 62 + r() * 16 : kind === "punt" ? Math.min(62, startY + 6 + r() * 26) : kind === "safety" ? -4 : startY + 8 + r() * 30;
+    const Y = [startY];
+    for (let j = 1; j <= runs; j++) Y.push(j === runs ? endY : lerp(startY, endY, j / runs) + (r() - .5) * 6);
+    const playIdx = Math.min(plays - 1, Math.floor(P.u * plays)), p = P.u * plays - playIdx;
+    const prng = rng(P.seed + playIdx * 7919);
+    const isKick = kick && playIdx === plays - 1;
+    const losY = isKick ? Y[runs] : Y[playIdx], nextY = isKick ? losY : Y[playIdx + 1];
+    const los = U(losY), vc = Math.max(18, Math.min(Wd - 18, 26.65 + (prng() - .5) * 12));
+    const pass = !isKick && prng() < .55;
+    const q = phase(p, .28, .85);
+    // Ball path through the play.
+    let ball, carrier = "c", tgtV = prng() < .5 ? 6 + prng() * 8 : Wd - 6 - prng() * 8;
+    const qb = [los - dir * 4.5, vc], rb = [los - dir * 6.5, vc + 1.5];
+    if (isKick) {
+      const hold = [los - dir * (kind === "fg" ? 7 : 13), vc];
+      if (p < .3) ball = [los, vc, .2];
+      else if (p < .38) { const t = (p - .3) / .08; ball = [lerp(los, hold[0], t), vc, .6]; }
+      else if (p < .86) {
+        const t = (p - .38) / .48;
+        const to = kind === "fg" ? [off ? -2 : 122, 26.65 + (prng() - .5) * 2] : [U(Math.min(92, losY + 38 + prng() * 10)), vc + (prng() - .5) * 16];
+        const peak = kind === "fg" ? 9 : 20;
+        ball = [lerp(hold[0], to[0], t), lerp(vc, to[1], t), .6 + Math.sin(t * Math.PI) * peak + (kind === "fg" ? t * 4 : 0)];
+        carrier = "air";
+      } else { const to = kind === "fg" ? [off ? -2 : 122, 26.65] : [U(Math.min(92, losY + 38)), vc]; ball = [to[0], to[1], kind === "fg" ? Math.max(.2, 4 - (p - .86) * 40) : .2]; carrier = "air"; }
+    } else if (p < .28) ball = [los, vc, .15];
+    else if (pass) {
+      const catchY = Math.max(losY + 1, nextY - 2 - prng() * 6), catchP = [U(Math.min(catchY, 109)), tgtV];
+      if (p < .34) { const t = (p - .28) / .06; ball = [lerp(los, qb[0], t), vc, .8]; carrier = "qb"; }
+      else if (p < .5) { const t = (p - .34) / .16; ball = [qb[0] - dir * t * 2, vc, 1.2]; carrier = "qb"; }
+      else if (p < .68) { const t = (p - .5) / .18, from = [qb[0] - dir * 2, vc]; ball = [lerp(from[0], catchP[0], t), lerp(from[1], catchP[1], t), 1.4 + Math.sin(t * Math.PI) * (3 + Math.abs(catchP[0] - from[0]) * .08)]; carrier = "air"; }
+      else { const t = ease(phase(p, .68, .85)); ball = [lerp(catchP[0], U(nextY), t), lerp(catchP[1], lerp(tgtV, vc, .3), t), 1]; carrier = "wr"; }
+    } else {
+      if (p < .33) { const t = (p - .28) / .05; ball = [lerp(los, qb[0], t), vc, .8]; carrier = "qb"; }
+      else if (p < .4) { const t = (p - .33) / .07; ball = [lerp(qb[0], rb[0], t), lerp(vc, rb[1], t), 1]; carrier = "rb"; }
+      else { const t = ease(phase(p, .4, .85)); ball = [lerp(rb[0], U(nextY), t), lerp(rb[1], vc + (prng() - .5) * 10, t) + Math.sin(t * 6) * .8, 1]; carrier = "rb"; }
+    }
+    const vis = 40, cu = Math.max(vis / 2 - 8, Math.min(120 - vis / 2 + 8, (carrier === "air" && isKick ? ball[0] : ball[0] + dir * 6)));
+    const cam = camera(W, H, top, { cu, vis, wid: Wd, yf: .22, far: .7 });
+    crowd(c, g, W, top, cam.yf - fh * .04);
+    c.fillStyle = "#2c6e2e"; c.fillRect(0, cam.yf - fh * .04, W, H);
+    // Field: 5-yard stripes, team-coloured end zones with the team name, yard lines, numbers, hash marks.
+    fill3(c, cam, rectPts(-4, -3, 124, Wd + 3), "#2f7a31");
+    for (let i = 0; i < 20; i++) fill3(c, cam, rectPts(10 + i * 5, 0, 15 + i * 5, Wd), i % 2 ? "#3a8c3c" : "#33823a");
+    fill3(c, cam, rectPts(0, 0, 10, Wd), g.home.primary); fill3(c, cam, rectPts(110, 0, 120, Wd), g.away.primary);
+    const ezc = t => lum(t.primary) > .55 ? "rgba(0,0,0,.55)" : "rgba(255,255,255,.85)";
+    flatText(c, cam, (g.home.short || g.home.name).toUpperCase(), 5, Wd / 2, 4.2, ezc(g.home), 8.6);
+    flatText(c, cam, (g.away.short || g.away.name).toUpperCase(), 115, Wd / 2, 4.2, ezc(g.away), 8.6);
+    const lw = Math.max(1, cam.ppu * .13), wl = "rgba(255,255,255,.92)";
+    line3(c, cam, rectPts(0, 0, 120, Wd), wl, lw * 1.6, true);
+    for (let y = 0; y <= 100; y += 5) line3(c, cam, [[10 + y, 0], [10 + y, Wd]], wl, y % 50 === 0 || y === 0 || y === 100 ? lw * 1.3 : lw);
+    c.globalAlpha = .8;
+    for (let y = 1; y < 100; y++) if (y % 5) for (const v of [.6, 22.9, 30.4, Wd - .6]) line3(c, cam, [[10 + y, v - .4], [10 + y, v + .4]], wl, Math.max(.6, lw * .6));
+    c.globalAlpha = 1;
+    for (let y = 10; y <= 90; y += 10) { const t = String(y > 50 ? 100 - y : y); flatText(c, cam, t, 10 + y, Wd - 9, 2.2, "rgba(255,255,255,.92)"); flatText(c, cam, t, 10 + y, 9, 2.2, "rgba(255,255,255,.75)"); }
+    // TV lines: blue line of scrimmage, yellow first-down line.
+    if (!isKick && p < .9 && kind !== "safety") {
+      line3(c, cam, [[los, 0], [los, Wd]], "rgba(70,140,255,.9)", lw * 1.6);
+      const fd = Math.max(0, Math.min(120, los + dir * 10));
+      if (fd > 10 && fd < 110) line3(c, cam, [[fd, 0], [fd, Wd]], "rgba(255,225,40,.95)", lw * 1.6);
+    }
+    // Goal posts at the back of each end zone.
+    const posts = (u, front) => {
+      const pc = "#f3d23a", pw = Math.max(1.5, cam.ppu * .16);
+      if (!front) line3(c, cam, [[u, 26.65, 0], [u, 26.65, 3.05]], pc, pw * 1.3);
+      else { line3(c, cam, [[u, 26.65 - 3.08, 3.05], [u, 26.65 + 3.08, 3.05]], pc, pw); line3(c, cam, [[u, 26.65 - 3.08, 3.05], [u, 26.65 - 3.08, 13]], pc, pw); line3(c, cam, [[u, 26.65 + 3.08, 3.05], [u, 26.65 + 3.08, 13]], pc, pw); }
+    };
+    posts(0, false); posts(120, false);
+    // 11 a side: line, backs and receivers on offence; line, linebackers and secondary on defence.
+    const offBase = [[-1, 0], [-1, -1.3], [-1, 1.3], [-1, -2.6], [-1, 2.6], [-1, 4], [-4.5, 0], [-6.5, 1.5], [-1.2, -21], [-1.2, 21], [-1.5, -12]];
+    const defBase = [[1, -.7], [1, .7], [1, -2.2], [1, 2.2], [5, -4], [5, 0], [5, 4], [7, -19], [7, 19], [13, -8], [13, 8]];
+    const people = [], ko = kit(off ? g.away : g.home), kd = kit(off ? g.home : g.away);
+    const helmet = (t, k) => ({ helmet: t.primary, mask: k.edge === t.primary ? "#ccc" : k.edge });
+    const tgtIdx = tgtV < Wd / 2 ? 8 : 9;
+    const offPos = offBase.map(([du, dv], i) => {
+      let u = los + dir * du, v = Math.max(1, Math.min(Wd - 1, vc + dv));
+      if (isKick) { if (i === 6) { u = los - dir * (kind === "fg" ? 7 : 13); } if (i === 7) u = los - dir * (kind === "fg" ? 9 : 14); if (i === 7 && p > .38) u += dir * (kind === "fg" ? .6 : 1); }
+      else if (i < 6) u += dir * q * 1.2;
+      else if (i === 6) { if (carrier === "qb" || (pass && p < .5)) { u = ball[0]; v = ball[1]; } }
+      else if (i === 7) { if (carrier === "rb") { u = ball[0] - dir * .4; v = ball[1]; } else if (pass) { u += dir * q * 3; v -= 1; } }
+      else if (i === tgtIdx && pass) { if (carrier === "wr") { u = ball[0] - dir * .3; v = ball[1]; } else { const cp = [U(Math.min(109, Math.max(losY + 1, nextY - 4))), tgtV]; u = lerp(u, cp[0], q * 1.5 > 1 ? 1 : q * 1.5); v = lerp(v, cp[1], q); } }
+      else if (i >= 8) { u += dir * q * 14; v += (i === 8 ? 1 : -1) * q * 4; }
+      return [u, v];
+    });
+    const bp = [ball[0], ball[1]];
+    const defPos = defBase.map(([du, dv], i) => {
+      let u = los + dir * du, v = Math.max(1, Math.min(Wd - 1, vc + dv));
+      if (isKick) { if (p > .4) { u = lerp(u, ball[0], .5 * phase(p, .4, .9)); v = lerp(v, ball[1], .4 * phase(p, .4, .9)); } return [u, v]; }
+      if (i < 4) u -= dir * q * .8;
+      const chase = Math.min(.92, q * (i < 4 ? .5 : 1.05)) * (carrier === "air" ? .6 : 1);
+      const off2 = [Math.sin(i * 2.1) * 1.6, Math.cos(i * 1.7) * 1.6];
+      u = lerp(u, bp[0] + off2[0] * (1 - chase * .5), chase); v = lerp(v, bp[1] + off2[1] * (1 - chase * .5), chase);
+      return [u, v];
+    });
+    const moving = p > .28 && p < .85 ? 1 : .15;
+    offPos.forEach(([u, v], i) => people.push({ u, v, k: ko, o: { ...helmet(off ? g.away : g.home, ko), skin: skinOf(g, off, i), pants: ko.edge === "#111" ? "#ddd" : ko.edge, socks: ko.fill, run: now / 110 + i, moving, ht: 2.05, pads: true, crouch: p < .28 && i < 6, armsUp: kind === "td" && p > .86 && i >= 6 } }));
+    defPos.forEach(([u, v], i) => people.push({ u, v, k: kd, o: { ...helmet(off ? g.home : g.away, kd), skin: skinOf(g, 1 - off, i + 20), pants: kd.edge === "#111" ? "#ddd" : kd.edge, socks: kd.fill, run: now / 115 + i, moving, ht: 2.05, pads: true, crouch: p < .28 && i < 4 } }));
+    drawPeople(c, cam, people);
+    // The ball: brown with white laces.
+    const [gx, gy, s] = cam.P(ball[0], ball[1], 0);
+    if (ball[2] > .3) { c.fillStyle = "rgba(0,0,0,.25)"; c.beginPath(); c.ellipse(gx, gy, s * .4, s * .15, 0, 0, 7); c.fill(); }
+    const [bx, by, bs] = cam.P(ball[0], ball[1], ball[2]);
+    c.save(); c.translate(bx, by); c.rotate(carrier === "air" ? Math.sin(now / 90) * .6 : -.3);
+    c.fillStyle = "#7a3f1a"; c.beginPath(); c.ellipse(0, 0, Math.max(2.4, bs * .38), Math.max(1.5, bs * .23), 0, 0, 7); c.fill();
+    c.strokeStyle = "#fff"; c.lineWidth = Math.max(.6, bs * .05); c.beginPath(); c.moveTo(-bs * .14, 0); c.lineTo(bs * .14, 0); c.stroke();
+    c.restore();
+    posts(0, true); posts(120, true);
+  }
+
+  // ----- Baseball: the centre-field camera, looking in at the pitcher, batter, catcher and umpire. -----
+  function drawBaseball(c, g, W, H, f, now, top, fh) {
+    const half = Math.min(17, Math.floor(f * 18)), hf = f * 18 - half, PER = 4;
+    const pi = Math.min(PER - 1, Math.floor(hf * PER)), p = hf * PER - pi;
+    const r = rng(hash(g.id + "pitch" + half + ":" + pi));
+    const bat = half % 2 ? 0 : 1, def = 1 - bat, kb = kit(bat ? g.away : g.home), kd = kit(def ? g.away : g.home);
+    const t0 = (half + pi / PER) / 18, t1 = (half + (pi + 1) / PER) / 18;
+    const runEv = g.res.ev.find(e => e.t >= t0 && e.t < t1);
+    const outsBefore = Math.floor((pi / PER) * 3), outsAfter = Math.floor(((pi + 1) / PER) * 3);
+    const outcome = runEv ? (runEv.pts > 1 ? "hr" : "hit") : outsAfter > outsBefore ? (r() < .4 ? "k" : r() < .5 ? "fly" : "ground") : ["ball", "strike", "foul", "ball", "strike"][Math.floor(r() * 5)];
+    // Stands, backstop and the dirt around home plate.
+    const sY = top + fh * .26, wallY = top + fh * .33;
+    crowd(c, g, W, top, sY);
+    c.fillStyle = "#1f4f3a"; c.fillRect(0, sY, W, wallY - sY);
+    c.fillStyle = "#e8e2c8"; c.font = "800 " + Math.round((wallY - sY) * .5) + "px system-ui,sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
+    c.fillText("WILDBOUND  ·  RUSS RECORDS  ·  THE RALLY ROOM", W / 2, (sY + wallY) / 2, W * .95);
+    c.fillStyle = "#2f7d34"; c.fillRect(0, wallY, W, H - wallY);
+    for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? "rgba(255,255,255,.035)" : "rgba(0,0,0,.035)"; c.fillRect(0, wallY + (H - wallY) * i / 8, W, (H - wallY) / 8); }
+    const px = W / 2, py = top + fh * .68;
+    c.fillStyle = "#b9855a"; c.beginPath(); c.ellipse(px, py, W * .2, fh * .12, 0, 0, 7); c.fill();
+    c.fillStyle = "#b9855a"; c.beginPath(); c.ellipse(px, H + fh * .55, W * .62, fh * .62, 0, Math.PI, 0); c.fill();
+    c.fillStyle = "#2f7d34"; c.beginPath(); c.ellipse(px, H + fh * .55, W * .5, fh * .52, 0, Math.PI, 0); c.fill();
+    c.fillStyle = "#c18f62"; c.beginPath(); c.ellipse(px - W * .17, H - fh * .06, W * .13, fh * .1, 0, 0, 7); c.fill();
+    c.fillStyle = "#fff"; c.fillRect(px - W * .19, H - fh * .1, W * .04, fh * .012);
+    c.strokeStyle = "rgba(255,255,255,.85)"; c.lineWidth = Math.max(1, W / 400);
+    c.strokeRect(px - W * .085, py - fh * .035, W * .055, fh * .07); c.strokeRect(px + W * .03, py - fh * .035, W * .055, fh * .07);
+    c.fillStyle = "#fff"; c.beginPath(); c.moveTo(px - W * .016, py); c.lineTo(px + W * .016, py); c.lineTo(px + W * .016, py + fh * .01); c.lineTo(px, py + fh * .02); c.lineTo(px - W * .016, py + fh * .01); c.closePath(); c.fill();
+    // Umpire and catcher behind the plate, batter in the box.
+    const S = fh * .3, lefty = hash(g.id + "b" + half + pi) % 4 === 0;
+    athlete(c, px + W * .012, py - fh * .075, S / 1.9 * .8, { fill: "#1c1d22", edge: "#3a3b44" }, { skin: "#c99a74", pants: "#5a5d66", socks: "#111", moving: 0, helmet: "#111", mask: "#555" });
+    athlete(c, px, py - fh * .005, S / 1.9 * .9, kd, { skin: skinOf(g, def, 2), pants: "#eee", socks: kd.fill, moving: 0, crouch: true, helmet: kd.fill, mask: "#333" });
+    const bxp = px + (lefty ? 1 : -1) * W * .058, swingT = phase(p, .52, .62);
+    const swings = ["strike", "foul", "hit", "hr", "fly", "ground", "k"].includes(outcome) && !(outcome === "strike" && r() < .5);
+    const runToFirst = (outcome === "hit" || outcome === "ground" || outcome === "hr") && p > .64;
+    const bxNow = runToFirst ? bxp + (W * .45) * ease(phase(p, .64, 1)) : bxp;
+    athlete(c, bxNow, py + fh * .01, S / 1.9, kb, { skin: skinOf(g, bat, half), pants: "#eee", socks: kb.fill, helmet: kb.fill, mask: kb.edge, run: now / 90, moving: runToFirst ? 1 : 0, num: String(hash(g.id + half + pi) % 60) });
+    if (!runToFirst) {
+      const hx = bxp + (lefty ? -1 : 1) * S * .06, hy = py - S * .55, side = lefty ? -1 : 1;
+      const a0 = -Math.PI * .75, a1 = Math.PI * .35, a = swings ? lerp(a0, a1, ease(swingT)) : a0 + Math.sin(now / 300) * .1;
+      c.strokeStyle = "#c8a061"; c.lineWidth = Math.max(2, S * .05); c.lineCap = "round";
+      c.beginPath(); c.moveTo(hx, hy); c.lineTo(hx + Math.cos(a) * S * .42 * side, hy + Math.sin(a) * S * .42); c.stroke();
+    }
+    // The pitcher, seen from behind, winding up.
+    const wind = phase(p, .12, .36), Pk = kit(def ? g.away : g.home);
+    const ppx = px - W * .17, ppy = H - fh * .06, PS = fh * .4;
+    athlete(c, ppx, ppy, PS / 1.9, Pk, { skin: skinOf(g, def, 9), pants: "#eee", socks: Pk.fill, hair: "#222", moving: 0, num: String(hash(g.id + def) % 50 + 1), helmet: Pk.fill, mask: Pk.fill });
+    const shx = ppx + PS * .12, shy = ppy - PS * .72, arm = wind < 1 ? -Math.PI / 2 - wind * Math.PI * .9 : -Math.PI * .4 + phase(p, .36, .45) * Math.PI * .8;
+    c.strokeStyle = skinOf(g, def, 9); c.lineWidth = Math.max(2, PS * .05); c.beginPath(); c.moveTo(shx, shy); c.lineTo(shx + Math.cos(arm) * PS * .26, shy + Math.sin(arm) * PS * .26); c.stroke();
+    // The pitch and what happens to it.
+    const rel = [shx + PS * .05, shy - PS * .2], plate = [px + (r() - .5) * W * .02, py - fh * .07];
+    let ball = null, caption = "";
+    if (p > .36 && p < .54) { const t = (p - .36) / .18; ball = [lerp(rel[0], plate[0], t), lerp(rel[1], plate[1], t), lerp(W * .012, W * .005, t)]; }
+    else if (p >= .54) {
+      const t = phase(p, .56, 1);
+      if (outcome === "ball" || outcome === "strike" || outcome === "k") { ball = p < .62 ? [plate[0], plate[1] + fh * .02, W * .005] : null; caption = { ball: "BALL", strike: "STRIKE", k: "STRIKEOUT!" }[outcome]; }
+      else if (outcome === "foul") { ball = [plate[0] + (lefty ? 1 : -1) * t * W * .6, plate[1] - t * fh * .7, W * .005]; caption = "FOUL BALL"; }
+      else if (outcome === "hr") { ball = [plate[0] + (r() - .5) * W * .3 * t, plate[1] - Math.sin(t * Math.PI * .6) * fh * .9, W * (.005 + t * .03)]; caption = runEv.pts === 4 ? "GRAND SLAM!" : "HOME RUN!"; }
+      else if (outcome === "fly") { ball = [plate[0] + (r() - .5) * W * .4 * t, plate[1] - Math.sin(t * Math.PI * .55) * fh * .8, W * (.005 + t * .02)]; caption = "FLY OUT"; }
+      else { const sgn = r() < .5 ? -1 : 1; ball = [plate[0] + sgn * t * W * .55, plate[1] + t * fh * .35, W * (.005 + t * .012)]; caption = outcome === "hit" ? "BASE HIT · RUN SCORES" : "GROUND OUT"; }
+    }
+    if (caption && p > .58) {
+      c.font = "900 " + Math.round(fh * .075) + "px system-ui,sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
+      c.fillStyle = "rgba(0,0,0,.55)"; const tw = c.measureText(caption).width + W * .04; c.fillRect(W * .5 - tw / 2, top + fh * .06, tw, fh * .1);
+      c.fillStyle = outcome === "hr" || outcome === "hit" ? "#ffd45e" : "#fff"; c.fillText(caption, W / 2, top + fh * .11);
+    }
+    // Corner graphic: bases with runners, the count and outs.
+    const bxg = W * .97 - fh * .2 * 1.9, byg = H - fh * .27, gs = fh * .2;
+    c.fillStyle = "rgba(8,10,16,.82)"; c.fillRect(bxg, byg, gs * 1.9, gs * 1.15);
+    const rr = rng(hash(g.id + "on" + half + ":" + pi)), base = (x, y, on) => { c.save(); c.translate(x, y); c.rotate(Math.PI / 4); c.fillStyle = on ? "#ffd45e" : "rgba(255,255,255,.25)"; c.fillRect(-gs * .09, -gs * .09, gs * .18, gs * .18); c.restore(); };
+    const bc = [bxg + gs * .55, byg + gs * .62];
+    base(bc[0] + gs * .25, bc[1], rr() < .35); base(bc[0], bc[1] - gs * .25, rr() < .25); base(bc[0] - gs * .25, bc[1], rr() < .2);
+    const balls = Math.min(3, Math.floor(pi * .8 + r() * 2)), strikesN = Math.min(2, Math.floor(pi * .6 + r() * 1.5));
+    c.fillStyle = "#fff"; c.font = "800 " + Math.round(gs * .28) + "px system-ui,sans-serif"; c.textAlign = "left"; c.textBaseline = "middle";
+    c.fillText(balls + "-" + strikesN, bxg + gs * 1.05, byg + gs * .35);
+    for (let i = 0; i < 2; i++) dot(c, bxg + gs * (1.15 + i * .3), byg + gs * .8, gs * .08, i < Math.min(2, outsBefore + (p > .6 && outsAfter > outsBefore ? 1 : 0)) ? "#ff5a3a" : "rgba(255,255,255,.25)");
+    if (ball) dot(c, ball[0], ball[1], Math.max(1.5, ball[2]), "#fff", "rgba(0,0,0,.3)");
+  }
+
+  function drawField(c, g, W, H, f, now) {
+    const top = H * .17, fh = H - top;
+    c.save();
+    try {
+      if (g.sport === "mma") drawMma(c, g, W, H, f, now, top, fh);
+      else ({ football: drawFootball, soccer: drawSoccer, hockey: drawHockey, basketball: drawHoops, baseball: drawBaseball })[g.sport](c, g, W, H, f, now, top, fh);
+    } finally { c.restore(); }
+  }
+  function drawMma(c, g, W, H, f, now, top, fh) {
+    {
       // MMA: a side view of the cage, two fighters trading shots under the lights.
       const fl = top + fh * .82, S2 = fh * .56;
       const bg = c.createLinearGradient(0, top, 0, fl);
@@ -52577,10 +53067,10 @@ void main() {
       c.fillStyle = k0.primary; c.fillRect(W / 2, 0, W / 2, H);
       c.fillStyle = "rgba(0,0,0,.35)"; c.fillRect(0, H * .66, W, H * .34);
       c.textAlign = "center"; c.textBaseline = "middle";
-      const tx = (t, x, y, sz, col) => { c.font = "800 " + sz + "px system-ui,sans-serif"; c.fillStyle = col; c.fillText(t, x, y, W * .46); };
+      const tx = (t, x, y, sz, col, mw) => { c.font = "800 " + sz + "px system-ui,sans-serif"; c.fillStyle = col; c.fillText(t, x, y, mw || W * .46); };
       const n1 = g.sport === "mma" ? k1.short : k1.short, n0 = g.sport === "mma" ? k0.short : k0.short;
-      tx(n1.toUpperCase(), W * .25, H * .34, Math.round(H * .13), lum(k1.primary) > .55 ? "#111" : "#fff");
-      tx(n0.toUpperCase(), W * .75, H * .34, Math.round(H * .13), lum(k0.primary) > .55 ? "#111" : "#fff");
+      tx(n1.toUpperCase(), W * .25, H * .34, Math.round(H * .13), lum(k1.primary) > .55 ? "#111" : "#fff", W * .4);
+      tx(n0.toUpperCase(), W * .75, H * .34, Math.round(H * .13), lum(k0.primary) > .55 ? "#111" : "#fff", W * .4);
       tx(g.sport === "mma" ? "VS" : "@", W / 2, H * .34, Math.round(H * .11), "#ffd45e");
       tx(ICON[g.sport] + " " + (g.sport === "mma" ? g.cls.toUpperCase() + " · " + g.rounds + " ROUNDS" : SPORT_NAME[g.sport].toUpperCase()), W / 2, H * .55, Math.round(H * .075), "#fff");
       tx("STARTS " + periodText(g, 0, "pre").toUpperCase(), W / 2, H * .76, Math.round(H * .09), "#ffd45e");
@@ -52615,14 +53105,27 @@ void main() {
       c.font = "900 " + Math.round(H * .12) + "px system-ui,sans-serif";
       c.fillText(fl.text, W / 2, H * .54, W * .9);
     }
-    if (s === "final" && g.sport !== "mma" && !opts.noFinalCard) {
-      c.fillStyle = "rgba(6,7,12,.72)"; c.fillRect(W * .12, H * .32, W * .76, H * .46);
-      c.textAlign = "center"; c.fillStyle = "#ffd45e"; c.font = "800 " + Math.round(H * .08) + "px system-ui,sans-serif";
-      c.fillText(g.res.ot ? "FINAL · OT" : "FINAL", W / 2, H * .41);
+    const age = opts.finalAge == null ? 1e9 : opts.finalAge;
+    if (s === "final" && !opts.noFinalCard && (g.sport !== "mma" || age > 1800 || f - g.res.end > .04)) {
+      // r259: the final score pops up over the picture (scales in, with a gold flash).
+      const pop = age < 450 ? .55 + .45 * Math.sin(age / 450 * Math.PI / 2) * 1.08 : 1;
+      c.save(); c.translate(W / 2, H * .55); c.scale(pop, pop); c.translate(-W / 2, -H * .55);
+      if (age < 700) { c.fillStyle = "rgba(255,212,94," + (.5 * (1 - age / 700)) + ")"; c.fillRect(0, 0, W, H); }
+      const win = g.sport === "mma" ? (g.res.winner ? k1 : k0) : sc[1] > sc[0] ? k1 : k0;
+      c.fillStyle = "rgba(6,7,12,.86)"; c.fillRect(W * .1, H * .3, W * .8, H * .5);
+      c.fillStyle = win.primary; c.fillRect(W * .1, H * .3, W * .8, H * .035); c.fillRect(W * .1, H * .765, W * .8, H * .035);
+      c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#ffd45e"; c.font = "900 " + Math.round(H * .085) + "px system-ui,sans-serif";
+      c.fillText(g.sport === "mma" ? "FINAL · " + g.res.method.toUpperCase() : g.res.ot ? "FINAL · OT" : "FINAL", W / 2, H * .41, W * .74);
       c.fillStyle = "#fff"; c.font = "900 " + Math.round(H * .13) + "px system-ui,sans-serif";
-      c.fillText(k1.abbr + " " + sc[1] + " – " + sc[0] + " " + k0.abbr, W / 2, H * .58, W * .72);
-      c.font = "600 " + Math.round(H * .06) + "px system-ui,sans-serif"; c.fillStyle = "#cfd6e4";
-      c.fillText("Highlights", W / 2, H * .71);
+      if (g.sport === "mma") c.fillText(win.short.toUpperCase() + " WINS", W / 2, H * .57, W * .74);
+      else {
+        c.textAlign = "right"; c.fillStyle = sc[1] > sc[0] ? "#fff" : "#9aa3b5"; c.fillText(k1.abbr + " " + sc[1], W * .46, H * .57);
+        c.textAlign = "center"; c.fillStyle = "#cfd6e4"; c.fillText("–", W / 2, H * .57);
+        c.textAlign = "left"; c.fillStyle = sc[0] > sc[1] ? "#fff" : "#9aa3b5"; c.fillText(sc[0] + " " + k0.abbr, W * .54, H * .57);
+      }
+      c.textAlign = "center"; c.font = "700 " + Math.round(H * .06) + "px system-ui,sans-serif"; c.fillStyle = "#cfd6e4";
+      c.fillText(g.sport === "mma" ? g.home.short + " vs " + g.away.short : (g.away.city || g.away.name) + " at " + (g.home.city || g.home.name), W / 2, H * .7, W * .74);
+      c.restore();
     }
     c.restore();
   }
@@ -52687,12 +53190,26 @@ void main() {
     list.push(t);
     return t;
   }
+  const FINAL_HOLD = 3500;
   function drawTvs(list, now) {
     const games = tvList();
+    const rank = g => { const s = gstate(g).s; return s === "live" ? 0 : s === "pre" ? 1 : 2; };
     for (const t of list) {
-      const g = games[t.idx % games.length];
+      let g = t.game && games.find(x => x.id === t.game.id);
+      const s = g ? gstate(g).s : null;
+      if (g && s === "final" && t.lastState === "live") t.finalAt = now;   // just ended: hold the final score
+      const holding = g && s === "final" && t.finalAt && now - t.finalAt < FINAL_HOLD;
+      const better = g && !holding && games.find(x => rank(x) < rank(g) && !list.some(o => o !== t && o.game && o.game.id === x.id));
+      if (!g || better) {
+        const shown = new Set(list.filter(o => o !== t && o.game).map(o => o.game.id));
+        g = t.game ? (better || games.find(x => !shown.has(x.id)) || games[t.idx % games.length]) : games[t.idx % games.length];
+        t.finalAt = 0;
+      }
+      if (t.game !== g) t.lastState = null;
       t.game = g;
-      drawGame(t.ctx, 320, 180, g, now);
+      const st2 = gstate(g).s;
+      drawGame(t.ctx, 320, 180, g, now, { finalAge: t.finalAt ? now - t.finalAt : null });
+      t.lastState = st2;
       t.tex.needsUpdate = true;
     }
   }
@@ -53238,8 +53755,11 @@ void main() {
     };
     const loop = () => {
       if (st.watch !== W) return;
-      const g = list[gi], now = performance.now();
-      drawGame(ctx, 800, 450, g, now);
+      const g = list[gi], now = performance.now(), s2 = gstate(g).s;
+      if (W.gid !== g.id) { W.gid = g.id; W.finalAt = 0; W.prev = s2; }
+      if (s2 === "final" && W.prev === "live") W.finalAt = now;
+      W.prev = s2;
+      drawGame(ctx, 800, 450, g, now, { finalAge: W.finalAt ? now - W.finalAt : null });
       info();
       W.raf = requestAnimationFrame(loop);
     };
@@ -53308,7 +53828,7 @@ void main() {
     const p = B.le.player.position;
     const nearCasino = st.casino && p.x > -40 && p.x < -5 && p.z > -110 && p.z < -74;
     try {
-      if (now - st.lastTv > 280) {
+      if (now - st.lastTv > 90) {
         st.lastTv = now;
         if (st.inside) drawTvs(st.tvs, now);
         else if (nearCasino) drawTvs(st.casino.tvs, now);
@@ -53352,7 +53872,7 @@ void main() {
     attach, frame, label, action,
     inside: () => st.inside,
     outsideSpot: () => st.inside ? { x: EX - EW - 1.1, z: EZ } : null,
-    debug: { st, slate, gameById, gstate, settle, placeBet, grade, openWindow, watch, openBartender, enter, leave, tvList, drawGame, book, scoreAt,
+    debug: { st, slate, gameById, gstate, settle, placeBet, grade, openWindow, watch, openBartender, enter, leave, tvList, drawGame, drawField, book, scoreAt,
       door: () => ({ x: EX - EW - .8, z: EZ }), simTeam, priceTeam }
   };
   if (window.__wildsBridge) attach(window.__wildsBridge);
@@ -53621,7 +54141,7 @@ void main() {
 
   const ITEMS = {
     tonic: { name: "Tonic", price: 4, desc: "Restores 40 HP.", heal: 40, sigils: 0 },
-    clear: { name: "Clear Leaf", price: 3, desc: "Cures Burn, Confusion, Hex and Root.", cure: true, sigils: 0 },
+    clear: { name: "Clear Leaf", price: 3, desc: "Cures Burn, Poison, Confusion, Hex, Root and Sleep.", cure: true, sigils: 0 },
     ward: { name: "Wardsmoke", price: 6, desc: "Wild creatures keep away for 150 steps.", ward: 150, sigils: 0, field: true },
     revive: { name: "Revive Seed", price: 15, desc: "Revives a fainted creature with half its HP.", revive: .5, sigils: 1 },
     grand: { name: "Grand Tonic", price: 10, desc: "Restores 120 HP.", heal: 120, sigils: 2 },
@@ -53631,7 +54151,7 @@ void main() {
     rod: { name: "Keeper's Rod", price: 35, desc: "Lets you fish from any dock in the Wilds.", sigils: 0, passive: true, keyItem: true },
     // Found in the Wilds, not sold.
     sunberry: { name: "Sunberry", desc: "A sweet wild berry. Restores 30 HP.", heal: 30, noShop: true, sell: .5 },
-    mintberry: { name: "Mintberry", desc: "A cool wild berry. Cures Burn, Confusion, Hex and Root.", cure: true, noShop: true, sell: .5 },
+    mintberry: { name: "Mintberry", desc: "A cool wild berry. Cures Burn, Poison, Confusion, Hex, Root and Sleep.", cure: true, noShop: true, sell: .5 },
     goldberry: { name: "Goldberry", desc: "A rare golden berry. Fully restores HP and cures everything.", heal: 9999, cure: true, noShop: true, sell: 6 },
     pin: { name: "Handless-clock pin", desc: "A Stillhand pin: a clock with no hands. Evidence from the trials.", noShop: true, passive: true, keyItem: true },
     wellshard: { name: "Wellshard", desc: "Crystallized wellwater. Trade shards for packs at any camp, or sell them at a Keeper Mart.", noShop: true, passive: true, sell: .75 }
@@ -54697,6 +55217,8 @@ void main() {
           else if (kind === "daze") notes(t, [660, 880, 620, 840, 600], .08, { f0: 600, vol: .1, dur: .14 });
           else if (kind === "hex") { tone(t, .6, { wave: "square", f0: 140, f1: 70, vol: .06 }); tone(t + .1, .5, { f0: 420, f1: 210, vol: .08 }); }
           else if (kind === "root") { tone(t, .35, { wave: "triangle", f0: 220, f1: 140, vol: .14 }); hiss(t, .3, { type: "lowpass", f0: 600, vol: .25 }); }
+          else if (kind === "sleep") notes(t, [784, 659, 523, 392], .16, { wave: "triangle", vol: .08, dur: .3 });
+          else if (kind === "toxic") { notes(t, [330, 311, 294], .09, { wave: "square", vol: .05, dur: .16 }); hiss(t, .25, { type: "bandpass", f0: 1500, vol: .15 }); }
         });
       },
       faint() { play(t => { tone(t, .7, { wave: "sawtooth", f0: 420, f1: 55, vol: .07 }); tone(t + .55, .3, { f0: 110, f1: 40, vol: .45 }); }); },
@@ -54807,7 +55329,7 @@ void main() {
       moves: info.moves.map(m => ({ ...m, left: m.uses })),
       trait: info.trait.key, traitName: info.trait.name,
       stages: { power: 0, defense: 0, speed: 0 },
-      burn: false, daze: 0, hex: 0, root: false, firstHit: true, tenacity: true, turns: 0, joined: false
+      burn: false, daze: 0, hex: 0, root: false, sleep: 0, wakeGuard: 0, poison: 0, drowsy: 0, firstHit: true, tenacity: true, turns: 0, joined: false
     }, extra);
   }
   // r237: moves a card knows. Starts as its DNA moves; level-up moves and the Move Tutor can replace
@@ -54894,6 +55416,14 @@ void main() {
       let weakest = -1;
       b.moves.forEach((x, i) => { if (x.power > 0 && x.power < mv.power && (weakest < 0 || x.power < b.moves[weakest].power)) weakest = i; });
       if (weakest >= 0) b.moves[weakest] = { ...mv, left: mv.uses };
+    }
+    // r258: small creatures past their signature level bring their niche move (in place of a status move,
+    // or the weakest attack when they have three or more).
+    const sig = (W().levelMoves ? W().levelMoves(creatureId) : []).find(m => m.signature && m.lv <= lv);
+    if (sig && !b.moves.some(x => x.name === sig.name)) {
+      let slot = b.moves.findIndex(x => !x.power);
+      if (slot < 0 && b.moves.filter(x => x.power > 0).length >= 3) b.moves.forEach((x, i) => { if (slot < 0 || x.power < b.moves[slot].power) slot = i; });
+      if (slot >= 0) b.moves[slot] = { ...sig, left: sig.uses };
     }
     return b;
   }
@@ -59694,7 +60224,10 @@ void main() {
   function calcDamage(a, d, mv, crit) {
     const atk = a.stats.power * stageMul(crit ? Math.max(0, a.stages.power) : a.stages.power);
     const def = d.stats.defense * stageMul(crit ? Math.min(0, d.stages.defense) : d.stages.defense);
-    let dmg = ((2 * a.lv / 5 + 2) * mv.power * atk / def) / 46 + 2;
+    let power = mv.power;
+    if (mv.effect === "reversal") { const r = a.hp / a.maxHp; power = r > .68 ? 20 : r > .35 ? 40 : r > .2 ? 80 : r > .1 ? 100 : r > .04 ? 150 : 200; }
+    if (mv.effect === "dreamfeast" && d.sleep > 0) power *= 2;
+    let dmg = ((2 * a.lv / 5 + 2) * power * atk / def) / 46 + 2;
     if (mv.family === a.family || (a.secondary && mv.family === a.secondary)) dmg *= 1.25;
     const mult = W().typeMultiplier(mv.family, d.family);
     dmg *= mult;
@@ -59727,6 +60260,13 @@ void main() {
       } else if (mv.effect === "heal") score = f.hp < f.maxHp * .5 ? 45 : 0;
       else if (mv.effect === "veil") score = !f.lastVeil && f.hp < f.maxHp * .35 && (f.burn || m.burn || m.root) ? 30 : f.lastVeil ? 0 : 4;
       else if (mv.effect === "daze") score = m.daze || m.trait === "focused" ? 0 : 26;
+      else if (mv.effect === "sleep") score = m.sleep || m.wakeGuard ? 0 : 30;
+      else if (mv.effect === "yawn") score = m.sleep || m.drowsy || m.wakeGuard ? 0 : 24;
+      else if (mv.effect === "toxic") score = m.poison ? 0 : 26;
+      else if (mv.effect === "fixed") score = f.lv * mv.accuracy / 100 + (f.lv >= m.hp ? 40 : 0);
+      else if (mv.effect === "pain") score = (m.hp - f.hp) / 2 > f.maxHp * .25 ? 42 : 0;
+      else if (mv.effect === "rest") score = f.hp < f.maxHp * .35 && !m.sleep ? 46 : 0;
+      else if (mv.effect === "haze") score = m.stages.power + m.stages.defense + m.stages.speed >= 2 || f.stages.power + f.stages.defense + f.stages.speed <= -2 ? 32 : 0;
       else if (mv.effect === "hex") score = m.hex ? 0 : 18;
       else if (mv.effect === "root") score = m.root ? 0 : 16;
       else if (mv.effect === "weaken") score = m.stages.power > -2 ? 16 : 1;
@@ -59801,6 +60341,14 @@ void main() {
     }
     async function useMove(a, d, mv, first) {
       if (mv !== STRUGGLE && mv.left <= 0) mv = STRUGGLE;
+      if (a.sleep > 0) {
+        a.flinch = false;
+        a.lastVeil = false;
+        if (--a.sleep > 0) { ui.fx(a, "sleep"); return say(who(a) + " is fast asleep.", 700); }
+        a.wakeGuard = 2;
+        ui.refresh();
+        return say(who(a) + " woke up!", 700);
+      }
       if (a.flinch) {
         a.flinch = false;
         await say(who(a) + " flinched and couldn't move!");
@@ -59823,6 +60371,26 @@ void main() {
           ui.healNum(a, a.hp - before);
           ui.refresh();
           return say(who(a) + " recovered HP!" + (a.hex > 0 ? " The hex dulled it." : ""));
+        }
+        if (mv.effect === "rest") {
+          if (a.hp >= a.maxHp && !a.burn && !a.poison) return say("But " + who(a) + " isn't tired!");
+          const before = a.hp;
+          a.hp = a.maxHp;
+          a.burn = false; a.poison = 0; a.daze = 0; a.hex = 0; a.drowsy = 0;
+          a.sleep = 2;
+          a.wakeGuard = 0;
+          ui.fx(a, "heal");
+          ui.healNum(a, a.hp - before);
+          ui.fx(a, "sleep");
+          ui.refresh();
+          return say(who(a) + " curled up and fell asleep. It's fully healed!");
+        }
+        if (mv.effect === "haze") {
+          a.stages = { power: 0, defense: 0, speed: 0 };
+          d.stages = { power: 0, defense: 0, speed: 0 };
+          ui.fx(a, "down");
+          ui.refresh();
+          return say("Every stat change on the field was wiped away!");
         }
         if (mv.effect === "guard") return bump(a, "defense", 1);
         if (mv.effect === "boost") return bump(a, "power", 1);
@@ -59881,7 +60449,7 @@ void main() {
       else if (lastMult > 1) await say("It's quite effective.");
       else if (lastMult < 1) await say("It's not very effective...");
       if (held) { ui.trait(d); await say(who(d) + " held on with 1 HP thanks to Tenacious!"); }
-      if (mv.effect === "drain" && a.hp > 0 && a.hp < a.maxHp) {
+      if ((mv.effect === "drain" || mv.effect === "dreamfeast") && a.hp > 0 && a.hp < a.maxHp) {
         const before = a.hp;
         a.hp = Math.min(a.maxHp, a.hp + Math.max(1, Math.floor(total / 2 * (a.hex > 0 ? .5 : 1))));
         ui.fx(a, "heal");
@@ -59903,7 +60471,7 @@ void main() {
     }
     async function applySecondary(a, d, mv, dealt, status, first) {
       const e = mv.effect;
-      if (!e || ["drain", "recoil", "quick", "multi", "crit"].includes(e)) return;
+      if (!e || ["drain", "recoil", "quick", "multi", "crit", "reversal", "dreamfeast"].includes(e)) return;
       if (!status && Math.random() * 100 >= (mv.chance || 30)) return;
       if (e === "burn") {
         if (d.burn) return status && say(who(d) + " is already burned.");
@@ -59933,6 +60501,39 @@ void main() {
         ui.fx(d, "hex");
         ui.refresh();
         await say(who(d) + " was hexed! Its moves cost an extra use and healing is halved.");
+      } else if (e === "sleep") {
+        if (d.sleep) return status && say(who(d) + " is already asleep.");
+        if (d.wakeGuard > 0) return status && say(who(d) + " just woke up and is too alert to doze off.");
+        d.sleep = 1 + Math.floor(Math.random() * 3);
+        ui.fx(d, "sleep");
+        ui.refresh();
+        await say(who(d) + " fell asleep!");
+      } else if (e === "toxic") {
+        if (d.poison) return status && say(who(d) + " is already poisoned.");
+        d.poison = 1;
+        ui.fx(d, "toxic");
+        ui.refresh();
+        await say(who(d) + " was badly poisoned!");
+      } else if (e === "yawn") {
+        if (d.sleep || d.drowsy) return status && say("But it failed! " + who(d) + " is already " + (d.sleep ? "asleep." : "drowsy."));
+        if (d.wakeGuard > 0) return status && say(who(d) + " just woke up and is too alert to doze off.");
+        d.drowsy = 2;
+        ui.fx(d, "sleep");
+        ui.refresh();
+        await say(who(d) + " grew drowsy!");
+      } else if (e === "fixed") {
+        ui.hit(d, mv.family, false, 1);
+        await hurt(d, a.lv);
+        await say(who(d) + " took " + a.lv + " damage!");
+      } else if (e === "pain") {
+        const avg = Math.floor((a.hp + d.hp) / 2);
+        const before = a.hp;
+        a.hp = Math.min(a.maxHp, avg);
+        if (d.hp > avg) { ui.hit(d, mv.family, false, 1); await hurt(d, d.hp - Math.min(d.maxHp, avg)); }
+        else d.hp = Math.min(d.maxHp, avg);
+        if (a.hp > before) { ui.fx(a, "heal"); ui.healNum(a, a.hp - before); }
+        ui.refresh();
+        await say("The two shared their pain: both now have about " + avg + " HP.");
       } else if (e === "flinch") {
         if (!first) return;
         if (d.trait === "focused") return;
@@ -60006,6 +60607,7 @@ void main() {
       b.root = false;
       b.daze = 0;
       b.hex = 0;
+      b.drowsy = 0;
       b.flinch = false;
       b.veiled = false;
       b.lastVeil = false;
@@ -60042,6 +60644,19 @@ void main() {
           await say(who(b) + "'s strength is sapped by the roots!", 650);
           if (b.hp <= 0) continue;
         }
+        if (b.poison) {
+          ui.fx(b, "toxic");
+          await hurt(b, Math.max(1, Math.floor(b.maxHp * Math.min(5, b.poison) / 16)));
+          b.poison++;
+          await say(who(b) + " is hurt by poison!", 650);
+          if (b.hp <= 0) continue;
+        }
+        if (b.drowsy > 0 && --b.drowsy === 0 && !b.sleep) {
+          b.sleep = 1 + Math.floor(Math.random() * 3);
+          ui.fx(b, "sleep");
+          ui.refresh();
+          await say(who(b) + " fell asleep!", 650);
+        }
         if (b.burn) {
           ui.fx(b, "burn");
           await hurt(b, Math.max(1, Math.floor(b.maxHp / 12)));
@@ -60055,6 +60670,7 @@ void main() {
         }
         if (b.daze > 0 && --b.daze === 0) await say(who(b) + " snapped out of its confusion.", 600);
         if (b.hex > 0 && --b.hex === 0) await say(who(b) + "'s hex wore off.", 600);
+        if (b.wakeGuard > 0) b.wakeGuard--;
       }
       // Pack Leader works for both sides: it tends to the benched teammates of whoever is leading.
       for (const [lead, team] of [[me, party], [foe, foes]]) {
@@ -60181,7 +60797,7 @@ void main() {
       if (b.hp <= 0) return false;
       b.hp = Math.min(b.maxHp, b.hp + item.heal);
     }
-    if (item.cure) { b.burn = false; b.daze = 0; b.hex = 0; b.root = false; }
+    if (item.cure) { b.burn = false; b.daze = 0; b.hex = 0; b.root = false; b.sleep = 0; b.poison = 0; b.drowsy = 0; }
     if (item.ether) b.moves.forEach(mv => { mv.left = mv.uses; });
     return true;
   }
@@ -60209,7 +60825,7 @@ void main() {
     if (item.field) n.push("Use it from Keeper › Bag while exploring. It can't be used in a battle.");
     else if (item.passive) n.push(item.keyItem ? "Key item: it works just by being in your bag." : key === "charm" ? "Works on its own: it's used up the first time it saves a team card." : "You can't use it on a creature.");
     else n.push("Use it in battle (it takes your turn, and the foe still gets to move) or from Keeper › Bag between battles.");
-    if (item.cure) n.push("Cures Burn, Confusion, Hex and Root.");
+    if (item.cure) n.push("Cures Burn, Poison, Confusion, Hex, Root and Sleep.");
     if (item.revive) n.push("Only works on a fainted creature.");
     else if (item.heal) n.push("Doesn't work on a fainted creature.");
     if (item.noShop) n.push("Found in the Wilds, not sold." + (item.sell ? " A Keeper Mart buys it for " + money(item.sell) + "." : ""));
@@ -60217,8 +60833,8 @@ void main() {
     if (b && !item.field && !item.passive) {
       if (!itemUsable(item, b, true)) n.push("It wouldn't do anything for " + b.name + " right now.");
       else if (item.revive) n.push(b.name + " would come back with " + Math.max(1, Math.round(b.maxHp * item.revive)) + " HP.");
-      else if (item.heal) n.push(b.name + ": " + b.hp + " → " + Math.min(b.maxHp, b.hp + item.heal) + " / " + b.maxHp + " HP" + (item.cure && (b.burn || b.daze || b.hex || b.root) ? ", and its status cured." : "."));
-      else if (item.cure) n.push("It would cure " + b.name + "'s " + [b.burn && "burn", b.daze && "confusion", b.hex && "hex", b.root && "root"].filter(Boolean).join(" and ") + ".");
+      else if (item.heal) n.push(b.name + ": " + b.hp + " → " + Math.min(b.maxHp, b.hp + item.heal) + " / " + b.maxHp + " HP" + (item.cure && (b.burn || b.daze || b.hex || b.root || b.sleep || b.poison) ? ", and its status cured." : "."));
+      else if (item.cure) n.push("It would cure " + b.name + "'s " + [b.burn && "burn", b.daze && "confusion", b.hex && "hex", b.root && "root", b.sleep && "sleep", b.poison && "poison"].filter(Boolean).join(" and ") + ".");
       else if (item.ether) n.push("It would refill " + b.moves.filter(mv => mv.left < mv.uses).map(mv => mv.name).join(", ") + ".");
     }
     return n;
@@ -60251,8 +60867,8 @@ void main() {
     if (item.field) return false;
     if (item.revive) return b.hp <= 0;
     if (b.hp <= 0) return false;
-    if (item.heal) return b.hp < b.maxHp || (item.cure && (b.burn || b.daze || b.hex || b.root));
-    if (item.cure) return !!(b.burn || b.daze || b.hex || b.root);
+    if (item.heal) return b.hp < b.maxHp || (item.cure && (b.burn || b.daze || b.hex || b.root || b.sleep || b.poison));
+    if (item.cure) return !!(b.burn || b.daze || b.hex || b.root || b.sleep || b.poison);
     if (item.ether) return b.moves.some(mv => mv.left < mv.uses);
     return false;
   }
@@ -60497,7 +61113,7 @@ void main() {
       if (reduced()) return;
       const C = center(b);
       const set = { up: ["#ffd86a", "#ffb347"], down: ["#8fb0ff", "#6a7dff"], heal: ["#7dffb0", "#c8ffd8"], burn: ["#ff7b3a", "#ffd34d"], daze: ["#fff27a", "#c9b8ff"],
-        hex: ["#d998df", "#6a3fa0"], veil: ["#bff3ff", "#7fd8ff"], root: ["#91dd82", "#5a8a3a"] }[kind] || ["#ffffff", "#ffe9a8"];
+        hex: ["#d998df", "#6a3fa0"], veil: ["#bff3ff", "#7fd8ff"], root: ["#91dd82", "#5a8a3a"], sleep: ["#b8c8ff", "#e6ecff"], toxic: ["#b46ad8", "#7ad86a"] }[kind] || ["#ffffff", "#ffe9a8"];
       if (kind === "up" || kind === "down") {
         for (let i = 0; i < 9; i++) add({ x: C.x + RN(-C.s * .3, C.s * .3), y: C.y + (kind === "up" ? RN(10, 40) : RN(-60, -30)), vy: kind === "up" ? RN(-110, -70) : RN(70, 110), life: RN(.6, .9), size: RN(8, 12), color: pick(set), shape: "arrow", dir: kind === "up" ? -1 : 1 });
       } else if (kind === "heal") {
@@ -60609,6 +61225,9 @@ void main() {
         const list = [];
         if (b.burn) list.push(["BRN", "#ff7b3a"]);
         if (b.daze) list.push(["CONF", "#a5b5ff"]);
+        if (b.sleep) list.push(["SLP", "#8fa8d8"]);
+        else if (b.drowsy) list.push(["DROWSY", "#b8c8ff"]);
+        if (b.poison) list.push(["PSN", "#b46ad8"]);
         if (b.veiled) list.push(["VEIL", "#bff3ff"]);
         if (b.hex) list.push(["HEX", "#d998df"]);
         if (b.root) list.push(["ROOT", "#91dd82"]);
@@ -60732,7 +61351,7 @@ void main() {
         logLine(a.name + "'s " + mv.name + " missed", "hurt");
       },
       async statusFx(a, d, mv) {
-        const self = ["heal", "guard", "boost", "haste", "veil"].includes(mv.effect);
+        const self = ["heal", "guard", "boost", "haste", "veil", "rest", "haze"].includes(mv.effect);
         if (self) { api.lunge(a, true); BSFX.cast(mv.family); auraFx(a, mv.effect === "heal" ? "heal" : mv.effect === "veil" ? "veil" : "up"); await wait(reduced() ? 0 : 420); return; }
         BSFX.cast(mv.family);
         api.lunge(a);
@@ -60761,6 +61380,7 @@ void main() {
         else if (kind === "down") { BSFX.down(); floatText(b, "▼", "down"); }
         else if (kind === "heal") BSFX.heal();
         else BSFX.status(kind);
+        if (kind === "sleep") floatText(b, "Zz", "up");
         const ring = el("i", "wq-fx wq-fx-" + kind);
         spot.append(ring);
         setTimeout(() => ring.remove(), 900);
@@ -60802,7 +61422,7 @@ void main() {
               b.type = "button";
               b.style.setProperty("--c", familyColor(mv.family));
               const mult = mv.power ? W().typeMultiplier(mv.family, f.family) : 1;
-              b.append(el("b", "", mv.name), el("small", "", mv.family + (mv.power ? " · " + mv.power + " pow" : " · " + (mv.effect === "daze" ? "confuse" : mv.effect || "status")) + " · " + mv.left + "/" + mv.uses));
+              b.append(el("b", "", mv.name), el("small", "", mv.family + (mv.power ? " · " + mv.power + " pow" : " · " + (({ daze: "confuse", pain: "share HP", haze: "clear stats", fixed: "Lv dmg", yawn: "drowsy", toxic: "poison" })[mv.effect] || mv.effect || "status")) + " · " + mv.left + "/" + mv.uses));
               if (mult >= 2) b.append(el("em", "wq-good", "Super"));
               else if (mult > 1) b.append(el("em", "wq-good", "Strong"));
               else if (mult < 1) b.append(el("em", "wq-bad", "Weak"));
@@ -61375,6 +61995,9 @@ void main() {
     const lv = q.flags.crown ? clamp(Math.max(50, highestLevel() + 3), 50, MAX_LV) : 50;
     await flash();
     const foe = makeBattler(card, lv, "foe", { wild: true });
+    // r257: the card itself is no longer overwhelming, so the shrine battle gets a boss boost (battle only).
+    foe.maxHp = foe.hp = Math.round(foe.maxHp * 2);
+    foe.stats = { ...foe.stats, maxHp: foe.maxHp, power: Math.round(foe.stats.power * 1.25), defense: Math.round(foe.stats.defense * 1.25) };
     const res = await battle({ kind: "crown", foes: [foe], area: world.current });
     if (res.outcome === "win") {
       q.rematch.crown = today;
@@ -61432,7 +62055,7 @@ void main() {
         await talk(npc.name, [...chart, "A move that matches its user's type also hits 25% harder."]);
       } else if (topic === "moves") await talk(npc.name, ["Press and hold any move in battle to see exactly what it does.",
         "Multi-hit moves strike 2–5 times. Flinch moves only work if you act first. Crit moves land critical hits 1 time in 4.",
-        "Confusion lasts 2–4 turns: a confused creature may hurt itself. Hex makes moves cost double and halves healing. Roots trap a foe and sap its HP to you.",
+        "Confusion lasts 2–4 turns: a confused creature may hurt itself. Hex makes moves cost double and halves healing. Roots trap a foe and sap its HP to you. Sleep stops a creature for 1–3 turns, and it can't be slept again right after waking: Grove spores and Neutral lullabies do it, and even Crownmorrow can be put to sleep.",
         "A veil blocks a whole turn of damage, but never twice in a row. Big moves hit hard but miss more, or hurt the user."]);
       else if (topic === "routes") await talk(npc.name, ["Between every two towns there are two routes and a landmark: a wood, a cove, a caldera, a quarry, a meadow and a fen.",
         "Pick berries from bushes and shake the big fruit trees. Sometimes a creature falls out!",
@@ -61803,7 +62426,8 @@ void main() {
           "Watch the log at the top left, or tap 📜 Log to read the whole battle."] },
         { h: "Types", p: [...guideTypeLines(), "A move that matches its user's type hits 25% harder."] },
         { h: "Status effects", p: [
-          "<b>Burn</b> hurts every turn. <b>Soak</b>, <b>Crack</b> and <b>Weaken</b> lower Speed, Defense and Power. <b>Root</b> traps a creature and saps its HP. <b>Daze</b> confuses (it may hit itself). <b>Hex</b> doubles move costs and halves healing.",
+          "<b>Burn</b> hurts every turn. <b>Soak</b>, <b>Crack</b> and <b>Weaken</b> lower Speed, Defense and Power. <b>Root</b> traps a creature and saps its HP. <b>Daze</b> confuses (it may hit itself). <b>Hex</b> doubles move costs and halves healing. <b>Sleep</b> stops a creature moving for 1–3 turns; once it wakes it can't be put back to sleep for 2 turns. Grove and Neutral moves are the sleepy ones (Drowse Spores, Lull Song). <b>Poison</b> gets worse every turn.",
+          "<b>Small creatures have niche moves.</b> Every dainty or small creature learns one signature move early (around Lv 8–12): badly poisoning, damage equal to its level, sharing HP with the foe, hitting harder the lower its HP, wiping all stat changes, resting to full HP, making the foe drowsy, or feasting on a sleeping foe. They can turn a fight against something far bigger. Missed one? The Move Tutor can teach it.",
           "Some moves strike several times, land critical hits more often, guard, heal, drain or raise stats. A Clear Leaf cures most status effects."] },
         { h: "Levels, moves and losing", p: [
           "Creatures level up from battles; benched team members share a quarter of the XP.",
