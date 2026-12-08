@@ -284,6 +284,10 @@ Code: the "Keeper's Field Guide" block before `keeperMenu` in wilds-quest.
 - **First-time tips** (`TIPS`, `queueTip`, `firstTips` in `frame()`): one short talk box the first time you reach a route, a landmark, a town past Mossgate, a side road gate, a side town, a trial entrance, or night. Flags `q.flags["tip:" + key]`; "Tips at new places" on the contents page sets `q.flags.noTips`.
 - Keep the guide's text in step when rules change (it reads numbers like the level cap, card limit and day pass live, but the wording is written by hand).
 
+#### Item info (r255)
+
+- **Press and hold** (or right-click) an item in the battle bag or in Keeper › Bag to see a card with what it does: heal/cure/revive amounts, how many you have, Mart price or sell price, where it can be used, where to get it, and (in battle) what it would do for the creature that's out right now. A normal tap still uses the item. Code: `itemFacts`, `itemNotes`, `itemInfoBox`, `holdFor` (before `itemUsable` in wilds-quest).
+
 ### Story creatures (Wellspring storyline)
 
 - **30 creatures**, ids 152–181, defined in `storyCreatures` in `<script id="wildbound">`: 5 per region (Mossgate Grove … Duskmere Dusk); the 5th of each is the region's guardian (high HP, bigger base-stat lift). Append only, never reorder.

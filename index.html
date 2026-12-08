@@ -665,7 +665,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.08-r254</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.08-r255</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -55415,6 +55415,8 @@ void main() {
 .wq-move-info .wq-mi-grid div { background: #efe7d6; border-radius: 8px; padding: 4px 2px; }
 .wq-move-info .wq-mi-grid small { display: block; font-size: 10px; color: #6b6380; }
 .wq-move-info p { margin: 4px 0 0; }
+.wq-item-float { position: fixed; left: 12px; right: 12px; top: 22%; bottom: auto; max-width: 460px; margin: 0 auto; z-index: 10060; box-shadow: 0 10px 30px rgba(0,0,0,.45); }
+.wq-item-info p + p { color: #4a4260; font-size: 13px; }
 .wq-mi-ok { display: block; width: 100%; margin-top: 8px; min-height: 38px; border-radius: 10px; border: 0; background: #2b2340; color: #fff; font: 800 14px/1 system-ui; cursor: pointer; }
 .wq-box { position: relative; }
 .wq-dna-bars { display: grid; gap: 6px; margin: 8px 0; }
@@ -60143,6 +60145,62 @@ void main() {
     if (item.ether) return b.name + "'s moves were refilled!";
     return b.name + " feels clear-headed.";
   }
+  // --- Item info (r255): press and hold an item in a bag to see exactly what it does.
+  function itemFacts(key) {
+    const item = ITEMS[key], f = [];
+    if (item.revive) f.push(["Revives", Math.round(item.revive * 100) + "% HP"]);
+    if (item.heal) f.push(["Heals", item.heal >= 9999 ? "Full HP" : item.heal + " HP"]);
+    if (item.cure) f.push(["Cures", "All status"]);
+    if (item.ether) f.push(["Move uses", "Refills all"]);
+    if (item.ward) f.push(["Lasts", item.ward + " steps"]);
+    f.push(["You have", "×" + (S().items[key] || 0)]);
+    if (item.price && !item.noShop) f.push(["Mart price", money(item.price)]);
+    else if (item.sell) f.push(["Sells for", money(item.sell)]);
+    return f.slice(0, 4);
+  }
+  function itemNotes(key, b) {
+    const item = ITEMS[key], n = [];
+    if (item.field) n.push("Use it from Keeper › Bag while exploring. It can't be used in a battle.");
+    else if (item.passive) n.push(item.keyItem ? "Key item: it works just by being in your bag." : key === "charm" ? "Works on its own: it's used up the first time it saves a team card." : "You can't use it on a creature.");
+    else n.push("Use it in battle (it takes your turn, and the foe still gets to move) or from Keeper › Bag between battles.");
+    if (item.cure) n.push("Cures Burn, Confusion, Hex and Root.");
+    if (item.revive) n.push("Only works on a fainted creature.");
+    else if (item.heal) n.push("Doesn't work on a fainted creature.");
+    if (item.noShop) n.push("Found in the Wilds, not sold." + (item.sell ? " A Keeper Mart buys it for " + money(item.sell) + "." : ""));
+    else if (item.price) n.push("Sold at Keeper Marts" + (item.sigils ? " once you have " + item.sigils + " sigil" + (item.sigils > 1 ? "s" : "") : "") + ".");
+    if (b && !item.field && !item.passive) {
+      if (!itemUsable(item, b, true)) n.push("It wouldn't do anything for " + b.name + " right now.");
+      else if (item.revive) n.push(b.name + " would come back with " + Math.max(1, Math.round(b.maxHp * item.revive)) + " HP.");
+      else if (item.heal) n.push(b.name + ": " + b.hp + " → " + Math.min(b.maxHp, b.hp + item.heal) + " / " + b.maxHp + " HP" + (item.cure && (b.burn || b.daze || b.hex || b.root) ? ", and its status cured." : "."));
+      else if (item.cure) n.push("It would cure " + b.name + "'s " + [b.burn && "burn", b.daze && "confusion", b.hex && "hex", b.root && "root"].filter(Boolean).join(" and ") + ".");
+      else if (item.ether) n.push("It would refill " + b.moves.filter(mv => mv.left < mv.uses).map(mv => mv.name).join(", ") + ".");
+    }
+    return n;
+  }
+  function itemInfoBox(key, b) {
+    const item = ITEMS[key], box = el("div", "wq-move-info wq-item-info");
+    box.style.setProperty("--c", item.passive ? "#9a8fb5" : item.revive ? "#f6c453" : item.cure && !item.heal ? "#5fb8a0" : "#6ccf7a");
+    box.append(el("b", "", item.name));
+    const grid = el("div", "wq-mi-grid");
+    itemFacts(key).forEach(([k, v]) => { const c = el("div"); c.append(el("small", "", k), el("span", "", String(v))); grid.append(c); });
+    box.append(grid, el("p", "", item.desc));
+    itemNotes(key, b).forEach(t => box.append(el("p", "", t)));
+    const ok = el("button", "wq-mi-ok", "Got it");
+    ok.type = "button";
+    ok.onclick = () => box.remove();
+    box.append(ok);
+    return box;
+  }
+  // Press and hold (or right-click) runs fn; the tap that ends a hold doesn't count as a click.
+  function holdFor(elm, fn) {
+    let timer = 0, held = false;
+    const start = () => { held = false; clearTimeout(timer); timer = setTimeout(() => { held = true; fn(); }, 420); };
+    const stop = () => clearTimeout(timer);
+    elm.addEventListener("pointerdown", start);
+    ["pointerup", "pointerleave", "pointercancel"].forEach(t => elm.addEventListener(t, stop));
+    elm.addEventListener("contextmenu", e => { e.preventDefault(); held = true; fn(); });
+    elm.addEventListener("click", e => { if (held) { held = false; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  }
   function itemUsable(item, b, inBattle) {
     if (item.field) return false;
     if (item.revive) return b.hp <= 0;
@@ -60764,16 +60822,19 @@ void main() {
             keys.forEach(k => {
               const b = el("button", "wq-item", ITEMS[k].name + " ×" + q.items[k]);
               b.type = "button";
+              holdFor(b, () => { closeInfo(); infoEl = itemInfoBox(k, m); box.append(infoEl); });
               b.onclick = async () => {
+                closeInfo();
                 const target = await api.teamMenu(m, false, ITEMS[k]);
                 if (target == null) return bag();
                 resolve({ type: "item", key: k, target });
               };
               cmds.append(b);
             });
+            if (keys.length) cmds.append(el("div", "wq-hint", "Press and hold an item to see what it does."));
             const back = el("button", "wq-back", "Back");
             back.type = "button";
-            back.onclick = main;
+            back.onclick = () => { closeInfo(); main(); };
             cmds.append(back);
           };
           main();
@@ -62157,7 +62218,7 @@ void main() {
   function bagTab(h, show) {
     const q = S();
     const keys = Object.keys(ITEMS).filter(k => q.items[k] > 0);
-    h.body.append(el("p", "wq-muted", "Buy more at any Keeper Mart." + (q.ward > 0 ? " Wardsmoke active for " + Math.ceil(q.ward) + " more steps." : "")));
+    h.body.append(el("p", "wq-muted", "Press and hold an item to see what it does. Buy more at any Keeper Mart." + (q.ward > 0 ? " Wardsmoke active for " + Math.ceil(q.ward) + " more steps." : "")));
     if (!keys.length) h.body.append(el("p", "", "Your bag is empty."));
     keys.forEach(k => {
       const item = ITEMS[k];
@@ -62165,6 +62226,7 @@ void main() {
       const text = el("div", "wq-row-text");
       text.append(el("b", "", item.name + " ×" + q.items[k]), el("small", "", item.desc));
       row.append(text);
+      holdFor(row, () => { document.querySelectorAll(".wq-item-info").forEach(x => x.remove()); const info = itemInfoBox(k, null); info.classList.add("wq-item-float"); document.body.append(info); });
       if (item.passive) { row.append(el("small", "wq-lock", "Carried")); h.body.append(row); return; }
       button(row, "Use", () => {
         if (item.field) {
