@@ -665,7 +665,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.08-r257</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.08-r258</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -48706,7 +48706,15 @@ void main() {
     haste: "Sharply raises the user's Speed",
     weaken: "Lowers the foe's Power",
     veil: "Blocks all damage this turn. Fails if used twice in a row",
-    sleep: "Puts the foe to sleep for 1–3 turns: it can't move. A creature that just woke can't be put back to sleep for 2 turns"
+    sleep: "Puts the foe to sleep for 1–3 turns: it can't move. A creature that just woke can't be put back to sleep for 2 turns",
+    toxic: "Badly poisons the foe: it loses 1/16 HP, then 2/16, up to 5/16 each turn",
+    fixed: "Always deals damage equal to the user's level, whatever the stats or types",
+    pain: "Adds the user's and the foe's HP together and shares it out evenly",
+    reversal: "The lower the user's HP, the harder it hits: up to 200 power",
+    haze: "Wipes away every stat raise and drop on both sides",
+    rest: "The user sleeps for 2 turns, restoring all its HP and curing its status",
+    yawn: "Makes the foe drowsy: it falls asleep at the end of the next turn unless it switches out",
+    dreamfeast: "Double power against a sleeping foe, and heals the user by half the damage dealt"
   });
   // [name, power, accuracy, uses, effect, chance%]. Pool sizes and slot order are fixed so that every
   // copy's DNA keeps choosing the same slots: change a slot's move in place, never add or remove one.
@@ -48829,6 +48837,26 @@ void main() {
     Aurora: [[12, "Prism Beam", 70, 100, 15, ""], [30, "Aurora Veil", 0, 100, 8, "veil"], [55, "Crown Radiance", 130, 90, 5, "crit"]],
     Neutral: [[15, "Drowsy Bash", 55, 100, 20, "sleep", 10], [25, "Feral Strike", 75, 95, 10, "crit"], [40, "Hyper Charge", 110, 85, 5, "recoil"]]
   });
+  // r258: niche moves. Every dainty or small creature (might 1–2) learns one signature move early, with an
+  // effect the big hitters don't get, so small creatures have a reason to be on a team. Picked by family
+  // and id, so it never changes. [name, power, accuracy, uses, effect]
+  const nicheMoves = Object.freeze({
+    Grove: [["Thornvenom", 0, 90, 10, "toxic"], ["Moss Nap", 0, 100, 5, "rest"], ["Sap Share", 0, 100, 8, "pain"], ["Pollen Drift", 0, 100, 10, "yawn"]],
+    Ember: [["Last Ember", 20, 100, 10, "reversal"], ["Spitfire Mark", 0, 100, 15, "fixed"], ["Smoke Screen", 0, 100, 10, "haze"], ["Cinder Venom", 0, 90, 10, "toxic"]],
+    Tide: [["Tidal Slumber", 0, 100, 5, "rest"], ["Clear Current", 0, 100, 10, "haze"], ["Ebb and Flow", 0, 100, 8, "pain"], ["Lull Tide", 0, 100, 10, "yawn"]],
+    Stone: [["Last Stand", 20, 100, 10, "reversal"], ["Stonesleep", 0, 100, 5, "rest"], ["Sure Stone", 0, 100, 15, "fixed"], ["Dust Reset", 0, 100, 10, "haze"]],
+    Gale: [["Hush Breeze", 0, 100, 10, "yawn"], ["Clearing Wind", 0, 100, 10, "haze"], ["Needle Gust", 0, 100, 15, "fixed"], ["Final Flurry", 20, 100, 10, "reversal"]],
+    Dusk: [["Dream Feast", 50, 100, 10, "dreamfeast"], ["Soul Share", 0, 100, 8, "pain"], ["Nightshade Bite", 0, 90, 10, "toxic"], ["Night Mark", 0, 100, 15, "fixed"]]
+  });
+  function signatureMove(card) {
+    const might = creatureMight[card.id - 1];
+    if (!might || might > 2 || card.id > 150) return null;
+    const opts = nicheMoves[card.family];
+    if (!opts) return null;
+    const [name, power, accuracy, uses, effect] = opts[(card.id * 7 + might) % opts.length];
+    return Object.freeze({ lv: 8 + card.id % 5, name, family: card.family, power, accuracy, uses, effect, chance: 100,
+      desc: wildsMoveDesc(effect, 100, power), learned: true, signature: true });
+  }
   const levelMoveCache = new Map();
   function levelMoves(creatureId) {
     if (levelMoveCache.has(creatureId)) return levelMoveCache.get(creatureId);
@@ -48842,6 +48870,8 @@ void main() {
     const list = (wildsLevelMoves[card.family] || []).map(e => mk(card.family, e, 0));
     const sec = card.secondaryFamily && wildsLevelMoves[card.secondaryFamily] ? card.secondaryFamily : "Neutral";
     (wildsLevelMoves[sec] || []).filter(e => e[2] > 0).slice(0, 3).forEach(e => { if (!list.some(m => m.name === e[1])) list.push(mk(sec, e, 8)); });
+    const sig = signatureMove(card);
+    if (sig && !list.some(m => m.name === sig.name)) list.push(sig);
     const out = Object.freeze(list.sort((a, b) => a.lv - b.lv));
     levelMoveCache.set(creatureId, out);
     return out;
@@ -53622,7 +53652,7 @@ void main() {
 
   const ITEMS = {
     tonic: { name: "Tonic", price: 4, desc: "Restores 40 HP.", heal: 40, sigils: 0 },
-    clear: { name: "Clear Leaf", price: 3, desc: "Cures Burn, Confusion, Hex, Root and Sleep.", cure: true, sigils: 0 },
+    clear: { name: "Clear Leaf", price: 3, desc: "Cures Burn, Poison, Confusion, Hex, Root and Sleep.", cure: true, sigils: 0 },
     ward: { name: "Wardsmoke", price: 6, desc: "Wild creatures keep away for 150 steps.", ward: 150, sigils: 0, field: true },
     revive: { name: "Revive Seed", price: 15, desc: "Revives a fainted creature with half its HP.", revive: .5, sigils: 1 },
     grand: { name: "Grand Tonic", price: 10, desc: "Restores 120 HP.", heal: 120, sigils: 2 },
@@ -53632,7 +53662,7 @@ void main() {
     rod: { name: "Keeper's Rod", price: 35, desc: "Lets you fish from any dock in the Wilds.", sigils: 0, passive: true, keyItem: true },
     // Found in the Wilds, not sold.
     sunberry: { name: "Sunberry", desc: "A sweet wild berry. Restores 30 HP.", heal: 30, noShop: true, sell: .5 },
-    mintberry: { name: "Mintberry", desc: "A cool wild berry. Cures Burn, Confusion, Hex, Root and Sleep.", cure: true, noShop: true, sell: .5 },
+    mintberry: { name: "Mintberry", desc: "A cool wild berry. Cures Burn, Poison, Confusion, Hex, Root and Sleep.", cure: true, noShop: true, sell: .5 },
     goldberry: { name: "Goldberry", desc: "A rare golden berry. Fully restores HP and cures everything.", heal: 9999, cure: true, noShop: true, sell: 6 },
     pin: { name: "Handless-clock pin", desc: "A Stillhand pin: a clock with no hands. Evidence from the trials.", noShop: true, passive: true, keyItem: true },
     wellshard: { name: "Wellshard", desc: "Crystallized wellwater. Trade shards for packs at any camp, or sell them at a Keeper Mart.", noShop: true, passive: true, sell: .75 }
@@ -54699,6 +54729,7 @@ void main() {
           else if (kind === "hex") { tone(t, .6, { wave: "square", f0: 140, f1: 70, vol: .06 }); tone(t + .1, .5, { f0: 420, f1: 210, vol: .08 }); }
           else if (kind === "root") { tone(t, .35, { wave: "triangle", f0: 220, f1: 140, vol: .14 }); hiss(t, .3, { type: "lowpass", f0: 600, vol: .25 }); }
           else if (kind === "sleep") notes(t, [784, 659, 523, 392], .16, { wave: "triangle", vol: .08, dur: .3 });
+          else if (kind === "toxic") { notes(t, [330, 311, 294], .09, { wave: "square", vol: .05, dur: .16 }); hiss(t, .25, { type: "bandpass", f0: 1500, vol: .15 }); }
         });
       },
       faint() { play(t => { tone(t, .7, { wave: "sawtooth", f0: 420, f1: 55, vol: .07 }); tone(t + .55, .3, { f0: 110, f1: 40, vol: .45 }); }); },
@@ -54809,7 +54840,7 @@ void main() {
       moves: info.moves.map(m => ({ ...m, left: m.uses })),
       trait: info.trait.key, traitName: info.trait.name,
       stages: { power: 0, defense: 0, speed: 0 },
-      burn: false, daze: 0, hex: 0, root: false, sleep: 0, wakeGuard: 0, firstHit: true, tenacity: true, turns: 0, joined: false
+      burn: false, daze: 0, hex: 0, root: false, sleep: 0, wakeGuard: 0, poison: 0, drowsy: 0, firstHit: true, tenacity: true, turns: 0, joined: false
     }, extra);
   }
   // r237: moves a card knows. Starts as its DNA moves; level-up moves and the Move Tutor can replace
@@ -54896,6 +54927,14 @@ void main() {
       let weakest = -1;
       b.moves.forEach((x, i) => { if (x.power > 0 && x.power < mv.power && (weakest < 0 || x.power < b.moves[weakest].power)) weakest = i; });
       if (weakest >= 0) b.moves[weakest] = { ...mv, left: mv.uses };
+    }
+    // r258: small creatures past their signature level bring their niche move (in place of a status move,
+    // or the weakest attack when they have three or more).
+    const sig = (W().levelMoves ? W().levelMoves(creatureId) : []).find(m => m.signature && m.lv <= lv);
+    if (sig && !b.moves.some(x => x.name === sig.name)) {
+      let slot = b.moves.findIndex(x => !x.power);
+      if (slot < 0 && b.moves.filter(x => x.power > 0).length >= 3) b.moves.forEach((x, i) => { if (slot < 0 || x.power < b.moves[slot].power) slot = i; });
+      if (slot >= 0) b.moves[slot] = { ...sig, left: sig.uses };
     }
     return b;
   }
@@ -59696,7 +59735,10 @@ void main() {
   function calcDamage(a, d, mv, crit) {
     const atk = a.stats.power * stageMul(crit ? Math.max(0, a.stages.power) : a.stages.power);
     const def = d.stats.defense * stageMul(crit ? Math.min(0, d.stages.defense) : d.stages.defense);
-    let dmg = ((2 * a.lv / 5 + 2) * mv.power * atk / def) / 46 + 2;
+    let power = mv.power;
+    if (mv.effect === "reversal") { const r = a.hp / a.maxHp; power = r > .68 ? 20 : r > .35 ? 40 : r > .2 ? 80 : r > .1 ? 100 : r > .04 ? 150 : 200; }
+    if (mv.effect === "dreamfeast" && d.sleep > 0) power *= 2;
+    let dmg = ((2 * a.lv / 5 + 2) * power * atk / def) / 46 + 2;
     if (mv.family === a.family || (a.secondary && mv.family === a.secondary)) dmg *= 1.25;
     const mult = W().typeMultiplier(mv.family, d.family);
     dmg *= mult;
@@ -59730,6 +59772,12 @@ void main() {
       else if (mv.effect === "veil") score = !f.lastVeil && f.hp < f.maxHp * .35 && (f.burn || m.burn || m.root) ? 30 : f.lastVeil ? 0 : 4;
       else if (mv.effect === "daze") score = m.daze || m.trait === "focused" ? 0 : 26;
       else if (mv.effect === "sleep") score = m.sleep || m.wakeGuard ? 0 : 30;
+      else if (mv.effect === "yawn") score = m.sleep || m.drowsy || m.wakeGuard ? 0 : 24;
+      else if (mv.effect === "toxic") score = m.poison ? 0 : 26;
+      else if (mv.effect === "fixed") score = f.lv * mv.accuracy / 100 + (f.lv >= m.hp ? 40 : 0);
+      else if (mv.effect === "pain") score = (m.hp - f.hp) / 2 > f.maxHp * .25 ? 42 : 0;
+      else if (mv.effect === "rest") score = f.hp < f.maxHp * .35 && !m.sleep ? 46 : 0;
+      else if (mv.effect === "haze") score = m.stages.power + m.stages.defense + m.stages.speed >= 2 || f.stages.power + f.stages.defense + f.stages.speed <= -2 ? 32 : 0;
       else if (mv.effect === "hex") score = m.hex ? 0 : 18;
       else if (mv.effect === "root") score = m.root ? 0 : 16;
       else if (mv.effect === "weaken") score = m.stages.power > -2 ? 16 : 1;
@@ -59835,6 +59883,26 @@ void main() {
           ui.refresh();
           return say(who(a) + " recovered HP!" + (a.hex > 0 ? " The hex dulled it." : ""));
         }
+        if (mv.effect === "rest") {
+          if (a.hp >= a.maxHp && !a.burn && !a.poison) return say("But " + who(a) + " isn't tired!");
+          const before = a.hp;
+          a.hp = a.maxHp;
+          a.burn = false; a.poison = 0; a.daze = 0; a.hex = 0; a.drowsy = 0;
+          a.sleep = 2;
+          a.wakeGuard = 0;
+          ui.fx(a, "heal");
+          ui.healNum(a, a.hp - before);
+          ui.fx(a, "sleep");
+          ui.refresh();
+          return say(who(a) + " curled up and fell asleep. It's fully healed!");
+        }
+        if (mv.effect === "haze") {
+          a.stages = { power: 0, defense: 0, speed: 0 };
+          d.stages = { power: 0, defense: 0, speed: 0 };
+          ui.fx(a, "down");
+          ui.refresh();
+          return say("Every stat change on the field was wiped away!");
+        }
         if (mv.effect === "guard") return bump(a, "defense", 1);
         if (mv.effect === "boost") return bump(a, "power", 1);
         if (mv.effect === "haste") return bump(a, "speed", 2);
@@ -59892,7 +59960,7 @@ void main() {
       else if (lastMult > 1) await say("It's quite effective.");
       else if (lastMult < 1) await say("It's not very effective...");
       if (held) { ui.trait(d); await say(who(d) + " held on with 1 HP thanks to Tenacious!"); }
-      if (mv.effect === "drain" && a.hp > 0 && a.hp < a.maxHp) {
+      if ((mv.effect === "drain" || mv.effect === "dreamfeast") && a.hp > 0 && a.hp < a.maxHp) {
         const before = a.hp;
         a.hp = Math.min(a.maxHp, a.hp + Math.max(1, Math.floor(total / 2 * (a.hex > 0 ? .5 : 1))));
         ui.fx(a, "heal");
@@ -59914,7 +59982,7 @@ void main() {
     }
     async function applySecondary(a, d, mv, dealt, status, first) {
       const e = mv.effect;
-      if (!e || ["drain", "recoil", "quick", "multi", "crit"].includes(e)) return;
+      if (!e || ["drain", "recoil", "quick", "multi", "crit", "reversal", "dreamfeast"].includes(e)) return;
       if (!status && Math.random() * 100 >= (mv.chance || 30)) return;
       if (e === "burn") {
         if (d.burn) return status && say(who(d) + " is already burned.");
@@ -59951,6 +60019,32 @@ void main() {
         ui.fx(d, "sleep");
         ui.refresh();
         await say(who(d) + " fell asleep!");
+      } else if (e === "toxic") {
+        if (d.poison) return status && say(who(d) + " is already poisoned.");
+        d.poison = 1;
+        ui.fx(d, "toxic");
+        ui.refresh();
+        await say(who(d) + " was badly poisoned!");
+      } else if (e === "yawn") {
+        if (d.sleep || d.drowsy) return status && say("But it failed! " + who(d) + " is already " + (d.sleep ? "asleep." : "drowsy."));
+        if (d.wakeGuard > 0) return status && say(who(d) + " just woke up and is too alert to doze off.");
+        d.drowsy = 2;
+        ui.fx(d, "sleep");
+        ui.refresh();
+        await say(who(d) + " grew drowsy!");
+      } else if (e === "fixed") {
+        ui.hit(d, mv.family, false, 1);
+        await hurt(d, a.lv);
+        await say(who(d) + " took " + a.lv + " damage!");
+      } else if (e === "pain") {
+        const avg = Math.floor((a.hp + d.hp) / 2);
+        const before = a.hp;
+        a.hp = Math.min(a.maxHp, avg);
+        if (d.hp > avg) { ui.hit(d, mv.family, false, 1); await hurt(d, d.hp - Math.min(d.maxHp, avg)); }
+        else d.hp = Math.min(d.maxHp, avg);
+        if (a.hp > before) { ui.fx(a, "heal"); ui.healNum(a, a.hp - before); }
+        ui.refresh();
+        await say("The two shared their pain: both now have about " + avg + " HP.");
       } else if (e === "flinch") {
         if (!first) return;
         if (d.trait === "focused") return;
@@ -60024,6 +60118,7 @@ void main() {
       b.root = false;
       b.daze = 0;
       b.hex = 0;
+      b.drowsy = 0;
       b.flinch = false;
       b.veiled = false;
       b.lastVeil = false;
@@ -60059,6 +60154,19 @@ void main() {
           ui.refresh();
           await say(who(b) + "'s strength is sapped by the roots!", 650);
           if (b.hp <= 0) continue;
+        }
+        if (b.poison) {
+          ui.fx(b, "toxic");
+          await hurt(b, Math.max(1, Math.floor(b.maxHp * Math.min(5, b.poison) / 16)));
+          b.poison++;
+          await say(who(b) + " is hurt by poison!", 650);
+          if (b.hp <= 0) continue;
+        }
+        if (b.drowsy > 0 && --b.drowsy === 0 && !b.sleep) {
+          b.sleep = 1 + Math.floor(Math.random() * 3);
+          ui.fx(b, "sleep");
+          ui.refresh();
+          await say(who(b) + " fell asleep!", 650);
         }
         if (b.burn) {
           ui.fx(b, "burn");
@@ -60200,7 +60308,7 @@ void main() {
       if (b.hp <= 0) return false;
       b.hp = Math.min(b.maxHp, b.hp + item.heal);
     }
-    if (item.cure) { b.burn = false; b.daze = 0; b.hex = 0; b.root = false; b.sleep = 0; }
+    if (item.cure) { b.burn = false; b.daze = 0; b.hex = 0; b.root = false; b.sleep = 0; b.poison = 0; b.drowsy = 0; }
     if (item.ether) b.moves.forEach(mv => { mv.left = mv.uses; });
     return true;
   }
@@ -60228,7 +60336,7 @@ void main() {
     if (item.field) n.push("Use it from Keeper › Bag while exploring. It can't be used in a battle.");
     else if (item.passive) n.push(item.keyItem ? "Key item: it works just by being in your bag." : key === "charm" ? "Works on its own: it's used up the first time it saves a team card." : "You can't use it on a creature.");
     else n.push("Use it in battle (it takes your turn, and the foe still gets to move) or from Keeper › Bag between battles.");
-    if (item.cure) n.push("Cures Burn, Confusion, Hex, Root and Sleep.");
+    if (item.cure) n.push("Cures Burn, Poison, Confusion, Hex, Root and Sleep.");
     if (item.revive) n.push("Only works on a fainted creature.");
     else if (item.heal) n.push("Doesn't work on a fainted creature.");
     if (item.noShop) n.push("Found in the Wilds, not sold." + (item.sell ? " A Keeper Mart buys it for " + money(item.sell) + "." : ""));
@@ -60236,8 +60344,8 @@ void main() {
     if (b && !item.field && !item.passive) {
       if (!itemUsable(item, b, true)) n.push("It wouldn't do anything for " + b.name + " right now.");
       else if (item.revive) n.push(b.name + " would come back with " + Math.max(1, Math.round(b.maxHp * item.revive)) + " HP.");
-      else if (item.heal) n.push(b.name + ": " + b.hp + " → " + Math.min(b.maxHp, b.hp + item.heal) + " / " + b.maxHp + " HP" + (item.cure && (b.burn || b.daze || b.hex || b.root || b.sleep) ? ", and its status cured." : "."));
-      else if (item.cure) n.push("It would cure " + b.name + "'s " + [b.burn && "burn", b.daze && "confusion", b.hex && "hex", b.root && "root", b.sleep && "sleep"].filter(Boolean).join(" and ") + ".");
+      else if (item.heal) n.push(b.name + ": " + b.hp + " → " + Math.min(b.maxHp, b.hp + item.heal) + " / " + b.maxHp + " HP" + (item.cure && (b.burn || b.daze || b.hex || b.root || b.sleep || b.poison) ? ", and its status cured." : "."));
+      else if (item.cure) n.push("It would cure " + b.name + "'s " + [b.burn && "burn", b.daze && "confusion", b.hex && "hex", b.root && "root", b.sleep && "sleep", b.poison && "poison"].filter(Boolean).join(" and ") + ".");
       else if (item.ether) n.push("It would refill " + b.moves.filter(mv => mv.left < mv.uses).map(mv => mv.name).join(", ") + ".");
     }
     return n;
@@ -60270,8 +60378,8 @@ void main() {
     if (item.field) return false;
     if (item.revive) return b.hp <= 0;
     if (b.hp <= 0) return false;
-    if (item.heal) return b.hp < b.maxHp || (item.cure && (b.burn || b.daze || b.hex || b.root || b.sleep));
-    if (item.cure) return !!(b.burn || b.daze || b.hex || b.root || b.sleep);
+    if (item.heal) return b.hp < b.maxHp || (item.cure && (b.burn || b.daze || b.hex || b.root || b.sleep || b.poison));
+    if (item.cure) return !!(b.burn || b.daze || b.hex || b.root || b.sleep || b.poison);
     if (item.ether) return b.moves.some(mv => mv.left < mv.uses);
     return false;
   }
@@ -60516,7 +60624,7 @@ void main() {
       if (reduced()) return;
       const C = center(b);
       const set = { up: ["#ffd86a", "#ffb347"], down: ["#8fb0ff", "#6a7dff"], heal: ["#7dffb0", "#c8ffd8"], burn: ["#ff7b3a", "#ffd34d"], daze: ["#fff27a", "#c9b8ff"],
-        hex: ["#d998df", "#6a3fa0"], veil: ["#bff3ff", "#7fd8ff"], root: ["#91dd82", "#5a8a3a"], sleep: ["#b8c8ff", "#e6ecff"] }[kind] || ["#ffffff", "#ffe9a8"];
+        hex: ["#d998df", "#6a3fa0"], veil: ["#bff3ff", "#7fd8ff"], root: ["#91dd82", "#5a8a3a"], sleep: ["#b8c8ff", "#e6ecff"], toxic: ["#b46ad8", "#7ad86a"] }[kind] || ["#ffffff", "#ffe9a8"];
       if (kind === "up" || kind === "down") {
         for (let i = 0; i < 9; i++) add({ x: C.x + RN(-C.s * .3, C.s * .3), y: C.y + (kind === "up" ? RN(10, 40) : RN(-60, -30)), vy: kind === "up" ? RN(-110, -70) : RN(70, 110), life: RN(.6, .9), size: RN(8, 12), color: pick(set), shape: "arrow", dir: kind === "up" ? -1 : 1 });
       } else if (kind === "heal") {
@@ -60629,6 +60737,8 @@ void main() {
         if (b.burn) list.push(["BRN", "#ff7b3a"]);
         if (b.daze) list.push(["CONF", "#a5b5ff"]);
         if (b.sleep) list.push(["SLP", "#8fa8d8"]);
+        else if (b.drowsy) list.push(["DROWSY", "#b8c8ff"]);
+        if (b.poison) list.push(["PSN", "#b46ad8"]);
         if (b.veiled) list.push(["VEIL", "#bff3ff"]);
         if (b.hex) list.push(["HEX", "#d998df"]);
         if (b.root) list.push(["ROOT", "#91dd82"]);
@@ -60752,7 +60862,7 @@ void main() {
         logLine(a.name + "'s " + mv.name + " missed", "hurt");
       },
       async statusFx(a, d, mv) {
-        const self = ["heal", "guard", "boost", "haste", "veil"].includes(mv.effect);
+        const self = ["heal", "guard", "boost", "haste", "veil", "rest", "haze"].includes(mv.effect);
         if (self) { api.lunge(a, true); BSFX.cast(mv.family); auraFx(a, mv.effect === "heal" ? "heal" : mv.effect === "veil" ? "veil" : "up"); await wait(reduced() ? 0 : 420); return; }
         BSFX.cast(mv.family);
         api.lunge(a);
@@ -60823,7 +60933,7 @@ void main() {
               b.type = "button";
               b.style.setProperty("--c", familyColor(mv.family));
               const mult = mv.power ? W().typeMultiplier(mv.family, f.family) : 1;
-              b.append(el("b", "", mv.name), el("small", "", mv.family + (mv.power ? " · " + mv.power + " pow" : " · " + (mv.effect === "daze" ? "confuse" : mv.effect || "status")) + " · " + mv.left + "/" + mv.uses));
+              b.append(el("b", "", mv.name), el("small", "", mv.family + (mv.power ? " · " + mv.power + " pow" : " · " + (({ daze: "confuse", pain: "share HP", haze: "clear stats", fixed: "Lv dmg", yawn: "drowsy", toxic: "poison" })[mv.effect] || mv.effect || "status")) + " · " + mv.left + "/" + mv.uses));
               if (mult >= 2) b.append(el("em", "wq-good", "Super"));
               else if (mult > 1) b.append(el("em", "wq-good", "Strong"));
               else if (mult < 1) b.append(el("em", "wq-bad", "Weak"));
@@ -61827,7 +61937,8 @@ void main() {
           "Watch the log at the top left, or tap 📜 Log to read the whole battle."] },
         { h: "Types", p: [...guideTypeLines(), "A move that matches its user's type hits 25% harder."] },
         { h: "Status effects", p: [
-          "<b>Burn</b> hurts every turn. <b>Soak</b>, <b>Crack</b> and <b>Weaken</b> lower Speed, Defense and Power. <b>Root</b> traps a creature and saps its HP. <b>Daze</b> confuses (it may hit itself). <b>Hex</b> doubles move costs and halves healing. <b>Sleep</b> stops a creature moving for 1–3 turns; once it wakes it can't be put back to sleep for 2 turns. Grove and Neutral moves are the sleepy ones (Drowse Spores, Lull Song).",
+          "<b>Burn</b> hurts every turn. <b>Soak</b>, <b>Crack</b> and <b>Weaken</b> lower Speed, Defense and Power. <b>Root</b> traps a creature and saps its HP. <b>Daze</b> confuses (it may hit itself). <b>Hex</b> doubles move costs and halves healing. <b>Sleep</b> stops a creature moving for 1–3 turns; once it wakes it can't be put back to sleep for 2 turns. Grove and Neutral moves are the sleepy ones (Drowse Spores, Lull Song). <b>Poison</b> gets worse every turn.",
+          "<b>Small creatures have niche moves.</b> Every dainty or small creature learns one signature move early (around Lv 8–12): badly poisoning, damage equal to its level, sharing HP with the foe, hitting harder the lower its HP, wiping all stat changes, resting to full HP, making the foe drowsy, or feasting on a sleeping foe. They can turn a fight against something far bigger. Missed one? The Move Tutor can teach it.",
           "Some moves strike several times, land critical hits more often, guard, heal, drain or raise stats. A Clear Leaf cures most status effects."] },
         { h: "Levels, moves and losing", p: [
           "Creatures level up from battles; benched team members share a quarter of the XP.",
