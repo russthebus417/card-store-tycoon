@@ -665,7 +665,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.08-r261</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.08-r262</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -52461,6 +52461,7 @@ void main() {
   function athlete(c, x, y, s, k, o = {}) {
     const ht = (o.ht || 1.85) * s * .9, w = ht * .3, run = o.run || 0, lift = (o.lift || 0) * s * .9;
     c.fillStyle = "rgba(0,0,0,.3)"; c.beginPath(); c.ellipse(x, y, w * 1.05, w * .32, 0, 0, 7); c.fill();
+    if (o.fall) { c.save(); c.translate(x, y); c.rotate(o.fall * 1.45 * (o.fallDir || 1)); c.translate(-x, -y); }
     y -= lift;
     const leg = ht * (o.crouch ? .3 : .44), sw = Math.sin(run) * w * .6 * (o.moving ?? 1);
     c.lineCap = "round";
@@ -52480,6 +52481,7 @@ void main() {
     dot(c, x, hy, hr, o.helmet || o.skin || "#c98f62");
     if (o.helmet) { c.fillStyle = o.mask || "#ddd"; c.fillRect(x - hr * .9, hy + hr * .1, hr * 1.8, hr * .25); }
     else { c.fillStyle = o.hair || "#2a1a10"; c.beginPath(); c.arc(x, hy - hr * .15, hr * .95, Math.PI, 0); c.fill(); }
+    if (o.fall) c.restore();
   }
   const SKINS = ["#f1c9a5", "#d9a57c", "#b5835a", "#8a5a3b", "#5e3b26"];
   const skinOf = (g, s, i) => SKINS[hash(g.id + "s" + s + i) % SKINS.length];
@@ -52518,32 +52520,157 @@ void main() {
   }
   function nearestIdx(list, u, v, skip) { let best = -1, bd = 1e9; list.forEach((p, i) => { if (skip && skip(i)) return; const d = (p.u - u) ** 2 + (p.v - v) ** 2; if (d < bd) { bd = d; best = i; } }); return best; }
 
-  // ----- Soccer -----
-  function drawSoccer(c, g, W, H, f, now, top, fh) {
-    const L = 105, Wd = 68, P = seg(g, f, 26), r = rng(P.seed), dir = P.side ? -1 : 1;
-    const own = x => P.side ? L - x : x;   // distance from the attacking side's own goal line → field u
-    const n = 3 + Math.floor(r() * 3);
-    const ok = (u, v) => u > 1.5 && u < L - 1.5 && v > 2 && v < Wd - 2;
-    const raw = passPath(r, n, own(22 + r() * 22), own(P.scoring ? 86 + r() * 9 : 62 + r() * 28), 6, Wd - 6, ok);
-    const goalU = P.side ? -.9 : L + .9;
-    let ball, holder = -1, shot = false, saved = false;
-    const endShot = P.scoring || r() < .45;
-    const pt = endShot ? Math.min(1, P.u / .82) : P.u;
-    if (endShot && P.u > .82) {
-      shot = true;
-      const q = ease((P.u - .82) / .18), from = raw[raw.length - 1];
-      const tv = 34 + (r() - .5) * (P.scoring ? 5.6 : 10), th = P.scoring ? .4 + r() * 1.6 : .3 + r() * 2.6;
-      saved = !P.scoring;
-      const to = saved ? [goalU - dir * 1.6 + (P.side ? 2 : -2) * 0, 34 + (tv - 34) * .6] : [goalU, tv];
-      ball = [lerp(from[0], to[0], q), lerp(from[1], to[1], q), Math.sin(q * Math.PI) * th * (saved ? .6 : 1) + (saved ? 0 : q * th * .3)];
-    } else {
-      const a = alongPasses(raw, pt);
-      ball = [a.pos[0], a.pos[1], a.passing ? .15 : 0]; holder = a.holder;
+  // ----- Soccer (r262) -----
+  // A possession is planned in metres from the attacking side's own goal line (x, goal to attack at x = 105) and across (y).
+  // Both teams shift as a block with the ball; the move ends in one of many finishes (long-range strike, cross and header,
+  // through ball, cutback, corner, free kick, penalty), or a save, a miss wide or over, a block or a tackle; goals get a celebration.
+  const SOC_FORM = [[3, 34], [18, 10], [16, 26], [16, 42], [18, 58], [36, 12], [34, 27], [34, 41], [36, 56], [52, 27], [54, 41]];
+  const socCache = new Map();
+  function socPlan(g, P) {
+    const key = g.id + ":" + P.seed;
+    if (socCache.has(key)) return socCache.get(key);
+    if (socCache.size > 40) socCache.clear();
+    const L = 105, Wd = 68, r = rng(P.seed), pick = a => a[Math.floor(r() * a.length)];
+    const cy = y => Math.max(1.5, Math.min(Wd - 1.5, y)), cx = x => Math.max(1, Math.min(L - 1, x));
+    const goal = !!P.scoring, kickoff = P.k === 0;
+    const fin = goal ? pick(["strike", "cross", "through", "cutback", "strike", "cross", "corner", "freekick", "penalty", "through"])
+      : pick(["strike", "cross", "through", "cutback", "corner", "freekick", "strike", "cross", "tackle", "tackle", "through"]);
+    const out = goal ? "goal" : fin === "tackle" ? "tackle" : pick(["save", "save", "wide", "over", "block", "save"]);
+    // Where everyone stands for a given ball spot: attackers push up behind it, defenders drop between it and their goal.
+    const attAt = (b, i) => i === 0 ? [3 + b[0] * .12, 34 + (b[1] - 34) * .1] : [cx(SOC_FORM[i][0] + (b[0] - 35) * .75), cy(SOC_FORM[i][1] + (b[1] - 34) * .3)];
+    const defAt = (b, i) => i === 0 ? [L - 1.2 - Math.max(0, (b[0] - 80) * .04), 34 + (b[1] - 34) * .15] : [cx(Math.min(L - 4, L - SOC_FORM[i][0] + Math.max(-40, (b[0] - 70) * .55))), cy(SOC_FORM[i][1] + (b[1] - 34) * .32)];
+    let start;
+    const set = fin === "corner" || fin === "freekick" || fin === "penalty";
+    if (kickoff) start = [...SOC_FORM.map((q, i) => i ? [Math.min(51, q[0] + 4), q[1]] : q.slice()), ...SOC_FORM.map((q, i) => [i ? L - Math.min(51, q[0] + 4) : L - 3, q[1]])];
+    else { const b0 = [20 + r() * 25, 12 + r() * 44]; start = [...SOC_FORM.map((q, i) => attAt(b0, i)), ...SOC_FORM.map((q, i) => defAt(b0, i))]; }
+    let holder = kickoff ? 10 : 5 + Math.floor(r() * 4);
+    if (kickoff) { start[10] = [52.2, 34]; start[9] = [51, 37]; start[21] = [62, 34]; }
+    const pl = planner(start, holder), put = pl.put, cur = pl.cur;
+    // A step with the whole field reacting to where the ball is headed.
+    const press = (b, skip) => { let bi = -1, bd = 1e9; for (let i = 12; i < 22; i++) { if (skip && skip[i]) continue; const d = (cur[i][0] - b[0]) ** 2 + (cur[i][1] - b[1]) ** 2; if (d < bd) { bd = d; bi = i; } } return bi; };
+    const step = (w, b, mine = {}, act = {}, opt = {}) => {
+      const mv = {};
+      for (let i = 0; i < 11; i++) mv[i] = attAt(b, i);
+      for (let i = 0; i < 11; i++) mv[11 + i] = defAt(b, i);
+      if (!opt.noPress) { const pi = press(b, mine); if (pi >= 0) mv[pi] = [cx(b[0] + 2), cy(b[1] + (34 - b[1]) * .05)]; }
+      if (pl.hold >= 0 && act.act !== "pass") delete mv[pl.hold];
+      Object.assign(mv, mine);
+      return put(w, mv, act);
+    };
+    if (kickoff) { put(10, null, { pre: 1 }); step(5, [48, 36], { 9: [48, 36] }, { act: "pass", j: 9 }); }
+    // Build-up: carry, pass, carry, pass... up the field.
+    const passes = set ? 0 : 1 + Math.floor(r() * 3);
+    for (let k = 0; k < passes; k++) {
+      const c0 = cur[pl.hold], carry = [cx(c0[0] + 3 + r() * 6), cy(c0[1] + (r() - .5) * 8)];
+      step(5, carry, {}, { act: "dr", to: carry });
+      const opts = [5, 6, 7, 8, 9, 10, 2, 3].filter(i => i !== pl.hold), j = pick(opts);
+      const spot = [cx(Math.min(82, carry[0] + 8 + r() * 14)), cy(12 + r() * 44)], long = Math.hypot(spot[0] - carry[0], spot[1] - carry[1]) > 22;
+      step(long ? 6 : 4, spot, { [j]: spot }, { act: "pass", j, h0: .1, h1: long ? .3 : .1, pk: long ? 5 : .15 });
     }
-    const vis = 48 * zoomFor(W) * (W < 500 ? .85 : 1), cu = Math.max(vis / 2 - 6, Math.min(L - vis / 2 + 6, ball[0] + dir * 5));
+    // The finish.
+    const gy = 30.8 + r() * 6.4, gh = .2 + r() * 1.9;   // where a goal goes in
+    const shoot = (from, w, extra = {}, head) => {
+      const kp = 11, keepY = 34 + (from[1] - 34) * .15;
+      let to, kmv, after = null;
+      if (out === "goal") { to = [L + .6, gy, gh]; kmv = [L - 1.4, lerp(keepY, gy, .7)]; }
+      else if (out === "save") { const sy = 34 + (gy - 34) * .6; to = [L - 1.4, sy, Math.min(1.8, gh)]; kmv = [L - 1.4, sy]; }
+      else if (out === "wide") { to = [L + 2, gy < 34 ? 28.5 - r() * 3 : 39.5 + r() * 3, .4 + r()]; kmv = [L - 1.3, lerp(keepY, to[1], .4)]; }
+      else if (out === "over") { to = [L + 2.5, gy, 3.2 + r() * 1.5]; kmv = [L - 1.3, keepY]; }
+      else { const bi = press(from); to = [from[0] + 3, from[1] + (34 - from[1]) * .1, .6]; kmv = [L - 1.3, keepY]; after = bi; extra = { ...extra, [bi]: [to[0] + .4, to[1]] }; }
+      const st = step(w, out === "block" ? to : [from[0] + 6, from[1]], { [kp]: kmv, ...extra }, { act: "shot", shot: 1, to, h0: head ? 1.9 : .1, pk: out === "over" ? 1.5 : head ? .3 : Math.min(1.2, gh * .4), head: head ? 1 : 0, dive: out === "goal" || out === "save" ? (kmv[1] < 34 ? -1 : 1) : 0, save: out === "save" ? 1 : 0, j: out === "save" ? kp : undefined }, { noPress: true });
+      if (out === "goal") {
+        put(3, null, { act: "loose", to: [L + 1.7, gy, Math.max(0, gh * .4)], net: 1 });
+        const corner = [L - 6, gy < 34 ? 3 : Wd - 3];
+        const m = {}; for (let i = 1; i < 11; i++) m[i] = i === scorerIdx ? corner : [lerp(cur[i][0], corner[0] - 4, .55), lerp(cur[i][1], corner[1], .45)];
+        put(14, m, { act: "loose", to: [L + 1.5, gy, 0], celeb: 1 });
+      } else if (out === "save") {
+        put(4, null, {});
+        const j = 12 + Math.floor(r() * 4), tgt = [L - 18, cy(cur[j][1])];
+        step(7, tgt, { [j]: tgt }, { act: "pass", j, h0: 1.2, h1: .2, pk: 2.5 }, { noPress: true });
+      } else if (out === "block") {
+        step(6, [from[0] - 6, cy(from[1] + (r() < .5 ? 10 : -10))], {}, { act: "loose", to: [from[0] - 6, cy(from[1] + (r() < .5 ? 10 : -10)), 0], pk: 1.5, block: after });
+      } else { put(7, null, { act: "loose", to: [L + 6, to[1] + (to[1] - 34) * .3, 0], pk: out === "over" ? 2 : .5, miss: 1 }); }
+      return st;
+    };
+    let scorerIdx = 10;
+    if (fin === "tackle") {
+      const c0 = cur[pl.hold], carry = [cx(c0[0] + 6), cy(c0[1] + (r() - .5) * 6)], d = press(carry);
+      step(5, carry, { [d]: [carry[0] + 1.8, carry[1]] }, { act: "dr", to: carry });
+      step(3, carry, { [d]: carry }, { act: "loose", to: [carry[0] + .5, carry[1], 0], j: d, tackle: pl.hold, tk: d });
+      const clear = [cx(carry[0] - 30 - r() * 15), cy(carry[1] + (r() - .5) * 20)];
+      const down = pl.steps[pl.steps.length - 1].tackle;
+      step(9, clear, { [down]: cur[down].slice() }, { act: "loose", to: [clear[0], clear[1], 0], pk: 9, h0: .1, fallen: down });
+    } else if (fin === "strike") {
+      const c0 = cur[pl.hold], spot = [80 + r() * 6, cy(22 + r() * 24)];
+      step(6, spot, {}, { act: "dr", to: spot }); scorerIdx = pl.hold;
+      shoot(spot, 7);
+    } else if (fin === "cross" || fin === "cutback") {
+      const left = r() < .5, wing = left ? 8 : 5, wy = left ? 64 : 4;
+      if (pl.hold !== wing) step(5, [70, wy], { [wing]: [70, wy] }, { act: "pass", j: wing, h0: .1, pk: 2 });
+      const by = fin === "cross" ? [94, wy] : [102, left ? 60 : 8];
+      step(6, by, { 9: [92, 30], 10: [90, 39] }, { act: "dr", to: by });
+      const tgt = fin === "cross" ? [L - 9 + r() * 3, 30 + r() * 8] : [L - 14, 30 + r() * 8], j = r() < .5 ? 9 : 10;
+      step(5, tgt, { [j]: tgt, [j === 9 ? 10 : 9]: [L - 7, tgt[1] > 34 ? 30 : 39] }, { act: "pass", j, h0: .1, h1: fin === "cross" ? 1.9 : .1, pk: fin === "cross" ? 4 : .2 }, { noPress: true });
+      scorerIdx = j;
+      shoot(tgt, 5, {}, fin === "cross");
+    } else if (fin === "through") {
+      const j = r() < .5 ? 9 : 10, run = [L - 16, cy(34 + (r() - .5) * 14)], c0 = cur[pl.hold];
+      step(6, run, { [j]: run }, { act: "pass", j, h0: .1, pk: .2 });
+      const close = [L - 10, cy(run[1] + (34 - run[1]) * .5)];
+      step(5, close, { 11: [L - 4, lerp(34, close[1], .5)] }, { act: "dr", to: close }, { noPress: true });
+      scorerIdx = j; shoot(close, 5);
+    } else {
+      // Set pieces: everyone gathers first.
+      const m = {};
+      if (fin === "corner") {
+        const cyy = r() < .5 ? .6 : Wd - .6, taker = 8;
+        for (let i = 1; i < 11; i++) m[i] = i === taker ? [L - .5, cyy] : i < 4 ? [55 + i * 4, 20 + i * 8] : [L - 7 - r() * 8, 28 + r() * 12];
+        for (let i = 12; i < 22; i++) m[i] = i > 19 ? [70, 30 + (i - 19) * 6] : [L - 4 - r() * 10, 27 + r() * 14];
+        m[11] = [L - 1, 34];
+        put(1, m, { act: "loose", to: [L - .5, cyy, 0], j: taker, setup: 1 });
+        put(10, null, { pre: 1 });
+        const tgt = [L - 7 - r() * 4, 30 + r() * 8], j = r() < .5 ? 9 : 10;
+        put(6, { [j]: tgt }, { act: "pass", j, h0: .1, h1: 1.9, pk: 5 });
+        scorerIdx = j; shoot(tgt, 5, {}, true);
+      } else if (fin === "freekick") {
+        const fk = [L - 24 - r() * 6, cy(34 + (r() - .5) * 20)], taker = 6;
+        for (let i = 1; i < 11; i++) m[i] = i === taker ? [fk[0] - 1.5, fk[1]] : i < 4 ? [50 + i * 5, 15 + i * 12] : [L - 12 - r() * 6, 26 + r() * 16];
+        const dx = L - fk[0], dy = 34 - fk[1], dl = Math.hypot(dx, dy);
+        for (let i = 12; i < 22; i++) m[i] = i < 16 ? [fk[0] + dx / dl * 9.15, fk[1] + dy / dl * 9.15 + (i - 13.5) * .7] : [L - 6 - r() * 10, 26 + r() * 16];
+        m[11] = [L - 1.2, 34 + (fk[1] - 34) * .1];
+        put(1, m, { act: "loose", to: [fk[0], fk[1], 0], j: taker, setup: 1 });
+        put(12, { 6: [fk[0] - 1.6, fk[1]] }, { pre: 1, wall: 1 });
+        scorerIdx = taker; shoot(fk, 6);
+      } else {
+        const taker = 10;
+        for (let i = 1; i < 11; i++) m[i] = i === taker ? [L - 14, 34] : [L - 20 - r() * 4, 22 + r() * 24];
+        for (let i = 12; i < 22; i++) m[i] = [L - 20 - r() * 4, 22 + r() * 24];
+        m[11] = [L - .6, 34];
+        put(1, m, { act: "loose", to: [L - 11, 34, 0], setup: 1 });
+        put(10, { 10: [L - 14.5, 33] }, { pre: 1, pen: 1 });
+        put(3, { 10: [L - 11.6, 34] }, {});
+        pl.hold = -1;
+        scorerIdx = taker;
+        // Penalty shot: from the spot.
+        const st = shoot([L - 11, 34], 4);
+        st.pk = .3;
+      }
+    }
+    if (goal) fitShot(pl.steps, .84, .95); else fitShot(pl.steps, .7, .8);
+    const v = { steps: pl.steps, start: pl.start, h0: pl.h0, fin, out, kickoff, scorer: scorerIdx };
+    socCache.set(key, v);
+    return v;
+  }
+  function drawSoccer(c, g, W, H, f, now, top, fh) {
+    const L = 105, Wd = 68, P = seg(g, f, 26), plan = socPlan(g, P), res = runPlay(plan.steps, plan.start, plan.h0, P.u), st = res.s;
+    const side = P.side, dir = side ? -1 : 1, U = x => side ? L - x : x;
+    const pos = res.pos.map(([x, y]) => [U(x), y]);
+    let ball = [U(res.ball[0]), res.ball[1], res.ball[2]];
+    const h = res.holder;
+    if (h >= 0) { const q = pos[h], fw = h < 11 ? dir : -dir; ball = h === 11 || h === 0 ? [q[0] - fw * .3, q[1], 1.1] : [q[0] + fw * .6, q[1] + .2, 0]; }
+    const vis = 48 * zoomFor(W) * (W < 500 ? .85 : 1), cu = Math.max(vis / 2 - 6, Math.min(L - vis / 2 + 6, ball[0] + (h >= 0 ? (h < 11 ? dir : -dir) * 5 : 0)));
     const cam = camera(W, H, top, { cu, vis, wid: Wd, yf: .2, far: .62 });
     crowd(c, g, W, top, cam.yf - fh * .05);
-    // Advertising boards behind the far touchline.
     c.fillStyle = "#1c6b2c"; c.fillRect(0, cam.yf - fh * .05, W, H);
     const ads = ["WILDBOUND", "RUSS RECORDS", "THE RALLY ROOM", "CARD SHOP", "SPORTSBOOK"];
     for (let i = -2; i < 14; i++) {
@@ -52553,7 +52680,6 @@ void main() {
       c.fillStyle = "#fff"; c.font = "800 " + Math.max(5, Math.round((a0[1] - a[1]) * .6)) + "px system-ui,sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
       c.fillText(ads[(i + 20) % ads.length], (a[0] + b[0]) / 2, (a[1] + a0[1]) / 2, b[0] - a[0] - 4);
     }
-    // Pitch with mown stripes and markings.
     for (let i = 0; i < 14; i++) fill3(c, cam, rectPts(i * L / 14, 0, (i + 1) * L / 14, Wd), i % 2 ? "#2f8f3f" : "#37a048");
     const lw = Math.max(1, cam.ppu * .1), wl = "rgba(255,255,255,.9)";
     line3(c, cam, rectPts(0, 0, L, Wd), wl, lw, true);
@@ -52565,74 +52691,193 @@ void main() {
       line3(c, cam, [[m(0), 24.85], [m(5.5), 24.85], [m(5.5), 43.15], [m(0), 43.15]], wl, lw);
       const a = Math.acos(5.5 / 9.15);
       line3(c, cam, arcPts(m(11), 34, 9.15, s ? Math.PI - a : -a, s ? Math.PI + a : a), wl, lw);
+      fill3(c, cam, arcPts(m(11), 34, .25, 0, Math.PI * 2, 8), wl);
     }
-    // Goals: posts, crossbar and a net that bulges when the ball goes in.
-    const bulge = P.scoring && shot && P.u > .97 ? .6 : 0;
+    // Corner flags.
+    for (const [u, v] of [[0, 0], [0, Wd], [L, 0], [L, Wd]]) { line3(c, cam, [[u, v, 0], [u, v, 1.5]], "#ddd", Math.max(1, lw * .8)); fill3(c, cam, [[u, v, 1.5], [u + .9, v, 1.3], [u, v, 1.1]], "#ffd21e"); }
+    const atkGoal = side ? 0 : 1, bulge = st.net || st.celeb ? .7 : 0;
     const goal = (s, front) => {
-      const gl = s ? L : 0, back = s ? L + 2 : -2, v0 = 34 - 3.66, v1 = 34 + 3.66, h = 2.44, bk = back + (s ? bulge : -bulge);
+      const gl = s ? L : 0, back = s ? L + 2 : -2, v0 = 34 - 3.66, v1 = 34 + 3.66, hh = 2.44, bb = s === atkGoal ? bulge : 0, bk = back + (s ? bb : -bb);
       if (!front) {
         c.globalAlpha = .55;
-        for (let i = 0; i <= 8; i++) { const v = lerp(v0, v1, i / 8); line3(c, cam, [[gl, v, h], [bk, v, h * .8], [bk, v, 0]], "#e9eef5", Math.max(.5, lw * .5)); }
-        for (let i = 0; i <= 4; i++) { const hh = h * .8 * i / 4; line3(c, cam, [[bk, v0, hh], [bk, v1, hh]], "#e9eef5", Math.max(.5, lw * .5)); }
-        line3(c, cam, [[gl, v0, h], [bk, v0, h * .8], [bk, v0, 0], [gl, v0, 0]], "#e9eef5", Math.max(.5, lw * .5));
+        for (let i = 0; i <= 8; i++) { const v = lerp(v0, v1, i / 8); line3(c, cam, [[gl, v, hh], [bk, v, hh * .8], [bk, v, 0]], "#e9eef5", Math.max(.5, lw * .5)); }
+        for (let i = 0; i <= 4; i++) { const z = hh * .8 * i / 4; line3(c, cam, [[bk, v0, z], [bk, v1, z]], "#e9eef5", Math.max(.5, lw * .5)); }
+        line3(c, cam, [[gl, v0, hh], [bk, v0, hh * .8], [bk, v0, 0], [gl, v0, 0]], "#e9eef5", Math.max(.5, lw * .5));
         c.globalAlpha = 1;
-      } else {
-        line3(c, cam, [[gl, v0, 0], [gl, v0, h], [gl, v1, h], [gl, v1, 0]], "#ffffff", Math.max(1.5, cam.ppu * .22));
-      }
+      } else line3(c, cam, [[gl, v0, 0], [gl, v0, hh], [gl, v1, hh], [gl, v1, 0]], "#ffffff", Math.max(1.5, cam.ppu * .22));
     };
     goal(0, false); goal(1, false);
-    // Players: a 4-4-2 for each side, the block sliding with the ball; the nearest players go to it.
-    const form = [[3, 34], [18, 10], [16, 26], [16, 42], [18, 58], [36, 12], [34, 27], [34, 41], [36, 56], [52, 27], [54, 41]];
-    const people = [], bu = ball[0], bv = ball[1];
-    for (let s = 0; s < 2; s++) {
-      const k = kit(s ? g.away : g.home), att = s === P.side, team = [];
-      form.forEach(([x, y], i) => {
-        let u = s ? L - x : x, v = y;
-        if (i) { u += (bu - L / 2) * .62 + (att ? (s ? -8 : 8) : 0); v += (bv - 34) * .25; }
-        else v = 34 + (bv - 34) * .12;
-        u += Math.sin(now / 900 + i * 1.3 + s) * .8; v += Math.cos(now / 1100 + i * 2.1 + s) * .8;
-        team.push({ u: Math.max(.5, Math.min(L - .5, u)), v: Math.max(1, Math.min(Wd - 1, v)), k, o: { skin: skinOf(g, s, i), pants: k.edge, socks: k.fill, run: now / 110 + i, moving: 1, ht: 1.8 } });
-      });
-      if (att && !shot) { const j = nearestIdx(team, bu, bv, i => i === 0); team[j].u = bu - dir * .7; team[j].v = bv; }
-      if (att && shot && !saved) { const j = nearestIdx(team, bu, bv, i => i === 0); team[j].o.armsUp = P.u > .9; }
-      if (!att) { const j = nearestIdx(team, bu, bv, i => i === 0); team[j].u = lerp(team[j].u, bu + dir * 2, .8); team[j].v = lerp(team[j].v, bv, .8); }
-      team[0].o = { ...team[0].o, pants: "#111", socks: "#111" };
-      team[0].k = { fill: s ? "#f2c230" : "#35c46a", edge: "#111" };
-      if (saved && !att && P.u > .9) { team[0].u = ball[0]; team[0].v = ball[1]; team[0].o.armsUp = true; }
-      people.push(...team);
-    }
+    const people = [], sh = st.act === "shot" ? res.by : -1;
+    const moving = st.pre ? .1 : 1;
+    pos.forEach(([u, v], i) => {
+      const att = i < 11, s = att ? side : 1 - side, k = kit(s ? g.away : g.home), keeper = i === 0 || i === 11;
+      const kk = keeper ? { fill: s ? "#f2c230" : "#35c46a", edge: "#111" } : k;
+      let lift = 0, armsUp = false, fall = 0, fallDir = 1;
+      if (i === sh && st.head) lift = Math.max(0, Math.sin(clamp01(res.q * 3) * Math.PI)) * .7;
+      if (i === 11 && st.dive) { const d = phase(res.q, .25, .75); lift = Math.sin(d * Math.PI) * .5; armsUp = d > 0; fall = d * .8; fallDir = st.dive; }
+      if (i === 11 && (st.net || st.celeb) && plan.out === "goal") { fall = 1; fallDir = -dir; }
+      if (st.celeb && att && i) armsUp = true;
+      if (st.tackle === i) { fall = ease(res.q) * .9; fallDir = dir; }
+      if (st.fallen === i) { fall = 1; fallDir = dir; }
+      people.push({ u, v, k: kk, o: { skin: skinOf(g, s, i % 11), pants: keeper ? "#111" : k.edge, socks: keeper ? "#111" : k.fill, run: now / 105 + i, moving: (st.mv && st.mv[i]) || i === h ? moving : moving * .4, ht: 1.8, lift, armsUp, fall, fallDir } });
+    });
     drawPeople(c, cam, people);
     ballDot(c, cam, ball, .35, "#fff", "#222");
     goal(0, true); goal(1, true);
   }
 
-  // ----- Ice hockey -----
-  function drawHockey(c, g, W, H, f, now, top, fh) {
-    const L = 61, Wd = 26, R = 8.5, P = seg(g, f, 32), r = rng(P.seed), dir = P.side ? -1 : 1;
-    const inside = (u, v, m = 1.3) => { const cu = Math.max(R, Math.min(L - R, u)), cv = Math.max(R, Math.min(Wd - R, v)); return (u - cu) ** 2 + (v - cv) ** 2 <= (R - m) ** 2 && u > m && u < L - m && v > m && v < Wd - m; };
-    const own = x => P.side ? L - x : x;
-    const n = 3 + Math.floor(r() * 3);
-    const raw = passPath(r, n, own(18 + r() * 14), own(P.scoring ? 50 + r() * 4 : 44 + r() * 10), 3, Wd - 3, (u, v) => inside(u, v));
-    const goalLine = P.side ? 3.35 : L - 3.35;
-    let ball, shot = false, saved = false;
-    const endShot = P.scoring || r() < .55;
-    if (endShot && P.u > .84) {
-      shot = true; saved = !P.scoring;
-      const q = ease((P.u - .84) / .16), from = raw[raw.length - 1];
-      const to = saved ? [goalLine - dir * 1.2, 13 + (r() - .5) * 1.4] : [goalLine + dir * .55, 13 + (r() - .5) * 1.1];
-      ball = [lerp(from[0], to[0], q), lerp(from[1], to[1], q), 0];
-    } else {
-      const a = alongPasses(raw, endShot ? P.u / .84 : P.u);
-      ball = [a.pos[0], a.pos[1], 0];
+  // ----- Ice hockey (r262) -----
+  // Planned in metres from the attacking side's own end boards (x, goal line to attack at 57.65) and across (y, centre 13).
+  // Finishes: point slap shots through traffic, wrist shots from the slot, one-timers, rebounds, breakaways, wraparounds;
+  // or dump-ins, big hits along the boards, saves, misses and blocks. Possessions after a goal start with a faceoff.
+  const HK = { L: 61, Wd: 26, R: 8.5, gl: 57.65 };
+  function rinkIn(p, m = 1.2) {
+    const { L, Wd, R } = HK; let [u, v] = p;
+    u = Math.max(m, Math.min(L - m, u)); v = Math.max(m, Math.min(Wd - m, v));
+    const cu = Math.max(R, Math.min(L - R, u)), cv = Math.max(R, Math.min(Wd - R, v)), d = Math.hypot(u - cu, v - cv);
+    if (d > R - m) { u = cu + (u - cu) / d * (R - m); v = cv + (v - cv) / d * (R - m); }
+    return [u, v];
+  }
+  const hkCache = new Map();
+  function hkPlan(g, P) {
+    const key = g.id + ":" + P.seed;
+    if (hkCache.has(key)) return hkCache.get(key);
+    if (hkCache.size > 40) hkCache.clear();
+    const { gl } = HK, r = rng(P.seed), pick = a => a[Math.floor(r() * a.length)];
+    const goal = !!P.scoring, faceoff = P.k === 0;
+    const fin = goal ? pick(["slap", "wrist", "onetimer", "rebound", "breakaway", "wrap", "wrist", "onetimer", "rebound"])
+      : pick(["slap", "wrist", "onetimer", "rebound", "breakaway", "wrap", "dump", "hit", "dump", "hit", "slap", "wrist"]);
+    const out = goal ? "goal" : fin === "dump" || fin === "hit" ? fin : pick(fin === "breakaway" || fin === "wrap" ? ["save", "save", "wide"] : ["save", "save", "wide", "block", "save"]);
+    const attAt = (b, i) => {
+      if (i === 0) return [4.35, 13 + (b[1] - 13) * .1];
+      const zone = b[0] > 40;
+      const spots = zone ? [null, [38.6, 5.5], [38.6, 20.5], [51, 6], [53, 13 + (b[1] > 13 ? -2 : 2)], [51, 20]]
+        : [null, [b[0] - 13, 7], [b[0] - 13, 19], [b[0] + 3, 4.5], [b[0], 13], [b[0] + 3, 21.5]];
+      return rinkIn([spots[i][0], spots[i][1] + (b[1] - 13) * .15]);
+    };
+    const defAt = (b, i) => {
+      if (i === 0) return [gl - 1, 13 + (b[1] - 13) * .15];
+      const spots = [null, [Math.min(54.5, b[0] + 5), 9], [Math.min(54.5, b[0] + 5), 17], [Math.min(50, b[0] + 2), 6], [Math.min(50, b[0] + 1.5), 13], [Math.min(50, b[0] + 2), 20]];
+      return rinkIn([spots[i][0], spots[i][1] + (b[1] - 13) * .25]);
+    };
+    let start;
+    const b0 = faceoff ? [30.5, 13] : [16 + r() * 16, 5 + r() * 16];
+    start = [...[0, 1, 2, 3, 4, 5].map(i => attAt(b0, i)), ...[0, 1, 2, 3, 4, 5].map(i => defAt(b0, i))];
+    if (faceoff) { start[4] = [29.9, 13]; start[10] = [31.1, 13]; start[3] = [29, 6]; start[5] = [29, 20]; start[9] = [32, 6]; start[11] = [32, 20]; start[1] = [22, 8]; start[2] = [22, 18]; start[7] = [39, 8]; start[8] = [39, 18]; }
+    const pl = planner(start, faceoff ? -1 : 1 + Math.floor(r() * 2)), put = pl.put, cur = pl.cur;
+    const press = (b, skip = {}) => { let bi = -1, bd = 1e9; for (let i = 7; i < 12; i++) { if (skip[i]) continue; const d = (cur[i][0] - b[0]) ** 2 + (cur[i][1] - b[1]) ** 2; if (d < bd) { bd = d; bi = i; } } return bi; };
+    const step = (w, b, mine = {}, act = {}, opt = {}) => {
+      const mv = {};
+      for (let i = 0; i < 6; i++) mv[i] = attAt(b, i);
+      for (let i = 0; i < 6; i++) mv[6 + i] = defAt(b, i);
+      if (!opt.noPress) { const pi = press(b, mine); if (pi >= 0) mv[pi] = rinkIn([b[0] + 1.6, b[1]]); }
+      if (pl.hold >= 0 && act.act !== "pass") delete mv[pl.hold];
+      Object.assign(mv, mine);
+      return put(w, mv, act);
+    };
+    if (faceoff) {
+      put(6, null, { pre: 1, drop: 1 });
+      put(2, null, { act: "loose", to: [30.5, 13, 0], h0: 1.4 });
+      const d = 1 + Math.floor(r() * 2);
+      step(4, cur[d], {}, { act: "loose", to: [cur[d][0], cur[d][1], 0], j: d });
     }
-    const vis = 36 * zoomFor(W), cu = Math.max(vis / 2 - 3, Math.min(L - vis / 2 + 3, ball[0] + dir * 4));
+    // Break out and carry into the zone.
+    const entry = rinkIn([41 + r() * 4, 4 + r() * 18]);
+    if (fin !== "breakaway") {
+      const fwd = pick([3, 4, 5]), mid = rinkIn([30 + r() * 6, 5 + r() * 16]);
+      step(4, mid, { [fwd]: mid }, { act: "pass", j: fwd });
+      step(5, entry, {}, { act: "dr", to: entry });
+    }
+    const gy = 12.2 + r() * 1.6, gh = .1 + r() * .9;
+    const shoot = (from, w, extra = {}) => {
+      const keepY = 13 + (from[1] - 13) * .15;
+      let to, kmv;
+      if (out === "goal") { to = [gl + .55, gy, gh]; kmv = [gl - .9, lerp(keepY, gy, .4)]; }
+      else if (out === "save") { to = [gl - .9, keepY + (gy - 13) * .3, gh]; kmv = [gl - .9, to[1]]; }
+      else if (out === "wide") { to = [HK.L - 1, gy < 13 ? 10.6 - r() * 2 : 15.4 + r() * 2, .2]; kmv = [gl - .9, keepY]; }
+      else { const bi = press(from); to = [from[0] + 2.5, from[1] + (13 - from[1]) * .15, .2]; extra = { ...extra, [bi]: [to[0] + .3, to[1]] }; kmv = [gl - .9, keepY]; }
+      const st = step(w, out === "block" ? to : from, { 6: kmv, ...extra }, { act: "shot", shot: 1, to, h0: .05, pk: Math.min(.5, gh * .4), save: out === "save" ? 1 : 0, butterfly: out === "save" || out === "goal" ? 1 : 0, j: out === "save" && fin !== "rebound" ? 6 : undefined }, { noPress: true });
+      if (out === "goal") {
+        put(2, null, { act: "loose", to: [gl + 1, gy, 0], net: 1 });
+        const sc = cur[st.byIdx ?? 4] || cur[4], boards = rinkIn([gl - 6, gy < 13 ? 1.5 : 24.5]), m = {};
+        for (let i = 1; i < 6; i++) m[i] = i === scorer ? boards : rinkIn([lerp(cur[i][0], boards[0] - 1.5, .6), lerp(cur[i][1], boards[1], .5)]);
+        put(10, m, { act: "loose", to: [gl + 1, gy, 0], celeb: 1 });
+      } else if (out === "save") { put(5, null, { cover: 1 }); }
+      else if (out === "wide") { const bk = rinkIn([HK.L - 2, to[1] < 13 ? 4 : 22]); step(6, bk, {}, { act: "loose", to: [bk[0], bk[1], 0] }); }
+      else { const lo = rinkIn([from[0] - 4, from[1] + (r() < .5 ? 5 : -5)]); step(6, lo, {}, { act: "loose", to: [lo[0], lo[1], 0] }); }
+      return st;
+    };
+    let scorer = 4;
+    if (fin === "slap") {
+      const d = 1 + Math.floor(r() * 2), pt = [38.6, d === 1 ? 5.5 : 20.5];
+      step(4, pt, { [d]: pt }, { act: "pass", j: d });
+      step(4, pt, { 4: [gl - 2.4, 13.4] }, { windup: 1 });
+      scorer = d; shoot(pt, 4, { 4: [gl - 2.4, 13.4] });
+    } else if (fin === "wrist") {
+      const slot = rinkIn([49 + r() * 3, 10 + r() * 6]);
+      step(5, slot, {}, { act: "dr", to: slot }); scorer = pl.hold; shoot(slot, 4);
+    } else if (fin === "onetimer") {
+      const a = rinkIn([50, 6]), b = rinkIn([50.5, 19.5]), up = r() < .5;
+      const A = up ? a : b, Bp = up ? b : a, j = pl.hold === 3 ? 5 : 3;
+      step(4, A, {}, { act: "dr", to: A });
+      step(3, Bp, { [j]: Bp }, { act: "pass", j }, { noPress: true }); scorer = j; shoot(Bp, 3);
+    } else if (fin === "rebound") {
+      const d = 1 + Math.floor(r() * 2), pt = [38.6, d === 1 ? 5.5 : 20.5];
+      step(4, pt, { [d]: pt }, { act: "pass", j: d });
+      const pop = rinkIn([gl - 3.5, 13 + (r() - .5) * 5]), j = pick([3, 4, 5]);
+      step(4, [gl - 1, 13], { 6: [gl - .9, 13], [j]: [pop[0] - 1, pop[1]] }, { act: "shot", to: [gl - 1, 13, .3], h0: .05, pk: .3, butterfly: 1 }, { noPress: true });
+      step(2, pop, { [j]: pop }, { act: "loose", to: [pop[0], pop[1], 0], j }, { noPress: true });
+      scorer = j; shoot(pop, 3);
+    } else if (fin === "breakaway") {
+      const j = pick([3, 5, 4]), go = rinkIn([36, 10 + r() * 6]);
+      const m = { [j]: go }; for (let i = 7; i < 12; i++) m[i] = rinkIn([cur[i][0] - 2, cur[i][1]]);
+      put(4, m, { act: "pass", j });
+      const m2 = {}; for (let i = 7; i < 12; i++) m2[i] = rinkIn([48 - (i - 7) * 2, 6 + (i - 7) * 3.5]);
+      for (let i = 1; i < 6; i++) if (i !== j) m2[i] = rinkIn([40 - i * 2, 4 + i * 3.6]);
+      const deke = rinkIn([gl - 6, 13 + (r() - .5) * 4]);
+      put(7, m2, { act: "dr", to: deke, lin: 1, alone: 1 });
+      const deke2 = rinkIn([gl - 3.5, deke[1] + (deke[1] < 13 ? 2.5 : -2.5)]);
+      put(3, { 6: [gl - 1.6, deke2[1]] }, { act: "dr", to: deke2, deke: 1 });
+      scorer = j; shoot(deke2, 3);
+    } else if (fin === "wrap") {
+      const s = r() < .5 ? 1 : -1, b1 = rinkIn([gl + 1.6, 13 - 3 * s], .9), b2 = rinkIn([gl + 1.6, 13 + 2.6 * s], .9), tuck = [gl - .4, 13 + 1.4 * s];
+      step(4, b1, {}, { act: "dr", to: b1 });
+      step(4, b2, { 6: [gl - .9, 13 - .6 * s] }, { act: "dr", to: b2 });
+      scorer = pl.hold; shoot(tuck, 3);
+    } else if (fin === "dump") {
+      const corner = rinkIn([HK.L - 2.2, r() < .5 ? 2.5 : 23.5], .8), j = pick([3, 5]);
+      step(4, corner, { [j]: rinkIn([corner[0] - 4, corner[1]]) }, { act: "loose", to: [corner[0], corner[1], 0], h0: .05 });
+      const d = press(corner);
+      step(5, corner, { [d]: corner, [j]: rinkIn([corner[0] - 1.2, corner[1]]) }, { act: "loose", to: [corner[0], corner[1], 0], j: d, battle: 1 });
+      const clear = rinkIn([28, corner[1] < 13 ? 3 : 23]);
+      step(6, clear, {}, { act: "loose", to: [clear[0], clear[1], 0] });
+    } else {
+      // A big hit along the boards.
+      const c0 = cur[pl.hold], wall = rinkIn([Math.min(50, c0[0] + 5), c0[1] < 13 ? 1.6 : 24.4], 1), d = press(wall);
+      step(4, wall, { [d]: rinkIn([wall[0] + 2, wall[1]]) }, { act: "dr", to: wall });
+      step(3, wall, { [d]: rinkIn([wall[0] + .5, wall[1] + (wall[1] < 13 ? 1 : -1)]) }, { act: "loose", to: [wall[0] + 1, wall[1], 0], j: d, hit: pl.hold, tk: d });
+      const clear = rinkIn([wall[0] - 18, 13 + (r() - .5) * 10]), down = pl.steps[pl.steps.length - 1].hit;
+      step(6, clear, { [down]: cur[down].slice() }, { act: "loose", to: [clear[0], clear[1], 0], fallen: down });
+    }
+    if (goal) fitShot(pl.steps, .84, .95); else fitShot(pl.steps, .7, .8);
+    const v = { steps: pl.steps, start: pl.start, h0: pl.h0, fin, out, faceoff, scorer };
+    hkCache.set(key, v);
+    return v;
+  }
+  function drawHockey(c, g, W, H, f, now, top, fh) {
+    const { L, Wd, R } = HK, P = seg(g, f, 32), plan = hkPlan(g, P), res = runPlay(plan.steps, plan.start, plan.h0, P.u), st = res.s;
+    const side = P.side, dir = side ? -1 : 1, U = x => side ? L - x : x;
+    const pos = res.pos.map(([x, y]) => [U(x), y]);
+    let ball = [U(res.ball[0]), res.ball[1], res.ball[2]];
+    const h = res.holder;
+    if (h >= 0) { const q = pos[h], fw = h < 6 ? dir : -dir; ball = h === 0 || h === 6 ? [q[0] + fw * .3, q[1] + .2, .6] : [q[0] + fw * 1.1, q[1] + .3, 0]; }
+    if (st.drop) ball = [U(30.5), 13, 1.4];
+    const vis = 36 * zoomFor(W), cu = Math.max(vis / 2 - 3, Math.min(L - vis / 2 + 3, ball[0] + (h >= 0 ? (h < 6 ? dir : -dir) * 4 : 0)));
     const cam = camera(W, H, top, { cu, vis, wid: Wd, yf: .26, far: .66 });
     crowd(c, g, W, top, cam.yf - fh * .02, true);
     c.fillStyle = "#1a1d26"; c.fillRect(0, cam.yf - fh * .02, W, H);
-    // Rink outline (rounded corners) and the ice.
     const outline = [];
     for (const [cu2, cv2, a0] of [[L - R, R, -Math.PI / 2], [L - R, Wd - R, 0], [R, Wd - R, Math.PI / 2], [R, R, Math.PI]]) outline.push(...arcPts(cu2, cv2, R, a0, a0 + Math.PI / 2, 10));
-    // Far boards first: a white wall with a yellow kick plate and glass above.
     const wallSeg = (a, b, h0, h1, col) => fill3(c, cam, [[a[0], a[1], h0], [b[0], b[1], h0], [b[0], b[1], h1], [a[0], a[1], h1]], col);
     for (let i = 0; i < outline.length; i++) {
       const a = outline[i], b = outline[(i + 1) % outline.length];
@@ -52641,7 +52886,6 @@ void main() {
       wallSeg(a, b, 0, 1.07, "#f4f6f8");
       wallSeg(a, b, 0, .22, "#e8c23a");
     }
-    // Far boards' top rail and ads.
     fill3(c, cam, outline, "#eaf3fa");
     c.save(); path3(c, cam, outline, true); c.clip();
     const lw = Math.max(1, cam.ppu * .12);
@@ -52649,45 +52893,38 @@ void main() {
     band(L / 2, "#d42a2a", .3); band(22.86, "#2a5bd4", .3); band(L - 22.86, "#2a5bd4", .3);
     band(3.35, "#d42a2a", .06); band(L - 3.35, "#d42a2a", .06);
     line3(c, cam, arcPts(L / 2, 13, 4.57, 0, Math.PI * 2), "#2a5bd4", lw);
+    fill3(c, cam, arcPts(L / 2, 13, .3, 0, Math.PI * 2, 8), "#2a5bd4");
     for (const u of [9.45, L - 9.45]) for (const v of [13 - 6.71, 13 + 6.71]) { line3(c, cam, arcPts(u, v, 4.57, 0, Math.PI * 2), "#d42a2a", lw); fill3(c, cam, arcPts(u, v, .3, 0, Math.PI * 2, 8), "#d42a2a"); }
     for (const s of [0, 1]) { const gl = s ? L - 3.35 : 3.35, d = s ? -1 : 1; fill3(c, cam, [[gl, 13 - 1.83], ...arcPts(gl, 13, 1.83, -Math.PI / 2, Math.PI / 2, 12).map(([u, v]) => [gl + (u - gl) * d, v])], "rgba(90,150,230,.55)"); }
     flatText(c, cam, g.home.abbr, L / 2, 13, 2.2, "rgba(30,50,90,.35)", 7.5);
     c.restore();
-    // Goals: red frame, white net behind the goal line.
+    const atk = side ? 0 : 1, bulge = st.net || st.celeb ? .35 : 0;
     const goal = (s, front) => {
-      const gl = s ? L - 3.35 : 3.35, bk = s ? gl + 1.12 : gl - 1.12, v0 = 13 - .915, v1 = 13 + .915, h = 1.22;
+      const gl = s ? L - 3.35 : 3.35, bb = s === atk ? bulge : 0, bk = s ? gl + 1.12 + bb : gl - 1.12 - bb, v0 = 13 - .915, v1 = 13 + .915, hh = 1.22;
       if (!front) {
         c.globalAlpha = .7;
-        for (let i = 0; i <= 5; i++) { const v = lerp(v0, v1, i / 5); line3(c, cam, [[gl, v, h], [bk, v, h * .7], [bk, v, 0]], "#f5f7fa", Math.max(.5, lw * .5)); }
-        line3(c, cam, [[gl, v0, h], [bk, v0, h * .7], [bk, v0, 0], [gl, v0, 0]], "#f5f7fa", Math.max(.5, lw * .5));
+        for (let i = 0; i <= 5; i++) { const v = lerp(v0, v1, i / 5); line3(c, cam, [[gl, v, hh], [bk, v, hh * .7], [bk, v, 0]], "#f5f7fa", Math.max(.5, lw * .5)); }
+        line3(c, cam, [[gl, v0, hh], [bk, v0, hh * .7], [bk, v0, 0], [gl, v0, 0]], "#f5f7fa", Math.max(.5, lw * .5));
         c.globalAlpha = 1;
-      } else line3(c, cam, [[gl, v0, 0], [gl, v0, h], [gl, v1, h], [gl, v1, 0]], "#d42a2a", Math.max(1.5, cam.ppu * .16));
+      } else line3(c, cam, [[gl, v0, 0], [gl, v0, hh], [gl, v1, hh], [gl, v1, 0]], "#d42a2a", Math.max(1.5, cam.ppu * .16));
     };
     goal(0, false); goal(1, false);
-    // Skaters: two wings, a centre and two defenders; the goalies stay in their creases.
-    const att0 = [[44, 6], [47, 13], [44, 20], [38, 8], [38, 18]], def0 = [[54, 9], [54, 17], [48, 6], [50, 13], [48, 20]];
-    const people = [], bu = ball[0], bv = ball[1];
-    for (let s = 0; s < 2; s++) {
-      const k = kit(s ? g.away : g.home), att = s === P.side, base = att ? att0 : def0, team = [];
-      const attackDir = s ? -1 : 1, shift = (bu - (P.side ? L - 47 : 47)) * .75;
-      base.forEach(([x, y], i) => {
-        let u = P.side ? L - x : x, v = y + (bv - 13) * .2;
-        u += shift + Math.sin(now / 700 + i * 1.7 + s) * .7; v += Math.cos(now / 800 + i + s) * .6;
-        let p = [u, v];
-        for (let t = 0; t < 6 && !inside(p[0], p[1], 1); t++) p = [lerp(p[0], L / 2, .2), lerp(p[1], 13, .2)];
-        team.push({ u: p[0], v: p[1], k, o: { skin: skinOf(g, s, i), pants: "#15161a", socks: k.fill, helmet: k.edge, mask: "#888", run: now / 160 + i, moving: .6, ht: 1.9, stick: attackDir, pads: true } });
-      });
-      if (att && !(shot && saved)) { const j = nearestIdx(team, bu, bv); team[j].u = bu - dir * .9; team[j].v = bv - .3; }
-      if (!att) { const j = nearestIdx(team, bu, bv); team[j].u = lerp(team[j].u, bu + dir * 1.6, .7); team[j].v = lerp(team[j].v, bv, .7); }
-      if (att && shot && !saved && P.u > .95) team.forEach(p => p.o.armsUp = true);
-      const gl = s ? L - 3.35 : 3.35;
-      team.push({ u: gl + (s ? -.8 : .8), v: 13 + (bv - 13) * .1, k: { fill: k.fill, edge: "#fff" }, o: { skin: "#ccc", pants: "#fff", socks: k.fill, helmet: "#f0f0f0", mask: "#555", ht: 1.9, pads: true, crouch: true, moving: 0, armsUp: saved && !att && P.u > .92 } });
-      people.push(...team);
-    }
+    const people = [], sh = st.act === "shot" ? res.by : -1;
+    pos.forEach(([u, v], i) => {
+      const att = i < 6, s = att ? side : 1 - side, k = kit(s ? g.away : g.home), gk = i === 0 || i === 6, ad = s ? -1 : 1;
+      let fall = 0, fallDir = 1, armsUp = false, crouch = gk, stick = ad;
+      if (st.hit === i) { fall = ease(res.q); fallDir = -ad; }
+      if (st.fallen === i) { fall = 1; fallDir = -ad; }
+      if (i === 6 && st.butterfly) { crouch = true; armsUp = res.q > .5 && st.save; }
+      if (i === 6 && (st.net || st.celeb)) { fall = .6; fallDir = ad; }
+      if (st.celeb && att && !gk) armsUp = true;
+      if (i === sh || (st.windup && i === h)) stick = ad * (st.windup ? -1.4 : 1.2);
+      if (st.pre && (i === 4 || i === 10)) crouch = true;
+      people.push({ u, v, k: gk ? { fill: k.fill, edge: "#fff" } : k, o: { skin: gk ? "#ccc" : skinOf(g, s, i % 6), pants: gk ? "#fff" : "#15161a", socks: k.fill, helmet: gk ? "#f0f0f0" : k.edge, mask: gk ? "#555" : "#888", run: now / 160 + i, moving: gk ? 0 : (st.mv && st.mv[i]) || i === h ? .8 : .3, ht: 1.9, stick: gk ? 0 : stick, pads: true, crouch, armsUp, fall, fallDir } });
+    });
     drawPeople(c, cam, people);
     ballDot(c, cam, ball, .2, "#0a0a0a");
     goal(0, true); goal(1, true);
-    // Near boards, see-through so the play behind them still shows.
     c.globalAlpha = .5;
     for (let i = 0; i < outline.length; i++) {
       const a = outline[i], b = outline[(i + 1) % outline.length];
@@ -52697,32 +52934,196 @@ void main() {
     c.globalAlpha = 1;
   }
 
-  // ----- Basketball -----
-  function drawHoops(c, g, W, H, f, now, top, fh) {
-    const L = 28.65, Wd = 15.24, P = seg(g, f, 95), r = rng(P.seed), dir = P.side ? -1 : 1;
-    const hoopU = P.side ? 1.575 : L - 1.575, ownHoop = P.side ? L - 1.575 : 1.575;
-    const pts = P.scoring ? P.next.pts : (r() < .35 ? 3 : 2);
-    const ang = (r() - .5) * 2.4, dist = pts === 3 ? 7.25 : pts === 1 ? 4.6 : 1.2 + r() * 4.2;
-    const shotSpot = [hoopU - dir * Math.cos(pts === 1 ? 0 : ang) * dist, 7.62 + Math.sin(pts === 1 ? 0 : ang) * dist];
-    shotSpot[1] = Math.max(.6, Math.min(Wd - .6, shotSpot[1]));
-    const start = [ownHoop + dir * (2 + r() * 3), 7.62 + (r() - .5) * 6];
-    const top3 = [hoopU - dir * 7.6, 7.62 + (r() - .5) * 4];
-    const wing = [hoopU - dir * 5.5, r() < .5 ? 2.2 : Wd - 2.2];
-    const made = P.scoring, p = P.u;
-    let ball, shooting = false, airborne = 0;
-    const bounce = Math.abs(Math.sin(now / 130)) * .9 + .15;
-    if (p < .34) { const q = ease(p / .34); ball = [lerp(start[0], top3[0], q), lerp(start[1], top3[1], q), bounce]; }
-    else if (p < .46) { const q = ease((p - .34) / .12); ball = [lerp(top3[0], wing[0], q), lerp(top3[1], wing[1], q), 1.2]; }
-    else if (p < .6) { const q = ease((p - .46) / .14); ball = [lerp(wing[0], shotSpot[0], q), lerp(wing[1], shotSpot[1], q), q < .5 ? 1.2 : bounce]; }
-    else if (p < .84) {
-      shooting = true; const q = (p - .6) / .24; airborne = Math.sin(clamp01(q * 3) * Math.PI) * .5;
-      const peak = 3.05 + 1.1 + dist * .12;
-      ball = [lerp(shotSpot[0], hoopU, q), lerp(shotSpot[1], 7.62, q), lerp(2.3, 3.15, q) + Math.sin(q * Math.PI) * (peak - 2.7)];
-    } else {
-      const q = (p - .84) / .16;
-      if (made) ball = [hoopU, 7.62, Math.max(0, 3.05 - q * 3.2) + (q > .9 ? Math.abs(Math.sin(q * 20)) * .2 : 0)];
-      else { const reb = [hoopU - dir * (1.8 + r() * 1.5), 7.62 + (r() - .5) * 5]; ball = [lerp(hoopU, reb[0], q), lerp(7.62, reb[1], q), 3.1 + Math.sin(q * Math.PI) * 1 - q * 1.2]; }
+  // r262: a small play runner shared by the TV sports. steps = [{ w, mv: { i: [x, y] }, act, ... }]:
+  // over a step the listed players glide to their mv spots; act "dr" = the ball carrier carries it to `to`,
+  // "pass" = ball to player j (h0/h1 heights, pk arc), "shot"/"loose" = the ball flies to `to` [x, y, h] (then held by j, if given).
+  function runPlay(steps, pos0, holder0, p) {
+    const tot = steps.reduce((a, s) => a + s.w, 0);
+    let pos = pos0.map(q => q.slice()), holder = holder0, ball = holder0 >= 0 ? [pos0[holder0][0], pos0[holder0][1], 0] : [0, 0, 0], acc = 0;
+    for (let si = 0; si < steps.length; si++) {
+      const s = steps[si], t0 = acc / tot; acc += s.w; const t1 = acc / tot;
+      const end = pos.map(q => q.slice());
+      if (s.mv) for (const i in s.mv) end[i] = s.mv[i].slice();
+      if (s.act === "dr" && holder >= 0) end[holder] = s.to.slice();
+      let bEnd, hEnd = holder;
+      if (s.act === "pass") { bEnd = [end[s.j][0], end[s.j][1], 0]; hEnd = s.j; }
+      else if (s.act === "shot" || s.act === "loose") { bEnd = s.to.slice(); hEnd = s.j ?? -1; if (s.j >= 0) end[s.j] = [s.to[0], s.to[1]]; }
+      else bEnd = holder >= 0 ? [end[holder][0], end[holder][1], 0] : ball.slice();
+      if (p < t1 || si === steps.length - 1) {
+        const q = clamp01((p - t0) / Math.max(1e-9, t1 - t0)), e = s.lin ? q : ease(q);
+        const cur = pos.map((a, i) => [lerp(a[0], end[i][0], e), lerp(a[1], end[i][1], e)]);
+        let b, h = holder;
+        if (s.act === "pass" || s.act === "shot" || s.act === "loose") {
+          const from = s.act === "pass" ? [pos[holder][0], pos[holder][1], s.h0 ?? 0] : [ball[0], ball[1], s.h0 ?? ball[2]];
+          const to = s.act === "pass" ? [end[s.j][0], end[s.j][1], s.h1 ?? s.h0 ?? 0] : bEnd;
+          b = [lerp(from[0], to[0], q), lerp(from[1], to[1], q), lerp(from[2], to[2], q) + Math.sin(q * Math.PI) * (s.pk || 0)];
+          h = -1;
+        } else b = holder >= 0 ? [cur[holder][0], cur[holder][1], 0] : ball.slice();
+        return { pos: cur, ball: b, holder: h, s, q, si, by: holder, steps };
+      }
+      pos = end; holder = hEnd; ball = bEnd;
     }
+  }
+  // Squeezes a plan so the shot lands at a fixed share of the play (pre, shot, post shares).
+  function fitShot(steps, a, b) {
+    const i = steps.findIndex(s => s.shot); if (i < 0) return steps;
+    const sum = (x, y) => steps.slice(x, y).reduce((t, s) => t + s.w, 0);
+    const A = sum(0, i), S = steps[i].w, P = sum(i + 1);
+    steps.forEach((s, k) => { s.w = k < i ? s.w / Math.max(1e-9, A) * a : k === i ? b - a : s.w / Math.max(1e-9, P) * (1 - b); });
+    if (!P) steps[i].w = 1 - a;
+    return steps;
+  }
+  // A plan builder: tracks where everyone ends up as steps are added.
+  function planner(start, holder = 0) {
+    const cur = start.map(q => q.slice()), steps = [];
+    const o = { cur, steps, hold: holder, start: start.map(q => q.slice()), h0: holder,
+      put(w, mv, act = {}) {
+        const st = { w, ...act };
+        if (mv) { st.mv = {}; for (const i in mv) { st.mv[i] = mv[i].slice(); cur[i] = mv[i].slice(); } }
+        if (act.act === "dr" && o.hold >= 0) cur[o.hold] = act.to.slice();
+        if (act.act === "pass") o.hold = act.j;
+        if (act.act === "shot" || act.act === "loose") { o.hold = act.j ?? -1; if (act.j >= 0) cur[act.j] = [act.to[0], act.to[1]]; }
+        steps.push(st); return st;
+      } };
+    return o;
+  }
+  // ----- Basketball (r262) -----
+  // The broadcast shows one play about every 3 seconds (a window of the game). If a basket falls in the window,
+  // the play shows the biggest one (a 3, a dunk, a layup, a hook, free throws...) and the score bug catches up when it drops.
+  const HOOP_WIN = 1 / 40, HOOP_PRE = .62, HOOP_DROP = .8;
+  function hoopsWindow(g, f) {
+    const k = Math.floor(f / HOOP_WIN), a = k * HOOP_WIN, b = a + HOOP_WIN, u = clamp01((f - a) / HOOP_WIN);
+    let e = null;
+    for (const x of g.res.ev) { if (x.t >= b) break; if (x.t >= a && (!e || x.pts >= e.pts)) e = x; }
+    const seed = hash(g.id + "hw" + k);
+    return { k, a, b, u, e, side: e ? e.side : (seed >> 3) & 1, seed };
+  }
+  // What the screens show: basketball catches up when the shot on screen drops; everything else is the live score.
+  function shownScore(g, f) { return g.sport === "basketball" && gstate(g).s === "live" ? hoopsScore(g, f) : scoreAt(g, f); }
+  function hoopsScore(g, f) { const w = hoopsWindow(g, f); return scoreAt(g, w.u >= HOOP_DROP ? w.b - 1e-12 : w.a - 1e-12); }
+  const hoopsPlanCache = new Map();
+  function hoopsPlan(g, w) {
+    const key = g.id + ":" + w.k;
+    if (hoopsPlanCache.has(key)) return hoopsPlanCache.get(key);
+    if (hoopsPlanCache.size > 60) hoopsPlanCache.clear();
+    const r = rng(w.seed), pick = a => a[Math.floor(r() * a.length)], m = r() < .5 ? -1 : 1;
+    const pts = w.e ? w.e.pts : 0;
+    const S = { top: [8.7, 0], lw: [6.4, -5.1 * m], rw: [6.4, 5.1 * m], lc: [.9, -7 * m], rc: [.9, 7 * m], le: [5.7, -2.4 * m], re: [5.7, 2.4 * m], lb: [1.9, -2.5 * m], rb: [1.9, 2.5 * m] };
+    const forms = [["top", "lw", "rw", "lc", "rb"], ["top", "lc", "rc", "le", "re"], ["top", "lw", "rc", "lb", "rb"], ["top", "rw", "lc", "re", "lb"]];
+    const form = pick(forms).map(k => S[k].slice());
+    let kind;
+    if (pts === 1) kind = "ft";
+    else if (pts === 3) kind = pick(["swing3", "swing3", "kick3", "iso", "break", "skip3"]);
+    else if (pts === 2) kind = pick(["pnrRoll", "pnrPull", "drive", "post", "backdoor", "iso", "break", "drive", "pnrRoll"]);
+    else kind = pick(["swing3", "kick3", "pnrRoll", "pnrPull", "drive", "post", "backdoor", "iso", "break", "skip3"]);
+    const three = pts === 3 || (pts === 0 && ["swing3", "kick3", "skip3"].includes(kind)) || (pts === 0 && r() < .3);
+    const end = pts ? "make" : (r() < .18 ? "steal" : r() < .2 ? "block" : "miss");
+    const cy = y => Math.max(-7.1, Math.min(7.1, y)), sg = y => y < 0 ? -1 : 1;
+    let start;
+    if (kind === "break") start = [[22, (r() - .5) * 4], [19.5, -5.2 * m], [19.5, 5.2 * m], [25, -2 * m], [26, 2 * m]];
+    else if (kind === "ft") start = [[5.8, 0], [3.1, -2.75], [3.1, 2.75], [8.6, -4.5 * m], [9.4, 3.2 * m]];
+    else start = [[17 + r() * 3, (r() - .5) * 4 * m], ...form.slice(1).map(q => [q[0] + 6 + r() * 3, q[1] * .8])];
+    const pl = planner(start, 0), put = pl.put, cur = pl.cur;
+    let fin = "jump";
+    if (kind === "break") {
+      put(6, { 1: [2.8, -4.6 * m], 2: [2.8, 4.6 * m], 3: [9.5, -2.5 * m], 4: [11.5, 2 * m] }, { act: "dr", to: [6.4, (r() - .5) * 2] });
+    } else if (kind === "ft") {
+      put(4, null, {}); put(4, null, {});
+      fin = "set";
+    } else put(4, { 1: form[1], 2: form[2], 3: form[3], 4: form[4] }, { act: "dr", to: form[0] });
+    if (end === "steal") {
+      // The entry pass is picked off and the defence goes the other way.
+      const j = 1 + Math.floor(r() * 4), a = cur[0], b = cur[j], mid = [lerp(a[0], b[0], .55), lerp(a[1], b[1], .55)];
+      put(2, null, { act: "loose", to: [mid[0], mid[1], 1.1], h0: 1.1, steal: 1 });
+      const chase = {}; cur.forEach((q, i) => chase[i] = [q[0] + 7 + i * .4, q[1] * .7]);
+      put(9, chase, { act: "loose", to: [18, mid[1] * .4, 0], d: 1, bounce: 1, lin: 1 });
+      return keep(pl.steps, start, kind);
+    }
+    if (kind !== "ft" && kind !== "break") {
+      const j = 1 + Math.floor(r() * 2), k = 3 - j;
+      if (kind === "swing3" || kind === "skip3") {
+        put(3, { 3: [cur[3][0] - .4, cur[3][1] * .9] }, { act: "pass", j, h0: 1.2, h1: 1.2 });
+        if (kind === "skip3") put(3, null, { act: "pass", j: k, h0: 1.4, h1: 1.2, pk: .9 });
+        else if (r() < .5) { put(2, null, { act: "pass", j: 0, h0: 1.2, h1: 1.2 }); put(2, null, { act: "pass", j: k, h0: 1.2, h1: 1.2 }); }
+      } else if (kind === "kick3") {
+        const ks = j === 1 ? S.lc : S.rc;
+        put(4, { [j]: ks }, { act: "dr", to: [3.6, .8 * m] });
+        put(2, null, { act: "pass", j, h0: 1.1, h1: 1.2 });
+      } else if (kind === "pnrRoll" || kind === "pnrPull") {
+        put(3, { 4: [cur[0][0] - .3, cur[0][1] + 1.1 * m] }, {});
+        if (kind === "pnrRoll") { put(4, { 4: [2.5, .7 * m] }, { act: "dr", to: [5.3, 2.7 * m] }); put(2, null, { act: "pass", j: 4, h0: 1.0, h1: 2.2, pk: .7 }); fin = r() < .65 ? "dunk" : "lay"; }
+        else { put(4, { 4: [3.0, .5 * m] }, { act: "dr", to: three ? [7.3, 2.6 * m] : [4.6, 2.0 * m] }); }
+      } else if (kind === "drive") {
+        put(3, null, { act: "pass", j, h0: 1.2, h1: 1.2 });
+        put(5, { 0: [7.6, -sg(cur[j][1]) * 2.5] }, { act: "dr", to: [1.5, sg(cur[j][1]) * 1.3] });
+        fin = r() < .45 ? "dunk" : "lay";
+      } else if (kind === "post") {
+        const big = 3 + Math.floor(r() * 2), ps = [2.4, 2.6 * sg(cur[big][1] || m)];
+        put(3, { [big]: ps }, { act: "pass", j: big, h0: 1.1, h1: 1.2 });
+        put(6, null, { act: "dr", to: [1.7, ps[1] * .5] });
+        fin = "hook";
+      } else if (kind === "backdoor") {
+        put(4, { [j]: [2.1, .9 * sg(cur[j][1])] }, {});
+        put(2, null, { act: "pass", j, h0: 1.0, h1: 1.4, pk: .3 });
+        fin = r() < .5 ? "dunk" : "lay";
+      } else if (kind === "iso") {
+        put(3, null, { act: "pass", j, h0: 1.2, h1: 1.2 });
+        put(3, null, { act: "dr", to: [cur[j][0] - 1.2, cy(cur[j][1] * .6)] });
+        const a = (r() - .5) * 1.6;
+        put(3, null, { act: "dr", to: three ? [1.575 + Math.cos(a) * 7.2, Math.sin(a) * 7.2] : [1.575 + Math.cos(a) * 4.4, Math.sin(a) * 4.4] });
+      }
+    } else if (kind === "break") {
+      if (three) put(3, { 3: [7.9, -3.4 * m] }, { act: "pass", j: 3, h0: 1.2, h1: 1.2 });
+      else if (r() < .5) { put(3, null, { act: "dr", to: [1.7, .5] }); fin = r() < .5 ? "dunk" : "lay"; }
+      else { put(3, { 1: [1.9, -1.3 * m] }, { act: "pass", j: 1, h0: 1.2, h1: 1.6, pk: .5 }); fin = r() < .6 ? "dunk" : "lay"; }
+    }
+    // The finish.
+    const h = pl.hold, sp = cur[h].slice(), dist = Math.hypot(sp[0] - 1.575, sp[1]);
+    const h0 = { jump: 2.5, lay: 2.7, dunk: 3.0, hook: 2.7, set: 2.3 }[fin], pk = { jump: .9 + dist * .12, lay: .6, dunk: .12, hook: 1.1, set: 1.0 }[fin];
+    const inside = fin === "dunk" || fin === "lay" ? { [h]: [lerp(sp[0], 1.575, .6), sp[1] * .35] } : null;
+    const back = {}; cur.forEach((q, i) => back[i] = [Math.min(13, q[0] + 4.5), q[1] * .8]);
+    if (end === "block") {
+      put(6, null, { act: "shot", shot: 1, fin, blk: 1, to: [sp[0] - .8, sp[1] * .9, 3.3], h0, pk: .3 });
+      put(5, null, { act: "loose", to: [sp[0] + 2.4, cy(sp[1] + (r() < .5 ? -3 : 3)), 0], pk: 1.2 });
+      put(7, back, { act: "loose", d: 1, bounce: 1, to: [sp[0] + 7, sp[1] * .4, 0], lin: 1 });
+    } else {
+      put(18, inside, { act: "shot", shot: 1, fin, to: end === "make" ? [1.575, 0, 3.05] : [1.95, (r() - .5) * .5, 3.12], h0, pk });
+      if (end === "make") {
+        put(5, null, { act: "loose", to: [1.65, .05, 0], post: 1 });
+        put(15, back, { act: "loose", to: [2.6, (r() - .5) * 2, 0], pk: .5, post: 1 });
+      } else {
+        put(7, null, { act: "loose", to: [2.6 + r() * 2.2, (r() - .5) * 6, 1.8], pk: 1.1, reb: 1 });
+        put(13, back, { act: "loose", d: 1, bounce: 1, to: [8.5, (r() - .5) * 4, 0], lin: 1 });
+      }
+    }
+    fitShot(pl.steps, HOOP_PRE, HOOP_DROP);
+    return keep(pl.steps, start, kind, fin);
+    function keep(steps, st, kd, fn) { const v = { steps, start: st, kind: kd, fin: fn }; hoopsPlanCache.set(key, v); return v; }
+  }
+  function drawHoops(c, g, W, H, f, now, top, fh) {
+    const L = 28.65, Wd = 15.24, w = hoopsWindow(g, f), plan = hoopsPlan(g, w), res = runPlay(plan.steps, plan.start, 0, w.u);
+    const side = w.side, dir = side ? -1 : 1, X = x => side ? x : L - x, UV = q => [X(q[0]), 7.62 + q[1]];
+    const offL = res.pos, off = offL.map(UV);
+    const bounce = Math.abs(Math.sin(now / 130)) * .9 + .15;
+    let ball = [X(res.ball[0]), 7.62 + res.ball[1], res.ball[2]];
+    if (res.holder >= 0) { const q = off[res.holder]; ball = [q[0] + dir * .32, q[1] + .28, plan.kind === "ft" && w.u < .5 ? bounce : res.holder === 0 || res.s.act === "dr" ? bounce : 1.1]; }
+    else if (res.s.bounce) ball[2] = bounce;
+    const st = res.s, shooting = st.act === "shot", sh = shooting ? res.by : -1;
+    // Defenders: between their man and the hoop; on a fast break they trail; on free throws they line the lane.
+    const FTD = [[1.9, -2.75], [1.9, 2.75], [4.2, -2.75], [4.2, 2.75], [7.6, 0]];
+    let defL = plan.kind === "ft" ? FTD.map(q => q.slice()) : offL.map((p, i) => {
+      const du = 1.575 - p[0], dv = -p[1], dl = Math.hypot(du, dv) || 1, gap = i === res.holder ? .8 : 1.1 + Math.min(1.6, dl * .12);
+      return [p[0] + du / dl * gap, p[1] + dv / dl * gap];
+    });
+    if (plan.kind === "break" && res.si === 0) defL = defL.map((q, i) => [q[0] + 3.2 * (1 - res.q) + .6, q[1] * .85 + (i % 2 ? .4 : -.4)]);
+    const bl = [res.ball[0], res.ball[1]];
+    const nearD = (pt) => { let b = 0, bd = 1e9; defL.forEach((q, i) => { const d = (q[0] - pt[0]) ** 2 + (q[1] - pt[1]) ** 2; if (d < bd) { bd = d; b = i; } }); return b; };
+    let dBall = -1, dJump = -1;
+    if (st.d) { dBall = nearD(bl); defL[dBall] = [bl[0] - .3, bl[1] + .2]; if (res.s.bounce) ball = [X(bl[0] - .3) - dir * .1, 7.62 + bl[1] + .45, bounce]; }
+    else if (st.reb || st.steal) { const j = nearD(bl); defL[j] = [lerp(defL[j][0], bl[0], res.q), lerp(defL[j][1], bl[1], res.q)]; dJump = st.reb && res.q > .7 ? j : -1; }
+    if (sh >= 0 && plan.kind !== "ft") { dJump = nearD(offL[sh]); if (st.blk) defL[dJump] = [lerp(defL[dJump][0], offL[sh][0] - .5, .8), lerp(defL[dJump][1], offL[sh][1], .8)]; }
+    const def = defL.map(UV);
+    const lift = sh >= 0 ? Math.sin(clamp01(res.q * (st.blk ? 1 : 1.7)) * Math.PI) * ({ dunk: 1.0, lay: .75, jump: .55, hook: .45, set: .05 }[st.fin] || .5) : 0;
     const bz = zoomFor(W), bvis = 33 * (bz < 1 ? .68 : 1);
     const cam = camera(W, H, top, { cu: bz < 1 ? Math.max(bvis / 2 - 2, Math.min(L - bvis / 2 + 2, ball[0])) : L / 2, vis: bvis, wid: Wd, yf: bz < 1 ? .24 : .3, far: .7 });
     crowd(c, g, W, top, cam.yf - fh * .03, true);
@@ -52731,103 +53132,226 @@ void main() {
     for (let i = 0; i < 16; i++) fill3(c, cam, rectPts(0, i * Wd / 16, L, (i + 1) * Wd / 16), i % 2 ? "#d39a5c" : "#cc9254");
     const lw = Math.max(1, cam.ppu * .06), wl = "#ffffff";
     for (const s of [0, 1]) {
-      const hu = s ? L - 1.575 : 1.575, d = s ? -1 : 1, bl = s ? L : 0;
-      fill3(c, cam, rectPts(bl, 7.62 - 2.45, bl + d * 5.8, 7.62 + 2.45), (s ? g.away : g.home).primary + "cc");
-      line3(c, cam, rectPts(bl, 7.62 - 2.45, bl + d * 5.8, 7.62 + 2.45), wl, lw, true);
-      line3(c, cam, arcPts(bl + d * 5.8, 7.62, 1.8, 0, Math.PI * 2), wl, lw);
+      const hu = s ? L - 1.575 : 1.575, d = s ? -1 : 1, bln = s ? L : 0;
+      fill3(c, cam, rectPts(bln, 7.62 - 2.45, bln + d * 5.8, 7.62 + 2.45), (s ? g.away : g.home).primary + "cc");
+      line3(c, cam, rectPts(bln, 7.62 - 2.45, bln + d * 5.8, 7.62 + 2.45), wl, lw, true);
+      line3(c, cam, arcPts(bln + d * 5.8, 7.62, 1.8, 0, Math.PI * 2), wl, lw);
       const a = Math.asin(6.72 / 6.75), cx = hu + d * Math.cos(a) * 6.75;
-      line3(c, cam, [[bl, .9], [cx, .9], ...arcPts(hu, 7.62, 6.75, 0, 0, 0).slice(0, 0)], wl, lw);
-      line3(c, cam, [[bl, Wd - .9], [cx, Wd - .9]], wl, lw);
-      line3(c, cam, arcPts(hu, 7.62, 6.75, s ? Math.PI + a : -a, s ? Math.PI - a : a, 30).map(([u, v]) => s ? [u, v] : [u, v]), wl, lw);
+      line3(c, cam, [[bln, .9], [cx, .9]], wl, lw);
+      line3(c, cam, [[bln, Wd - .9], [cx, Wd - .9]], wl, lw);
+      line3(c, cam, arcPts(hu, 7.62, 6.75, s ? Math.PI + a : -a, s ? Math.PI - a : a, 30), wl, lw);
     }
     line3(c, cam, rectPts(0, 0, L, Wd), wl, lw * 1.4, true);
     line3(c, cam, [[L / 2, 0], [L / 2, Wd]], wl, lw);
     fill3(c, cam, arcPts(L / 2, 7.62, 1.8, 0, Math.PI * 2), g.home.primary);
     line3(c, cam, arcPts(L / 2, 7.62, 1.8, 0, Math.PI * 2), wl, lw);
     flatText(c, cam, g.home.abbr, L / 2, 7.62, 1.4, lum(g.home.primary) > .55 ? "#111" : "#fff", 3.1);
-    // Five a side: spread around the arc on offence; defenders between their player and the hoop.
-    const spots = [[7.3, 0], [6.6, 1.05], [6.6, -1.05], [2.6, 1.35], [2.6, -1.35]];
-    const bring = clamp01(p / .34);
-    const offence = spots.map(([d2, a2], i) => {
-      let u = hoopU - dir * Math.cos(a2) * d2, v = 7.62 + Math.sin(a2) * d2;
-      u = lerp(lerp(ownHoop, L / 2, .7) + dir * (i % 3), u, bring);
-      return [u + Math.sin(now / 600 + i) * .25, Math.max(.4, Math.min(Wd - .4, v + Math.cos(now / 700 + i * 2) * .25))];
-    });
-    const people = [], ko = kit(P.side ? g.away : g.home), kd = kit(P.side ? g.home : g.away);
-    const bh = nearestIdx(offence.map(([u, v]) => ({ u, v })), ball[0], ball[1]);
-    if (!shooting && p < .84) offence[bh] = [ball[0] - dir * .3, ball[1] + .25];
-    offence.forEach(([u, v], i) => {
-      people.push({ u, v, k: ko, o: { skin: skinOf(g, P.side, i), pants: ko.fill, socks: "#fff", run: now / 120 + i, moving: .8, ht: 2.0, num: String(hash(g.id + P.side + i) % 40), lift: shooting && i === bh ? airborne : 0, armsUp: shooting && i === bh && airborne > .1 } });
-      const du = hoopU - u, dv = 7.62 - v, dl = Math.hypot(du, dv) || 1;
-      people.push({ u: u + du / dl * 1.1, v: v + dv / dl * 1.1, k: kd, o: { skin: skinOf(g, 1 - P.side, i), pants: kd.fill, socks: "#fff", run: now / 140 + i, moving: .5, ht: 2.0, armsUp: shooting && i === bh } });
-    });
+    const people = [], ko = kit(side ? g.away : g.home), kd = kit(side ? g.home : g.away);
+    const mv = st.mv ? .9 : .45;
+    off.forEach(([u, v], i) => people.push({ u, v, k: ko, o: { skin: skinOf(g, side, i), pants: ko.fill, socks: "#fff", run: now / 110 + i, moving: res.holder === i || (st.mv && st.mv[i]) ? 1 : mv, ht: 2.0, num: String(hash(g.id + side + i) % 40), lift: i === sh ? lift : 0, armsUp: i === sh && res.q < .7 && !(st.fin === "set" && res.q > .5) } }));
+    def.forEach(([u, v], i) => people.push({ u, v, k: kd, o: { skin: skinOf(g, 1 - side, i), pants: kd.fill, socks: "#fff", run: now / 125 + i, moving: plan.kind === "ft" ? 0 : .6, ht: 2.0, num: String(hash(g.id + (1 - side) + i) % 40), lift: i === dJump ? (st.blk ? .8 : .35) * Math.sin(clamp01(res.q * 1.5) * Math.PI) : 0, armsUp: i === dJump || (plan.kind !== "ft" && Math.abs(defL[i][0] - offL[i][0]) < 1.3 && i === res.holder) } }));
     drawPeople(c, cam, people);
-    // Hoops: stanchion, backboard, orange rim and net.
     for (const s of [0, 1]) {
-      const d = s ? -1 : 1, hu = s ? L - 1.575 : 1.575, bb = s ? L - 1.2 : 1.2, pole = s ? L + 1.2 : -1.2;
+      const hu = s ? L - 1.575 : 1.575, bb = s ? L - 1.2 : 1.2, pole = s ? L + 1.2 : -1.2;
+      const shake = st.fin === "dunk" && shooting && res.q > .8 && X(1.575) === hu ? Math.sin(now / 25) * .05 : 0;
       line3(c, cam, [[pole, 7.62, 0], [pole, 7.62, 3.3], [bb, 7.62, 3.3]], "#3a3d44", Math.max(1.5, cam.ppu * .14));
       fill3(c, cam, [[bb, 6.7, 2.9], [bb, 8.54, 2.9], [bb, 8.54, 3.97], [bb, 6.7, 3.97]], "rgba(235,245,255,.75)");
       line3(c, cam, [[bb, 6.7, 2.9], [bb, 8.54, 2.9], [bb, 8.54, 3.97], [bb, 6.7, 3.97]], "#e33", Math.max(1, lw), true);
-      const rim = arcPts(hu, 7.62, .23, 0, Math.PI * 2, 14).map(([u, v]) => [u, v, 3.05]);
-      const net = arcPts(hu, 7.62, .14, 0, Math.PI * 2, 14).map(([u, v]) => [u, v, 2.6]);
+      const swish = st.post && res.si > 0 && X(1.575) === hu && res.q < 1 && res.s === res.steps[res.si] && res.s.post && res.ball[2] > 1.5 ? .12 : 0;
+      const rim = arcPts(hu, 7.62, .23, 0, Math.PI * 2, 14).map(([u, v]) => [u, v, 3.05 + shake]);
+      const net = arcPts(hu, 7.62, .14 + swish, 0, Math.PI * 2, 14).map(([u, v]) => [u, v, 2.6 - swish]);
       c.globalAlpha = .8; for (let i = 0; i < 14; i += 2) line3(c, cam, [rim[i], net[i]], "#fff", Math.max(.5, lw * .6)); c.globalAlpha = 1;
       line3(c, cam, rim, "#ff6a1a", Math.max(1, cam.ppu * .08));
     }
     ballDot(c, cam, ball, .24, "#e0701e", "#5a2a0a");
   }
 
-  // ----- Football -----
-  function drawFootball(c, g, W, H, f, now, top, fh) {
-    const Wd = 53.3, P = seg(g, f, 10), r = rng(P.seed);
+  // ----- Football (r262) -----
+  // Each drive is a run of plays picked to fit the yards gained: runs up the middle, sweeps, scrambles, short and deep
+  // passes, screens, incompletions, sacks, then a punt, field goal, touchdown, interception or fumble. Drives that follow
+  // a score open with a kickoff return. Everything is planned in yards from the offence's own goal line (x) and across (y).
+  const fbPlanCache = new Map();
+  function fbPlan(g, P) {
+    const key = g.id + ":" + P.seed;
+    if (fbPlanCache.has(key)) return fbPlanCache.get(key);
+    if (fbPlanCache.size > 40) fbPlanCache.clear();
+    const Wd = 53.3, r = rng(P.seed), pick = a => a[Math.floor(r() * a.length)];
     const e = P.scoring ? P.next : null;
-    const kind = e ? (e.pts >= 6 ? "td" : e.pts === 3 ? "fg" : "safety") : (r() < .72 ? "punt" : "turnover");
-    const off = kind === "safety" ? 1 - P.side : P.side, dir = off ? -1 : 1;
-    const U = y => off ? 110 - y : 10 + y;   // yards from the offence's own goal line → field u
-    const plays = 3 + Math.floor(r() * 3);
-    const kick = kind === "fg" || kind === "punt";
-    const runs = kick ? plays - 1 : plays;
-    const startY = kind === "safety" ? 4 + r() * 6 : 18 + r() * 18;
-    const endY = kind === "td" ? 104 : kind === "fg" ? 62 + r() * 16 : kind === "punt" ? Math.min(62, startY + 6 + r() * 26) : kind === "safety" ? -4 : startY + 8 + r() * 30;
+    const kind = e ? (e.pts >= 6 ? "td" : e.pts === 3 ? "fg" : "safety") : (r() < .68 ? "punt" : "turnover");
+    const off = kind === "safety" ? 1 - P.side : P.side;
+    const kickEnd = kind === "fg" || kind === "punt";
+    const nRun = (kickEnd ? 2 : 3) + Math.floor(r() * 3);
+    const startY = kind === "safety" ? 3 + r() * 5 : 16 + r() * 20;
+    const target = kind === "td" ? 103 : kind === "fg" ? 62 + r() * 16 : kind === "punt" ? Math.min(58, startY + 4 + r() * 18) : kind === "safety" ? -3 : startY + 6 + r() * 30;
+    const cy = y => Math.max(1.5, Math.min(Wd - 1.5, y));
+    // Yards for each play.
     const Y = [startY];
-    for (let j = 1; j <= runs; j++) Y.push(j === runs ? endY : lerp(startY, endY, j / runs) + (r() - .5) * 6);
-    const playIdx = Math.min(plays - 1, Math.floor(P.u * plays)), p = P.u * plays - playIdx;
-    const prng = rng(P.seed + playIdx * 7919);
-    const isKick = kick && playIdx === plays - 1;
-    const losY = isKick ? Y[runs] : Y[playIdx], nextY = isKick ? losY : Y[playIdx + 1];
-    const los = U(losY), vc = Math.max(18, Math.min(Wd - 18, 26.65 + (prng() - .5) * 12));
-    const pass = !isKick && prng() < .55;
-    const q = phase(p, .28, .85);
-    // Ball path through the play.
-    let ball, carrier = "c", tgtV = prng() < .5 ? 6 + prng() * 8 : Wd - 6 - prng() * 8;
-    const qb = [los - dir * 4.5, vc], rb = [los - dir * 6.5, vc + 1.5];
-    if (isKick) {
-      const hold = [los - dir * (kind === "fg" ? 7 : 13), vc];
-      if (p < .3) ball = [los, vc, .2];
-      else if (p < .38) { const t = (p - .3) / .08; ball = [lerp(los, hold[0], t), vc, .6]; }
-      else if (p < .86) {
-        const t = (p - .38) / .48;
-        const to = kind === "fg" ? [off ? -2 : 122, 26.65 + (prng() - .5) * 2] : [U(Math.min(92, losY + 38 + prng() * 10)), vc + (prng() - .5) * 16];
-        const peak = kind === "fg" ? 9 : 20;
-        ball = [lerp(hold[0], to[0], t), lerp(vc, to[1], t), .6 + Math.sin(t * Math.PI) * peak + (kind === "fg" ? t * 4 : 0)];
-        carrier = "air";
-      } else { const to = kind === "fg" ? [off ? -2 : 122, 26.65] : [U(Math.min(92, losY + 38)), vc]; ball = [to[0], to[1], kind === "fg" ? Math.max(.2, 4 - (p - .86) * 40) : .2]; carrier = "air"; }
-    } else if (p < .28) ball = [los, vc, .15];
-    else if (pass) {
-      const catchY = Math.max(losY + 1, nextY - 2 - prng() * 6), catchP = [U(Math.min(catchY, 109)), tgtV];
-      if (p < .34) { const t = (p - .28) / .06; ball = [lerp(los, qb[0], t), vc, .8]; carrier = "qb"; }
-      else if (p < .5) { const t = (p - .34) / .16; ball = [qb[0] - dir * t * 2, vc, 1.2]; carrier = "qb"; }
-      else if (p < .68) { const t = (p - .5) / .18, from = [qb[0] - dir * 2, vc]; ball = [lerp(from[0], catchP[0], t), lerp(from[1], catchP[1], t), 1.4 + Math.sin(t * Math.PI) * (3 + Math.abs(catchP[0] - from[0]) * .08)]; carrier = "air"; }
-      else { const t = ease(phase(p, .68, .85)); ball = [lerp(catchP[0], U(nextY), t), lerp(catchP[1], lerp(tgtV, vc, .3), t), 1]; carrier = "wr"; }
-    } else {
-      if (p < .33) { const t = (p - .28) / .05; ball = [lerp(los, qb[0], t), vc, .8]; carrier = "qb"; }
-      else if (p < .4) { const t = (p - .33) / .07; ball = [lerp(qb[0], rb[0], t), lerp(vc, rb[1], t), 1]; carrier = "rb"; }
-      else { const t = ease(phase(p, .4, .85)); ball = [lerp(rb[0], U(nextY), t), lerp(rb[1], vc + (prng() - .5) * 10, t) + Math.sin(t * 6) * .8, 1]; carrier = "rb"; }
+    for (let j = 0; j < nRun; j++) {
+      const last = j === nRun - 1, at = Y[j];
+      if (last) { Y.push(kind === "turnover" ? at + (r() < .5 ? 0 : 2 + r() * 4) : target); continue; }
+      const rem = target - at, avg = rem / (nRun - j), u = r();
+      let gn = u < .17 ? 0 : u < .25 ? -(1 + r() * 6) : Math.max(1, avg * (.3 + r() * 1.5));
+      if (kind === "td") gn = Math.min(gn, 97 - at); if (kind === "safety") gn = Math.min(gn, 2);
+      Y.push(Math.max(1, at + gn));
     }
-    const vis = 40 * zoomFor(W), cu = Math.max(vis / 2 - 8, Math.min(120 - vis / 2 + 8, (carrier === "air" && isKick ? ball[0] : ball[0] + dir * 6)));
+    const plays = [];
+    const form = (x0, vc, gun) => {
+      const y = d => cy(vc + d), w1 = 3 + r() * 4, w2 = Wd - 3 - r() * 4;
+      return [[x0 - 1, y(0)], [x0 - 1, y(-1.3)], [x0 - 1, y(1.3)], [x0 - 1, y(-2.6)], [x0 - 1, y(2.6)], [x0 - 1.2, y(4)], gun ? [x0 - 5, y(0)] : [x0 - 1.7, y(0)], [gun ? x0 - 5 : x0 - 6.5, y(gun ? 1.6 : 0)], [x0 - 1.2, w1], [x0 - 1.2, w2], [x0 - 1.5, y(-9)],
+        [x0 + 1, y(-.7)], [x0 + 1, y(.7)], [x0 + 1, y(-2.3)], [x0 + 1, y(2.3)], [x0 + 4.5, y(-3.5)], [x0 + 4.5, y(0)], [x0 + 4.5, y(3.5)], [x0 + 6, w1], [x0 + 6, w2], [x0 + 12, y(-8)], [x0 + 12, y(8)]];
+    };
+    const nearest = (cur, T, from, to) => { let b = from, bd = 1e9; for (let i = from; i < to; i++) { const d = (cur[i][0] - T[0]) ** 2 + (cur[i][1] - T[1]) ** 2; if (d < bd) { bd = d; b = i; } } return b; };
+    // Defenders converge on a spot (k = how far they get there this step); linemen are held up by blocks.
+    const chase = (cur, T, k, skip = {}) => { const m = {}; for (let i = 11; i < 22; i++) { if (skip[i]) continue; const kk = Math.min(.92, k * (i < 15 ? .4 : i < 18 ? .85 : 1)), o = [Math.sin(i * 2.1) * 1.6, Math.cos(i * 1.7) * 1.8]; m[i] = [lerp(cur[i][0], T[0] + o[0] * (1 - kk * .6), kk), lerp(cur[i][1], T[1] + o[1] * (1 - kk * .6), kk)]; } return m; };
+    const line = (cur, dx) => { const m = {}; for (let i = 0; i < 6; i++) m[i] = [cur[i][0] + dx, cur[i][1]]; return m; };
+    function finish(pl, td) {
+      const c = pl.hold, cur = pl.cur, T = cur[c].slice();
+      if (td) { const m = {}; for (let i = 0; i < 11; i++) if (i !== c && Math.abs(cur[i][0] - T[0]) < 25) m[i] = [lerp(cur[i][0], T[0] - 2, .5), lerp(cur[i][1], T[1], .4)]; pl.put(16, m, { act: "dr", to: [T[0] + 1.5, T[1]], celeb: 1 }); return; }
+      const tk = c < 11 ? nearest(cur, T, 11, 22) : nearest(cur, T, 0, 11), dx = c < 11 ? 1 : -1;
+      pl.put(7, { [tk]: [T[0] + dx * .9, T[1] + .4] }, { act: "dr", to: [T[0] + dx * .7, T[1]], tackle: c, tk });
+      pl.put(10, null, { down: [c, tk] });
+    }
+    function scrimmage(x0, type, gain, last) {
+      const vc = cy(26.65 + (r() - .5) * 12), gun = ["inside", "stuff", "fumble", "sweep"].includes(type) ? r() < .25 : r() < .75;
+      const pl = planner(form(x0, vc, gun), 0), put = pl.put, cur = pl.cur;
+      pl.los = x0; pl.vc = vc; pl.lines = 1;
+      const xe = x0 + gain, s = vc < Wd / 2 ? 1 : -1, ye = cy(vc + (r() - .5) * 8);
+      put(20, null, { pre: 1 });
+      put(4, null, { act: "pass", j: 6, h0: .3, h1: 1, pk: gun ? .4 : 0, snap: 1 });
+      const td = xe >= 100;
+      const routes = (deep) => { const m = { 8: [x0 + deep, cy(cur[8][1] + (r() - .5) * 10)], 9: [x0 + deep * .85, cy(cur[9][1] + (r() - .5) * 10)], 10: [x0 + deep * .55, cy(cur[10][1] + 6)], 5: [x0 + 4, cy(cur[5][1] + 3)] }; m[18] = [m[8][0] + 1.6, m[8][1] + .5]; m[19] = [m[9][0] + 1.6, m[9][1] - .5]; return m; };
+      if (type === "inside" || type === "stuff" || type === "fumble") {
+        put(6, { ...line(cur, .7), 7: [x0 - 3.2, vc + .3], ...chase(cur, [x0, vc], .25) }, { act: "pass", j: 7, h0: 1, h1: 1 });
+        put(18, { ...line(cur, 1.4), ...chase(cur, [xe, ye], .95) }, { act: "dr", to: [xe, cy(vc + (r() - .5) * 4)] });
+      } else if (type === "sweep") {
+        put(7, { 7: [x0 - 4, cy(vc + 6 * s)], ...chase(cur, [x0, vc + 6 * s], .2) }, { act: "pass", j: 7, h0: 1, h1: 1, pk: .9 });
+        put(12, { ...line(cur, .6), 5: [x0 + 1.5, cy(vc + 10 * s)], ...chase(cur, [x0 + 2, vc + 14 * s], .6) }, { act: "dr", to: [x0 + Math.min(2, gain * .2), cy(vc + 16 * s)] });
+        put(16, chase(cur, [xe, ye], .95), { act: "dr", to: [xe, cy(vc + 16 * s + (r() - .5) * 8)] });
+      } else if (type === "scramble") {
+        put(12, { ...line(cur, -1.5), ...routes(12), ...chase(cur, [x0 - 3, vc], .3, { 18: 1, 19: 1 }) }, { act: "dr", to: [x0 - 6, vc] });
+        put(8, chase(cur, [x0 - 4, vc], .3, { 18: 1, 19: 1 }), { act: "dr", to: [x0 - 6.5, cy(vc + 4 * s)] });
+        put(16, chase(cur, [xe, ye], .95), { act: "dr", to: [xe, ye] });
+      } else if (type === "sack") {
+        const rusher = 11 + Math.floor(r() * 4);
+        put(12, { ...line(cur, -1.5), ...routes(12) }, { act: "dr", to: [x0 - 5.5, vc] });
+        put(10, { [rusher]: [xe + .8, vc + .5], ...chase(cur, [xe, vc], .35, { 18: 1, 19: 1, [rusher]: 1 }) }, { act: "dr", to: [xe, cy(vc + (r() - .5) * 3)] });
+      } else if (type === "screen") {
+        put(11, { ...line(cur, -1.2), 7: [x0 - 2.5, cy(vc + 8 * s)], ...routes(10), 11: [x0 - 3, vc - .5], 12: [x0 - 3.5, vc + .5] }, { act: "dr", to: [x0 - 7, vc] });
+        const lead = {}; for (let i = 0; i < 5; i++) lead[i] = [x0 + 1 + i * .8, cy(vc + 8 * s + (i - 2) * 1.5)];
+        put(7, { ...lead, ...chase(cur, [x0, vc + 8 * s], .4, { 18: 1, 19: 1 }) }, { act: "pass", j: 7, h0: 2, h1: 1.2, pk: 1.6 });
+        put(16, { ...chase(cur, [xe, ye], .95) }, { act: "dr", to: [xe, ye] });
+      } else {
+        // Passes: "short", "deep", "inc" (incomplete) and "int" (picked off).
+        const deep = type === "deep" || (type === "inc" && r() < .4) || (type === "int" && r() < .5);
+        const tg = deep ? (r() < .5 ? 8 : 9) : pick([8, 9, 10, 5, 8, 9]), depth = deep ? Math.max(18, gain - 4) : Math.max(4, gain * .6);
+        put(deep ? 16 : 12, { ...line(cur, -1.6), ...routes(deep ? depth : depth + 2), ...chase(cur, [x0 - 2, vc], .25, { 18: 1, 19: 1, 20: 1, 21: 1 }) }, { act: "dr", to: [x0 - (deep ? 7 : 5.5), vc] });
+        const cp = [Math.min(108, type === "inc" || type === "int" ? x0 + depth + 1 : Math.max(x0 + 1, xe - (deep ? 6 : 3))), cy(cur[tg][1] + (r() - .5) * 6)];
+        const cb = tg === 8 ? 18 : tg === 9 ? 19 : 20 + Math.floor(r() * 2), dist = Math.abs(cp[0] - cur[6][0]);
+        if (type === "int") {
+          put(6 + dist * .25, { [tg]: [cp[0] - 1, cp[1] + .6], ...chase(cur, cp, .5, { [cb]: 1 }) }, { act: "loose", to: [cp[0], cp[1], 1.5], h0: 2.1, pk: 1 + dist * .09, j: cb });
+          const back = [Math.max(-5, cp[0] - 14 - r() * 22), cy(cp[1] + (r() - .5) * 14)], m = {};
+          for (let i = 0; i < 11; i++) m[i] = [lerp(cur[i][0], back[0] + Math.sin(i) * 3, .5), lerp(cur[i][1], back[1] + Math.cos(i) * 3, .5)];
+          put(16, m, { act: "dr", to: back, pick6: 1 });
+          finish(pl); return pl;
+        }
+        put(6 + dist * .25, { [tg]: cp, [cb]: [cp[0] + 1.3, cp[1] + .5], ...chase(cur, cp, .45, { [cb]: 1 }) }, type === "inc" ? { act: "loose", to: [cp[0] + 2.5, cp[1] + (r() - .5) * 2, 0], h0: 2.1, pk: 1 + dist * .09, inc: tg } : { act: "pass", j: tg, h0: 2.1, h1: 1.5, pk: 1 + dist * .09 });
+        if (type === "inc") { put(12, null, { down: [tg], inc: 1 }); return pl; }
+        put(Math.max(6, Math.abs(xe - cp[0]) * .7), chase(cur, [xe, ye], .95), { act: "dr", to: [xe, td ? cy(cp[1] + (r() - .5) * 6) : ye] });
+      }
+      if (type === "fumble") {
+        const c = pl.hold, T = cur[c].slice(), tk = nearest(cur, T, 11, 22), spot = [T[0] + 1.5, cy(T[1] + 2.5)];
+        put(6, { [tk]: [T[0] + .8, T[1] + .4] }, { act: "dr", to: [T[0] + .5, T[1]], tackle: c, tk });
+        const rec = nearest(cur, spot, 15, 22);
+        put(8, { [rec]: spot }, { act: "loose", to: [spot[0], spot[1], 0], pk: .8, j: rec, fumble: 1, down: [c, tk] });
+        put(10, null, { down: [c, tk, rec] });
+        return pl;
+      }
+      finish(pl, td);
+      return pl;
+    }
+    // A kickoff: the kicking side (indexes 11..21) lines up at its 35; the returner brings it back to startY.
+    function kickoff() {
+      const st = [];
+      for (let i = 0; i < 11; i++) st.push(i === 7 ? [3, 26.65] : i === 8 ? [4, 14 + r() * 26] : [18 + (i % 3) * 9, 5 + i * 4.4]);
+      for (let i = 0; i < 11; i++) st.push(i === 10 ? [66.5, 26.65] : [65.5, 3 + i * 4.8]);
+      const pl = planner(st, 21), put = pl.put, cur = pl.cur;
+      put(14, null, { pre: 1, tee: 1 });
+      const land = [2 + r() * 3, cy(26.65 + (r() - .5) * 14)], m = {};
+      for (let i = 11; i < 21; i++) m[i] = [cur[i][0] - 30, cur[i][1] * .8 + 5];
+      for (let i = 0; i < 11; i++) if (i !== 7) m[i] = [cur[i][0] - 6, cur[i][1]];
+      put(26, m, { act: "loose", to: [land[0], land[1], 1.4], h0: .3, pk: 22, j: 7, kick: 1 });
+      const ret = [startY, cy(land[1] + (r() - .5) * 20)], m2 = {};
+      for (let i = 11; i < 22; i++) { const o = [Math.sin(i * 2.1) * 2.5, Math.cos(i * 1.7) * 3]; m2[i] = [lerp(cur[i][0], ret[0] + o[0], .85), lerp(cur[i][1], ret[1] + o[1], .7)]; }
+      for (let i = 0; i < 11; i++) if (i !== 7) m2[i] = [lerp(cur[i][0], ret[0] + 3, .4), lerp(cur[i][1], ret[1], .3)];
+      put(20, m2, { act: "dr", to: ret });
+      finish(pl);
+      pl.kickoff = 1; return pl;
+    }
+    function kick(x0, fg) {
+      const vc = fg ? 26.65 : cy(26.65 + (r() - .5) * 10), st = form(x0, vc, false);
+      st[6] = fg ? [x0 - 9.5, vc - 2] : [x0 - 13, vc]; st[7] = [x0 - 7, vc]; st[20] = [Math.min(98, x0 + 40), vc]; st[21] = [x0 + 9, vc + 9];
+      const pl = planner(st, 0), put = pl.put, cur = pl.cur;
+      pl.los = x0; pl.vc = vc;
+      put(20, null, { pre: 1 });
+      if (fg) {
+        put(5, null, { act: "pass", j: 7, h0: .3, h1: .3 });
+        put(5, { 6: [x0 - 7.6, vc - .4] }, {});
+        put(22, { 6: [x0 - 6.8, vc] }, { act: "loose", to: [110.5, 26.65, 4.5], h0: .3, pk: 6 + (100 - x0) * .05, kick: 1, fg: 1 });
+        put(12, null, { act: "loose", to: [113, 26.65, 0], pk: .5, celeb: 1 });
+        return pl;
+      }
+      put(6, null, { act: "pass", j: 6, h0: .3, h1: 1.2 });
+      const land = [Math.min(96, x0 + 36 + r() * 12), cy(vc + (r() - .5) * 18)], m = {};
+      for (let i = 0; i < 11; i++) if (i !== 6) m[i] = [lerp(cur[i][0], land[0] - 4, .6), lerp(cur[i][1], land[1] + (i - 5) * 2, .4)];
+      put(24, m, { act: "loose", to: [land[0], land[1], 1.4], h0: 1.2, pk: 18, j: 20, kick: 1 });
+      const ret = [land[0] - 3 - r() * 10, cy(land[1] + (r() - .5) * 12)];
+      const m2 = {}; for (let i = 0; i < 11; i++) m2[i] = [lerp(cur[i][0], ret[0] + 1, .75), lerp(cur[i][1], ret[1], .6)];
+      put(12, m2, { act: "dr", to: ret });
+      finish(pl);
+      return pl;
+    }
+    if (P.k === 0) plays.push(kickoff());
+    for (let j = 0; j < nRun; j++) {
+      const gain = Y[j + 1] - Y[j], last = j === nRun - 1;
+      let type;
+      if (last && kind === "turnover") type = Y[j + 1] === Y[j] ? "int" : "fumble";
+      else if (last && kind === "safety") type = r() < .6 ? "sack" : "stuff";
+      else if (gain < 0) type = r() < .65 ? "sack" : "stuff";
+      else if (gain < .5) type = r() < .8 ? "inc" : "stuff";
+      else if (gain < 6) type = pick(["inside", "inside", "short", "screen", "sweep", "scramble"]);
+      else if (gain < 15) type = pick(["short", "sweep", "screen", "inside", "short", gain > 10 ? "deep" : "scramble"]);
+      else type = pick(["deep", "deep", "sweep", "screen", "short"]);
+      plays.push(scrimmage(Y[j], type, gain, last));
+    }
+    if (kickEnd) plays.push(kick(Y[nRun], kind === "fg"));
+    const v = { plays, off, kind };
+    fbPlanCache.set(key, v);
+    return v;
+  }
+  function drawFootball(c, g, W, H, f, now, top, fh) {
+    const Wd = 53.3, P = seg(g, f, 10), plan = fbPlan(g, P), n = plan.plays.length;
+    const playIdx = Math.min(n - 1, Math.floor(P.u * n)), p = P.u * n - playIdx, pl = plan.plays[playIdx];
+    const res = runPlay(pl.steps, pl.start, pl.h0, p), st = res.s;
+    const off = plan.off, dir = off ? -1 : 1, U = x => off ? 110 - x : 10 + x;
+    const pos = res.pos.map(([x, y]) => [U(x), y]);
+    // Who is on the ground: tackled players fall during the tackle step and stay down after.
+    const fall = {};
+    if (st.tackle != null) { fall[st.tackle] = ease(res.q); fall[st.tk] = ease(res.q) * .9; }
+    if (st.down) for (const i of st.down) fall[i] = st.fumble && i !== st.down[0] && i !== st.down[1] ? 0 : 1;
+    if (st.inc != null && st.act === "loose") fall[st.inc] = phase(res.q, .75, 1);
+    let ball = [U(res.ball[0]), res.ball[1], res.ball[2]];
+    const h = res.holder;
+    if (h >= 0) {
+      const q = pos[h], fw = h < 11 ? dir : -dir;
+      if (st.pre && h === 0) ball = [q[0] + dir * .7, q[1], .15];
+      else if (st.tee) ball = [q[0] - dir * .9, q[1], .25];
+      else ball = [q[0] + fw * .3, q[1] + .3, fall[h] ? .25 : 1.05];
+    }
+    const vis = 40 * zoomFor(W), lead = h >= 0 ? (h < 11 ? dir : -dir) * 6 : 0;
+    const cu = Math.max(vis / 2 - 8, Math.min(120 - vis / 2 + 8, ball[0] + lead));
     const cam = camera(W, H, top, { cu, vis, wid: Wd, yf: .22, far: .7 });
     crowd(c, g, W, top, cam.yf - fh * .04);
     c.fillStyle = "#2c6e2e"; c.fillRect(0, cam.yf - fh * .04, W, H);
-    // Field: 5-yard stripes, team-coloured end zones with the team name, yard lines, numbers, hash marks.
     fill3(c, cam, rectPts(-4, -3, 124, Wd + 3), "#2f7a31");
     for (let i = 0; i < 20; i++) fill3(c, cam, rectPts(10 + i * 5, 0, 15 + i * 5, Wd), i % 2 ? "#3a8c3c" : "#33823a");
     fill3(c, cam, rectPts(0, 0, 10, Wd), g.home.primary); fill3(c, cam, rectPts(110, 0, 120, Wd), g.away.primary);
@@ -52841,71 +53365,91 @@ void main() {
     for (let y = 1; y < 100; y++) if (y % 5) for (const v of [.6, 22.9, 30.4, Wd - .6]) line3(c, cam, [[10 + y, v - .4], [10 + y, v + .4]], wl, Math.max(.6, lw * .6));
     c.globalAlpha = 1;
     for (let y = 10; y <= 90; y += 10) { const t = String(y > 50 ? 100 - y : y); flatText(c, cam, t, 10 + y, Wd - 9, 2.2, "rgba(255,255,255,.92)"); flatText(c, cam, t, 10 + y, 9, 2.2, "rgba(255,255,255,.75)"); }
-    // TV lines: blue line of scrimmage, yellow first-down line.
-    if (!isKick && p < .9 && kind !== "safety") {
+    // TV lines: blue line of scrimmage, yellow first-down line (until the play is whistled dead).
+    if (pl.lines && st.tackle == null && !st.down && !st.celeb && pl.los > 0) {
+      const los = U(pl.los);
       line3(c, cam, [[los, 0], [los, Wd]], "rgba(70,140,255,.9)", lw * 1.6);
-      const fd = Math.max(0, Math.min(120, los + dir * 10));
+      const fd = U(Math.min(100, pl.los + 10));
       if (fd > 10 && fd < 110) line3(c, cam, [[fd, 0], [fd, Wd]], "rgba(255,225,40,.95)", lw * 1.6);
     }
-    // Goal posts at the back of each end zone.
     const posts = (u, front) => {
       const pc = "#f3d23a", pw = Math.max(1.5, cam.ppu * .16);
       if (!front) line3(c, cam, [[u, 26.65, 0], [u, 26.65, 3.05]], pc, pw * 1.3);
       else { line3(c, cam, [[u, 26.65 - 3.08, 3.05], [u, 26.65 + 3.08, 3.05]], pc, pw); line3(c, cam, [[u, 26.65 - 3.08, 3.05], [u, 26.65 - 3.08, 13]], pc, pw); line3(c, cam, [[u, 26.65 + 3.08, 3.05], [u, 26.65 + 3.08, 13]], pc, pw); }
     };
     posts(0, false); posts(120, false);
-    // 11 a side: line, backs and receivers on offence; line, linebackers and secondary on defence.
-    const offBase = [[-1, 0], [-1, -1.3], [-1, 1.3], [-1, -2.6], [-1, 2.6], [-1, 4], [-4.5, 0], [-6.5, 1.5], [-1.2, -21], [-1.2, 21], [-1.5, -12]];
-    const defBase = [[1, -.7], [1, .7], [1, -2.2], [1, 2.2], [5, -4], [5, 0], [5, 4], [7, -19], [7, 19], [13, -8], [13, 8]];
     const people = [], ko = kit(off ? g.away : g.home), kd = kit(off ? g.home : g.away);
     const helmet = (t, k) => ({ helmet: t.primary, mask: k.edge === t.primary ? "#ccc" : k.edge });
-    const tgtIdx = tgtV < Wd / 2 ? 8 : 9;
-    const offPos = offBase.map(([du, dv], i) => {
-      let u = los + dir * du, v = Math.max(1, Math.min(Wd - 1, vc + dv));
-      if (isKick) { if (i === 6) { u = los - dir * (kind === "fg" ? 7 : 13); } if (i === 7) u = los - dir * (kind === "fg" ? 9 : 14); if (i === 7 && p > .38) u += dir * (kind === "fg" ? .6 : 1); }
-      else if (i < 6) u += dir * q * 1.2;
-      else if (i === 6) { if (carrier === "qb" || (pass && p < .5)) { u = ball[0]; v = ball[1]; } }
-      else if (i === 7) { if (carrier === "rb") { u = ball[0] - dir * .4; v = ball[1]; } else if (pass) { u += dir * q * 3; v -= 1; } }
-      else if (i === tgtIdx && pass) { if (carrier === "wr") { u = ball[0] - dir * .3; v = ball[1]; } else { const cp = [U(Math.min(109, Math.max(losY + 1, nextY - 4))), tgtV]; u = lerp(u, cp[0], q * 1.5 > 1 ? 1 : q * 1.5); v = lerp(v, cp[1], q); } }
-      else if (i >= 8) { u += dir * q * 14; v += (i === 8 ? 1 : -1) * q * 4; }
-      return [u, v];
+    const still = st.pre || st.down || st.celeb ? .12 : 1;
+    pos.forEach(([u, v], i) => {
+      const o = i < 11, k = o ? ko : kd, t = o ? (off ? g.away : g.home) : (off ? g.home : g.away);
+      const moving = (st.mv && st.mv[i]) || i === h ? 1 : still * .5;
+      people.push({ u, v, k, o: { ...helmet(t, k), skin: skinOf(g, o ? off : 1 - off, i), pants: k.edge === "#111" ? "#ddd" : k.edge, socks: k.fill, run: now / 110 + i, moving, ht: 2.05, pads: true,
+        crouch: st.pre && (i < 6 || (i >= 11 && i < 15)), armsUp: (st.celeb && o) || (st.pick6 && i === h && res.q > .85), fall: fall[i] || 0, fallDir: (o ? dir : -dir) * (i % 2 ? 1 : -1) * (st.inc != null ? -1 : 1) } });
     });
-    const bp = [ball[0], ball[1]];
-    const defPos = defBase.map(([du, dv], i) => {
-      let u = los + dir * du, v = Math.max(1, Math.min(Wd - 1, vc + dv));
-      if (isKick) { if (p > .4) { u = lerp(u, ball[0], .5 * phase(p, .4, .9)); v = lerp(v, ball[1], .4 * phase(p, .4, .9)); } return [u, v]; }
-      if (i < 4) u -= dir * q * .8;
-      const chase = Math.min(.92, q * (i < 4 ? .5 : 1.05)) * (carrier === "air" ? .6 : 1);
-      const off2 = [Math.sin(i * 2.1) * 1.6, Math.cos(i * 1.7) * 1.6];
-      u = lerp(u, bp[0] + off2[0] * (1 - chase * .5), chase); v = lerp(v, bp[1] + off2[1] * (1 - chase * .5), chase);
-      return [u, v];
-    });
-    const moving = p > .28 && p < .85 ? 1 : .15;
-    offPos.forEach(([u, v], i) => people.push({ u, v, k: ko, o: { ...helmet(off ? g.away : g.home, ko), skin: skinOf(g, off, i), pants: ko.edge === "#111" ? "#ddd" : ko.edge, socks: ko.fill, run: now / 110 + i, moving, ht: 2.05, pads: true, crouch: p < .28 && i < 6, armsUp: kind === "td" && p > .86 && i >= 6 } }));
-    defPos.forEach(([u, v], i) => people.push({ u, v, k: kd, o: { ...helmet(off ? g.home : g.away, kd), skin: skinOf(g, 1 - off, i + 20), pants: kd.edge === "#111" ? "#ddd" : kd.edge, socks: kd.fill, run: now / 115 + i, moving, ht: 2.05, pads: true, crouch: p < .28 && i < 4 } }));
     drawPeople(c, cam, people);
-    // The ball: brown with white laces.
     const [gx, gy, s] = cam.P(ball[0], ball[1], 0);
     if (ball[2] > .3) { c.fillStyle = "rgba(0,0,0,.25)"; c.beginPath(); c.ellipse(gx, gy, s * .4, s * .15, 0, 0, 7); c.fill(); }
     const [bx, by, bs] = cam.P(ball[0], ball[1], ball[2]);
-    c.save(); c.translate(bx, by); c.rotate(carrier === "air" ? Math.sin(now / 90) * .6 : -.3);
+    c.save(); c.translate(bx, by); c.rotate(h < 0 ? Math.sin(now / 90) * .6 : -.3);
     c.fillStyle = "#7a3f1a"; c.beginPath(); c.ellipse(0, 0, Math.max(2.4, bs * .38), Math.max(1.5, bs * .23), 0, 0, 7); c.fill();
     c.strokeStyle = "#fff"; c.lineWidth = Math.max(.6, bs * .05); c.beginPath(); c.moveTo(-bs * .14, 0); c.lineTo(bs * .14, 0); c.stroke();
     c.restore();
     posts(0, true); posts(120, true);
   }
 
-  // ----- Baseball: the centre-field camera, looking in at the pitcher, batter, catcher and umpire. -----
-  function drawBaseball(c, g, W, H, f, now, top, fh) {
-    const half = Math.min(17, Math.floor(f * 18)), hf = f * 18 - half, PER = 4;
-    const pi = Math.min(PER - 1, Math.floor(hf * PER)), p = hf * PER - pi;
-    const r = rng(hash(g.id + "pitch" + half + ":" + pi));
-    const bat = half % 2 ? 0 : 1, def = 1 - bat, kb = kit(bat ? g.away : g.home), kd = kit(def ? g.away : g.home);
-    const t0 = (half + pi / PER) / 18, t1 = (half + (pi + 1) / PER) / 18;
+  // ----- Baseball (r262) -----
+  // Each half-inning shows three at-bats. Pitches vary (fastball, curve, slider, changeup) and every ball in play cuts
+  // to a high camera behind home: grounders fielded and thrown to first, fly balls and pop-ups caught, singles and doubles
+  // into the gaps with runners going, and home runs over the wall with a trot around the bases.
+  const BB_PER = 3;
+  const PITCHES = [["FB", 93, 99, 0, 0], ["SINKER", 90, 95, 0, .35], ["CURVE", 77, 83, .2, .9], ["SLIDER", 84, 89, .8, .3], ["CHANGE", 82, 87, 0, .45], ["CUTTER", 88, 92, .4, .1]];
+  function bbAtBat(g, f) {
+    const half = Math.min(17, Math.floor(f * 18)), hf = f * 18 - half;
+    const pi = Math.min(BB_PER - 1, Math.floor(hf * BB_PER)), p = hf * BB_PER - pi;
+    const r = rng(hash(g.id + "ab" + half + ":" + pi));
+    const t0 = (half + pi / BB_PER) / 18, t1 = (half + (pi + 1) / BB_PER) / 18;
     const runEv = g.res.ev.find(e => e.t >= t0 && e.t < t1);
-    const outsBefore = Math.floor((pi / PER) * 3), outsAfter = Math.floor(((pi + 1) / PER) * 3);
-    const outcome = runEv ? (runEv.pts > 1 ? "hr" : "hit") : outsAfter > outsBefore ? (r() < .4 ? "k" : r() < .5 ? "fly" : "ground") : ["ball", "strike", "foul", "ball", "strike"][Math.floor(r() * 5)];
-    // Stands, backstop and the dirt around home plate.
+    const outsBefore = Math.floor((pi / BB_PER) * 3), outsAfter = Math.floor(((pi + 1) / BB_PER) * 3);
+    let outcome;
+    if (runEv) outcome = runEv.pts >= 2 ? (r() < .6 ? "hr" : "double") : pickW(r, [["hr", .25], ["single", .35], ["double", .25], ["sacfly", .15]]);
+    else if (outsAfter > outsBefore) outcome = pickW(r, [["k", .32], ["kl", .08], ["ground", .3], ["fly", .18], ["pop", .08], ["line", .04]]);
+    else outcome = pickW(r, [["single", .45], ["walk", .25], ["double", .15], ["k", .15]]);
+    const inPlay = ["hr", "single", "double", "sacfly", "ground", "fly", "pop", "line"].includes(outcome);
+    return { half, pi, p, r, outcome, inPlay, runEv, outsBefore, outsAfter, bat: half % 2 ? 0 : 1 };
+  }
+  function pickW(r, list) { let x = r() * list.reduce((a, b) => a + b[1], 0); for (const [k, w] of list) { x -= w; if (x <= 0) return k; } return list[0][0]; }
+  function drawBaseball(c, g, W, H, f, now, top, fh) {
+    const ab = bbAtBat(g, f), { half, pi, p, r, outcome, inPlay } = ab;
+    const bat = ab.bat, def = 1 - bat, kb = kit(bat ? g.away : g.home), kd = kit(def ? g.away : g.home);
+    const rr = rng(hash(g.id + "on" + half + ":" + pi)), on = [rr() < .35, rr() < .25, rr() < .2];
+    // Which part of the at-bat: in-play at-bats are one pitch then the field view; others show two pitches.
+    let pitchP, pitchOutcome, field = false, fp = 0;
+    if (inPlay) { if (p < .42) { pitchP = p / .42; pitchOutcome = "contact"; } else { field = true; fp = (p - .42) / .58; } }
+    else { const first = p < .5; pitchP = first ? p / .5 : (p - .5) / .5; pitchOutcome = first ? pickW(rng(hash(g.id + "p1" + half + pi)), [["ball", .4], ["strike", .3], ["foul", .3]]) : outcome; }
+    if (field) drawBbField(c, g, W, H, top, fh, ab, fp, now, kb, kd, on);
+    else drawBbPitch(c, g, W, H, top, fh, ab, pitchP, pitchOutcome, now, kb, kd, p < .5 ? 0 : 1);
+    // Corner graphic: bases with runners, the count and outs.
+    const bxg = W * .97 - fh * .2 * 1.9, byg = H - fh * .27, gs = fh * .2;
+    c.fillStyle = "rgba(8,10,16,.82)"; c.fillRect(bxg, byg, gs * 1.9, gs * 1.15);
+    const base = (x, y, lit) => { c.save(); c.translate(x, y); c.rotate(Math.PI / 4); c.fillStyle = lit ? "#ffd45e" : "rgba(255,255,255,.25)"; c.fillRect(-gs * .09, -gs * .09, gs * .18, gs * .18); c.restore(); };
+    const bc = [bxg + gs * .55, byg + gs * .62];
+    base(bc[0] + gs * .25, bc[1], on[0]); base(bc[0], bc[1] - gs * .25, on[1]); base(bc[0] - gs * .25, bc[1], on[2]);
+    const cr = rng(hash(g.id + "cnt" + half + pi)), balls = Math.min(3, Math.floor(cr() * 3) + (p > .5 && !inPlay ? 1 : 0)), strikesN = Math.min(2, Math.floor(cr() * 2.6));
+    c.fillStyle = "#fff"; c.font = "800 " + Math.round(gs * .28) + "px system-ui,sans-serif"; c.textAlign = "left"; c.textBaseline = "middle";
+    c.fillText(balls + "-" + strikesN, bxg + gs * 1.05, byg + gs * .35);
+    const outsShown = Math.min(2, ab.outsBefore + (p > .85 && ab.outsAfter > ab.outsBefore ? 1 : 0));
+    for (let i = 0; i < 2; i++) dot(c, bxg + gs * (1.15 + i * .3), byg + gs * .8, gs * .08, i < outsShown ? "#ff5a3a" : "rgba(255,255,255,.25)");
+  }
+  function bbCaption(c, W, top, fh, caption, gold) {
+    c.font = "900 " + Math.round(fh * .075) + "px system-ui,sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
+    c.fillStyle = "rgba(0,0,0,.55)"; const tw = c.measureText(caption).width + W * .04; c.fillRect(W * .5 - tw / 2, top + fh * .06, tw, fh * .1);
+    c.fillStyle = gold ? "#ffd45e" : "#fff"; c.fillText(caption, W / 2, top + fh * .11);
+  }
+  // The centre-field camera: pitcher from behind, batter, catcher and umpire.
+  function drawBbPitch(c, g, W, H, top, fh, ab, p, outcome, now, kb, kd, which) {
+    const { half, pi, bat } = ab, def = 1 - bat, r = rng(hash(g.id + "pt" + half + ":" + pi + ":" + which));
+    const pt = PITCHES[Math.floor(r() * PITCHES.length)], mph = Math.round(pt[1] + r() * (pt[2] - pt[1]));
     const sY = top + fh * .26, wallY = top + fh * .33;
     crowd(c, g, W, top, sY);
     c.fillStyle = "#1f4f3a"; c.fillRect(0, sY, W, wallY - sY);
@@ -52922,55 +53466,128 @@ void main() {
     c.strokeStyle = "rgba(255,255,255,.85)"; c.lineWidth = Math.max(1, W / 400);
     c.strokeRect(px - W * .085, py - fh * .035, W * .055, fh * .07); c.strokeRect(px + W * .03, py - fh * .035, W * .055, fh * .07);
     c.fillStyle = "#fff"; c.beginPath(); c.moveTo(px - W * .016, py); c.lineTo(px + W * .016, py); c.lineTo(px + W * .016, py + fh * .01); c.lineTo(px, py + fh * .02); c.lineTo(px - W * .016, py + fh * .01); c.closePath(); c.fill();
-    // Umpire and catcher behind the plate, batter in the box.
     const S = fh * .3, lefty = hash(g.id + "b" + half + pi) % 4 === 0;
-    athlete(c, px + W * .012, py - fh * .075, S / 1.9 * .8, { fill: "#1c1d22", edge: "#3a3b44" }, { skin: "#c99a74", pants: "#5a5d66", socks: "#111", moving: 0, helmet: "#111", mask: "#555" });
+    // Pitch timing: slower pitches take longer to arrive.
+    const rel0 = .3, travel = .1 + (99 - mph) * .006, arr = rel0 + travel;
+    const swingKinds = { strike: r() < .5, foul: true, contact: true, k: true, kl: false, ball: false, walk: false };
+    const swings = swingKinds[outcome], swingT = phase(p, arr - .05, arr + .05);
+    athlete(c, px + W * .012, py - fh * .075, S / 1.9 * .8, { fill: "#1c1d22", edge: "#3a3b44" }, { skin: "#c99a74", pants: "#5a5d66", socks: "#111", moving: 0, helmet: "#111", mask: "#555", armsUp: (outcome === "kl" || outcome === "strike" && !swings) && p > arr + .1 });
     athlete(c, px, py - fh * .005, S / 1.9 * .9, kd, { skin: skinOf(g, def, 2), pants: "#eee", socks: kd.fill, moving: 0, crouch: true, helmet: kd.fill, mask: "#333" });
-    const bxp = px + (lefty ? 1 : -1) * W * .058, swingT = phase(p, .52, .62);
-    const swings = ["strike", "foul", "hit", "hr", "fly", "ground", "k"].includes(outcome) && !(outcome === "strike" && r() < .5);
-    const runToFirst = (outcome === "hit" || outcome === "ground" || outcome === "hr") && p > .64;
-    const bxNow = runToFirst ? bxp + (W * .45) * ease(phase(p, .64, 1)) : bxp;
-    athlete(c, bxNow, py + fh * .01, S / 1.9, kb, { skin: skinOf(g, bat, half), pants: "#eee", socks: kb.fill, helmet: kb.fill, mask: kb.edge, run: now / 90, moving: runToFirst ? 1 : 0, num: String(hash(g.id + half + pi) % 60) });
-    if (!runToFirst) {
-      const hx = bxp + (lefty ? -1 : 1) * S * .06, hy = py - S * .55, side = lefty ? -1 : 1;
-      const a0 = -Math.PI * .75, a1 = Math.PI * .35, a = swings ? lerp(a0, a1, ease(swingT)) : a0 + Math.sin(now / 300) * .1;
-      c.strokeStyle = "#c8a061"; c.lineWidth = Math.max(2, S * .05); c.lineCap = "round";
-      c.beginPath(); c.moveTo(hx, hy); c.lineTo(hx + Math.cos(a) * S * .42 * side, hy + Math.sin(a) * S * .42); c.stroke();
-    }
-    // The pitcher, seen from behind, winding up.
-    const wind = phase(p, .12, .36), Pk = kit(def ? g.away : g.home);
+    const bxp = px + (lefty ? 1 : -1) * W * .058;
+    athlete(c, bxp, py + fh * .01, S / 1.9, kb, { skin: skinOf(g, bat, half), pants: "#eee", socks: kb.fill, helmet: kb.fill, mask: kb.edge, moving: 0, num: String(hash(g.id + half + pi) % 60) });
+    const hx = bxp + (lefty ? -1 : 1) * S * .06, hy = py - S * .55, side = lefty ? -1 : 1;
+    const a0 = -Math.PI * .75, a1 = Math.PI * .35, a = swings ? lerp(a0, a1, ease(swingT)) : a0 + Math.sin(now / 300) * .1;
+    c.strokeStyle = "#c8a061"; c.lineWidth = Math.max(2, S * .05); c.lineCap = "round";
+    c.beginPath(); c.moveTo(hx, hy); c.lineTo(hx + Math.cos(a) * S * .42 * side, hy + Math.sin(a) * S * .42); c.stroke();
+    const wind = phase(p, .08, rel0), Pk = kd;
     const ppx = px - W * .17, ppy = H - fh * .06, PS = fh * .4;
-    athlete(c, ppx, ppy, PS / 1.9, Pk, { skin: skinOf(g, def, 9), pants: "#eee", socks: Pk.fill, hair: "#222", moving: 0, num: String(hash(g.id + def) % 50 + 1), helmet: Pk.fill, mask: Pk.fill });
-    const shx = ppx + PS * .12, shy = ppy - PS * .72, arm = wind < 1 ? -Math.PI / 2 - wind * Math.PI * .9 : -Math.PI * .4 + phase(p, .36, .45) * Math.PI * .8;
+    athlete(c, ppx, ppy, PS / 1.9, Pk, { skin: skinOf(g, def, 9), pants: "#eee", socks: Pk.fill, moving: 0, num: String(hash(g.id + def) % 50 + 1), helmet: Pk.fill, mask: Pk.fill, lift: wind > .3 && wind < .8 ? .15 : 0 });
+    const shx = ppx + PS * .12, shy = ppy - PS * .72, arm = wind < 1 ? -Math.PI / 2 - wind * Math.PI * .9 : -Math.PI * .4 + phase(p, rel0, rel0 + .08) * Math.PI * .8;
     c.strokeStyle = skinOf(g, def, 9); c.lineWidth = Math.max(2, PS * .05); c.beginPath(); c.moveTo(shx, shy); c.lineTo(shx + Math.cos(arm) * PS * .26, shy + Math.sin(arm) * PS * .26); c.stroke();
-    // The pitch and what happens to it.
-    const rel = [shx + PS * .05, shy - PS * .2], plate = [px + (r() - .5) * W * .02, py - fh * .07];
+    // The pitch: a straight line plus the pitch's break, which comes late.
+    const rel = [shx + PS * .05, shy - PS * .2], high = outcome === "ball" || outcome === "walk" ? (r() < .5 ? -1 : 1) : 0;
+    const plate = [px + (r() - .5) * W * .02 + high * W * .03, py - fh * .07 + (outcome === "ball" || outcome === "walk" ? fh * .03 * (r() < .5 ? 1 : -1) : 0)];
     let ball = null, caption = "";
-    if (p > .36 && p < .54) { const t = (p - .36) / .18; ball = [lerp(rel[0], plate[0], t), lerp(rel[1], plate[1], t), lerp(W * .012, W * .005, t)]; }
-    else if (p >= .54) {
-      const t = phase(p, .56, 1);
-      if (outcome === "ball" || outcome === "strike" || outcome === "k") { ball = p < .62 ? [plate[0], plate[1] + fh * .02, W * .005] : null; caption = { ball: "BALL", strike: "STRIKE", k: "STRIKEOUT!" }[outcome]; }
+    if (p > rel0 && p < arr) {
+      const t = (p - rel0) / travel, br = t * t;
+      ball = [lerp(rel[0], plate[0], t) + pt[3] * br * W * .025 * side, lerp(rel[1], plate[1], t) + pt[4] * br * fh * .05 - pt[4] * fh * .05 * br * (1 - t), lerp(W * .012, W * .005, t)];
+    } else if (p >= arr) {
+      const t = phase(p, arr, Math.min(1, arr + .3));
+      if (outcome === "contact") { ball = [plate[0] + (r() - .5) * W * .3 * t, plate[1] - t * fh * .5, W * .005]; caption = ""; }
       else if (outcome === "foul") { ball = [plate[0] + (lefty ? 1 : -1) * t * W * .6, plate[1] - t * fh * .7, W * .005]; caption = "FOUL BALL"; }
-      else if (outcome === "hr") { ball = [plate[0] + (r() - .5) * W * .3 * t, plate[1] - Math.sin(t * Math.PI * .6) * fh * .9, W * (.005 + t * .03)]; caption = runEv.pts === 4 ? "GRAND SLAM!" : "HOME RUN!"; }
-      else if (outcome === "fly") { ball = [plate[0] + (r() - .5) * W * .4 * t, plate[1] - Math.sin(t * Math.PI * .55) * fh * .8, W * (.005 + t * .02)]; caption = "FLY OUT"; }
-      else { const sgn = r() < .5 ? -1 : 1; ball = [plate[0] + sgn * t * W * .55, plate[1] + t * fh * .35, W * (.005 + t * .012)]; caption = outcome === "hit" ? "BASE HIT · RUN SCORES" : "GROUND OUT"; }
+      else { ball = p < arr + .08 ? [plate[0], plate[1] + fh * .02, W * .005] : null; caption = { ball: "BALL", strike: swings ? "SWINGING STRIKE" : "CALLED STRIKE", k: "STRIKEOUT!", kl: "CALLED STRIKE THREE!", walk: "BALL FOUR · WALK" }[outcome]; }
     }
-    if (caption && p > .58) {
-      c.font = "900 " + Math.round(fh * .075) + "px system-ui,sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
-      c.fillStyle = "rgba(0,0,0,.55)"; const tw = c.measureText(caption).width + W * .04; c.fillRect(W * .5 - tw / 2, top + fh * .06, tw, fh * .1);
-      c.fillStyle = outcome === "hr" || outcome === "hit" ? "#ffd45e" : "#fff"; c.fillText(caption, W / 2, top + fh * .11);
-    }
-    // Corner graphic: bases with runners, the count and outs.
-    const bxg = W * .97 - fh * .2 * 1.9, byg = H - fh * .27, gs = fh * .2;
-    c.fillStyle = "rgba(8,10,16,.82)"; c.fillRect(bxg, byg, gs * 1.9, gs * 1.15);
-    const rr = rng(hash(g.id + "on" + half + ":" + pi)), base = (x, y, on) => { c.save(); c.translate(x, y); c.rotate(Math.PI / 4); c.fillStyle = on ? "#ffd45e" : "rgba(255,255,255,.25)"; c.fillRect(-gs * .09, -gs * .09, gs * .18, gs * .18); c.restore(); };
-    const bc = [bxg + gs * .55, byg + gs * .62];
-    base(bc[0] + gs * .25, bc[1], rr() < .35); base(bc[0], bc[1] - gs * .25, rr() < .25); base(bc[0] - gs * .25, bc[1], rr() < .2);
-    const balls = Math.min(3, Math.floor(pi * .8 + r() * 2)), strikesN = Math.min(2, Math.floor(pi * .6 + r() * 1.5));
-    c.fillStyle = "#fff"; c.font = "800 " + Math.round(gs * .28) + "px system-ui,sans-serif"; c.textAlign = "left"; c.textBaseline = "middle";
-    c.fillText(balls + "-" + strikesN, bxg + gs * 1.05, byg + gs * .35);
-    for (let i = 0; i < 2; i++) dot(c, bxg + gs * (1.15 + i * .3), byg + gs * .8, gs * .08, i < Math.min(2, outsBefore + (p > .6 && outsAfter > outsBefore ? 1 : 0)) ? "#ff5a3a" : "rgba(255,255,255,.25)");
     if (ball) dot(c, ball[0], ball[1], Math.max(1.5, ball[2]), "#fff", "rgba(0,0,0,.3)");
+    if (caption && p > arr + .04) bbCaption(c, W, top, fh, caption, outcome === "k" || outcome === "kl");
+    // Pitch type and speed, like the broadcast's pitch tracker.
+    if (p > arr) {
+      const t = pt[0] + "  " + mph + " MPH";
+      c.font = "800 " + Math.round(fh * .055) + "px system-ui,sans-serif"; c.textAlign = "left"; c.textBaseline = "middle";
+      const tw = c.measureText(t).width + W * .03;
+      c.fillStyle = "rgba(8,10,16,.8)"; c.fillRect(W * .03, H - fh * .14, tw, fh * .085);
+      c.fillStyle = "#9fd8ff"; c.fillText(t, W * .045, H - fh * .097);
+    }
+  }
+  // The high camera behind home plate for balls in play. Field units: x across, y out from home (metres).
+  function drawBbField(c, g, W, H, top, fh, ab, fp, now, kb, kd, on) {
+    const { half, pi, outcome, bat } = ab, def = 1 - bat, r = rng(hash(g.id + "bip" + half + ":" + pi));
+    const WID = 132, cam = camera(W, H, top, { cu: 0, vis: W < 500 ? 100 : 118, wid: WID, yf: .19, yn: .04, far: .42 });
+    const P = (x, y, z = 0) => cam.P(x, WID - 8 - y, z);
+    const fence = a => 100 + 20 * Math.cos(a * 2);   // a = angle from straightaway centre: 100 m down the lines, 120 m to centre
+    crowd(c, g, W, top, P(0, 122, 3.5)[1]);
+    c.fillStyle = "#1f4f3a"; c.fillRect(0, P(0, 122, 3.5)[1], W, H);
+    const poly = (pts, col) => { c.beginPath(); pts.forEach((q, i) => { const s = P(q[0], q[1], q[2] || 0); c[i ? "lineTo" : "moveTo"](s[0], s[1]); }); c.closePath(); c.fillStyle = col; c.fill(); };
+    const arc = (cx2, cy2, rad, a0, a1, n = 30) => { const o = []; for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; o.push([cx2 + Math.sin(a) * rad, cy2 + Math.cos(a) * rad]); } return o; };
+    const fpts = []; for (let i = 0; i <= 30; i++) { const a = -Math.PI / 4 + i / 30 * Math.PI / 2, d = fence(a); fpts.push([Math.sin(a) * d, Math.cos(a) * d]); }
+    // Wall, warning track, grass, infield dirt, base paths and bases.
+    c.fillStyle = "#123a2a"; c.beginPath(); fpts.forEach((q, i) => { const s = P(q[0], q[1], 3.5); c[i ? "lineTo" : "moveTo"](s[0], s[1]); }); for (let i = fpts.length - 1; i >= 0; i--) { const s = P(fpts[i][0], fpts[i][1], 0); c.lineTo(s[0], s[1]); } c.closePath(); c.fill();
+    poly([[0, -6], ...fpts.map(([x, y]) => [x * 1.0, y * 1.0])], "#b9855a");
+    poly([[0, 0], ...fpts.map(([x, y]) => [x * .955, y * .955])], "#2f8a37");
+    for (let i = 0; i < 8; i++) { const a0 = -Math.PI / 4 + i * Math.PI / 16, a1 = a0 + Math.PI / 16; if (i % 2) poly([[0, 0], ...arc(0, 0, 104, a0, a1, 4)], "rgba(255,255,255,.045)"); }
+    poly([[0, -2], ...arc(0, 18.4, 29, -Math.PI * .37, Math.PI * .37, 20)], "#c18f62");
+    poly([[0, 3], [16.5, 19.4], [0, 35.8], [-16.5, 19.4]], "#2f8a37");
+    poly(arc(0, 18.4, 2.7, 0, Math.PI * 2, 14), "#c18f62");
+    poly(arc(0, 0, 4, 0, Math.PI * 2, 14), "#c18f62");
+    const lw = Math.max(1, cam.ppu * .25);
+    const ln = (pts, col, w) => { c.beginPath(); pts.forEach((q, i) => { const s = P(q[0], q[1]); c[i ? "lineTo" : "moveTo"](s[0], s[1]); }); c.strokeStyle = col; c.lineWidth = w; c.stroke(); };
+    ln([[0, 0], [Math.sin(Math.PI / 4) * 110, Math.cos(Math.PI / 4) * 110]], "#fff", lw); ln([[0, 0], [-Math.sin(Math.PI / 4) * 110, Math.cos(Math.PI / 4) * 110]], "#fff", lw);
+    const B = [[0, 0], [19.4, 19.4], [0, 38.8], [-19.4, 19.4]];
+    for (const q of B) poly([[q[0] - .6, q[1]], [q[0], q[1] + .6], [q[0] + .6, q[1]], [q[0], q[1] - .6]], "#fff");
+    // What happens. Fielders: P C 1B 2B SS 3B LF CF RF.
+    const F = [[0, 18.4], [0, -1.6], [21, 24], [11, 36], [-11, 36], [-21, 24], [-31, 78], [0, 92], [31, 78]];
+    const dirA = (outcome === "pop" ? (r() - .5) * .9 : (r() - .5) * 1.4);
+    const dist = { hr: 125, double: 92, single: 58, sacfly: 80, fly: 76, ground: 33, pop: 26, line: 40 }[outcome] * (outcome === "single" ? .9 + r() * .4 : 1);
+    const land = [Math.sin(dirA) * dist, Math.cos(dirA) * dist];
+    const fi = outcome === "ground" || outcome === "pop" || outcome === "line" ? [2, 3, 4, 5][Math.floor((dirA + .7) / 1.4 * 4) % 4] : land[0] < -12 ? 6 : land[0] > 12 ? 8 : 7;
+    const fielderAt = F.map(q => q.slice());
+    const ballT = { hr: .55, double: .45, single: .38, sacfly: .55, fly: .55, ground: .3, pop: .55, line: .2 }[outcome];
+    const t = phase(fp, 0, ballT), tb = ease(t);
+    let ball, caption = "", gold = false;
+    const caught = outcome === "fly" || outcome === "sacfly" || outcome === "pop" || outcome === "line";
+    // Fielder runs to where the ball is going (and short of the wall on extra-base hits).
+    const target = outcome === "hr" ? [land[0] * .82, land[1] * .82] : outcome === "double" ? [land[0] * .95, Math.min(land[1], 95)] : land;
+    fielderAt[fi] = [lerp(F[fi][0], target[0], Math.min(1, fp / ballT)), lerp(F[fi][1], target[1], Math.min(1, fp / ballT))];
+    if (outcome === "ground") {
+      const ft = phase(fp, ballT, ballT + .12), throwT = phase(fp, ballT + .12, ballT + .3);
+      ball = fp < ballT ? [land[0] * t, land[1] * t, Math.abs(Math.sin(t * 9)) * .5 * (1 - t)] : throwT <= 0 ? [land[0], land[1], 1] : [lerp(land[0], 19.4, throwT), lerp(land[1], 19.4, throwT), 1.4 + Math.sin(throwT * Math.PI) * 1.5];
+      fielderAt[2] = [lerp(F[2][0], 19.6, Math.min(1, fp * 3)), lerp(F[2][1], 20, Math.min(1, fp * 3))];
+      if (fp > ballT + .3) caption = "GROUND OUT";
+      void ft;
+    } else if (caught) {
+      const pk = { fly: 26, sacfly: 28, pop: 32, line: 2.5 }[outcome];
+      ball = fp < ballT ? [land[0] * t, land[1] * t, 1 + Math.sin(t * Math.PI) * pk * (outcome === "line" ? 1 : 1) - t * .5] : [fielderAt[fi][0], fielderAt[fi][1], 1.9];
+      if (fp > ballT + .2) { const relay = phase(fp, ballT + .2, ballT + .45); ball = [lerp(fielderAt[fi][0], 0, relay), lerp(fielderAt[fi][1], 30, relay), 1.5 + Math.sin(relay * Math.PI) * 4]; }
+      if (fp > ballT) caption = { fly: "FLY OUT", sacfly: "SAC FLY · RUN SCORES", pop: "POP OUT", line: "LINED OUT" }[outcome];
+      gold = outcome === "sacfly";
+    } else if (outcome === "hr") {
+      ball = [land[0] * tb, land[1] * tb, 1 + Math.sin(t * Math.PI * .85) * 30];
+      if (fp > ballT) { caption = ab.runEv && ab.runEv.pts === 4 ? "GRAND SLAM!" : "HOME RUN!"; gold = true; ball = null; }
+    } else {
+      // Base hit: a liner or a grounder through, the outfielder picks it up and throws it in.
+      const liner = outcome === "double" || r() < .5;
+      ball = fp < ballT ? [land[0] * t, land[1] * t, liner ? 1 + Math.sin(t * Math.PI) * 6 : Math.abs(Math.sin(t * 8)) * .4] : null;
+      const inT = phase(fp, ballT + .1, ballT + .35);
+      if (fp >= ballT) ball = inT <= 0 ? [fielderAt[fi][0], fielderAt[fi][1], .5] : [lerp(fielderAt[fi][0], 0, inT), lerp(fielderAt[fi][1], outcome === "double" ? 38.8 : 34, inT), 1.5 + Math.sin(inT * Math.PI) * 5];
+      if (fp > ballT) { caption = outcome === "double" ? "DOUBLE!" : "BASE HIT"; gold = true; if (ab.runEv) caption += ab.runEv.pts > 1 ? " · " + ab.runEv.pts + " SCORE" : " · RUN SCORES"; }
+    }
+    // Runners: the batter runs to first (and on to second on a double, all the way round on a homer).
+    const path = (from, to, tt) => { const pts = [B[0], B[1], B[2], B[3], B[0]]; const x = Math.min(to, from + (to - from) * tt), i = Math.min(3, Math.floor(x)), q = x - i; return [lerp(pts[i][0], pts[i + 1][0], q), lerp(pts[i][1], pts[i + 1][1], q)]; };
+    const runT = clamp01(fp / .9);
+    const goTo = outcome === "hr" ? 4 : outcome === "double" ? 2 : outcome === "ground" ? .92 : caught ? .45 : 1;
+    const runners = [{ q: path(0, goTo, outcome === "hr" ? runT : ease(clamp01(fp / .7))), k: kb }];
+    on.forEach((o, i) => { if (!o) return; const from = i + 1, to = outcome === "hr" ? 4 : outcome === "double" ? Math.min(4, from + 2) : outcome === "single" || outcome === "ground" ? Math.min(4, from + 1) : outcome === "sacfly" && from === 3 ? 4 : from; if (to < 4 || fp < .8) runners.push({ q: path(from, to, ease(clamp01(fp / .75))), k: kb }); });
+    // Draw everyone (far first).
+    const people = [];
+    fielderAt.forEach((q, i) => people.push({ x: q[0], y: q[1], k: kd, o: { skin: skinOf(g, def, i), pants: "#eee", socks: kd.fill, helmet: i === 1 ? kd.fill : null, run: now / 100 + i, moving: i === fi || (i === 2 && outcome === "ground") ? 1 : .1, ht: 3.1, crouch: i === 1, armsUp: (caught && i === fi && fp > ballT - .08 && fp < ballT + .2) || (outcome === "hr" && i === fi && fp > ballT * .9) } }));
+    runners.forEach((rn, i) => people.push({ x: rn.q[0], y: rn.q[1], k: rn.k, o: { skin: skinOf(g, bat, half + i), pants: "#eee", socks: rn.k.fill, helmet: rn.k.fill, mask: rn.k.edge, run: now / (outcome === "hr" ? 140 : 80) + i, moving: 1, ht: 3.1, armsUp: outcome === "hr" && i === 0 && fp > .3 && fp < .45 } }));
+    people.push({ x: 1.2, y: -2.6, k: { fill: "#1c1d22", edge: "#3a3b44" }, o: { skin: "#c99a74", pants: "#5a5d66", socks: "#111", moving: 0, ht: 3.1, helmet: "#111", mask: "#555", armsUp: false } });
+    people.sort((a, b) => b.y - a.y);
+    for (const q of people) { const [x, y, s] = P(q.x, q.y); athlete(c, x, y, s, q.k, q.o); }
+    if (ball) {
+      const [gx, gy, s] = P(ball[0], ball[1], 0); c.fillStyle = "rgba(0,0,0,.3)"; c.beginPath(); c.ellipse(gx, gy, Math.max(1.2, s * .3), Math.max(.6, s * .12), 0, 0, 7); c.fill();
+      const [bx, by, bs] = P(ball[0], ball[1], ball[2]); dot(c, bx, by, Math.max(1.6, bs * .28), "#fff", "rgba(0,0,0,.35)");
+    }
+    if (caption) bbCaption(c, W, top, fh, caption, gold);
   }
 
   function drawField(c, g, W, H, f, now) {
@@ -53002,24 +53619,66 @@ void main() {
       // The mat.
       c.fillStyle = "#d9d2c3"; c.fillRect(0, fl, W, H - fl);
       c.fillStyle = "rgba(160,30,40,.35)"; c.beginPath(); c.ellipse(W / 2, fl + (H - fl) * .5, W * .2, (H - fl) * .32, 0, 0, 7); c.fill();
+      // r262: the fight is a run of exchanges (~1.3 s each), grouped into stand-up, clinch and ground spells.
       const ended = f >= g.res.end - 1e-9 && f > 0;
       const ko = ended && !g.res.method.includes("decision");
-      const cx = W / 2 + Math.sin(now / 1700) * W * .05, sep = W * (.1 + .025 * Math.sin(now / 900));
-      const att = Math.floor(now / 650) % 2, ph = (now % 650) / 650, punch = ph < .22 ? Math.sin(ph / .22 * Math.PI) : 0;
-      for (let s = 0; s < 2; s++) {
-        const k = kit(s ? g.away : g.home), dir = s ? -1 : 1;
-        const won = ended && s === g.res.winner, lost = ended && !won;
-        const x = ended ? W / 2 + (s ? 1 : -1) * W * .14 : cx + (s ? sep : -sep);
-        fighter(c, x, fl, S2, dir, k, s ? "#2d5bd0" : "#c0272d", lost && ko ? "down" : won ? "win" : lost ? "idle" : (s === att ? punch : 0), now / 170 + s * 2);
+      const N = 65, kx = Math.min(f, g.res.end) * N, k = Math.floor(kx), q = kx - k, blk = Math.floor(k / 5), bq = (kx - blk * 5) / 5;
+      const br = rng(hash(g.id + "blk" + blk)), spell = blk === 0 ? "stand" : pickW(br, [["stand", .6], ["clinch", .15], ["ground", .25]]);
+      const topF = hash(g.id + "top" + blk) & 1;
+      const er = rng(hash(g.id + "ex" + k)), att = er() < .5 ? 0 : 1;
+      const kdn = g.res.ev.find(e => e.kind === "knockdown" && f >= e.t && f - e.t < 1.6 / N);
+      const fb = (s, pose) => ({ s, pose });
+      let poses = [{}, {}], xs = [0, 0], cx = W / 2 + Math.sin(now / 1700) * W * .04;
+      const sepBase = W * (.1 + .02 * Math.sin(now / 900));
+      xs = [cx - sepBase, cx + sepBase];
+      if (ended) {
+        for (let s = 0; s < 2; s++) { const won = s === g.res.winner; poses[s] = !won && ko ? { down: 1 } : won ? { win: 1 } : {}; xs[s] = W / 2 + (s ? 1 : -1) * W * .14; }
+      } else if (kdn) {
+        // A knockdown: the hurt fighter drops and the other stands over, then they reset.
+        const v = 1 - kdn.side, a = (f - kdn.t) * N / 1.6;
+        poses[v] = a < .7 ? { down: 1 } : { crouch: 1 - (a - .7) / .3 };
+        poses[kdn.side] = { lean: .4, cross: Math.abs(Math.sin(a * 9)) * (a < .6 ? 1 : 0) };
+        xs[kdn.side] = lerp(xs[kdn.side], xs[v], .35);
+      } else if (spell === "ground") {
+        const t = topF, b = 1 - t, gx = cx;
+        if (bq < .12) { const a = bq / .12; poses[t] = { shoot: 1, crouch: .8 }; poses[b] = { crouch: a * .6, lean: -.5 * a }; xs[t] = lerp(xs[t], gx, a); xs[b] = gx + (b ? 1 : -1) * W * .05 * (1 - a); }
+        else if (bq > .9) { const a = (bq - .9) / .1; poses[t] = { crouch: 1 - a }; poses[b] = { crouch: 1 - a }; xs[b] = gx + (b ? 1 : -1) * W * .1 * a; xs[t] = gx - (b ? 1 : -1) * W * .04 * a; }
+        else { poses[b] = { back: 1, guardUp: 1 }; poses[t] = { topPos: 1, pound: Math.max(0, Math.sin(q * Math.PI * 4)) * (er() < .75 ? 1 : 0) }; xs[b] = gx + (b ? 1 : -1) * W * .06; xs[t] = gx - (b ? 1 : -1) * W * .02; }
+      } else if (spell === "clinch") {
+        xs = [cx - W * .035, cx + W * .035];
+        const kn = q > .3 && q < .7 ? Math.sin((q - .3) / .4 * Math.PI) : 0;
+        poses[att] = { clinch: 1, knee: kn, lean: .3 }; poses[1 - att] = { clinch: 1, lean: .35 - kn * .2 };
+      } else {
+        const move = pickW(er, [["jab", .2], ["onetwo", .18], ["hook", .1], ["legkick", .14], ["bodykick", .1], ["headkick", .05], ["teep", .07], ["feint", .1], ["overhand", .06]]);
+        const hit = q > .25 && q < .75 ? Math.sin((q - .25) / .5 * Math.PI) : 0, p2 = q > .45 && q < .85 ? Math.sin((q - .45) / .4 * Math.PI) : 0;
+        const A = {}, D = {};
+        if (move === "jab") A.jab = hit;
+        else if (move === "onetwo") { A.jab = q < .5 ? hit : 0; A.cross = p2; }
+        else if (move === "hook") A.hook = hit;
+        else if (move === "overhand") { A.cross = hit; A.lean = .3 * hit; }
+        else if (move === "legkick") { A.kick = hit; A.kh = 0; D.check = hit > .4 && er() < .4 ? 1 : 0; }
+        else if (move === "bodykick") { A.kick = hit; A.kh = .5; }
+        else if (move === "headkick") { A.kick = hit; A.kh = 1; D.lean = -.35 * hit; }
+        else if (move === "teep") { A.teep = hit; D.lean = -.3 * hit; }
+        else { A.crouch = .2 * hit; A.lean = .2 * hit; D.lean = -.15 * hit; }
+        if (move !== "feint" && hit > .7 && er() < .6) D.lean = (D.lean || 0) - .25;
+        poses[att] = A; poses[1 - att] = D;
+        xs[att] += (att ? -1 : 1) * W * .02 * hit; xs[1 - att] += (att ? -1 : 1) * W * .012 * (D.lean ? -D.lean : 0);
       }
+      const order = poses[0].back ? [0, 1] : poses[1].back ? [1, 0] : [0, 1];
+      for (const s of order) fighter(c, xs[s], fl, S2, s ? -1 : 1, kit(s ? g.away : g.home), s ? "#2d5bd0" : "#c0272d", poses[s], now / 170 + s * 2);
+      void fb;
     }
   }
-  // A fighter seen from the side: dir 1 faces right. pose is a punch amount (0..1), "win", "idle" or "down".
-  function fighter(c, x, fl, S, dir, k, glove, pose, t) {
+  // A fighter seen from the side (dir 1 faces right). pose: { jab, cross, hook, kick (+kh height 0..1), teep, knee,
+  // crouch, lean, shoot, clinch, check, back (on the mat), topPos + pound (ground and pound), down, win }.
+  function fighter(c, x, fl, S, dir, k, glove, P, t) {
     const skin = "#d9a57c", lw = Math.max(2, S * .07);
     c.lineCap = "round"; c.lineJoin = "round";
     const line = (pts, col, w) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); pts.forEach(([a, b], i) => c[i ? "lineTo" : "moveTo"](a, b)); c.stroke(); };
-    if (pose === "down") {
+    const shorts = (hx, hy) => { c.fillStyle = k.fill; c.fillRect(hx - S * .1, hy - S * .06, S * .2, S * .14); c.fillStyle = k.edge; c.fillRect(hx - S * .1, hy - S * .07, S * .2, S * .025); };
+    const headAt = (hx, hy) => { dot(c, hx, hy, S * .085, skin); c.fillStyle = "#2a1a10"; c.fillRect(hx - S * .08, hy - S * .095, S * .16, S * .05); };
+    if (P.down) {
       const y = fl - S * .06;
       line([[x - S * .45 * dir, y], [x + S * .1 * dir, y]], skin, lw * 1.6);
       c.fillStyle = k.fill; c.fillRect(x + S * .05 * dir - (dir < 0 ? S * .2 : 0), y - S * .06, S * .2, S * .12);
@@ -53028,32 +53687,81 @@ void main() {
       dot(c, x - S * .25 * dir, y - S * .08, S * .05, glove);
       return;
     }
-    const bob = pose === "win" ? 0 : Math.sin(t) * S * .015;
-    const hip = [x, fl - S * .46 + bob], sh = [x + S * .04 * dir, fl - S * .8 + bob], head = [x + S * .07 * dir, fl - S * .92 + bob];
-    line([hip, [x + S * .14 * dir, fl - S * .24], [x + S * .2 * dir, fl]], skin, lw);
-    line([hip, [x - S * .08 * dir, fl - S * .22], [x - S * .16 * dir, fl]], skin, lw);
+    if (P.back) {
+      // On the back, legs up in guard, gloves up.
+      const hip = [x, fl - S * .08], sh = [x - S * .34 * dir, fl - S * .07];
+      line([hip, sh], skin, lw * 1.9); headAt(sh[0] - S * .1 * dir, fl - S * .09);
+      line([hip, [x + S * .14 * dir, fl - S * .32], [x + S * .3 * dir, fl - S * .22]], skin, lw);
+      line([hip, [x + S * .2 * dir, fl - S * .22], [x + S * .34 * dir, fl - S * .1]], skin, lw);
+      shorts(hip[0], hip[1]);
+      line([[sh[0] + S * .05 * dir, sh[1]], [sh[0] + S * .1 * dir, fl - S * .25], [sh[0] + S * .02 * dir, fl - S * .33]], skin, lw);
+      dot(c, sh[0] + S * .02 * dir, fl - S * .34, S * .055, glove); dot(c, sh[0] - S * .04 * dir, fl - S * .28, S * .055, glove);
+      return;
+    }
+    if (P.topPos) {
+      // Kneeling on top, posting up and punching down.
+      const hip = [x, fl - S * .26], sh = [x + S * .12 * dir, fl - S * .56];
+      line([hip, [x + S * .06 * dir, fl - S * .04], [x - S * .16 * dir, fl - S * .02]], skin, lw);
+      line([hip, [x - S * .1 * dir, fl - S * .06], [x - S * .3 * dir, fl - S * .03]], skin, lw);
+      line([hip, sh], skin, lw * 1.9); shorts(hip[0], hip[1]); headAt(sh[0] + S * .05 * dir, sh[1] - S * .12);
+      const pd = P.pound || 0, fist = [sh[0] + S * (.12 + .2 * pd) * dir, sh[1] + S * (.0 + .36 * pd)];
+      line([sh, [sh[0] + S * .1 * dir, sh[1] + S * .02 + S * .1 * pd], fist], skin, lw); dot(c, fist[0], fist[1], S * .055, glove);
+      line([sh, [sh[0] + S * .12 * dir, sh[1] + S * .2], [sh[0] + S * .22 * dir, sh[1] + S * .36]], skin, lw); dot(c, sh[0] + S * .22 * dir, sh[1] + S * .36, S * .055, glove);
+      return;
+    }
+    const crouch = Math.max(P.crouch || 0, P.shoot ? .7 : 0), lean = (P.lean || 0) + (P.shoot ? .9 : 0) + (P.clinch ? .25 : 0);
+    const bob = P.win ? 0 : Math.sin(t) * S * .015;
+    const hip = [x - lean * S * .05 * dir, fl - S * .46 * (1 - .4 * crouch) + bob];
+    const tl = S * .36, sh = [hip[0] + Math.sin(lean * .9) * tl * dir, hip[1] - Math.cos(lean * .9) * tl], head = [sh[0] + (S * .03 + Math.sin(lean * .9) * S * .1) * dir, sh[1] - S * .11 * Math.cos(lean * .9)];
+    // Legs: the lead leg plants; the rear leg kicks, knees, or front-kicks (teep).
+    const legL = S * .46;
+    const knee = (a, b, fwd) => { const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, d = Math.hypot(b[0] - a[0], b[1] - a[1]), bend = Math.sqrt(Math.max(0, (legL / 2) ** 2 - (d / 2) ** 2)); return [mx + fwd * bend * dir, my - bend * .2]; };
+    const lf = [x + S * .2 * dir, fl], rfRest = [x - S * .16 * dir, fl];
+    line([hip, knee(hip, lf, 1), lf], skin, lw);
+    let rf = rfRest, rk;
+    if (P.kick) { const a = lerp(-1.4, lerp(-.25, .7, P.kh || 0), P.kick); rf = [hip[0] + Math.cos(a) * legL * dir, hip[1] - Math.sin(a) * legL]; rk = [lerp(hip[0], rf[0], .5), lerp(hip[1], rf[1], .5) - S * .02]; }
+    else if (P.teep) { rf = [hip[0] + legL * (.4 + .5 * P.teep) * dir, hip[1] - S * .05 - S * .12 * P.teep]; rk = [hip[0] + S * .2 * dir, hip[1] - S * .14 * P.teep]; }
+    else if (P.knee) { rk = [hip[0] + S * (.06 + .16 * P.knee) * dir, hip[1] - S * .2 * P.knee]; rf = [rk[0] - S * .05 * dir, rk[1] + S * .2]; }
+    else if (P.check) { rk = [hip[0] + S * .14 * dir, hip[1] - S * .14]; rf = [rk[0] - S * .02 * dir, rk[1] + S * .2]; }
+    else rk = knee(hip, rf, 1);
+    line([hip, rk, rf], skin, lw);
     line([hip, sh], skin, lw * 1.9);
-    c.fillStyle = k.fill; c.fillRect(x - S * .1, hip[1] - S * .06, S * .2, S * .14);
-    c.fillStyle = k.edge; c.fillRect(x - S * .1, hip[1] - S * .07, S * .2, S * .025);
-    dot(c, head[0], head[1], S * .085, skin);
-    c.fillStyle = "#2a1a10"; c.fillRect(head[0] - S * .08, head[1] - S * .095, S * .16, S * .05);
-    if (pose === "win") {
+    shorts(hip[0], hip[1]);
+    headAt(head[0], head[1]);
+    if (P.win) {
       line([sh, [sh[0] - S * .1, sh[1] - S * .2], [sh[0] - S * .12, sh[1] - S * .38]], skin, lw);
       line([sh, [sh[0] + S * .1, sh[1] - S * .2], [sh[0] + S * .12, sh[1] - S * .38]], skin, lw);
       dot(c, sh[0] - S * .12, sh[1] - S * .4, S * .055, glove); dot(c, sh[0] + S * .12, sh[1] - S * .4, S * .055, glove);
       return;
     }
-    const p = typeof pose === "number" ? pose : 0;
-    const lead = [sh[0] + S * (.16 + .26 * p) * dir, sh[1] - S * (.06 - .02 * p)];
-    line([sh, [sh[0] + S * (.1 + .08 * p) * dir, sh[1] + S * .08 - S * .06 * p], lead], skin, lw);
-    line([sh, [sh[0] + S * .02 * dir, sh[1] + S * .12], [sh[0] + S * .1 * dir, sh[1] - S * .04]], skin, lw);
-    dot(c, sh[0] + S * .1 * dir, sh[1] - S * .05, S * .055, glove);
+    if (P.shoot || P.clinch) {
+      const reach = P.shoot ? .32 : .2, hy = P.shoot ? sh[1] + S * .1 : sh[1] - S * .05;
+      line([sh, [sh[0] + S * reach * .6 * dir, hy + S * .02], [sh[0] + S * reach * dir, hy]], skin, lw);
+      line([sh, [sh[0] + S * reach * .5 * dir, hy + S * .06], [sh[0] + S * reach * .9 * dir, hy + S * .04]], skin, lw);
+      dot(c, sh[0] + S * reach * dir, hy, S * .055, glove);
+      return;
+    }
+    // Arms: guard at the chin; jab = lead straight, cross = rear straight, hook = lead arm swung round high.
+    const jb = P.jab || 0, cr = P.cross || 0, hk = P.hook || 0;
+    const lead = hk ? [sh[0] + S * (.16 + .14 * hk) * dir, sh[1] - S * (.06 + .04 * hk)] : [sh[0] + S * (.16 + .26 * jb) * dir, sh[1] - S * (.06 - .02 * jb)];
+    const lElb = hk ? [sh[0] + S * .1 * dir, sh[1] - S * .1 * hk + S * .06] : [sh[0] + S * (.1 + .08 * jb) * dir, sh[1] + S * .08 - S * .06 * jb];
+    line([sh, lElb, lead], skin, lw);
+    const rear = [sh[0] + S * (.1 + .32 * cr) * dir, sh[1] - S * (.04 - .02 * cr)];
+    line([sh, [sh[0] + S * (.02 + .14 * cr) * dir, sh[1] + S * .12 - S * .1 * cr], rear], skin, lw);
+    dot(c, rear[0], rear[1], S * .055, glove);
     dot(c, lead[0], lead[1], S * .055, glove);
   }
   const clamp01b = t => Math.max(0, Math.min(1, t));
   function flashFor(g, f, s) {
     if (s !== "live" && !(g.sport === "mma" && s === "final" && f - g.res.end < .03)) return null;
-    const win = { mma: .03, basketball: .007, football: .011, soccer: .013, hockey: .012, baseball: .009 }[g.sport];
+    if (g.sport === "basketball") {
+      // r262: tags follow the play on screen (see hoopsWindow).
+      if (s !== "live") return null;
+      const w = hoopsWindow(g, f); if (!w.e || w.u < HOOP_DROP) return null;
+      const pl = hoopsPlan(g, w), text = w.e.pts === 3 ? "3 PTS" : pl.fin === "dunk" ? "SLAM DUNK" : "";
+      return text ? { e: w.e, text, small: true, age: (w.u - HOOP_DROP) / (1 - HOOP_DROP) } : null;
+    }
+    const win = { mma: .03, basketball: .007, football: .008, soccer: .013, hockey: .012, baseball: .009 }[g.sport];
     for (let i = g.res.ev.length - 1; i >= 0; i--) {
       const e = g.res.ev[i];
       if (e.t > f) continue;
@@ -53089,7 +53797,7 @@ void main() {
     }
     drawField(c, g, W, H, f, now);
     // Score bug.
-    const bh = H * .17, sc = scoreAt(g, f);
+    const bh = H * .17, sc = g.sport === "basketball" && s === "live" ? hoopsScore(g, f) : scoreAt(g, f);
     c.fillStyle = "#0b0d14"; c.fillRect(0, 0, W, bh);
     const cell = (t, x, w, val) => {
       c.fillStyle = t.primary; c.fillRect(x, 0, w * .07, bh);
@@ -53578,7 +54286,7 @@ void main() {
     left.append(el("div", null, g.sport === "mma" ? g.cls + " · " + g.rounds + " rounds" : SPORT_NAME[g.sport]));
     const right = el("div", s === "live" ? "sb-live" : null);
     if (s === "pre") right.textContent = periodText(g, 0, "pre");
-    else if (s === "live") { const sc = scoreAt(g, f); right.textContent = "LIVE " + (g.sport === "mma" ? periodText(g, f, s) : g.away.abbr + " " + sc[1] + "–" + sc[0] + " " + g.home.abbr + " · " + periodText(g, f, s)); }
+    else if (s === "live") { const sc = shownScore(g, f); right.textContent = "LIVE " + (g.sport === "mma" ? periodText(g, f, s) : g.away.abbr + " " + sc[1] + "–" + sc[0] + " " + g.home.abbr + " · " + periodText(g, f, s)); }
     else right.textContent = finalText(g);
     gh.append(left, right);
     parent.append(gh);
@@ -53691,7 +54399,7 @@ void main() {
     if (s === "pre") return "starts " + periodText(g, 0, "pre");
     if (s === "final") return finalText(g);
     if (g.sport === "mma") return "LIVE " + periodText(g, f, s);
-    const sc = scoreAt(g, f);
+    const sc = shownScore(g, f);
     return "LIVE " + g.away.abbr + " " + sc[1] + "–" + sc[0] + " " + g.home.abbr + " · " + periodText(g, f, s);
   }
   function watchList(body) {
@@ -53739,14 +54447,14 @@ void main() {
     const ctx = cv.getContext("2d");
     const info = () => {
       const g = list[gi], { s, f } = gstate(g);
-      const sig = g.id + s + (g.sport === "mma" ? Math.floor(f * 40) : scoreAt(g, f).join()) + (s === "live" ? periodText(g, f, s).replace(/:\d\d$/, "") : "") + book().bets.length;
+      const sig = g.id + s + (g.sport === "mma" ? Math.floor(f * 40) : shownScore(g, f).join()) + (s === "live" ? periodText(g, f, s).replace(/:\d\d$/, "") : "") + book().bets.length;
       if (sig === W.last) return;
       W.last = sig;
       body.innerHTML = "";
       const top = el("div", "sb-gh");
       top.append(el("b", null, ICON[g.sport] + " " + (g.sport === "mma" ? g.cls + " · " + g.rounds + " rounds" : SPORT_NAME[g.sport])), el("span", s === "live" ? "sb-live" : null, s === "live" ? "● LIVE" : s === "pre" ? "Starts " + periodText(g, 0, s) : "FINAL"));
       body.append(top);
-      const board = el("div", "sb-board"), sc = scoreAt(g, f), ss = g.sport === "mma" ? strikes(g, Math.min(f, g.res.end)) : null;
+      const board = el("div", "sb-board"), sc = shownScore(g, f), ss = g.sport === "mma" ? strikes(g, Math.min(f, g.res.end)) : null;
       const side = (t, v, sub) => { const d = el("div", "sb-side"); d.style.background = t.primary; d.style.color = lum(t.primary) > .55 ? "#111" : "#fff"; d.style.border = "3px solid " + t.secondary; d.append(el("div", "tn", t.name), el("div", "sc", String(v)), el("div", "tn", sub)); return d; };
       const mid = el("div", "sb-mid", s === "pre" ? "VS" : periodText(g, f, s));
       if (g.sport === "mma") board.append(side(g.home, s === "pre" ? oddsStr(g.m.ml[0]) : ss[0], s === "pre" ? g.home.camp : "sig. strikes"), mid, side(g.away, s === "pre" ? oddsStr(g.m.ml[1]) : ss[1], s === "pre" ? g.away.camp : "sig. strikes"));
@@ -53915,7 +54623,7 @@ void main() {
     attach, frame, label, action,
     inside: () => st.inside,
     outsideSpot: () => st.inside ? { x: EX - EW - 1.1, z: EZ } : null,
-    debug: { st, slate, gameById, gstate, settle, placeBet, grade, openWindow, watch, openBartender, enter, leave, tvList, drawGame, drawField, book, scoreAt,
+    debug: { st, slate, gameById, gstate, settle, placeBet, grade, openWindow, watch, openBartender, enter, leave, tvList, drawGame, drawField, book, scoreAt, seg, socPlan, fbPlan, hoopsPlan, hoopsWindow, hkPlan, runPlay,
       door: () => ({ x: EX - EW - .8, z: EZ }), simTeam, priceTeam }
   };
   if (window.__wildsBridge) attach(window.__wildsBridge);
