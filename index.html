@@ -665,7 +665,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.08-r275</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.08-r276</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -35449,6 +35449,8 @@ void main() {
         // r268: cashiers (Staff1, Staff3) stand right behind their register keypads, facing the customer.
         m.position.set([1.6, 2.8, -2.0, -.3, 3.9, 2.4][i], 0, p - (i === 0 || i === 2 ? 1.62 : i === 3 ? 2 : i === 4 ? 1.3 : i === 5 ? 2.3 : 1.2));
         m.rotation.y = i === 0 || i === 2 ? Math.PI : Math.atan2(checkoutX - m.position.x, -2.9);
+        if (m.userData.job && window.__cstStockDropJob276) window.__cstStockDropJob276(m.userData.job);   // r276: hand back a box
+        if (m.userData.box268) m.userData.box268.visible = false;
         m.userData.job = null;
       });
       pe.Shelf1.visible = !0, pe.WaxCase && (pe.WaxCase.visible = !0), pe.Shelf2 && (pe.Shelf2.visible = Ve >= 1 || !!
@@ -35854,13 +35856,14 @@ void main() {
       // when there's no stock clerk or the pile is big). Fetching is skipped while the back room has nothing new.
       const stocker = STOCKERS274.includes(m.userData.staffIdx), un = stockWaiting274;
       const clerks = staffModels.filter((o, i) => STOCKERS274.includes(i) && o.visible).length;
-      if (un && un.free && (stocker || !clerks || un.free >= 14)) {
+      if (un && un.ready && (stocker || !clerks || un.free >= 14)) {
         const slot = taken.filter(j => j.kind === "fetch").length % 3;
         return { kind: "fetch", stage: 0, x: BACKDOOR_X275 + (slot - 1) * .25, z: p - .62, fx: BACKDOOR_X275, fz: p + 1, t: stocker ? .7 : 1.1, speed: stocker ? 2.6 : 1.9, cap: stocker ? 12 : 6 };
       }
       // 1. Restock where a card was just picked up.
       while (restockQ265.length) {
         const id = restockQ265.shift(), sp = staffSpot265(id);
+        if (window.__cstNewFits276 && window.__cstNewFits276(id)) continue;   // r276: new cards will fill this gap
         if (sp && !taken.some(j => j.kind === "stock" && j.id === id)) return { kind: "stock", id, ...sp, t: .6 + Math.random() * .3, speed: stocker ? 2.6 : 1.9 };
       }
       // 1b. r270: any other gap that a card in the back could fill.
@@ -35883,19 +35886,27 @@ void main() {
       if (ids.length && Math.random() < .75) { const id = ids[Math.floor(Math.random() * ids.length)], sp = staffSpot265(id); if (sp) return { kind: "tidy", id, ...sp, t: 1.6 + Math.random() * 1.6 }; }
       return { kind: "wait", x: m.position.x, z: m.position.z, t: 1 + Math.random() * 2, arrived: true };
     }
+    var stockSync276 = 0;
     function floorStaff265(dt) {
       // r270: forget cards that are no longer being carried (bought, or put back when the customer gave up).
       if (held270.size) { const live = new Set(ge.filter(y => y.alive && y.payload?.card).flatMap(y => y.taken270 || [])); for (const id of [...held270.keys()]) if (!live.has(id)) held270.delete(id); }
       // r274: a staff member who was let go mid-delivery hands their box back.
-      staffModels.forEach(m => { const j = m.userData.job; if (!m.visible && j) { if (j.ids && window.__cstStockDrop274) window.__cstStockDrop274(j.ids, j.key); m.userData.job = null; staffBox268(m, false); if (m.userData.inBack275) staffHide275(m, false); } });
+      staffModels.forEach(m => { const j = m.userData.job; if (!m.visible && j) { window.__cstStockDropJob276 && window.__cstStockDropJob276(j); m.userData.job = null; staffBox268(m, false); if (m.userData.inBack275) staffHide275(m, false); } });
       const roam = ROAMERS265.map(i => staffModels[i]).filter(m => m && m.visible);
       backRoomFrame275(dt, roam);
       if (!roam.length) { restockQ265.length = 0; return; }
+      // r276: rebuild stock reservations from live jobs, and give up on any job that has run far too long.
+      stockSync276 -= dt;
+      if (stockSync276 <= 0 && window.__cstStockSync276) {
+        stockSync276 = 2;
+        staffModels.forEach(m => { const j = m.userData.job; if (j) { j.age276 = (j.age276 || 0) + 2; if (j.age276 > 60) { m.userData.job = null; staffBox268(m, false); if (m.userData.inBack275) staffHide275(m, false); } } });
+        window.__cstStockSync276(staffModels.filter(m => m.visible && m.userData.job && m.userData.job.kind === "fetch" && m.userData.job.stage === 1).map(m => m.userData.job));
+      }
       stockWaiting274 = window.__cstUnstocked268 ? window.__cstUnstocked268() : null;
       roam.forEach(m => { const j = m.userData.job; if (m.userData.inBack275 && !(j && j.kind === "fetch" && j.stage === 0)) staffHide275(m, false); });
       roam.forEach((m, k) => {
         let job = m.userData.job;
-        const urgent = restockQ265.length || (stockWaiting274 && stockWaiting274.free && STOCKERS274.includes(m.userData.staffIdx));
+        const urgent = restockQ265.length || (stockWaiting274 && stockWaiting274.ready && STOCKERS274.includes(m.userData.staffIdx));
         if (job && urgent && (job.kind === "tidy" || job.kind === "wait")) { job = m.userData.job = null; staffArms265(m, "", 0, k); }   // a restock comes first
         if (!job) job = m.userData.job = staffNewJob265(m, k, roam.filter(o => o !== m));
         if (job.kind === "chat") {
@@ -35933,16 +35944,28 @@ void main() {
             staffHide275(m, false);
             // r274: pick up a box of new cards meant for one fixture with room, and carry it there.
             const plan = window.__cstStockPlan274 ? window.__cstStockPlan274(job.cap || 6) : null;
-            const sp = plan && staffSpot265(plan.key);
-            if (!sp) { if (plan) window.__cstStockDrop274(plan.ids, plan.key); m.userData.job = null; staffArms265(m, "", 0, k); return; }
-            Object.assign(job, sp, { stage: 1, arrived: false, path: null, stuck: 0, t: .25, carry: true, ids: plan.ids.slice(), key: plan.key });
+            // r276: one box, several stops, visited nearest first from the stock room door.
+            let stops = [];
+            if (plan) for (const st of plan.stops || [plan]) { const sp = staffSpot265(st.key); if (sp) stops.push({ ...st, sp }); else window.__cstStockDrop274(st.ids, st.key); }
+            if (!stops.length) { m.userData.job = null; staffArms265(m, "", 0, k); return; }
+            const order = [];
+            let at = { x: m.position.x, z: m.position.z };
+            while (stops.length) { let bi = 0, bd = 1e9; stops.forEach((st, i) => { const d = Math.hypot(st.sp.x - at.x, st.sp.z - at.z); if (d < bd) { bd = d; bi = i; } }); const st = stops.splice(bi, 1)[0]; order.push(st); at = st.sp; }
+            const first = order.shift();
+            Object.assign(job, first.sp, { stage: 1, arrived: false, path: null, stuck: 0, t: .25, carry: true, ids: first.ids.slice(), key: first.key, stops: order });
             staffBox268(m, true);
             return;
           }
           // Put the cards out one at a time, so the shelf fills up while they work.
+          const gap = STOCKERS274.includes(m.userData.staffIdx) ? .22 : .38;
           if (job.ids && job.ids.length) {
             window.__cstStockOne274(job.ids.shift(), job.key);
-            if (job.ids.length) { job.t = STOCKERS274.includes(m.userData.staffIdx) ? .22 : .38; return; }
+            if (job.ids.length) { job.t = gap; return; }
+          }
+          if (job.stops && job.stops.length) {
+            const nx = job.stops.shift();
+            Object.assign(job, nx.sp, { arrived: false, path: null, stuck: 0, t: gap, ids: nx.ids.slice(), key: nx.key });
+            return;
           }
         }
         if (job.t <= 0 && job.kind === "stock") window.__cstFillHoles270 && window.__cstFillHoles270(job.id);   // r270: the gap is filled once they're there
@@ -36030,6 +36053,7 @@ void main() {
     }
     window.__cstRestock265 = id => restockQ265.push(id);
     window.__cstStaff265 = () => staffModels.map((m, i) => ({ i, vis: m.visible, x: +m.position.x.toFixed(2), z: +m.position.z.toFixed(2), job: m.userData.job ? m.userData.job.kind + (m.userData.job.arrived ? '*' : '') : null, q: restockQ265.length })).concat([{ cust: ge.filter(y => y.alive).map(y => y.phase + ':' + y.pi + ':' + (y.payload ? 'P' : '') + ':' + y.shelf + (y.slot270 != null ? '#' + y.slot270 : '') + (y.took270 ? 'T' : '') + (y.stops270 ? '[' + y.stopI270 + '/' + y.stops270.length + ']' : '') + ':' + y.mesh.position.x.toFixed(1) + ',' + y.mesh.position.z.toFixed(1)) }]);
+    window.__cstStaffJobs276 = () => staffModels.map((m, i) => { const j = m.userData.job; return m.visible && j ? { i, kind: j.kind, stage: j.stage, arr: !!j.arrived, t: +(j.t || 0).toFixed(2), to: [+(j.x || 0).toFixed(2), +(j.z || 0).toFixed(2)], at: [+m.position.x.toFixed(2), +m.position.z.toFixed(2)], path: j.path ? j.path.length : null, stuck: j.stuck || 0, ids: j.ids ? j.ids.length : null, stops: j.stops ? j.stops.length : null, age: j.age276 || 0, hid: !!m.userData.inBack275 } : null; }).filter(Boolean);
     function route76(start, end) {
       let obstacles = fe.concat(Object.values(Se));
       const parkedCar = e.userData.parkedCarBounds?.();
@@ -38094,7 +38118,13 @@ void main() {
       }
       // Empty slots that aren't waiting for staff fill straight away: first with what the natural plan wanted there,
       // then with any card that fits.
-      const fill = (k, arr, pool) => { for (let i = 0; i < arr.length; i++) { if (arr[i] !== null) continue; const c = pool.find(x => !used.has(x.id) && slotFits270(k, x)); if (!c) return; arr[i] = c.id; used.add(c.id); } };
+      // r276: empty slots promised to a box on its way stay empty for it (gaps are used up first).
+      const fill = (k, arr, pool) => {
+        let keep = Math.max(0, prom276(k) - arr.filter(x => x === 0).length);
+        for (let i = arr.length - 1; i >= 0 && keep > 0; i--) if (arr[i] === null) { arr[i] = -1; keep--; }
+        for (let i = 0; i < arr.length; i++) { if (arr[i] !== null) continue; const c = pool.find(x => !used.has(x.id) && slotFits270(k, x)); if (!c) break; arr[i] = c.id; used.add(c.id); }
+        for (let i = 0; i < arr.length; i++) if (arr[i] === -1) arr[i] = null;
+      };
       for (const [k, arr] of Object.entries(res)) fill(k, arr, nat[k] || []);
       for (const [k, arr] of Object.entries(res).sort((x, y) => x[0].startsWith("Shelf") - y[0].startsWith("Shelf"))) fill(k, arr, t);
       for (const k of Object.keys(S)) if (!res[k]) delete S[k];
@@ -38108,8 +38138,11 @@ void main() {
       for (const k of key ? [key] : Object.keys(S)) {
         const arr = S[k];
         if (!Array.isArray(arr)) continue;
+        if (newFits276(k)) continue;
+        let skip = prom276(k);   // r276: gaps promised to a box on its way
         for (let i = 0; i < arr.length && n < max; i++) {
           if (arr[i] !== 0) continue;
+          if (skip > 0) { skip--; continue; }
           const j = back.findIndex(c => slotFits270(k, c));
           if (j < 0) continue;
           arr[i] = back[j].id; back.splice(j, 1); n++;
@@ -38120,7 +38153,7 @@ void main() {
     }
     window.__cstFillHoles270 = fillHoles270;
     window.__cstHoles270 = () => {
-      const S = w.slots270 || {}, keys = Object.keys(S).filter(k => Array.isArray(S[k]) && S[k].includes(0));
+      const S = w.slots270 || {}, keys = Object.keys(S).filter(k => Array.isArray(S[k]) && S[k].filter(x => x === 0).length > prom276(k) && !newFits276(k));
       if (!keys.length) return [];
       const back = es().back;
       return keys.filter(k => back.some(c => slotFits270(k, c)));
@@ -38289,49 +38322,111 @@ void main() {
     window.__cstUnstocked268 = () => {
       if (!(nt("Staff2") || nt("Staff4") || nt("Staff5") || nt("Staff6"))) { let n = 0; w.shop.forEach(c => { if (c.unstocked268) { delete c.unstocked268; n++ } }); if (n) Rt(); return { n: 0 } }
       const list = w.shop.filter(c => c.unstocked268 && !c.heldBack);
-      return { n: list.length, free: list.filter(c => !boxed274.has(c.id)).length, sealed: list.length && $e(list[0]) };
+      const free = list.filter(c => !boxed274.has(c.id));
+      // r276: only start a trip once there's room for a proper handful (or nothing has gone out for a while).
+      const now = performance.now();
+      if (!stockRoomCache276 || now - stockRoomCache276.at > 500) stockRoomCache276 = { at: now, room: stockRoom276(free) };
+      const room = stockRoomCache276.room, quiet = now - lastStock276 > 12000;
+      return { n: list.length, free: free.length, room, ready: free.length > 0 && (room >= Math.min(4, free.length) || (room > 0 && quiet)), sealed: list.length && $e(list[0]) };
     };
+    var stockRoomCache276 = null, lastStock276 = 0;
+    function stockRoom276(free) {
+      const S = w.slots270 || {};
+      let room = 0;
+      for (const [k, arr] of Object.entries(S)) {
+        if (!Array.isArray(arr)) continue;
+        const open = arr.filter(x => x === 0 || x === null).length - prom276(k);
+        if (open > 0) room += Math.min(open, free.filter(c => slotFits270(k, c)).length);
+      }
+      return room;
+    }
+    // r276: while new cards that fit a fixture are waiting, its gaps are kept for them (no refills from the back).
+    window.__cstNewFits276 = k => newFits276(k);
+    function newFits276(k) { return w.shop.some(c => c.unstocked268 && !c.heldBack && !boxed274.has(c.id) && slotFits270(k, c)); }
     // r274: staff carry a box of new cards to one fixture and put them out one by one. Cards in a box are "boxed"
     // (another staff member won't take them) and the free slots they're headed for are "promised".
-    const boxed274 = new Set(), promised274 = {};
+    // r276: a box can hold cards for several fixtures (up to 4 stops), so trips stay full when every case only has a
+    // gap or two. The spots a box is headed for stay reserved: gap refills (fillHoles270) and the instant fill of empty
+    // slots (placeSlots270) leave them alone, so the cards always have somewhere to go when the staff member arrives.
+    var boxed274 = new Set(), promised274 = {};
     window.__cstStockPlan274 = (max = 6) => {
       const list = w.shop.filter(c => c.unstocked268 && !c.heldBack && !boxed274.has(c.id));
       if (!list.length) return null;
       es();
       const S = w.slots270 || {};
-      let best = null;
+      const cands = [];
       for (const [k, arr] of Object.entries(S)) {
         if (!Array.isArray(arr)) continue;
         const gaps = arr.filter(x => x === 0).length, free = gaps + arr.filter(x => x === null).length - (promised274[k] || 0);
         if (free <= 0) continue;
-        const fits = list.filter(c => slotFits270(k, c));
-        if (!fits.length) continue;
-        const score = gaps * 3 + Math.min(free, fits.length) + Math.random();
-        if (!best || score > best.score) best = { k, score, ids: fits.slice(0, Math.min(max, free)).map(c => c.id) };
+        const fit = list.filter(c => slotFits270(k, c)).length;
+        if (!fit) continue;
+        cands.push({ k, free, score: Math.min(free, fit) * 4 + gaps + Math.random() * 2 });
       }
-      if (!best) {
+      // r276: open spots that are all spoken for by boxes on their way: the rest wait for the next trip.
+      if (!cands.length && Object.entries(S).some(([k, arr]) => Array.isArray(arr) && arr.some(x => x === 0 || x === null) && list.some(c => slotFits270(k, c)))) return null;
+      if (!cands.length) {
         // Every fixture is full: the new cards just go into back stock, no trip needed.
         list.forEach(c => delete c.unstocked268);
         Et(), Rt();
         return null;
       }
-      best.ids.forEach(id => boxed274.add(id));
-      promised274[best.k] = (promised274[best.k] || 0) + best.ids.length;
-      return { key: best.k, ids: best.ids };
+      cands.sort((a, b) => b.score - a.score);
+      const left = list.slice(), stops = [];
+      let room = max;
+      for (const c of cands) {
+        if (room <= 0 || stops.length >= 3) break;
+        const ids = [];
+        for (let i = 0; i < left.length && ids.length < Math.min(c.free, room); i++) if (slotFits270(c.k, left[i])) { ids.push(left[i].id); left.splice(i--, 1); }
+        if (!ids.length) continue;
+        if (stops.length && ids.length < 2) { left.push(...w.shop.filter(x => ids.includes(x.id))); continue; }   // not worth a stop for one card
+        room -= ids.length;
+        ids.forEach(id => boxed274.add(id));
+        promised274[c.k] = (promised274[c.k] || 0) + ids.length;
+        stops.push({ key: c.k, ids });
+      }
+      if (!stops.length) return null;
+      return { key: stops[0].key, ids: stops[0].ids, stops };
     };
+    function prom276(k) { return (typeof promised274 === "object" && promised274 && promised274[k]) || 0; }
+    function freeSlot276(arr) { let i = arr.indexOf(0); if (i < 0) i = arr.indexOf(null); return i; }
     window.__cstStockOne274 = (id, key) => {
+      lastStock276 = performance.now();
       if (boxed274.delete(id) && promised274[key]) promised274[key]--;
       const card = w.shop.find(c => c.id === id);
       if (!card || !card.unstocked268) return false;
       delete card.unstocked268;
-      const arr = (w.slots270 || {})[key];
-      if (Array.isArray(arr) && slotFits270(key, card)) {
-        let i = arr.indexOf(0);
-        if (i < 0) i = arr.indexOf(null);
-        if (i >= 0) arr[i] = id;
+      const S = w.slots270 || {}, arr = S[key];
+      let i = Array.isArray(arr) && slotFits270(key, card) ? freeSlot276(arr) : -1;
+      if (i >= 0) arr[i] = id;
+      else {
+        // Shouldn't happen any more, but if the spot went anyway, use any other open spot the card fits.
+        for (const [k, a] of Object.entries(S)) {
+          if (!Array.isArray(a) || !slotFits270(k, card)) continue;
+          const zeros = a.filter(x => x === 0).length + a.filter(x => x === null).length;
+          if (zeros <= (promised274[k] || 0)) continue;
+          const j = freeSlot276(a);
+          if (j >= 0) { a[j] = id; break; }
+        }
       }
       Et(), Rt();
       return true;
+    };
+    // r276: every couple of seconds the reservations are rebuilt from the boxes staff are actually carrying, so a box
+    // that got lost any other way can never keep cards or spots locked up for good.
+    window.__cstStockSync276 = jobs => {
+      boxed274.clear();
+      for (const k of Object.keys(promised274)) delete promised274[k];
+      for (const j of jobs) {
+        const all = [{ key: j.key, ids: j.ids || [] }].concat(j.stops || []);
+        for (const st of all) for (const id of st.ids || []) { boxed274.add(id); promised274[st.key] = (promised274[st.key] || 0) + 1; }
+      }
+    };
+    window.__cstStockDropJob276 = j => {
+      if (!j || !window.__cstStockDrop274) return;
+      if (j.ids) window.__cstStockDrop274(j.ids, j.key);
+      (j.stops || []).forEach(st => window.__cstStockDrop274(st.ids, st.key));
+      j.ids = null; j.stops = null;
     };
     window.__cstStockDrop274 = (ids, key) => { (ids || []).forEach(id => { if (boxed274.delete(id) && promised274[key]) promised274[key]--; }); };
     window.__cstStockNext268 = (count = 1) => {

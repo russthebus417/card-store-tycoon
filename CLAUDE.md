@@ -414,6 +414,14 @@ Code: the "Keeper's Field Guide" block before `keeperMenu` in wilds-quest.
   - **Grading is the mailbox:** the in-store Grading Station mesh is gone. `GradeStation` is now the "Grading Mailbox" (10 slots); "Mailbox Express" (`GradePro`, 20 slots, ×0.5 time) and "Mailbox Priority" (`GradeRush`, $5,200, 30 slots, ×0.25 time) upgrade it. Use `gradeSlots275()` / `gradeSpeed275()`, never check `GradePro` directly.
   - **Uniforms:** every staff member wears charcoal pants, a white collar and name badge and a cap: teal with a dark green apron for cashiers and floor staff, orange with a hi-vis vest for stock clerks (`uniformCollar275`).
   - **Stock room:** a door on the back wall behind the registers (`BACKDOOR_X275`, `buildBackRoom275`, `backRoomFrame275`) leads to a small room of boxed stock. Staff on a fetch job walk to the door, which swings open; they vanish inside (`staffHide275`), then come out carrying the box. The room outside the back wall hides while you're in the shop so it never blocks the camera.
+- **Steady stocking (r276):** the r274 stocking wore down over time: (1) a box's reserved gap could be refilled from back stock by another staff member's gap refill before the box arrived, so the card silently went to back stock ("stocked nothing"); (2) once cases were nearly full every box went to one case with 1–2 openings ("case to case, one card"); (3) applying unlocks mid-delivery (every HUD refresh calls `applyUnlocks`) could drop a box without releasing its reservations. Now:
+  - Reserved spots stay reserved: `fillHoles270`, `__cstHoles270` and the instant fill in `placeSlots270` skip spots promised to a box (`prom276(k)`), and `__cstStockOne274` falls back to any other open spot if it still finds none.
+  - While new cards that fit a fixture are waiting, its gaps aren't refilled from back stock (`newFits276`, also skipped in the restock queue), so openings collect for the new cards.
+  - A box can serve up to 3 fixtures (`plan.stops`, biggest room first, 2+ cards per extra stop), visited nearest first from the stock room door.
+  - Trips start only when there's room for at least 4 cards (`__cstUnstocked268().ready`, `stockRoom276`), or after 12 s with nothing stocked (`lastStock276`).
+  - New cards are only sent to back stock when every fitting fixture is truly full, not when the open spots are just reserved.
+  - Every 2 s the reservations are rebuilt from the boxes staff actually carry (`__cstStockSync276`), and any staff job older than 60 s is dropped. `__cstStockDropJob276(job)` releases a box. Debug: `window.__cstStaffJobs276()`.
+  - Note for tests: any open overlay (a trade offer pop-up, say) pauses the game and the staff with it.
 - Convention grading ends with Keep in collection / Stock in shop buttons.
 - Closing: customers with no route walk straight to their target, and anyone still inside 25 s after closing is cleared (`le.forceClearCustomers()`).
 
