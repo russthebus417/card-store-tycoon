@@ -665,7 +665,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.08-r266</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.08-r267</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -1509,7 +1509,7 @@ window.CSTSlots = (() => {
       startSlots: 8,
       caseSlotsI: 6,
       caseSlotsII: 12,
-      dropperInterval: 10,
+      dropperInterval: 30,
       customerTypes: [{
         id: "casual",
         name: "Casual",
@@ -40054,11 +40054,11 @@ void main() {
         eu = 0;
         return
       }
-      if (eu += t, eu < (B.dropperInterval || 10)) return;
+      if (eu += t, eu < (B.dropperInterval || 30)) return;
       eu = 0;
       let i = sh(Eu(), Math.random, 0).cards[0];
       i && (i.parallel = "Base", i.serial = 0, i.serialTo = 0, i.insert = null, i.auto = !1, i.rpa = !1, i
-        .imageVar = !1, w.shop.push(i), saleChip263("🃏 Dropper made a Base card"), Et(), Rt())
+        .imageVar = !1, i.heldBack = !1, w.shop.push(i), saleChip263("🃏 Dropper: " + Ci(i) + " added to stock"), Et(), Rt())
     }
 
     function Eu() {
