@@ -665,7 +665,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.08-r259</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.08-r260</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -47202,7 +47202,7 @@ void main() {
     }
 
     function tick() {
-      if (!wanted || document.hidden || ctx?.state !== 'running' || window.__cstMusicDuck || window.__cstRecordOn) return;
+      if (!wanted || document.hidden || ctx?.state !== 'running' || window.__cstMusicDuck || window.__cstRecordOn || window.__cstVenueOn) return;
       if (next < ctx.currentTime) next = ctx.currentTime + .05;
       while (next < ctx.currentTime + .2) {
         const c = chords[Math.floor(step / 8) % 4];
@@ -53814,12 +53814,34 @@ void main() {
   }
 
   // --- Every frame.
+  // r260: each venue has its own music: swing lounge jazz in the casino, a roadhouse bar band in the Rally Room,
+  // upbeat show-floor pop in the convention hall. Two tunes per venue; one is picked each visit.
+  const VENUE_TRACKS = { casino: ["lounge-velvet", "lounge-highroller"], bar: ["roadhouse-taproom", "roadhouse-overtime"], hall: ["expo-showfloor", "expo-grandopening"] };
+  const VENUE_VOL = { casino: .22, bar: .26, hall: .2 };
+  function venueHere() {
+    const p = B.le.player.position;
+    if (st.inside) return "bar";
+    if (p.z < -300 || p.x > 200) return null;
+    if (B.driving && B.driving()) return null;
+    if (p.x > -31 && p.x < -13 && p.z > -100 && p.z < -82) return "casino";
+    if (p.x > 7 && p.x < 23 && p.z > -75 && p.z < -43) return "hall";
+    return null;
+  }
+  function venueMusic() {
+    const mus = window.WildsQuest && window.WildsQuest.music;
+    if (!mus || !mus.venue) return;
+    const v = venueHere();
+    if (v !== st.venue) { st.venue = v; st.venueTrack = v ? VENUE_TRACKS[v][Math.floor(Math.random() * VENUE_TRACKS[v].length)] : null; }
+    const playing = mus.venue(st.venueTrack, v ? VENUE_VOL[v] : 0);
+    window.__cstVenueOn = !!(st.venueTrack && playing);
+  }
   function frame() {
     if (!B && window.__wildsBridge) attach(window.__wildsBridge);
     if (!B || !B.sports) return;
     const now = performance.now(), dt = Math.min(.1, (now - (st.last || now)) / 1000);
     st.last = now; st.t += dt;
     if (st.inside && B.le.player.position.x < 320) { dropRoom(); st.inside = false; }
+    try { venueMusic(); } catch (e) {}
     const hook = B.le.scene.userData.casinoHook;
     if (hook && hook !== st.casinoHook) {
       st.casinoHook = hook;
@@ -54693,7 +54715,15 @@ void main() {
       // Russ Private Selection
       "grunge-static": { style: "grunge", bpm: 96, root: 38, prog: [0, 3, 5, 8], chorus: [0, 10, 8, 5], feel: "mid" },
       "grunge-flannel": { style: "grunge", bpm: 68, root: 38, prog: [0, 1, 10, 0], chorus: [0, 1, 3, 1], feel: "sludge" },
-      "grunge-gravel": { style: "grunge", bpm: 132, root: 38, prog: [0, 3, 10, 5], chorus: [5, 3, 0, 10], feel: "fast" }
+      "grunge-gravel": { style: "grunge", bpm: 132, root: 38, prog: [0, 3, 10, 5], chorus: [5, 3, 0, 10], feel: "fast" },
+      // r260 venue music (not sold as records). Casino: swing lounge jazz. Rally Room: roadhouse blues and bar rock.
+      // Convention hall: bright, upbeat show-floor pop.
+      "lounge-velvet": { style: "lounge", bpm: 116, root: 58, lead: "vibes", prog: [[2, "m7"], [7, "7"], [0, "maj7"], [9, "7"], [2, "m7"], [7, "7"], [5, "maj7"], [7, "7"]] },
+      "lounge-highroller": { style: "lounge", bpm: 156, root: 53, lead: "piano", prog: [[0, "maj7"], [9, "7"], [2, "m7"], [7, "7"], [4, "m7"], [9, "7"], [2, "m7"], [7, "7"]] },
+      "roadhouse-taproom": { style: "roadhouse", bpm: 120, root: 52, feel: "shuffle", prog: [[0, "7"], [5, "7"], [0, "7"], [0, "7"], [5, "7"], [5, "7"], [0, "7"], [0, "7"], [7, "7"], [5, "7"], [0, "7"], [7, "7"]] },
+      "roadhouse-overtime": { style: "roadhouse", bpm: 134, root: 57, feel: "rock", prog: [[0, "maj"], [0, "maj"], [7, "maj"], [5, "maj"], [0, "maj"], [10, "maj"], [5, "maj"], [7, "maj"]] },
+      "expo-showfloor": { style: "expo", bpm: 124, root: 62, prog: [[0, "maj"], [7, "maj"], [9, "m"], [5, "maj"], [0, "maj"], [7, "maj"], [5, "maj"], [7, "maj"]] },
+      "expo-grandopening": { style: "expo", bpm: 116, root: 65, prog: [[5, "maj7"], [7, "maj"], [4, "m7"], [9, "m"], [2, "m7"], [7, "maj"], [0, "maj"], [0, "maj"]] }
     };
     const QUAL = { maj: [0, 4, 7], m: [0, 3, 7], "7": [0, 4, 7, 10], m7: [0, 3, 7, 10], maj7: [0, 4, 7, 11], "9": [0, 4, 7, 10, 14] };
     const PENT_MIN = [0, 3, 5, 7, 10], BLUES = [0, 3, 5, 6, 7, 10], PENT_MAJ = [0, 2, 4, 7, 9], DORIAN = [0, 2, 3, 5, 7, 9, 10], AEOL = [0, 2, 3, 5, 7, 8, 10];
@@ -54733,6 +54763,7 @@ void main() {
       return { notes: out, last: notes[idx] };
     }
     const chordPcsOf = (root, c) => QUAL[c[1]].map(x => ((root + c[0] + x) % 12 + 12) % 12);
+    const expoLeap = sp => sp.style === "expo" ? .22 : .15;
 
     // Compose a track once: a plan of bars, each with its section, chord and lead notes.
     function composeAlbum(id) {
@@ -54797,6 +54828,29 @@ void main() {
             plan.push({ sec, c: sp.prog[b % P], lead });
           }
         });
+      } else if (sp.style === "lounge" || sp.style === "roadhouse" || sp.style === "expo") {
+        // r260 venue styles: a head melody, a solo chorus, then the head again.
+        const lounge = sp.style === "lounge", road = sp.style === "roadhouse";
+        const notes = lounge ? scaleNotes(sp.root, [0, 2, 4, 5, 7, 9, 11], 65, 89) : road ? scaleNotes(sp.root, sp.feel === "rock" ? PENT_MIN.concat([2]) : BLUES, 62, 88) : scaleNotes(sp.root, [0, 2, 4, 7, 9], 69, 91);
+        const rhythms = lounge ? [[3, 3, 2, 8], [2, 2, 4, 8], [-2, 2, 2, 2, 8], [4, 2, 2, 8], [6, 2, 4, 4]]
+          : road ? [[2, 2, 4, 8], [-4, 2, 2, 8], [4, 4, 8], [3, 3, 2, 8], [2, 2, 2, 2, 8]]
+          : [[2, 2, 2, 2, 4, 4], [4, 2, 2, 8], [2, 2, 4, 4, 4], [3, 3, 2, 8], [4, 4, 4, 4]];
+        let prev = lounge ? 76 : road ? 72 : 79;
+        const head = [];
+        for (let b = 0; b < P; b++) { const m = melodyBar(rng, notes, chordPcsOf(sp.root, sp.prog[b]), sp.root, prev, rhythms, { leap: expoLeap(sp) }); head.push(m.notes); prev = m.last; }
+        // Expo hooks repeat every 2 bars, like a pop chorus.
+        if (sp.style === "expo") for (let b = 2; b < P; b++) if (b % 4 >= 2) head[b] = head[b - 2].map(x => [x[0], x[1], x[2]]);
+        const secs = road ? ["H", "S", "H", "S"] : ["H", "H", "S", "H"];
+        secs.forEach(sec => {
+          for (let b = 0; b < P; b++) {
+            let lead = sec === "H" ? head[b] : null;
+            if (sec === "S") {
+              const r1 = rng() < (road ? .45 : .35) ? runBar(rng, notes, prev, rng() < .5 ? 8 : 12, rng() < .5 ? 0 : 4) : melodyBar(rng, notes, chordPcsOf(sp.root, sp.prog[b]), sp.root, prev, rhythms, { leap: .25 });
+              lead = r1.notes; prev = r1.last;
+            }
+            plan.push({ sec, c: sp.prog[b], lead });
+          }
+        });
       } else {
         // Grunge: verse (clean), chorus (heavy, with a lazy lead "vocal" line), bridge riff.
         const notes = scaleNotes(sp.root + 24, [0, 3, 5, 6, 7, 10], 57, 74);
@@ -54831,6 +54885,16 @@ void main() {
         o.connect(og); og.connect(lp); o.start(t); o.stop(t + ring + .05);
       }
       lp.connect(g); g.connect(bus);
+    }
+    // r260: vibraphone, a soft mallet tone with a slow tremolo.
+    function aVibes(bus, t, dur, n, vol) {
+      const f = hz(n), g = ctx.createGain(), trem = ctx.createGain(), lfo = ctx.createOscillator(), depth = ctx.createGain();
+      const ring = Math.min(2.6, dur + .9);
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .006); g.gain.exponentialRampToValueAtTime(.0001, t + ring);
+      lfo.frequency.value = 5.2; depth.gain.value = .28; trem.gain.value = .75;
+      lfo.connect(depth); depth.connect(trem.gain);
+      for (const [mul, a] of [[1, 1], [4, .14], [10, .03]]) { const o = ctx.createOscillator(), og = ctx.createGain(); o.type = "sine"; o.frequency.value = f * mul; og.gain.value = a; o.connect(og); og.connect(g); o.start(t); o.stop(t + ring + .05); }
+      g.connect(trem); trem.connect(bus); lfo.start(t); lfo.stop(t + ring + .05);
     }
     function aOrgan(bus, t, dur, n, vol) {
       const f = hz(n), g = ctx.createGain();
@@ -54937,7 +55001,7 @@ void main() {
     function makeAlbumBus(c, dest, sp) {
       const bus = c.createGain(), lp = c.createBiquadFilter();
       lp.type = "lowpass"; lp.frequency.value = sp.style === "grunge" ? 5200 : 6500;
-      bus.gain.value = { ballad: 1.25, boogie: .72, montuno: .65, latin: .6, grunge: .55 }[sp.style];
+      bus.gain.value = { ballad: 1.25, boogie: .72, montuno: .65, latin: .6, grunge: .55, lounge: .62, roadhouse: .58, expo: .74 }[sp.style];
       bus.connect(lp); lp.connect(dest);
       const nodes = { bus, lp };
       // Lead guitar drive with a short echo.
@@ -55024,6 +55088,62 @@ void main() {
           const held = d >= 4, bend = held && (d >= 8 || ((n * 7 + barNo) % 3 === 0)) ? (d >= 12 ? 2 : 1) : 0;
           aGuitar(m, t, d * sd * .96, n, held ? .12 : .1, bend);
         }
+      } else if (sp.style === "lounge") {
+        // Swing: the offbeat eighth lands late. Walking bass, Charleston piano comping, ride and brushes.
+        const r = sp.root + bar.c[0], q = QUAL[bar.c[1]], sw = i % 4 === 2 ? sd * .34 : 0, tt = t + sw;
+        let low = r - 12; while (low > 46) low -= 12; while (low < 34) low += 12;
+        if (i % 4 === 0) {
+          const beat = i / 4, nxt = plan[barNo + 1] || plan[0];
+          let nr = sp.root + nxt.c[0] - 12; while (nr > 46) nr -= 12; while (nr < 34) nr += 12;
+          const walk = [low, low + q[1], low + q[2], nr + (nr > low ? -1 : 1)][beat];
+          aBass(bus, t, sd * 3.6, walk, .2);
+        }
+        if (i === 0 || i === 6) {
+          [q[1], q[3] != null ? q[3] : q[2]].forEach((x, k) => { let n = r + x; while (n < 58) n += 12; while (n > 70) n -= 12; aPiano(bus, (i === 6 ? t + sd * .34 : t) + k * .012, sd * (i === 0 ? 3 : 2), n, .055); });
+        }
+        if ([0, 4, 6, 8, 12, 14].includes(i)) mDrum(bus, tt, "h", i % 4 === 2 ? .012 : .02);
+        if (i === 4 || i === 12) mDrum(bus, t, "s", .02);
+        if (i === 0 && barNo % 2 === 0) mDrum(bus, t, "k", .05);
+        for (const [st, d, n] of bar.lead || []) if (st === i) {
+          const at = st % 4 === 2 ? t + sd * .34 : t;
+          if (sp.lead === "vibes") aVibes(bus, at, d * sd, n, bar.sec === "S" ? .07 : .085);
+          else aPiano(bus, at, d * sd * .9, n, bar.sec === "S" ? .085 : .1);
+        }
+        if (bar.sec === "S" && sp.lead === "piano" && i === 0) q.forEach(x => { let n = r + x; while (n < 55) n += 12; while (n > 67) n -= 12; aOrgan(bus, t, sd * 14, n, .01); });
+      } else if (sp.style === "roadhouse") {
+        // Bar band: shuffle or straight rock; boogie bass, organ stabs on 2 and 4, guitar lead.
+        const shuffle = sp.feel === "shuffle", r = sp.root + bar.c[0], q = QUAL[bar.c[1]];
+        const sw = shuffle && i % 4 === 2 ? sd * .34 : 0, tt = t + sw;
+        let low = r - 12; while (low > 45) low -= 12; while (low < 33) low += 12;
+        if (i % 2 === 0) {
+          const walk = shuffle ? [0, 4, 7, 9, 10, 9, 7, 4][(i / 2) % 8] : [0, 0, 12, 0, 0, 0, 12, 7][(i / 2) % 8];
+          aBass(bus, tt, sd * 1.7, low + walk, .17);
+        }
+        if (i === 4 || i === 12) q.forEach(x => { let n = r + x; while (n < 57) n += 12; while (n > 69) n -= 12; aOrgan(bus, t, sd * (shuffle ? 1.4 : 2.6), n, .016); });
+        if (!shuffle && (i === 0 || i === 6 || i === 8 || i === 14)) aClean(m, t, sd * 1.5, r + 12, .05), aClean(m, t, sd * 1.5, r + 19, .04);
+        if (i === 0 || i === 8 || (!shuffle && i === 10)) mDrum(bus, t, "k", .3);
+        if (i === 4 || i === 12) mDrum(bus, t, "s", .13);
+        if (i % 2 === 0) mDrum(bus, tt, "h", .022);
+        if (i === 0 && barNo % 8 === 0) mDrum(bus, t, "c", .05);
+        const lastOfSec = !plan[barNo + 1] || plan[barNo + 1].sec !== bar.sec;
+        if (lastOfSec && i >= 12) tom(bus, t, 190 - (i - 12) * 28, .2);
+        for (const [st, d, n] of bar.lead || []) if (st === i) {
+          const at = shuffle && st % 4 === 2 ? t + sd * .34 : t;
+          if (bar.sec === "H" && shuffle) aOrgan(bus, at, d * sd * .85, n, .03);
+          else aGuitar(m, at, d * sd * .95, n, d >= 4 ? .1 : .085, d >= 6 ? 1 : 0);
+        }
+      } else if (sp.style === "expo") {
+        // Show-floor pop: four on the floor, offbeat hats, octave bass, vibes arpeggio, piano stabs, a bright lead.
+        const r = sp.root + bar.c[0], q = QUAL[bar.c[1]];
+        let low = r - 12; while (low > 45) low -= 12; while (low < 33) low += 12;
+        if (i % 2 === 0) aBass(bus, t, sd * 1.6, low + (i % 4 === 2 ? 12 : 0), .15);
+        if (i % 2 === 0) { const tone = q[(i / 2) % q.length]; let n = r + tone + 12; while (n < 69) n += 12; while (n > 84) n -= 12; aVibes(bus, t, sd * 1.5, n, .028); }
+        if (i === 2 || i === 6 || i === 10 || i === 14) q.slice(0, 3).forEach(x => { let n = r + x; while (n < 60) n += 12; while (n > 72) n -= 12; aPiano(bus, t, sd * .9, n, .045); });
+        if (i % 4 === 0) mDrum(bus, t, "k", .26);
+        if (i === 4 || i === 12) mDrum(bus, t, "s", .09);
+        if (i % 4 === 2) mDrum(bus, t, "h", .03);
+        if (i === 0 && barNo % 8 === 0) mDrum(bus, t, "c", .05);
+        for (const [st, d, n] of bar.lead || []) if (st === i) aClean(m, t, d * sd * .9, n, bar.sec === "S" ? .07 : .085);
       } else {
         // Grunge.
         const feel = sp.feel, r = sp.root + bar.c, sec = bar.sec;
@@ -55126,6 +55246,40 @@ void main() {
       rec = r;
       return true;
     }
+    // r260: venue music channel for the casino, the Rally Room and the convention hall. Separate from the
+    // record player; follows the music setting. venue(null) fades it out.
+    let ven = null;
+    function venueStop(fade = 1) {
+      if (!ven) return;
+      const v = ven;
+      ven = null;
+      clearInterval(v.timer);
+      try { v.master.gain.setTargetAtTime(.0001, ctx.currentTime, Math.max(.01, fade / 3)); setTimeout(() => { try { v.master.disconnect(); } catch (e) {} }, fade * 1000 + 300); } catch (e) {}
+    }
+    function venue(key, vol = .24) {
+      if (!key || !musicOn() || !ALBUM_TRACKS[key]) { venueStop(); return false; }
+      if (ven && ven.key === key) {
+        if (ven.vol !== vol) { ven.vol = vol; try { ven.master.gain.setTargetAtTime(vol, ctx.currentTime, .3); } catch (e) {} }
+        return true;
+      }
+      if (!init() || !ctx) return false;
+      if (ctx.state !== "running") { ctx.resume().catch(() => {}); return false; }
+      venueStop(.6);
+      const master = ctx.createGain();
+      master.gain.value = .0001;
+      master.gain.setTargetAtTime(vol, ctx.currentTime + .2, .5);
+      master.connect(out);
+      const sp = composeAlbum(key), nodes = makeAlbumBus(ctx, master, sp);
+      const v = { key, vol, master, m: { song: sp, ...nodes, step: 0, next: ctx.currentTime + .3 } };
+      v.timer = setInterval(() => {
+        if (ven !== v) return;
+        const m = v.m;
+        if (m.next < ctx.currentTime) m.next = ctx.currentTime + .03;
+        while (m.next < ctx.currentTime + .2) albumStep(m);
+      }, 40);
+      ven = v;
+      return true;
+    }
     // Renders a track (or the fanfare) offline to WAV bytes, for previewing without speakers.
     async function preview(kind, seconds) {
       const saved = [ctx, out, noiseBuf, mus];
@@ -55163,7 +55317,7 @@ void main() {
       return Array.from(new Uint8Array(bytes.buffer));
     }
     return {
-      composeAlbum, music: startMusic, stopMusic, fanfare, preview, setArea, setWeather, record, recordStop, recordNow: () => rec ? rec.key : null, weatherNow: () => wxs ? wxs.kind : null, battleDone() { battleHold = false; }, areaSongs: AREA_SONGS, areaNow: () => amb ? amb.key + (ambMuffled ? " (indoors)" : "") : null,
+      composeAlbum, music: startMusic, stopMusic, fanfare, preview, setArea, setWeather, record, recordStop, venue, venueStop, venueNow: () => ven ? ven.key : null, recordNow: () => rec ? rec.key : null, weatherNow: () => wxs ? wxs.kind : null, battleDone() { battleHold = false; }, areaSongs: AREA_SONGS, areaNow: () => amb ? amb.key + (ambMuffled ? " (indoors)" : "") : null,
       // The wind-up for a move, by type.
       cast(family) {
         play(t => {
