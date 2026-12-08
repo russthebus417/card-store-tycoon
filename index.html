@@ -665,7 +665,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.08-r272</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.08-r273</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -62702,7 +62702,7 @@ void main() {
       if (!q.visited.includes(area.key)) { q.visited.push(area.key); save(); }
       if (area.side) queueTip("sidetown"); else if (area.index > 0) queueTip("town");
       const town = area.town;
-      banner(town.name, (town.side ? (town.side.dir < 0 ? "West" : "East") + " of " + TOWNS[town.side.from].name + " · " + TRIALS[town.trial || town.key].name : town.final ? "The Aurora shrine" : town.family + " Well · " + town.warden.name) + " · " + weatherLabel(area.family));
+      banner(town.name, (town.side ? (town.side.dir < 0 ? "West" : "East") + " of " + roadFromName(town.side) + " · " + (town.mission ? "Town mission: " + MISSIONS[town.mission].title : TRIALS[town.trial || town.key]?.name || "") : town.final ? "The Aurora shrine" : town.family + " Well · " + town.warden.name) + " · " + weatherLabel(area.family));
     } else {
       queueTip(area.route.landmark ? "landmark" : "route");
       const parts = area.route.name.split(" · "), lv = "Lv " + area.route.lv[0] + "–" + area.route.lv[1];
@@ -65472,13 +65472,23 @@ void main() {
           "<b>Keeper Rank</b> (1–100) rises with almost everything you do and pays Wellcoins, packs and perks.",
           "<b>Field research</b> (Keeper › Research) has 8 tasks per creature: see it, catch it, beat it 25 times, catch one at night...",
           "Berry bushes, fruit trees, glints, crystals, Alphas and fishing docks refill every day. Keepers you've beaten rematch once a day.",
-          "Keeper › Missions always shows your next goal."] }
+          "Keeper › Missions always shows your next goal."] },
+        { h: "More to do", p: [
+          "<b>Sable Quinn</b>, a keeper who started the same day you did, turns up five times on the road south, stronger each time. After the story, Sable battles once a day in Farwatch.",
+          "<b>📋 Card requests:</b> customers at your shop ask for particular creature cards and pay " + "2–3.6× book value in shop cash. Open the board from the 📋 button in the shop or Keeper › Orders; each request says where the creature lives.",
+          "<b>Nursery:</b> any Wellspring keeper will raise a new copy from two of the same creature (" + NURSERY_DAYS + " days, Wellcoins). It leans toward the better parent's DNA, and now and then comes out shimmering.",
+          "<b>Weekly events:</b> every 7th day there's a Catching Contest, a Fishing Tournament or the Wellspring Festival. Prizes are claimed in Keeper › Missions.",
+          "<b>Roaming guardians:</b> each day one story guardian wanders onto a route you can reach. Keeper › Map has the rumour, and your lead creature perks up when something rare is close. It also sniffs out berries and coins as you walk."] }
       ] },
       { id: "map", icon: "🗺️", title: "How the Wilds fit together", sub: "The main road, side roads and secrets", pages: [
         { h: "The main road", p: [
           "The gate at the south end of your shop's road leads to <b>Mossgate</b>. From there the main road runs south through seven towns: " + TOWNS.map(t => t.name).join(", ") + ".",
           "Between each pair of towns there are three areas: a route, a <b>landmark</b> (bigger, with an Alpha and a camp), and a second route. Levels rise as you go south.",
           "Each town's south exit is barred until you beat its Warden (Mossgate's barrier stands at the end of Hollowroot Wood, so you can train on Route 1 and in the wood first). The order is always: the town's two keepers, then its trial, then the Warden."] },
+        { h: "Branch roads and towns without a Well", p: [
+          "Some roads branch off a landmark instead of a town: <b>Reedhollow</b> off Brinelight Cove (2 sigils) and <b>Cairnmoor</b> off the Echoing Quarry (4 sigils). After Crownmorrow, an Aurora veil west of the summit opens the way to <b>Farwatch</b> and the Unmapped Steppe.",
+          "These towns have no Warden. Instead someone in the square (look for the <b>!</b>) has a <b>town mission</b>: a chain of five jobs (beat the road's keepers, find things, fetch, show a creature) that ends in a battle.",
+          "The map bends and branches as you explore. The surveyors are still mapping past the Steppe."] },
         { h: "Side roads east and west", p: [
           "Six towns also have a road running <b>east or west</b> to a small town of its own, with a route on the way.",
           "Each one is barred at the town's edge by a <b>guard</b> or a <b>plasma wall</b> until you've earned the way through: enough sigils, the town's keepers beaten, or a creature strong enough.",
