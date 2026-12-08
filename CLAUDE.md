@@ -371,6 +371,10 @@ The three cards on the title screen are random rare cards each time: each slot i
 
 ### HUD
 
+**Night clock (r263):** once the shop hits 8 PM and is closing or closed, the clock keeps going until 4 AM (`nightTick263`, `clockT263`, `w.night263 {acc}`, reset when the next day opens). The HUD shows "9:14 PM · Closed". `B.sports.dayProgress()` now returns the clock position (up to 1.67) instead of 1 when closed, so late games play out. The clock still doesn't run on the morning commute before the shop opens.
+
+**Sale pills (r263):** shop sales show as a small pill in the bottom-right corner (`saleChip263`, at most 3, gone in 2.5 s) instead of the full-width toast. The in-world "Sold!" bubble and floating money stay.
+
 The cash box shows cash, day/time and rent. The extra line appears only while an event is running.
 
 ### Resume where you left off (r232)
@@ -421,6 +425,12 @@ The cash box shows cash, day/time and rent. The extra line appears only while an
 - **Big-play graphics (r261, `flashFor`):** short windows per sport. Minor plays (basketball 3 PTS, field goal, safety, MMA knockdown) are a small corner tag at the bottom left; big ones (GOAL!, TOUCHDOWN!, HOME RUN/GRAND SLAM, KO/TKO) a lower-third banner in team colours that slides in and fades. Nothing covers the middle of the picture. Small TVs (width < 500, `zoomFor`) zoom the camera in so players are bigger; basketball follows the ball there.
 - **Final score (r259):** when a game ends, the final card pops in (`finalAge`), and each TV keeps its game (`drawTvs`: stable assignment) and holds the final for 3.5 s (`FINAL_HOLD`) before moving to a live or upcoming game no other TV shows. TVs redraw about 11 times a second.
 - **TVs:** live games first, then the next to start (a pregame card with the odds), then finals. Tapping a TV ("Watch TV: …", "Watch the big screen") opens the live view: a drawn picture of the game (football field with drives and line of scrimmage, basketball court, baseball diamond with fielders/runners/pitches, hockey rink, soccer pitch, a side view of two fighters in the cage with a knockdown and a raised-arms winner), score bug, big-play banners (TOUCHDOWN!, GOAL!, KO/TKO!), scoreboard, lines, your bets on it, play-by-play with real roster names, and channel ◀ ▶. Code: `drawGame`, `drawField`, `fighter`, `watch`.
+- **r263 additions:**
+  - **Late games:** 15 games a day (`STARTS`, 1 = 8 PM): the first 9 slots are unchanged, then evening and late-night games, the last an MMA main event at midnight (`LATE_FROM`; slots 9–13 allow 3 of a sport). The second bout avoids fighters already on the card.
+  - **Free play at the casino window:** casino rewards free play (today's credit) and event free bets can cover a sportsbook bet (bridge `freePlay()` / `useFreePlay(n)`, event credit spent first; slip toggle "Use free play"). Like a real free bet, a win pays the winnings on the free part, not the free stake back (`bet.free`); a push returns the full stake as cash. Only the cash part counts toward casino rewards. Not usable at the bar kiosk.
+  - **Casino:** the two west-wall pillars in front of the sportsbook TVs were taken out (the z −97 pillar stays).
+  - **Rally Room betting kiosk** (left wall, "Betting kiosk"): the same sportsbook as the casino window (`st.where = "bar"`), with a lines screen. **Keno machine** (right wall, "Play keno", `openKeno`): pick 1–10 of 80, 20 drawn, $1–$20, pay table `KENO_PAY` (about 84–93% return by spot count, top prize 40,000×), the machine's screen shows the last draw. Stats in `w.sportsbook254.keno`; paid keno counts toward casino rewards.
+  - **Football end zones:** team names run across the field, parallel to the goal line, drawn letter by letter in perspective (`endZoneText`).
 - **The Rally Room sports bar** across the road from the casino (outside at x 16, z −107, door facing the road; neon sign, awning, chalkboard). Inside is built at x 340, z −200 (16 × 12, open front like the other rooms; `Ui` sends x > 320, z < −150 to `barCollision`): bar with stools, taps and bottles, a big screen and six more TVs, team pennants, high-top tables, regulars in jerseys who jump when a big play lands (the bar also calls it out, at most every 15 s), and a bartender (wings $9, soda $3, today's games, your open bets). Betting is only at the casino. Saves made inside resume outside its door (`outsideSpot`).
 
 ## Known follow-ups / ideas

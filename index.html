@@ -665,7 +665,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.08-r262</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.08-r263</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -9580,6 +9580,7 @@ window.CSTSlots = (() => {
   function jf() {
     he && (he.dayAcc = 0)
   }
+
 
   function Vu() {
     zu()
@@ -37314,6 +37315,7 @@ void main() {
       if (t.convPay238 && typeof t.convPay238 === "object" && Array.isArray(t.convPay238.paid)) e.convPay238 = t.convPay238;
       if (t.music238 && typeof t.music238 === "object" && Array.isArray(t.music238.owned)) e.music238 = t.music238;
       if (t.sportsbook254 && typeof t.sportsbook254 === "object" && Array.isArray(t.sportsbook254.bets)) e.sportsbook254 = t.sportsbook254;
+      if (t.night263 && typeof t.night263 === "object" && typeof t.night263.acc === "number") e.night263 = { acc: t.night263.acc };
       if (t.venueEventDays73 && typeof t.venueEventDays73 === "object") {
         const ids = ["convention-double", "casino-free-bets"];
         e.venueEventDays73 = Object.fromEntries(ids.flatMap(id =>
@@ -37865,6 +37867,25 @@ void main() {
     }
     var Km = null;
 
+    // r263: shop sales show as a small pill in the corner (at most 3, gone in 2.5 s) instead of the big banner.
+    function saleChip263(label, amount) {
+      let box = document.getElementById("saleChips263");
+      if (!box) {
+        box = document.createElement("div"); box.id = "saleChips263";
+        box.style.cssText = "position:fixed;right:10px;bottom:calc(150px + var(--safe, 0px));z-index:19;display:flex;flex-direction:column;align-items:flex-end;gap:4px;pointer-events:none";
+        document.body.append(box);
+      }
+      const c = document.createElement("div");
+      c.style.cssText = "max-width:62vw;background:rgba(20,14,30,.78);border:1px solid #3f6b4a;color:#d8f5df;border-radius:999px;padding:4px 10px;font:700 12px/1.25 system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;transform:translateY(6px);transition:opacity .25s,transform .25s";
+      const b = document.createElement("b"); b.style.color = "#7dff9a"; b.textContent = "+" + Pe(amount) + " ";
+      c.append(b, document.createTextNode(label));
+      box.append(c);
+      while (box.children.length > 3) box.firstChild.remove();
+      requestAnimationFrame(() => { c.style.opacity = "1"; c.style.transform = "none" });
+      setTimeout(() => { c.style.opacity = "0"; setTimeout(() => c.remove(), 300) }, 2500);
+    }
+
+    window.__cstSaleChip = saleChip263;
     function Ue(t) {
       let e = z("toast");
       e.textContent = t, e.classList.add("show"), clearTimeout(Km), Km = setTimeout(() => e.classList.remove(
@@ -39192,7 +39213,7 @@ void main() {
       let a = e && e.type && e.type.name || "Customer";
       vf(s, a, i, wt(s));
       let o = Ci(s);
-      Ue((n || "Sold") + " " + o + " for " + Pe(i) + "!");
+      saleChip263((n && n !== "Sold" ? n + " " : "") + o, i);
       w.deals = Zd(w.deals, {
           kind: "sale",
           note: (n || "Sold") + " " + o,
@@ -39944,14 +39965,29 @@ void main() {
       return w.dayClosed ? un() : un() + 1
     }
 
+    // r263: after the shop closes the clock keeps running through the night (8 PM to 4 AM), for late games.
+    const NIGHT_MAX263 = 8 / 12;
+    function nightT263() {
+      const n = w && (w.dayClosed || w.storeClosing) && w.night263 ? w.night263.acc : 0;
+      return Math.min(NIGHT_MAX263, n / (Nt().daySeconds || 120));
+    }
+    function nightTick263(dt) {
+      if (!w || !(w.dayClosed || w.storeClosing) || ia() < 1) return;
+      if (!w.night263 || typeof w.night263.acc !== "number") w.night263 = { acc: 0 };
+      w.night263.acc = Math.min(NIGHT_MAX263 * (Nt().daySeconds || 120), w.night263.acc + dt);
+    }
+    // Clock position: 0 = 8 AM, 1 = 8 PM, up to 1.67 = 4 AM.
+    function clockT263() { return ia() + nightT263() }
+
     function yg() {
-      let t = w.dayClosed ? 1 : ia(),
-        e = Math.floor(480 + Math.min(1, t) * 12 * 60),
+      let t = clockT263(),
+        e = Math.floor(480 + t * 12 * 60) % 1440,
         i = Math.floor(e / 60),
         n = e % 60,
         s = i >= 12 ? "PM" : "AM",
         r = (i + 11) % 12 + 1,
-        a = w.dayClosed ? "Closed" : w.storeClosing ? "Closing" : r + ":" + String(n).padStart(2, "0") + " " + s;
+        hm = r + ":" + String(n).padStart(2, "0") + " " + s,
+        a = w.dayClosed ? hm + " · Closed" : w.storeClosing ? hm + " · Closing" : hm;
       return "Day " + If() + ", " + a
     }
 
@@ -43708,6 +43744,7 @@ void main() {
       for (const [side, x] of [["west", -30.5], ["east", -13.5]]) {
         const [group] = casinoCutaway.walls[side];
         for (const z of [-85, -91, -97]) {
+          if (side === "west" && z !== -97) continue; // r263: the sportsbook wall (odds board and TVs) stays clear
           box(group, x, 1.9, z, .4, 3.8, .5, "#d6bd91");
           box(group, x, .25, z, .65, .5, .7, "#b58a43");
         }
@@ -44310,6 +44347,15 @@ void main() {
         // Sportsbook (r254): pay winnings into shop cash; paid bets count toward casino rewards.
         earn: amount => Is(amount, true),
         casinoWager: amount => { rewardsState96().wagered += amount },
+        // r263: casino free play (today's rewards credit + event free bets) can be spent on sportsbook bets.
+        freePlay: () => { const r = rewardsState96(); return Math.round(((r.day === If() ? r.credit || 0 : 0) + casinoEventCredit96()) * 100) / 100 },
+        useFreePlay: amount => {
+          const r = rewardsState96(), ev = casinoEventCredit96(), loy = r.day === If() ? r.credit || 0 : 0;
+          const used = Math.min(amount, ev + loy), evUsed = Math.min(ev, used);
+          if (evUsed) r.eventCredit = Math.round((r.eventCredit - evUsed) * 100) / 100;
+          if (used > evUsed) r.credit = Math.round((r.credit - (used - evUsed)) * 100) / 100;
+          return used;
+        },
         releaseStick: () => { try { hg() } catch (e) {} },
         // Open n packs of one product right now (other copies of it stay on the pack shelf).
         openPacks: (id, n) => {
@@ -44361,7 +44407,7 @@ void main() {
           value: card => wt(card),
           roster: teamId => js.filter(p => p.teamId === teamId && !p.legacyOnly).map(p => ({ id: p.id, name: almanacName(p.id), position: p.position || "", star: !!(p.isStar || p.isChase) })),
           // How far through the shop day it is: 0 at 8 AM, 1 at 8 PM.
-          dayProgress: () => w.dayClosed ? 1 : Math.max(0, Math.min(1, ia()))
+          dayProgress: () => Math.max(0, clockT263())
         }
       };
       window.WildsQuest?.attach(window.__wildsBridge);
@@ -46636,7 +46682,7 @@ void main() {
       dailyItems().forEach(a => {
         if (a.value >= a.target && !dailyState().claimed[a.id]) dailyClaim(a.id)
       });
-      jf(), w.dayClosed = !1, w.dayStats = {
+      jf(), w.night263 = { acc: 0 }, w.dayClosed = !1, w.dayStats = {
           sales: 0,
           revenue: 0,
           profit: 0,
@@ -46672,6 +46718,7 @@ void main() {
         // Anyone still inside 25 s after closing (stuck on scenery, waiting on a prompt that never came) is sent home.
         if (closingWait219 > 25) le.forceClearCustomers();
       } else closingWait219 = 0;
+      nightTick263(e);
       if (commute84) {
         le.tick(e / speed73, Sg, !w.storeClosing);
         if (w.storeClosing) Lf();
@@ -52038,7 +52085,9 @@ void main() {
   const SPORT_NAME = { football: "Football", basketball: "Basketball", baseball: "Baseball", hockey: "Hockey", soccer: "Soccer", mma: "MMA" };
   // How long a game lasts, as a share of the shop day (a day is about 8.5 real minutes at 1×).
   const DUR = { football: .3, basketball: .26, baseball: .3, hockey: .26, soccer: .26, mma: .17 };
-  const STARTS = [.02, .08, .15, .22, .3, .38, .47, .56, .64];
+  // 1 = 8 PM; r263 added evening and late-night games, the last (an MMA main event) at midnight.
+  const STARTS = [.02, .08, .15, .22, .3, .38, .47, .56, .64, .74, .84, .95, 1.06, 1.18, 4 / 3];
+  const LATE_FROM = 9;
   const MIN_BET = 5, MAX_BET = 500;
   // Bar outside (centre, half sizes; the door faces the road, -x) and the room inside (built away from town).
   const EX = 16, EZ = -107, EW = 5.5, ED = 5;
@@ -52205,7 +52254,9 @@ void main() {
     if (st.slates.has(day)) return st.slates.get(day);
     const by = teams(), r = rng(hash("slate" + day));
     const order = SPORTS.slice().sort(() => r() - .5);
-    while (order.length < STARTS.length) order.push(pick(SPORTS.filter(s => s !== "mma" && order.filter(o => o === s).length < 2), r));
+    while (order.length < LATE_FROM) order.push(pick(SPORTS.filter(s => s !== "mma" && order.filter(o => o === s).length < 2), r));
+    while (order.length < STARTS.length - 1) order.push(pick(SPORTS.filter(s => s !== "mma" && order.filter(o => o === s).length < 3), r));
+    order.push("mma");
     const used = {}, games = [];
     order.forEach((sport, slot) => {
       const id = day + ":" + slot, t0 = STARTS[slot], gr = rng(hash("game" + id));
@@ -52215,13 +52266,16 @@ void main() {
         const camps = by.mma || [];
         const fighters = camps.flatMap(c => c.roster.map(p => ({ ...p, camp: c })));
         const classes = [...new Set(fighters.map(f => f.position))].filter(c => fighters.filter(f => f.position === c && f.camp).length >= 2);
-        let cls = pick(classes, gr), pool = fighters.filter(f => f.position === cls);
+        const fresh = fighters.filter(f => !(used.mma || []).includes(f.id));
+        let cls = pick(classes, gr), pool = fresh.filter(f => f.position === cls);
+        if (pool.length < 2) pool = fighters.filter(f => f.position === cls);
         const a = pick(pool, gr);
         const others = pool.filter(f => f.camp.id !== a.camp.id);
         const b = pick(others.length ? others : pool.filter(f => f !== a), gr);
         const side = (f) => ({ id: f.id, name: f.name, short: f.name.split(" ").slice(-1)[0], abbr: f.name.split(" ").slice(-1)[0].slice(0, 3).toUpperCase(),
           primary: f.camp.primary, secondary: f.camp.secondary, camp: f.camp.name, star: f.star });
         g.home = side(a); g.away = side(b); g.cls = cls;
+        used.mma = (used.mma || []).concat([a.id, b.id]);
         g.rounds = slot === STARTS.length - 1 || a.star || b.star ? 5 : 3;
         g.r = [rating(a.id, a.star ? 4 : 0, day) + (a.star ? 8 : 0), rating(b.id, b.star ? 4 : 0, day) + (b.star ? 8 : 0)];
         g.pWin = 1 / (1 + Math.exp(-(g.r[0] - g.r[1]) / 9));
@@ -52270,7 +52324,7 @@ void main() {
     return sc;
   }
   function clockTime(t0) {
-    const mins = Math.round((8 * 60 + t0 * 12 * 60) / 5) * 5, h = Math.floor(mins / 60), m = mins % 60;
+    const mins = Math.round((8 * 60 + t0 * 12 * 60) / 5) * 5 % 1440, h = Math.floor(mins / 60), m = mins % 60;
     return ((h + 11) % 12 + 1) + ":" + String(m).padStart(2, "0") + (h >= 12 ? " PM" : " AM");
   }
   const mmss = x => Math.floor(x) + ":" + String(Math.floor((x % 1) * 60)).padStart(2, "0");
@@ -52332,16 +52386,21 @@ void main() {
     if (market === "spread") return g.m.spread.odds[side];
     return g.m.total.odds[side];
   }
-  function placeBet(g, market, side, stake) {
+  // r263: free play (casino rewards credit and event free bets) can cover part of a bet at the casino window.
+  // Like a real free bet, the free part's stake isn't paid back on a win: you get the winnings on it.
+  const freeAvail = () => (B.freePlay ? B.freePlay() : 0);
+  function placeBet(g, market, side, stake, useFree) {
     stake = Math.round(stake * 100) / 100;
     if (gstate(g).s !== "pre") { B.toast("Betting on that game has closed."); return false; }
     if (!(stake >= MIN_BET) || stake > MAX_BET) { B.toast("Bets are " + money(MIN_BET) + " to " + money(MAX_BET) + "."); return false; }
-    if (!B.spend(stake)) { B.toast("Not enough cash for that bet."); return false; }
+    const free = useFree ? Math.min(stake, freeAvail()) : 0, paid = Math.round((stake - free) * 100) / 100;
+    if (paid > 0 && !B.spend(paid)) { B.toast("Not enough cash for that bet."); return false; }
+    if (free > 0) B.useFreePlay(free);
     const bk = book(), line = market === "spread" ? g.m.spread.line : market === "total" ? g.m.total.line : 0, odds = marketOdds(g, market, side);
     bk.bets.push({ id: Date.now().toString(36) + Math.floor(Math.random() * 1e4), game: g.id, day: g.day, sport: g.sport, market, side, line, odds, stake,
-      label: pickLabel(g, market, side, line), match: matchup(g) });
+      free: free || undefined, label: pickLabel(g, market, side, line), match: matchup(g) });
     bk.stats.wagered += stake;
-    if (B.casinoWager) B.casinoWager(stake);
+    if (B.casinoWager && paid > 0) B.casinoWager(paid);
     B.save(); B.hud();
     return true;
   }
@@ -52378,11 +52437,11 @@ void main() {
     let cash = 0;
     for (const bet of done) {
       bk.bets.splice(bk.bets.indexOf(bet), 1);
-      const pay = bet.result === "win" ? Math.round(bet.stake * decimal(bet.odds) * 100) / 100 : bet.result === "push" ? bet.stake : 0;
+      const pay = bet.result === "win" ? Math.round((bet.stake * decimal(bet.odds) - (bet.free || 0)) * 100) / 100 : bet.result === "push" ? bet.stake : 0;
       bet.payout = pay;
       cash += pay;
       bk.stats.returned += pay;
-      if (bet.result === "win") { bk.stats.won++; bk.stats.best = Math.max(bk.stats.best, pay - bet.stake); }
+      if (bet.result === "win") { bk.stats.won++; bk.stats.best = Math.max(bk.stats.best, pay - bet.stake + (bet.free || 0)); }
       if (bet.result === "loss") bk.stats.lost++;
       bk.hist.unshift(bet);
       if (!quiet) B.toast(bet.result === "win" ? "🎟️ Bet won! " + bet.label + " · " + money(pay) + " paid (" + bet.final + ")"
@@ -52433,6 +52492,28 @@ void main() {
     c.save(); c.translate(x, y); c.scale(1, .42);
     c.font = "900 " + Math.max(4, Math.round(size * s)) + "px system-ui,sans-serif";
     c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = col; if (maxw) c.fillText(t, 0, 0, maxw * s); else c.fillText(t, 0, 0);
+    c.restore();
+  }
+  // r263: end-zone names run across the field, parallel to the goal line, letter by letter in perspective.
+  // dir -1 (left end zone): the letters' feet point at the left end line; dir 1: at the right end line.
+  function endZoneText(c, cam, t, u, wd, dir, col) {
+    const F = 100;
+    c.save();
+    c.font = "900 " + F + "px system-ui,sans-serif";
+    const ws = [...t].map(ch => c.measureText(ch).width), total = ws.reduce((a, b) => a + b, 0) || 1;
+    const k = Math.min(6.4 / F, wd * .72 / total);   // field units per font pixel: 6.4-yard letters, at most 72% of the width
+    c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = col;
+    let off = -total / 2;
+    [...t].forEach((ch, i) => {
+      const v = wd / 2 - dir * (off + ws[i] / 2) * k;   // dir -1 reads from the far side toward the camera
+      off += ws[i];
+      const p = cam.P(u, v), a = cam.P(u, v - dir * .5), b = cam.P(u, v + dir * .5), d0 = cam.P(u - dir * .5, v), d1 = cam.P(u + dir * .5, v);
+      c.save();
+      c.translate(p[0], p[1]);
+      c.transform((a[0] - b[0]) * k, (a[1] - b[1]) * k, (d0[0] - d1[0]) * -k, (d0[1] - d1[1]) * -k, 0, 0);
+      c.fillText(ch, 0, 0);
+      c.restore();
+    });
     c.restore();
   }
   // The crowd behind the far side: rows of seats with fans in both teams' colours. Cached per game and size.
@@ -53356,8 +53437,8 @@ void main() {
     for (let i = 0; i < 20; i++) fill3(c, cam, rectPts(10 + i * 5, 0, 15 + i * 5, Wd), i % 2 ? "#3a8c3c" : "#33823a");
     fill3(c, cam, rectPts(0, 0, 10, Wd), g.home.primary); fill3(c, cam, rectPts(110, 0, 120, Wd), g.away.primary);
     const ezc = t => lum(t.primary) > .55 ? "rgba(0,0,0,.55)" : "rgba(255,255,255,.85)";
-    flatText(c, cam, (g.home.short || g.home.name).toUpperCase(), 5, Wd / 2, 4.2, ezc(g.home), 8.6);
-    flatText(c, cam, (g.away.short || g.away.name).toUpperCase(), 115, Wd / 2, 4.2, ezc(g.away), 8.6);
+    endZoneText(c, cam, (g.home.short || g.home.name).toUpperCase(), 5, Wd, -1, ezc(g.home));
+    endZoneText(c, cam, (g.away.short || g.away.name).toUpperCase(), 115, Wd, 1, ezc(g.away));
     const lw = Math.max(1, cam.ppu * .13), wl = "rgba(255,255,255,.92)";
     line3(c, cam, rectPts(0, 0, 120, Wd), wl, lw * 1.6, true);
     for (let y = 0; y <= 100; y += 5) line3(c, cam, [[10 + y, 0], [10 + y, Wd]], wl, y % 50 === 0 || y === 0 || y === 100 ? lw * 1.3 : lw);
@@ -54166,6 +54247,18 @@ void main() {
     box(g, X - W2 + .5, .9, Z + 4.8, .7, 1.8, .6, "#5a2a5a");
     box(g, X - W2 + .86, 1.2, Z + 4.8, .02, .9, .4, "#ff7ab8", true);
     st.solids.push([X - W2, X - W2 + .9, Z + 4.4, Z + 5.2]);
+    // r263: a betting kiosk on the left wall and a keno machine on the right, each with its own screen.
+    const kiosk = (kx, face, draw) => {
+      const k = new T.Group(); k.position.set(kx, 0, Z + .8); k.rotation.y = face; g.add(k);
+      box(k, 0, .55, 0, .7, 1.1, .5, "#1b1f2a");
+      box(k, 0, 1.12, .05, .74, .06, .58, "#d5ac62");
+      const scr = canvasPlane(k, 256, 320, 0, 1.62, .02, .62, .78, 0, draw);
+      box(k, 0, 1.62, -.03, .7, .88, .06, "#0d0f14");
+      st.solids.push([kx - .45, kx + .45, Z + .45, Z + 1.15]);
+      return scr;
+    };
+    st.kioskScreen = kiosk(X - W2 + .45, Math.PI / 2, (c, W, H) => drawKioskScreen(c, W, H));
+    st.kenoScreen = kiosk(X + W2 - .45, -Math.PI / 2, (c, W, H) => drawKenoScreen(c, W, H));
     for (const [lx, lz] of [[X - 4, Z - 1], [X + 4, Z - 1], [X, Z + 2]]) {
       const l = new T.PointLight("#ffc880", 1.15, 12, 1.6);
       l.position.set(lx, 3.4, lz);
@@ -54248,6 +54341,11 @@ void main() {
 .sb-slip{position:sticky;bottom:-16px;background:#0f131b;border:1px solid #3df5ff;border-radius:12px;padding:10px;margin-top:10px}
 .sb-slip input{width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid #2f3a52;background:#1b2130;color:#fff;font-size:16px;margin:6px 0}
 .sb-row{display:flex;gap:6px;flex-wrap:wrap}.sb-row .sb-btn{flex:1}
+.kn-grid{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin:6px 0 8px}
+.kn-n{aspect-ratio:1;border:0;border-radius:6px;background:#232a3a;color:#cfd6e4;font:700 12px system-ui;padding:0}
+.kn-n.drawn{background:#4a3a6a;color:#fff}.kn-n.pick{background:#1f6b8a;color:#fff;box-shadow:inset 0 0 0 2px #3df5ff}
+.kn-n.hit{background:#ffd45e;color:#231a06;box-shadow:0 0 8px #ffd45e}
+.kn-pay{font-size:12px;line-height:1.4;margin:8px 0;color:#cfd6e4}.kn-msg{font-weight:800;min-height:1.2em;color:#ffd45e}
 .sb-bet{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.07);font-size:13.5px}
 .sb-bet b{display:block;color:#fff}.sb-bet small{color:#8fa3c0}.sb-w{color:#7fe7a0;font-weight:800}.sb-l{color:#ff7b7b;font-weight:800}
 .sb-watch{position:fixed;inset:0;z-index:8700;background:#05070b;display:flex;flex-direction:column;color:#e8eef8;font-family:system-ui,sans-serif}
@@ -54294,9 +54392,11 @@ void main() {
   }
   function openWindow(tab = "games", sel = null) {
     settle(true);
-    const sh = sheet("🎟️ Sportsbook");
+    const atBar = st.where === "bar", fp = atBar ? 0 : freeAvail();
+    const sh = sheet(atBar ? "🎟️ Rally Room betting kiosk" : "🎟️ Sportsbook");
     const bk = book();
-    sh.append(el("p", null, "Cash " + money(B.w.cash) + " · Bets " + money(MIN_BET) + "–" + money(MAX_BET) + ". Lines close at the start. Winnings are paid when the game ends."));
+    sh.append(el("p", null, "Cash " + money(B.w.cash) + (fp > 0 ? " · Casino free play " + money(fp) : "") + " · Bets " + money(MIN_BET) + "–" + money(MAX_BET) + ". Lines close at the start. Winnings are paid when the game ends."));
+    if (atBar) sh.append(el("p", null, "Same lines as the casino window. Casino free play can only be used at the casino."));
     const tabs = el("div", "sb-tabs");
     [["games", "Games"], ["bets", "My bets (" + bk.bets.length + ")"], ["watch", "📺 Watch"]].forEach(([k, t]) => btn(tabs, t, k === tab ? "on" : "", () => openWindow(k)));
     sh.append(tabs);
@@ -54351,15 +54451,27 @@ void main() {
           slip.append(el("div", null, matchup(g)));
           const inp = el("input"); inp.type = "number"; inp.min = MIN_BET; inp.max = MAX_BET; inp.step = 1; inp.value = st.lastStake || 25;
           const win = el("p");
-          const upd = () => { const v = Number(inp.value) || 0; win.textContent = "To win " + money(Math.round(v * (decimal(odds) - 1) * 100) / 100) + " · Total payout " + money(Math.round(v * decimal(odds) * 100) / 100); };
+          let useFree = fp > 0 && st.useFree !== false;
+          const upd = () => {
+            const v = Number(inp.value) || 0, f = useFree ? Math.min(v, fp) : 0;
+            win.textContent = "To win " + money(Math.round(v * (decimal(odds) - 1) * 100) / 100) + " · Total payout " + money(Math.round((v * decimal(odds) - f) * 100) / 100)
+              + (f > 0 ? " · " + money(f) + " free play, " + money(Math.round((v - f) * 100) / 100) + " cash" : "");
+          };
           inp.oninput = upd; upd();
           slip.append(inp);
           const chips = el("div", "sb-row");
           [10, 25, 50, 100, 250].forEach(v => btn(chips, "$" + v, "", () => { inp.value = v; upd(); }));
-          slip.append(chips, win);
+          slip.append(chips);
+          if (fp > 0) {
+            const fr = el("div", "sb-row"), fb = btn(fr, "", "", () => { useFree = !useFree; st.useFree = useFree; paint(); upd(); });
+            const paint = () => { fb.textContent = (useFree ? "✅ " : "⬜ ") + "Use free play (" + money(fp) + ")"; fb.classList.toggle("on", useFree); };
+            paint();
+            slip.append(fr, el("small", null, "Free play covers the stake; a win pays the winnings on it, not the free stake back."));
+          }
+          slip.append(win);
           const row = el("div", "sb-row");
           btn(row, "Cancel", "", () => openWindow("games"));
-          btn(row, "Place bet", "gold", () => { const v = Number(inp.value); if (placeBet(g, sel.market, sel.side, v)) { st.lastStake = v; B.toast("🎟️ Bet placed: " + label + " · " + money(v)); openWindow("bets"); } });
+          btn(row, "Place bet", "gold", () => { const v = Number(inp.value); if (placeBet(g, sel.market, sel.side, v, useFree)) { st.lastStake = v; B.toast("🎟️ Bet placed: " + label + " · " + money(v) + (useFree ? " (free play used)" : "")); openWindow("bets"); } });
           slip.append(row);
           sh.append(slip);
           setTimeout(() => slip.scrollIntoView({ block: "nearest" }), 30);
@@ -54374,7 +54486,7 @@ void main() {
         const g = gameById(bet.game), row = el("div", "sb-bet"), l = el("div");
         l.append(el("b", null, bet.label + " (" + oddsStr(bet.odds) + ")"), el("small", null, bet.match + " · " + (g ? statusText(g) : "")));
         const r = el("div"); r.style.textAlign = "right";
-        r.append(el("b", null, money(bet.stake)), el("small", null, "to win " + money(Math.round(bet.stake * (decimal(bet.odds) - 1) * 100) / 100)));
+        r.append(el("b", null, money(bet.stake) + (bet.free ? " (" + money(bet.free) + " free)" : "")), el("small", null, "to win " + money(Math.round(bet.stake * (decimal(bet.odds) - 1) * 100) / 100)));
         row.append(l, r);
         if (g && gstate(g).s === "live") row.onclick = () => watch(g.id);
         body.append(row);
@@ -54414,7 +54526,7 @@ void main() {
   }
   function openBartender() {
     const sh = sheet("🍺 The Rally Room");
-    const lines = ["“Grab a stool. Every game's on, all day.”", "“The big screen always has the best game going. Tap any TV to watch.”", "“Want to put money on it? The Sportsbook window at the casino across the road takes bets.”"];
+    const lines = ["“Grab a stool. Every game's on, all day.”", "“The big screen always has the best game going. Tap any TV to watch.”", "“Want to put money on it? The betting kiosk by the wall has the same lines as the casino.”", "“Feeling lucky? The keno machine pays up to 40,000 to 1.”"];
     sh.append(el("p", null, "Bartender " + lines[Math.floor(Math.random() * lines.length)]));
     const bk = book();
     if (bk.bets.length) sh.append(el("p", null, "Your open bets: " + bk.bets.map(b => b.label).join(", ") + "."));
@@ -54430,6 +54542,135 @@ void main() {
     btn(foot, "Close", "", closePanel);
     sh.append(foot);
   }
+  // --- r263: kiosk and keno screens, and keno.
+  function drawKioskScreen(c, W, H) {
+    c.fillStyle = "#0a0c12"; c.fillRect(0, 0, W, H);
+    c.fillStyle = "#3df5ff"; c.font = "900 30px system-ui"; c.textAlign = "center"; c.textBaseline = "middle";
+    c.fillText("BET HERE", W / 2, 34);
+    c.fillStyle = "#ffd45e"; c.font = "700 18px system-ui"; c.fillText("TODAY'S LINES", W / 2, 70);
+    let y = 104;
+    for (const g of (B ? openGames().slice(0, 5) : [])) {
+      c.fillStyle = "#1a1f2c"; c.fillRect(10, y - 18, W - 20, 38);
+      c.fillStyle = "#fff"; c.font = "700 16px system-ui"; c.textAlign = "left";
+      c.fillText(ICON[g.sport] + " " + g.away.abbr + (g.sport === "mma" ? " v " : " @ ") + g.home.abbr, 18, y);
+      c.textAlign = "right"; c.fillStyle = "#ffd45e"; c.fillText(oddsStr(g.m.ml[1]), W - 18, y);
+      y += 42;
+    }
+  }
+  const KENO_PAY = {
+    1: { 1: 3.5 }, 2: { 2: 14 }, 3: { 2: 2, 3: 42 }, 4: { 2: 1, 3: 6, 4: 150 }, 5: { 3: 2, 4: 20, 5: 800 },
+    6: { 3: 1, 4: 8, 5: 100, 6: 1800 }, 7: { 3: 1, 4: 3, 5: 18, 6: 350, 7: 5000 }, 8: { 4: 2, 5: 13, 6: 80, 7: 1200, 8: 12000 },
+    9: { 4: 1, 5: 6, 6: 40, 7: 300, 8: 4000, 9: 25000 }, 10: { 0: 3, 5: 2, 6: 20, 7: 130, 8: 1200, 9: 6000, 10: 40000 }
+  };
+  const KENO_BETS = [1, 2, 5, 10, 20];
+  function kenoState() {
+    const bk = book();
+    if (!bk.keno || typeof bk.keno !== "object") bk.keno = { picks: [], bet: 2, last: [], hits: [], played: 0, paid: 0, won: 0, best: 0 };
+    return bk.keno;
+  }
+  function drawKenoScreen(c, W, H) {
+    c.fillStyle = "#150a22"; c.fillRect(0, 0, W, H);
+    c.fillStyle = "#ffcf3a"; c.font = "900 44px Georgia,serif"; c.textAlign = "center"; c.textBaseline = "middle";
+    c.shadowColor = "#ff7a2a"; c.shadowBlur = 14; c.fillText("KENO", W / 2, 36); c.shadowBlur = 0;
+    c.fillStyle = "#cbb8f0"; c.font = "700 15px system-ui"; c.fillText("LAST DRAW", W / 2, 74);
+    const k = B ? kenoState() : { last: [], picks: [] };
+    for (let i = 0; i < 20; i++) {
+      const n = k.last[i], x = 32 + (i % 5) * 48, y = 108 + Math.floor(i / 5) * 46;
+      c.fillStyle = n && k.picks.includes(n) ? "#ffd45e" : "#2d2142"; c.beginPath(); c.arc(x, y, 19, 0, 7); c.fill();
+      c.fillStyle = n && k.picks.includes(n) ? "#231a06" : "#fff"; c.font = "800 17px system-ui"; c.fillText(n ? String(n) : "–", x, y + 1);
+    }
+    c.fillStyle = "#7fe7ff"; c.font = "800 16px system-ui"; c.fillText("UP TO 40,000 TO 1", W / 2, H - 22);
+  }
+  function refreshKenoScreen() { const s = st.kenoScreen; if (s) { drawKenoScreen(s.ctx, 256, 320); s.tex.needsUpdate = true; } }
+  function openKeno() {
+    const k = kenoState();
+    const sh = sheet("🎱 Keno");
+    let drawing = false;
+    const head = el("p"); sh.append(head);
+    sh.append(el("p", null, "Pick 1 to 10 numbers. 20 of 80 are drawn. The more you catch, the more you win."));
+    const grid = el("div", "kn-grid"); sh.append(grid);
+    const cells = [];
+    for (let n = 1; n <= 80; n++) {
+      const b = el("button", "kn-n", String(n)); b.type = "button";
+      b.onclick = () => {
+        if (drawing) return;
+        const i = k.picks.indexOf(n);
+        if (i >= 0) k.picks.splice(i, 1); else if (k.picks.length < 10) k.picks.push(n); else return B.toast("Up to 10 numbers.");
+        clearDraw(); paint();
+      };
+      grid.append(b); cells.push(b);
+    }
+    const row1 = el("div", "sb-row"); sh.append(row1);
+    btn(row1, "Quick pick", "", () => {
+      if (drawing) return;
+      const n = Math.max(1, Math.min(10, k.picks.length || 5)), pool = [];
+      for (let i = 1; i <= 80; i++) pool.push(i);
+      k.picks = [];
+      while (k.picks.length < n) k.picks.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+      clearDraw(); paint();
+    });
+    btn(row1, "Clear", "", () => { if (drawing) return; k.picks = []; clearDraw(); paint(); });
+    const row2 = el("div", "sb-row"); sh.append(row2);
+    const betBtns = KENO_BETS.map(v => btn(row2, "$" + v, "", () => { if (drawing) return; k.bet = v; paint(); }));
+    const pay = el("div", "kn-pay"); sh.append(pay);
+    const msg = el("p", "kn-msg"); sh.append(msg);
+    const row3 = el("div", "sb-row"); sh.append(row3);
+    const play = btn(row3, "Play", "gold", () => run());
+    btn(row3, "Close", "", closePanel);
+    let drawn = [];
+    function clearDraw() { drawn = []; msg.textContent = ""; }
+    function paint() {
+      head.textContent = "Cash " + money(B.w.cash) + " · Played " + k.played + (k.best ? " · Best win " + money(k.best) : "");
+      cells.forEach((b, i) => {
+        const n = i + 1, p = k.picks.includes(n), d = drawn.includes(n);
+        b.className = "kn-n" + (p ? " pick" : "") + (d ? " drawn" : "") + (p && d ? " hit" : "");
+      });
+      betBtns.forEach((b, i) => b.classList.toggle("on", KENO_BETS[i] === k.bet));
+      const t = KENO_PAY[k.picks.length];
+      pay.textContent = "";
+      if (!t) pay.append(el("small", null, "Pick at least one number to see the pay table."));
+      else {
+        pay.append(el("b", null, k.picks.length + " spot" + (k.picks.length > 1 ? "s" : "") + ", $" + k.bet + " bet: "));
+        pay.append(document.createTextNode(Object.keys(t).sort((a, b) => b - a).map(c => "catch " + c + " → " + money(t[c] * k.bet)).join(" · ")));
+      }
+      play.disabled = drawing || !k.picks.length;
+    }
+    function run() {
+      if (drawing || !k.picks.length) return;
+      if (!B.spend(k.bet)) return B.toast("Not enough cash.");
+      if (B.casinoWager) B.casinoWager(k.bet);
+      const pool = [];
+      for (let i = 1; i <= 80; i++) pool.push(i);
+      const draw = [];
+      while (draw.length < 20) draw.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+      drawing = true; drawn = []; msg.textContent = "Drawing…"; paint(); B.hud();
+      let i = 0;
+      const step = () => {
+        if (st.panel !== layerRef) { finish(draw); return; }
+        drawn.push(draw[i++]);
+        const hits = drawn.filter(n => k.picks.includes(n)).length;
+        msg.textContent = "Drawn " + drawn.length + " of 20 · caught " + hits;
+        paint();
+        if (i < 20) setTimeout(step, 130); else finish(draw);
+      };
+      setTimeout(step, 200);
+    }
+    function finish(draw) {
+      const hits = draw.filter(n => k.picks.includes(n));
+      const mult = (KENO_PAY[k.picks.length] || {})[hits.length] || 0, win = Math.round(mult * k.bet * 100) / 100;
+      k.played++; k.paid += k.bet; k.last = draw; k.hits = hits;
+      if (win > 0) { k.won += win; k.best = Math.max(k.best, win); B.earn(win); }
+      drawing = false;
+      msg.textContent = "Caught " + hits.length + " of " + k.picks.length + (win > 0 ? " · You win " + money(win) + "!" : " · No win this time.");
+      if (win >= k.bet * 100) B.toast("🎱 Keno jackpot! Caught " + hits.length + " of " + k.picks.length + " · " + money(win));
+      B.save(); B.hud(); refreshKenoScreen();
+      if (st.panel === layerRef) paint();
+    }
+    const layerRef = st.panel;
+    if (k.last.length && k.picks.length) drawn = k.last.slice();
+    paint();
+  }
+
   // The live view: a big picture of the game, the scoreboard, play-by-play, lines and your bets on it.
   function closeWatch() { if (st.watch) { cancelAnimationFrame(st.watch.raf); st.watch.root.remove(); st.watch = null; } }
   function watch(id) {
@@ -54478,7 +54719,7 @@ void main() {
       const row = el("div", "sb-row"); row.style.marginTop = "10px";
       btn(row, "◀ Channel", "", () => { gi = (gi + list.length - 1) % list.length; W.last = ""; });
       btn(row, "Channel ▶", "", () => { gi = (gi + 1) % list.length; W.last = ""; });
-      if (atWindow() && s === "pre") btn(row, "Bet on it", "gold", () => { closeWatch(); openWindow("games"); });
+      if (atWindow() && s === "pre") btn(row, "Bet on it", "gold", () => { closeWatch(); st.where = st.inside ? "bar" : "casino"; openWindow("games"); });
       btn(row, "Close", "teal", closeWatch);
       body.append(row);
     };
@@ -54494,7 +54735,7 @@ void main() {
     };
     loop();
   }
-  const atWindow = () => { const p = B.le.player.position; return Math.hypot(p.x + 27.9, p.z + 88) < 4; };
+  const atWindow = () => { const p = B.le.player.position; return st.inside ? p.x > 320 : Math.hypot(p.x + 27.9, p.z + 88) < 4; };
 
   // --- Labels and actions.
   function near(x, z, r) { const p = B.le.player.position; return Math.hypot(p.x - x, p.z - z) < r; }
@@ -54505,6 +54746,8 @@ void main() {
       if (p.x < 320) return null;
       if (near(X0, Z0 + D2 - .8, 1.4)) return "Leave the Rally Room";
       if (near(X0 + 2.6, Z0 - 2.25, 1.05)) return "Talk to the bartender";
+      if (near(X0 - W2 + 1.1, Z0 + .8, 1.0)) return "Betting kiosk";
+      if (near(X0 + W2 - 1.1, Z0 + .8, 1.0)) return "Play keno";
       if (near(X0, Z0 - 2.0, 1.5)) return "Watch the big screen";
       if (near(X0 - 4.6, Z0 - 2.1, 1.4)) return tvLabel(st.tvs[1]);
       if (near(X0 + 4.9, Z0 - 2.1, 1.3)) return tvLabel(st.tvs[2]);
@@ -54533,7 +54776,9 @@ void main() {
     if (text === "Enter the Rally Room") { enter(); return true; }
     if (text === "Leave the Rally Room") { leave(); return true; }
     if (text === "Talk to the bartender") { openBartender(); return true; }
-    if (text === "Sportsbook window") { openWindow("games"); return true; }
+    if (text === "Sportsbook window") { st.where = "casino"; openWindow("games"); return true; }
+    if (text === "Betting kiosk") { st.where = "bar"; openWindow("games"); return true; }
+    if (text === "Play keno") { openKeno(); return true; }
     if (text === "Watch the big screen" || text.startsWith("Watch TV: ")) {
       const t = tvAt(text), g = t && t.game ? t.game : tvList()[0];
       watch(g.id);
@@ -54585,6 +54830,7 @@ void main() {
         else if (nearCasino) drawTvs(st.casino.tvs, now);
       }
       if (nearCasino && now - st.lastBoard > 2000) { st.lastBoard = now; drawBoard(now); }
+      if (st.inside && st.kioskScreen && !(now - (st.lastKiosk || 0) < 5000)) { st.lastKiosk = now; drawKioskScreen(st.kioskScreen.ctx, 256, 320); st.kioskScreen.tex.needsUpdate = true; }
       if (now - st.lastSettle > 2000) { st.lastSettle = now; settle(false); cheer(); }
     } catch (e) { console.warn(e); }
     if (st.people.length) {
@@ -54623,7 +54869,7 @@ void main() {
     attach, frame, label, action,
     inside: () => st.inside,
     outsideSpot: () => st.inside ? { x: EX - EW - 1.1, z: EZ } : null,
-    debug: { st, slate, gameById, gstate, settle, placeBet, grade, openWindow, watch, openBartender, enter, leave, tvList, drawGame, drawField, book, scoreAt, seg, socPlan, fbPlan, hoopsPlan, hoopsWindow, hkPlan, runPlay,
+    debug: { st, slate, gameById, gstate, settle, placeBet, grade, openWindow, watch, openBartender, openKeno, kenoState, freeAvail, clockTime, KENO_PAY, enter, leave, tvList, drawGame, drawField, book, scoreAt, seg, socPlan, fbPlan, hoopsPlan, hoopsWindow, hkPlan, runPlay,
       door: () => ({ x: EX - EW - .8, z: EZ }), simTeam, priceTeam }
   };
   if (window.__wildsBridge) attach(window.__wildsBridge);
