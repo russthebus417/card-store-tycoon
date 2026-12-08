@@ -665,7 +665,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.08-r263</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.08-r264</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -37867,16 +37867,16 @@ void main() {
     }
     var Km = null;
 
-    // r263: shop sales show as a small pill in the corner (at most 3, gone in 2.5 s) instead of the big banner.
+    // r263: shop sales show as a small pill (at most 3, gone in 2.5 s) instead of the big banner. r264: top right, under the HUD buttons, clear of the action button.
     function saleChip263(label, amount) {
       let box = document.getElementById("saleChips263");
       if (!box) {
         box = document.createElement("div"); box.id = "saleChips263";
-        box.style.cssText = "position:fixed;right:10px;bottom:calc(150px + var(--safe, 0px));z-index:19;display:flex;flex-direction:column;align-items:flex-end;gap:4px;pointer-events:none";
+        box.style.cssText = "position:fixed;right:10px;top:calc(122px + var(--safe-top, 0px));z-index:19;display:flex;flex-direction:column;align-items:flex-end;gap:4px;pointer-events:none";
         document.body.append(box);
       }
       const c = document.createElement("div");
-      c.style.cssText = "max-width:62vw;background:rgba(20,14,30,.78);border:1px solid #3f6b4a;color:#d8f5df;border-radius:999px;padding:4px 10px;font:700 12px/1.25 system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;transform:translateY(6px);transition:opacity .25s,transform .25s";
+      c.style.cssText = "max-width:56vw;background:rgba(20,14,30,.78);border:1px solid #3f6b4a;color:#d8f5df;border-radius:999px;padding:4px 10px;font:700 12px/1.25 system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;transform:translateY(6px);transition:opacity .25s,transform .25s";
       const b = document.createElement("b"); b.style.color = "#7dff9a"; b.textContent = "+" + Pe(amount) + " ";
       c.append(b, document.createTextNode(label));
       box.append(c);
@@ -52167,6 +52167,21 @@ void main() {
       }
     }
     ev.sort((a, b) => a.t - b.t);
+    // r264: baseball's bottom of the 9th follows the rules. The home side (0) doesn't bat if it already leads,
+    // and a home run that takes the lead in the bottom of the 9th ends the game on the spot (walk-off).
+    let end = 1;
+    if (g.sport === "baseball") {
+      const B9 = 16 / 18, away = ev.filter(e => e.side === 1).reduce((s, e) => s + e.pts, 0);
+      let home = ev.filter(e => e.side === 0 && e.t < B9).reduce((s, e) => s + e.pts, 0);
+      if (home > away) { for (let i = ev.length - 1; i >= 0; i--) if (ev[i].side === 0 && ev[i].t >= B9) ev.splice(i, 1); end = 17 / 18; }
+      else {
+        const late = ev.filter(e => e.side === 0 && e.t >= B9);
+        for (const e of late) {
+          home += e.pts;
+          if (home > away) { e.walkoff = true; end = Math.min(.999, e.t + .012); ev.splice(0, ev.length, ...ev.filter(x => !(x.side === 0 && x.t > e.t))); break; }
+        }
+      }
+    }
     const sc = [0, 0];
     ev.forEach(e => { sc[e.side] += e.pts; });
     let ot = false;
@@ -52181,7 +52196,7 @@ void main() {
       } else { ev.push({ t: .998, side, pts, ot: true }); sc[side] += pts; }
       ev.sort((a, b) => a.t - b.t);
     }
-    return { ev, score: sc, ot };
+    return { ev, score: sc, ot, end };
   }
   function simFight(g, r) {
     const R = g.rounds, ev = [], pA = g.pWin;
@@ -52295,7 +52310,7 @@ void main() {
         g.res = simTeam(g, rng(hash("play" + id)));
         const nr = rng(hash("names" + id));
         g.res.ev.forEach(e => { const tm = e.side ? a : h; e.who = scorer(tm, nr); const vs = VERBS[sport][e.pts] || ["scores"]; e.verb = pick(vs, nr); });
-        g.end = 1;
+        g.end = g.res.end || 1;
       }
       if (sport === "mma") g.end = g.res.end;
       games.push(g);
@@ -55820,7 +55835,9 @@ void main() {
           for (let b = 0; b < P; b++) {
             let lead = sec === "H" ? head[b] : null;
             if (sec === "S") {
-              const r1 = rng() < (road ? .45 : .35) ? runBar(rng, notes, prev, rng() < .5 ? 8 : 12, rng() < .5 ? 0 : 4) : melodyBar(rng, notes, chordPcsOf(sp.root, sp.prog[b]), sp.root, prev, rhythms, { leap: .25 });
+              // r264: the bar band's solo stays melodic (no fast scale runs, no blue-note clashes over the chords).
+              const soloNotes = road ? scaleNotes(sp.root, PENT_MIN, 62, 84) : notes;
+              const r1 = !road && rng() < .35 ? runBar(rng, notes, prev, rng() < .5 ? 8 : 12, rng() < .5 ? 0 : 4) : melodyBar(rng, soloNotes, chordPcsOf(sp.root, sp.prog[b]), sp.root, prev, rhythms, { leap: road ? .12 : .25 });
               lead = r1.notes; prev = r1.last;
             }
             plan.push({ sec, c: sp.prog[b], lead });
@@ -56101,11 +56118,12 @@ void main() {
         if (i % 2 === 0) mDrum(bus, tt, "h", .022);
         if (i === 0 && barNo % 8 === 0) mDrum(bus, t, "c", .05);
         const lastOfSec = !plan[barNo + 1] || plan[barNo + 1].sec !== bar.sec;
-        if (lastOfSec && i >= 12) tom(bus, t, 190 - (i - 12) * 28, .2);
+        // r264: a light snare pickup into the next section (the old falling tom fill sounded like a breakdown).
+        if (lastOfSec && (i === 13 || i === 14 || i === 15)) mDrum(bus, t, "s", i === 15 ? .1 : .06);
         for (const [st, d, n] of bar.lead || []) if (st === i) {
           const at = shuffle && st % 4 === 2 ? t + sd * .34 : t;
           if (bar.sec === "H" && shuffle) aOrgan(bus, at, d * sd * .85, n, .03);
-          else aGuitar(m, at, d * sd * .95, n, d >= 4 ? .1 : .085, d >= 6 ? 1 : 0);
+          else aGuitar(m, at, d * sd * .95, n, d >= 4 ? .075 : .065, 0);
         }
       } else if (sp.style === "expo") {
         // Show-floor pop: four on the floor, offbeat hats, octave bass, vibes arpeggio, piano stabs, a bright lead.
