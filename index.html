@@ -57344,6 +57344,8 @@ void main() {
     return { id: c.id, lv: route.lv[1] + (c.guardian ? 2 : 1), story: true };
   }
   function rollWild(route) {
+    const roam = rollRoam(route);
+    if (roam) return roam;
     const story = rollStory(route);
     if (story) return story;
     const table = encounterTable(route, conditionsFor(route));
@@ -59283,7 +59285,10 @@ void main() {
     return false;
   }
   function sideFrame(now) {
+    const ev = eventToday();
+    if (ev && world.current && !today().done.evNote) { today().done.evNote = true; B.toast(ev.icon + " Today in the Wilds: " + ev.name + "! See Keeper › Missions."); }
     missionFrame();
+    rivalFrame();
     for (const g of world.sideGates || []) {
       if (!g.area.group.visible) continue;
       const open = sideOpen(g.road);
@@ -59342,6 +59347,11 @@ void main() {
     });
     if (!area.next) for (let x = -half; x <= half; x += 2.4) tree(lit, x, area.z1 + 1.5, seeded(57 + x * 7), 1.2, THEMES[town.theme]);
     if (town.mission) missionGiver(area, info, L, town);
+    if (town.key === "farwatch") {
+      const sp = L.folk[3] || { x: L.streetX(zc) - 4, z: zc - 6, s: -1 };
+      const npc = addNpc(info, { kind: "rivalTown", name: RIVAL, x: sp.x, z: sp.z, yaw: sp.s > 0 ? -Math.PI / 2 : Math.PI / 2, look: RIVAL_LOOK });
+      npc.hidden = () => !rivalDone(RIVAL_MEETS.length - 1);
+    }
   }
 
   // Mossgate's Well barrier (r256): across the trail at the south end of Hollowroot Wood.
@@ -59429,6 +59439,7 @@ void main() {
         look: LOOKS[(area.index * 2 + i) % LOOKS.length] });
       keepClear.push([x, z, 1.5, 1.5]);
     });
+    placeRival(area, info, pathX);
 
     // A supply satchel or two to find.
     for (let i = 0; i < 2; i++) {
@@ -60221,6 +60232,7 @@ void main() {
     }
     close();
     questTick("fish");
+    eventFish();
     const table = fishTable(route);
     if (Math.random() < .72 && table.length && alive()) {
       await talk("", "You hooked something big!");
@@ -60581,6 +60593,8 @@ void main() {
   function mapTab(h) {
     const q = S();
     const star = starToday();
+    const roamG = roamToday();
+    if (roamG && !today().done.roam) h.body.append(el("p", "wq-rumor", "🐾 Rumor: the guardian " + roamG.name + " was seen wandering " + roamG.areaName + " today."));
     if (star) h.body.append(el("p", "wq-rumor", "★ Rumor: a famous " + B.sports.sportName(star.star.sport) + " player was spotted on " + AREAS.find(a => a.key === star.area).name + " today."));
     const next = TOWNS.findIndex((t, i) => !t.final && !q.sigils.includes(i));
     h.body.append(el("p", "wq-muted", "Only places you've walked near show up. Explore off the path to fill in the map." + (next >= 0 ? " Next: the " + TOWNS[next].family + " Well in " + TOWNS[next].name + "." : "")));
@@ -61499,6 +61513,400 @@ void main() {
     const road = SIDE_ROADS.find(r => r.town.key === key);
     GIVERS[id] = { name: m.giver, town: road ? road.town.name : key, house: "" };
   }));
+  // --- The rival (r273) ------------------------------------------------------------------------------
+  // Sable Quinn started the same day you did and keeps turning up on the road south, a little stronger
+  // each time. Their partner is the starter that beats yours. Five meetings, then a daily rematch in Farwatch.
+  const RIVAL = "Sable Quinn";
+  const RIVAL_LOOK = { coat: "#7a3a8a", cape: "#3a1e4a", hat: "cap", hatColor: "#f2c84a", hair: "#2a1e14", staff: "#f2c84a" };
+  const RIVAL_MEETS = [
+    { area: "route1", need: q => q.flags.started, size: 2, lv: [6, 8],
+      hi: ["Hey! You're the other new keeper. Ilse said someone picked a partner today too.", "I'm Sable. Sable Quinn. I'm going to win all six sigils, so we might as well find out who's better right now!"],
+      win: ["Okay, okay, you got me. First battle doesn't count. Well, it counts. But I'll get you next time!"], lose: ["Ha! Told you. See you down the road, keeper!"] },
+    { area: "route2b", need: q => q.sigils.length >= 1, size: 3, lv: [12, 14],
+      hi: ["There you are! I got my Grove sigil the same day as you. Bryony said I was 'enthusiastic'. I think that's good?", "My team's grown. Let's see if yours has kept up!"],
+      win: ["You're really good, you know that? Annoyingly good.", "I'm heading to Tidewater. Race you!"], lose: ["Yes! One each. Now it's a real rivalry!"] },
+    { area: "route4b", need: q => q.sigils.length >= 2, size: 4, lv: [20, 22],
+      hi: ["Two sigils each. Lighthouse Bluffs is where keepers always fight, did you know? It's tradition. I just made it up.", "Ready?"],
+      win: ["I lost again, but did you see my partner's last move? That's new. I'm getting closer."], lose: ["The bluffs are mine! Okay, back to training. You too."] },
+    { area: "route8b", need: q => q.sigils.length >= 4, size: 5, lv: [34, 36],
+      hi: ["Four sigils. I heard about the Stillhands too. Silas Mourne, right? If he tries anything at a Well while I'm there, he's getting a battle.", "But first: you."],
+      win: ["You've fought Stillhands and Wardens and me, and you still won. Fine. I'll train on the ridge for a while."], lose: ["Ha! Windgap Ridge, Sable Quinn, victorious. Write it down."] },
+    { area: "route12b", need: q => q.sigils.length >= 6, size: 6, lv: [48, 50], rare: true,
+      hi: ["Six sigils. Both of us. Just the Aurora Summit left.", "Whoever wins this one walks up the mountain first. No pressure.", "Okay, a little pressure. Let's go!"],
+      win: ["...You go first. You earned it. Go show Crownmorrow what a keeper from the card shop can do.", "I'll be right behind you. Always am."], lose: ["I won! I actually won. You can still go up, of course. Just... behind me, a bit."] }
+  ];
+  function rivalPartner() {
+    const q = S(), card = B.w.collection.find(c => c.id === q.partner), info = card && W().dna(card);
+    const mine = info ? info.creatureId : [1, 26, 51][hashStr(String(q.partner || "x")) % 3];
+    return mine === 1 ? 26 : mine === 26 ? 51 : mine === 51 ? 1 : [1, 26, 51][hashStr(String(mine)) % 3];
+  }
+  function rivalTeam(meet) {
+    const M = typeof meet === "number" ? RIVAL_MEETS[meet] : meet, r = seeded(hashStr("rival:" + rivalPartner()));
+    const partner = rivalPartner(), pf = W().roster[partner - 1].family;
+    const fams = ["Grove", "Tide", "Ember", "Stone", "Gale", "Dusk"].filter(f => f !== pf);
+    // The same companions each time (seeded), one more per meeting; a Rare for the last.
+    const pool = W().roster.filter(c => c.id <= 150 && fams.includes(c.family) && ["C", "U"].includes(basePrint(c.id)?.tier));
+    const mates = [];
+    for (let g = 0; mates.length < 4 && g < 300; g++) { const c = pool[Math.floor(r() * pool.length)]; if (c && !mates.includes(c.id) && !mates.some(id => W().roster[id - 1].family === c.family)) mates.push(c.id); }
+    const rares = W().roster.filter(c => c.id <= 150 && c.family === fams[Math.floor(r() * fams.length)] && basePrint(c.id)?.tier === "R");
+    const team = mates.slice(0, M.size - 1 - (M.rare ? 1 : 0));
+    if (M.rare && rares.length) team.push(rares[Math.floor(r() * rares.length)].id);
+    team.push(partner);
+    return team.map((id, k) => ({ id, lv: M.lv[0] + Math.round((M.lv[1] - M.lv[0]) * k / Math.max(1, team.length - 1)) }));
+  }
+  const rivalDone = i => !!S().flags["rival:" + i];
+  const rivalCurrent = () => { const q = S(); for (let i = 0; i < RIVAL_MEETS.length; i++) if (!rivalDone(i)) return RIVAL_MEETS[i].need(q) ? i : -1; return -1; };
+  function placeRival(area, info, pathX) {
+    const i = RIVAL_MEETS.findIndex(m => m.area === area.key);
+    if (i < 0) return;
+    const z = (area.z0 + area.z1) / 2 + 6, x = pathX(z) + 1.2;
+    const npc = addNpc(info, { kind: "rival", meet: i, name: RIVAL, x, z, yaw: 0, look: RIVAL_LOOK });
+    info.solids.pop();
+    npc.hidden = () => rivalCurrent() !== i;
+  }
+  let rivalCool = 0;
+  function rivalFrame() {
+    if (busy() || engaged || world.interior || performance.now() < rivalCool) return;
+    const p = B.le.player.position;
+    for (const npc of world.npcs) {
+      if (npc.kind !== "rival" || npc.hidden() || !npc.area.group.visible) continue;
+      if (Math.hypot(p.x - npc.mesh.position.x, p.z - npc.mesh.position.z) < 4.2) { rivalCool = performance.now() + 15000; rivalFight(npc.meet, npc); return; }
+    }
+  }
+  async function rivalFight(i, npc) {
+    const q = S(), M = typeof i === "number" ? RIVAL_MEETS[i] : i, p = B.le.player.position;
+    if (npc) npc.mesh.rotation.y = Math.atan2(p.x - npc.mesh.position.x, p.z - npc.mesh.position.z);
+    await talk(RIVAL, M.hi);
+    const foes = rivalTeam(M).map((c, k) => trainerBattler("rival" + (typeof i === "number" ? i : "x"), c.id, c.lv, k));
+    const res = await battle({ kind: typeof i === "number" && i === RIVAL_MEETS.length - 1 ? "leader" : "trainer", foes, trainer: RIVAL, area: world.current });
+    if (res.outcome === "win") {
+      q.stats.trainers++;
+      q.stats.rival = (q.stats.rival || 0) + 1;
+      const coins = typeof i === "number" ? 30 + i * 45 : Math.round(M.lv[1] * 3);
+      if (typeof i === "number") {
+        q.flags["rival:" + i] = true;
+        rankXp(80 + i * 60, "rival");
+        addCash(coins);
+        const items = [{ tonic: 3 }, { grand: 2 }, { revive: 2 }, { ether: 2 }, { flask: 2 }][i];
+        Object.entries(items).forEach(([k, n]) => addItem(k, n));
+        if (i === RIVAL_MEETS.length - 1) grantPacks(RARE_PACK, 1);
+      }
+      save();
+      sfx("win");
+      await talk(RIVAL, M.win);
+      if (typeof i !== "number") {
+        addCash(coins);
+        const rare = Math.random() < LEADER_REMATCH_RARE;
+        if (rare) grantPacks(RARE_PACK, 1);
+        save();
+        await talk("", "You got " + money(coins) + " Wellcoins" + (rare ? " and a Wellspring Rare Pack!" : "."));
+        if (rare) await offerOpen([[RARE_PACK, 1]]);
+      } else {
+        await talk("", "You got " + money(coins) + " Wellcoins and some supplies from Sable" + (i === RIVAL_MEETS.length - 1 ? ", plus a Wellspring Rare Pack." : "."));
+        if (i === RIVAL_MEETS.length - 1) await offerOpen([[RARE_PACK, 1]]);
+      }
+    } else if (res.outcome === "lose") {
+      await talk(RIVAL, M.lose);
+      await blackout();
+    }
+    if (npc) npc.mesh.rotation.y = npc.yaw;
+  }
+  // After the story: Sable joins the Farwatch expedition and battles once a day, at your level.
+  async function rivalRematch(npc) {
+    const q = S(), day = today(), lv = Math.max(52, Math.min(MAX_LV, levelCap() - 2));
+    if (!rivalDone(RIVAL_MEETS.length - 1)) return talk(RIVAL, ["Farwatch! I came up the trail after you. Don't tell Ysolde I'm not on the expedition list."]);
+    if (day.done["rival"]) return talk(RIVAL, ["One a day, keeper. My team needs its beauty sleep. So does yours, honestly."]);
+    const ok = await choose(RIVAL, "Up for our daily battle?", [{ label: "Let's battle!", value: 1 }, { label: "Not now", value: 0 }]);
+    if (!ok) return talk(RIVAL, "Tomorrow, then!");
+    day.done["rival"] = true;
+    const meet = { size: 6, lv: [lv - 2, lv + 1], rare: true, hi: ["Same as always. Best team wins!"],
+      win: ["Again! Somehow. Tomorrow I'm winning, I've decided."], lose: ["Hah! Sable Quinn: rematch champion. Tomorrow, keeper."] };
+    await rivalFight(meet, npc);
+  }
+  // --- Card requests (r273) ---------------------------------------------------------------------
+  // Shop customers ask for particular Wildbound creature cards and pay well over book value (in shop cash).
+  // Three a day, picked from the types of the towns you've reached, each with a hint of where it lives.
+  // The board opens from the shop's 📋 button and from Keeper › Orders.
+  const REQ_WHO = ["Mrs. Albright", "a kid with a lunchbox", "Coach Ramos", "a collector in a trench coat", "Deb from the diner", "a nervous dad",
+    "two teenagers", "a retired Warden", "Mr. Okafor", "a girl in a Mosskip hoodie", "the mail carrier", "a binder collector"];
+  function requestsToday() {
+    const q = S(), day = B.day();
+    if (!q.requests || q.requests.day !== day) {
+      const r = seeded(7717 + day * 53), fams = TOWNS.filter(t => !t.final && q.visited.includes(t.key)).map(t => t.family);
+      if (!fams.length) fams.push("Grove");
+      const tiers = q.sigils.length >= 3 ? ["C", "U", "U", "R"] : ["C", "C", "U"], list = [];
+      for (let k = 0, g = 0; list.length < 3 && g < 300; g++) {
+        const tier = tiers[Math.floor(r() * tiers.length)];
+        const pool = W().roster.filter(c => c.id <= 150 && fams.includes(c.family) && basePrint(c.id)?.tier === tier);
+        const c = pool[Math.floor(r() * pool.length)];
+        if (!c || list.some(x => x.id === c.id)) continue;
+        const shimmer = list.length === 2 && r() < .3;
+        list.push({ id: c.id, shimmer, mult: Math.round((2 + r() * .8 + (shimmer ? .8 : 0)) * 10) / 10, who: REQ_WHO[Math.floor(r() * REQ_WHO.length)] });
+      }
+      q.requests = { day, list, done: [] };
+    }
+    return q.requests;
+  }
+  function requestMatches(req) {
+    const q = S();
+    return (B.w.collection || []).filter(c => c.wildboundPrintId && c.id !== q.partner && W().dna(c)?.creatureId === req.id && (!req.shimmer || (c.finish && c.finish !== "standard")))
+      .sort((a, b) => B.sports.value(a) - B.sports.value(b));
+  }
+  const requestPay = (req, card) => Math.max(10, Math.round(B.sports.value(card) * req.mult));
+  function whereLives(id) {
+    const seen = new Set(), out = [];
+    for (const a of AREAS) {
+      if (a.kind !== "route" || seen.has(a.name)) continue;
+      if (encounterTable(a.route).some(e => e.id === id)) { seen.add(a.name); out.push(a.name.split(" · ").pop()); }
+      if (out.length >= 3) break;
+    }
+    return out;
+  }
+  function requestsBody(body, refresh) {
+    const R = requestsToday();
+    body.append(el("p", "wq-muted", "Customers at your shop are looking for these Wildbound creature cards. Hand one over from your collection and they pay well over book value, in shop cash. New requests every day."));
+    R.list.forEach((req, i) => {
+      const c = W().roster[req.id - 1], row = el("div", "wq-req");
+      row.style.cssText = "display:flex;gap:10px;align-items:center;padding:8px;margin:6px 0;border-radius:10px;background:rgba(255,255,255,.06)";
+      const img = el("img");
+      img.src = sprite(req.id);
+      img.style.cssText = "width:54px;height:54px;image-rendering:pixelated;flex:none";
+      const txt = el("div");
+      txt.style.flex = "1";
+      const done = R.done.includes(i), matches = done ? [] : requestMatches(req);
+      txt.append(el("b", "", c.name + (req.shimmer ? " (shimmer: reverse, holo or better)" : "")));
+      txt.append(el("div", "wq-muted", c.family + " · asked by " + req.who + " · pays " + req.mult + "× book value"));
+      const where = whereLives(req.id);
+      txt.append(el("div", "wq-muted", where.length ? "Lives on: " + where.join(", ") : "Rarely seen in the Wilds. Try packs."));
+      row.append(img, txt);
+      if (done) row.append(el("b", "", "✓ Sold"));
+      else if (matches.length) {
+        const card = matches[0], pay = requestPay(req, card);
+        button(row, "Sell for " + cashStr(pay), async () => {
+          const ok = await choose("Card request", "Sell your " + c.name + " (" + (card.finish || "standard") + ") to " + req.who + " for " + cashStr(pay) + "?", [{ label: "Sell it", value: 1 }, { label: "Keep it", value: 0 }]);
+          if (!ok) return;
+          const q = S(), ix = B.w.collection.indexOf(card);
+          if (ix < 0) return;
+          B.w.collection.splice(ix, 1);
+          q.party = q.party.filter(id => id !== card.id);
+          delete q.mons[card.id];
+          R.done.push(i);
+          B.earn(pay);
+          q.stats.requests = (q.stats.requests || 0) + 1;
+          if (world) rankXp(40, "request");
+          B.save();
+          B.hud();
+          sfx("coin");
+          B.toast(req.who + " paid " + cashStr(pay) + " for your " + c.name + "!");
+          refresh();
+        });
+      } else row.append(el("span", "wq-muted", "None yet"));
+      body.append(row);
+    });
+  }
+  function requestsPanel() {
+    if (busy()) return;
+    const h = panel("📋 Card requests");
+    const draw = () => { h.body.innerHTML = ""; requestsBody(h.body, draw); };
+    draw();
+  }
+  function requestsButton() {
+    const host = document.querySelector(".view-btns");
+    if (!host || document.getElementById("btnRequests")) return;
+    const b = document.createElement("button");
+    b.className = "pill";
+    b.id = "btnRequests";
+    b.type = "button";
+    b.setAttribute("aria-label", "Card requests");
+    b.textContent = "📋";
+    b.onclick = () => requestsPanel();
+    host.append(b);
+  }
+  // --- Wellspring Nursery (r273) -------------------------------------------------------------------
+  // Leave two copies of the same creature with any Wellspring keeper (their cards stay in your collection).
+  // Two in-game days later a new copy waits there: Lv 5, DNA leaning toward the better parent, and a small
+  // chance it comes out shimmering (reverse holo, or holo rarer still). One at a time.
+  const NURSERY_DAYS = 2;
+  const nurseryCost = () => 120 + 40 * S().sigils.length;
+  const dnaOf = card => W().dna(card)?.total || 0;
+  function nurseryHatch(n) {
+    const print = basePrint(n.creatureId), target = Math.max(n.a, n.b) + 3;
+    const roll = Math.random(), finish = roll < .015 ? "holo" : roll < .07 ? "reverse" : "standard", cands = [];
+    for (let k = 0; k < 12; k++) cands.push(B.mint(print, finish));
+    cands.sort((x, y) => Math.abs(dnaOf(x) - target) - Math.abs(dnaOf(y) - target));
+    return cands[Math.floor(Math.random() * 3)];
+  }
+  async function nursery(info) {
+    const q = S(), n = q.nursery, day = B.day();
+    if (n) {
+      const c = W().roster[n.creatureId - 1];
+      if (day < n.ready) return talk("Wellspring keeper", ["Your two " + c.name + " are paddling in the nursery pool.", "Come back " + (n.ready - day === 1 ? "tomorrow" : "in " + (n.ready - day) + " days") + ". Any Wellspring will do; the pools are all connected."]);
+      const card = nurseryHatch(n);
+      B.w.collection.push(card);
+      q.mons[card.id] = { lv: 5, xp: 0 };
+      q.nursery = null;
+      q.stats.nursery = (q.stats.nursery || 0) + 1;
+      rankXp(60, "nursery");
+      save();
+      sfx("rare", .8);
+      await talk("Wellspring keeper", ["Oh, wonderful timing! Look who's come out of the nursery pool."]);
+      await cardReveal(card, { title: "A new " + c.name + "!", sub: "Raised in the nursery from parents with DNA " + n.a + " and " + n.b + ". It's in your collection at Lv 5.", badge: card.finish !== "standard" ? "SHIMMER" : "NURSERY" });
+      window.__cstCheckSets?.();
+      return;
+    }
+    const by = {};
+    (B.w.collection || []).forEach(card => {
+      const info2 = card.wildboundPrintId && W().dna(card);
+      if (!info2 || info2.creatureId > 150 || card.id === q.partner) return;
+      (by[info2.creatureId] || (by[info2.creatureId] = [])).push(card);
+    });
+    const ids = Object.keys(by).map(Number).filter(id => by[id].length >= 2).sort((a, b) => a - b);
+    await talk("Wellspring keeper", ["The nursery pool raises new creatures from wellwater and two copies of the same kind.", "Leave me two copies for " + NURSERY_DAYS + " days and a new one will be waiting, a lot like the stronger parent. Their cards stay with you; the pool only needs their echo."]);
+    if (!ids.length) return talk("Wellspring keeper", "You'll need two copies of the same creature first. Your partner stays out of it, of course.");
+    const cost = nurseryCost();
+    const id = await choose("Nursery", "Which creature? (costs " + money(cost) + " Wellcoins)", [...ids.slice(0, 24).map(id => ({ label: W().roster[id - 1].name, sub: by[id].length + " copies · best DNA " + Math.max(...by[id].map(dnaOf)), value: id, img: sprite(id) })), { label: "Never mind", value: 0 }]);
+    if (!id) return;
+    if (!spendCoins(cost)) return talk("Wellspring keeper", "That's " + money(cost) + " Wellcoins, and you're a little short.");
+    const pair = by[id].sort((a, b) => dnaOf(b) - dnaOf(a)).slice(0, 2);
+    q.nursery = { creatureId: id, a: dnaOf(pair[0]), b: dnaOf(pair[1]), ready: day + NURSERY_DAYS };
+    save();
+    await talk("Wellspring keeper", ["Your two best " + W().roster[id - 1].name + " (DNA " + q.nursery.a + " and " + q.nursery.b + ") are in the pool.", "Come back in " + NURSERY_DAYS + " days."]);
+  }
+  // --- Weekly events, roaming guardians and lead extras (r273) ------------------------------------
+  // One day a week (day 7, 14, 21...) something is on, rotating: a catching contest (score your best wild
+  // card of the day: DNA plus finish), a fishing tournament (count your catches) or the Wellspring Festival
+  // (double Wellcoins from wild wins, and every Wellspring keeper has a gift). Prizes are claimed in
+  // Keeper › Missions.
+  const EVENTS = {
+    contest: { name: "Catching Contest", icon: "🏅", desc: "Your best wild creature card earned today scores its DNA total, plus 10 for reverse holo, 20 for holo and 40 for Super Rare or better. Score 55 for a Booster, 68 for a Wellspring Rare Pack." },
+    fishing: { name: "Fishing Tournament", icon: "🎣", desc: "Count your catches today (anything you reel in). 4 catches win a Booster, 8 win a Wellspring Rare Pack. You need a Keeper's Rod." },
+    festival: { name: "Wellspring Festival", icon: "🏮", desc: "Wild wins pay double Wellcoins all day, and every Wellspring keeper has a festival gift for you (once)." }
+  };
+  function eventToday() {
+    const day = B.day();
+    if (day % 7 !== 0 || day < 7) return null;
+    const kind = ["contest", "fishing", "festival"][Math.floor(day / 7) % 3];
+    return { kind, day, ...EVENTS[kind] };
+  }
+  function eventState() {
+    const q = S(), ev = eventToday();
+    if (!ev) return null;
+    if (!q.event || q.event.day !== ev.day) q.event = { day: ev.day, kind: ev.kind, best: 0, count: 0, claimed: 0, gift: false };
+    return q.event;
+  }
+  function eventCatch(card) {
+    const st = eventState();
+    if (!st || st.kind !== "contest") return;
+    const pr = W().printsById[card.wildboundPrintId], f = card.finish || "standard";
+    const score = (W().dna(card)?.total || 0) + (pr && !["C", "U", "R"].includes(pr.tier) ? 40 : f === "holo" ? 20 : f === "reverse" ? 10 : 0);
+    if (score > st.best) { st.best = score; B.toast("🏅 Contest score: " + score + "!"); }
+  }
+  function eventFish() {
+    const st = eventState();
+    if (!st || st.kind !== "fishing") return;
+    st.count++;
+    B.toast("🎣 Tournament catches: " + st.count);
+  }
+  const eventPrizeTier = st => st.kind === "contest" ? (st.best >= 68 ? 2 : st.best >= 55 ? 1 : 0) : st.kind === "fishing" ? (st.count >= 8 ? 2 : st.count >= 4 ? 1 : 0) : 0;
+  async function eventClaim() {
+    const st = eventState();
+    if (!st) return;
+    const tier = eventPrizeTier(st);
+    if (tier <= st.claimed) return;
+    const packs = [];
+    if (st.claimed < 1 && tier >= 1) { grantPacks(BOOSTER, 1); packs.push([BOOSTER, 1]); }
+    if (tier >= 2) { grantPacks(RARE_PACK, 1); packs.push([RARE_PACK, 1]); }
+    st.claimed = tier;
+    rankXp(100 * tier, "event");
+    save();
+    sfx("win");
+    await talk("", "Event prize: " + packs.map(p => p[0] === BOOSTER ? "a Wildbound Booster" : "a Wellspring Rare Pack").join(" and ") + "!");
+    await offerOpen(packs);
+  }
+  async function festivalGift() {
+    const st = eventState();
+    if (!st || st.kind !== "festival" || st.gift) return false;
+    st.gift = true;
+    addItem("goldberry", 1);
+    addCash(60);
+    save();
+    sfx("rare", .7);
+    await talk("Wellspring keeper", ["Happy Festival, keeper! The lanterns are lit in every town tonight.", "Here's a Goldberry and " + money(60) + " Wellcoins from all of us at the Wellsprings."]);
+    return true;
+  }
+  function eventBox(h) {
+    const ev = eventToday(), day = B.day(), q = S();
+    const box = el("div", "wq-forecast");
+    if (!ev) {
+      const next = Math.max(7, Math.ceil((day + 1) / 7) * 7), kind = ["contest", "fishing", "festival"][Math.floor(next / 7) % 3];
+      box.append(el("b", "", "This week's event"), el("span", "", EVENTS[kind].icon + " " + EVENTS[kind].name + " on day " + next + (next - day === 1 ? " (tomorrow)" : " (in " + (next - day) + " days)") + "."));
+      h.body.append(box);
+      return;
+    }
+    const st = eventState(), tier = eventPrizeTier(st);
+    box.append(el("b", "", ev.icon + " Today: " + ev.name), el("span", "", ev.desc));
+    if (ev.kind === "contest") box.append(el("span", "", "Your best score today: " + st.best));
+    if (ev.kind === "fishing") box.append(el("span", "", "Your catches today: " + st.count));
+    if (ev.kind !== "festival") {
+      if (tier > st.claimed) button(box, "Claim prize", async () => { await eventClaim(); box.remove(); eventBox(h); });
+      else if (st.claimed) box.append(el("small", "", "Prize claimed" + (st.claimed < 2 ? ". Keep going for the bigger one!" : ".")));
+    }
+    h.body.append(box);
+  }
+  // Roaming guardians: each day one of the story guardians wanders onto a route you can reach.
+  function roamToday() {
+    const q = S(), list = W().roster.filter(c => c.story && c.guardian && W().storyAvailable(c));
+    if (!list.length) return null;
+    const day = B.day(), r = seeded(day * 613 + 29), reach = Math.min(6, q.sigils.length);
+    const areas = AREAS.slice(0, MAIN_AREAS).filter(a => a.kind === "route" && a.index <= Math.max(1, reach));
+    if (!areas.length) return null;
+    const c = list[Math.floor(r() * list.length)], a = areas[Math.floor(r() * areas.length)];
+    return { id: c.id, name: c.name, area: a.key, areaName: a.name, lv: a.route.lv[1] + 4 };
+  }
+  function rollRoam(route) {
+    const g = roamToday();
+    if (!g || g.area !== route.key || today().done.roam || Math.random() >= .07) return null;
+    return { id: g.id, lv: g.lv, story: true, roaming: true };
+  }
+  // The lead creature: finds things on the way, reacts to the weather and night, and perks up near rare creatures.
+  function leadExtras(lead, cid) {
+    const q = S(), p = B.le.player.position, name = W().roster[cid - 1].name;
+    const L = world.leadX || (world.leadX = { x: p.x, z: p.z, dist: 0, mood: "", area: "" });
+    L.dist += Math.min(3, Math.hypot(p.x - L.x, p.z - L.z));
+    L.x = p.x; L.z = p.z;
+    const a = world.current, route = a && a.kind === "route" ? a.route : null;
+    if (L.dist > 140) {
+      L.dist = 0;
+      const day = today();
+      if (route && (day.leadFinds || 0) < 6 && Math.random() < .4) {
+        day.leadFinds = (day.leadFinds || 0) + 1;
+        const r = Math.random();
+        if (r < .35) { addItem("sunberry", 1); B.toast(name + " sniffed out a Sunberry!"); }
+        else if (r < .55) { addItem("mintberry", 1); B.toast(name + " dug up a Mintberry!"); }
+        else if (r < .75) { const c = 4 + Math.floor(Math.random() * 8); addCash(c); B.toast(name + " found " + money(c) + " Wellcoins in the grass!"); }
+        else if (r < .92) { addItem("tonic", 1); B.toast(name + " found a dropped Tonic!"); }
+        else { addItem("wellshard", 1); B.toast(name + " found a Wellshard!"); }
+        save();
+      }
+    }
+    if (!a) return;
+    const fam = a.family || "Grove", wx = weatherHere(fam), mood = a.key + ":" + wx + ":" + (isNight() ? "n" : "d");
+    if (mood !== L.mood) {
+      const first = !L.mood;
+      L.mood = mood;
+      if (!first && Math.random() < .5) {
+        const lines = { rain: "shakes the rain off its back.", mist: "stays close to you in the mist.", wind: "leans into the wind.", ash: "sneezes at the falling ash.",
+          dust: "squints through the dust.", snow: "pounces at the snowflakes.", clear: isNight() ? "looks up at the stars." : "trots happily in the sun." };
+        B.toast(name + " " + (lines[wx] || lines.clear));
+      }
+    }
+    if (L.area !== a.key) {
+      L.area = a.key;
+      const g = roamToday(), info = world.areas.find(i => i.area === a), dayS = today();
+      const alpha = info && (info.spots || []).some(sp => sp.type === "alpha" && spotOpen(sp, q, dayS));
+      if ((g && g.area === a.key && !dayS.done.roam) || alpha) setTimeout(() => B.toast(name + " perks up and sniffs the air... something rare is close by!"), 1600);
+    }
+  }
   // --- Town missions (r273) ---------------------------------------------------------------
   function missionStep(key) { return MISSIONS[key].steps.find(id => sideState(id)?.s !== 2) || null; }
   function beatReady(d) {
@@ -62657,12 +63065,15 @@ void main() {
   async function wellspring(info) {
     const q = S();
     const town = info.area.town;
+    await festivalGift();
     const v = await choose("Wellspring keeper", "Welcome to the " + town.name + " Wellspring. Rest your team in the wellwater?", [
       { label: "Rest my team", value: "rest" },
       { label: "Travel by kite post", value: "travel", disabled: q.visited.length < 2 },
+      { label: "Nursery", value: "nursery", sub: q.nursery ? (B.day() >= q.nursery.ready ? "Something's waiting for you!" : "Your pair is in the pool") : "Raise a new copy from two" },
       { label: "Go back to my shop", value: "shop" },
       { label: "Not now", value: "" }
     ]);
+    if (v === "nursery") return nursery(info);
     if (v === "rest") {
       healAll();
       q.lastHeal = town.key;
@@ -64298,7 +64709,8 @@ void main() {
       q.stats.wilds++;
       const found = scavenge(res.party);
       questTick("wild", foe);
-      const winCoins = Math.round(3 + foe.lv * .6);
+      const winCoins = Math.round((3 + foe.lv * .6) * (eventToday()?.kind === "festival" ? 2 : 1));
+      if (foe.info && roamToday()?.id === foe.info.creatureId) today().done.roam = true;
       addCash(winCoins);
       B.toast("+" + money(winCoins) + " Wellcoins");
       const day = today();
@@ -64364,6 +64776,7 @@ void main() {
     prize.id = card.id;
     const owned = (B.w.collection || []).filter(c => c.wildboundPrintId === prize.wildboundPrintId && (c.finish || "standard") === prize.finish).length;
     B.w.collection.push(prize);
+    eventCatch(prize);
     q.mons[prize.id] = { lv: foe.lv, xp: 0 };
     q.stats.cards++;
     if (label) q.stats.variations++;
@@ -64621,6 +65034,8 @@ void main() {
     if (npc.kind === "resident") return residentTalk(npc);
     if (npc.kind === "sideGuard") return sideGuardTalk(npc);
     if (npc.kind === "mission") return missionTalk(npc);
+    if (npc.kind === "rival") return rivalFight(npc.meet, npc);
+    if (npc.kind === "rivalTown") return rivalRematch(npc);
     if (npc.kind === "missionBoss") return missionBossTalk(npc);
     if (npc.kind === "trial") return trialTalk(npc);
     if (npc.kind === "trialFolk") return trialFolkTalk(npc);
@@ -65189,7 +65604,7 @@ void main() {
     const h = panel("Keeper");
     const tabs = el("div", "wq-tabs");
     h.body.before(tabs);
-    const tabNames = [["team", "Team"], ["bag", "Bag"], ["quests", "Missions"], ["research", "Research"], ["map", "Map"], ["journey", "Journey"], ["guide", "📖 Guide"]];
+    const tabNames = [["team", "Team"], ["bag", "Bag"], ["quests", "Missions"], ["research", "Research"], ["map", "Map"], ["orders", "📋 Orders"], ["journey", "Journey"], ["guide", "📖 Guide"]];
     const show = name => {
       tab = name;
       tabs.innerHTML = "";
@@ -65202,6 +65617,7 @@ void main() {
       else if (tab === "map") mapTab(h);
       else if (tab === "research") researchTab(h);
       else if (tab === "guide") renderGuide(h.body, { ch: -1, pg: 0 });
+      else if (tab === "orders") requestsBody(h.body, () => show("orders"));
       else journeyTab(h);
     };
     show(tab);
@@ -65407,6 +65823,7 @@ void main() {
     const p = B.le.player.position;
     const show = !!cid && inside && !battleOn && !fading;
     if (!show) { if (f) f.visible = false; return; }
+    try { leadExtras(lead, cid); } catch (e) { console.warn(e); }
     if (!f) {
       f = world.follower = new T.Sprite(new T.SpriteMaterial({ transparent: true, alphaTest: .1 }));
       f.center.set(.5, 0);
@@ -65684,6 +66101,12 @@ void main() {
         det.append(el("small", "wq-muted", "✓ done · ↩ found it, take it back · … asked · · not met yet. Every trial room also has two spots worth searching."));
         h.body.append(det);
       }
+    }
+    eventBox(h);
+    // r273: the rival.
+    if (q.flags.started) {
+      const met = RIVAL_MEETS.filter((m, i) => rivalDone(i)).length, cur = rivalCurrent();
+      h.body.append(el("p", "wq-muted", "Rival · " + RIVAL + ": beaten " + met + " of " + RIVAL_MEETS.length + (cur >= 0 ? ". Sable is waiting on " + AREAS.find(a => a.key === RIVAL_MEETS[cur].area).name + "." : met === RIVAL_MEETS.length ? ". Sable battles once a day in Farwatch." : ". Sable is somewhere further down the road.")));
     }
     // r273: town missions in the towns without a Well.
     Object.entries(MISSIONS).forEach(([key, m]) => {
@@ -67084,6 +67507,7 @@ void main() {
     mixTeams();
     buildWorld();
     ensureUi();
+    requestsButton();
     bridge.le.scene.userData.wildsCollision = (x, z) => collide(x, z);
   }
 
@@ -67129,7 +67553,7 @@ void main() {
     routes: ROUTES,
     // Story creatures live in the Wildbound script (storyCreatures / storyPrints).
     debug: {
-      teleport(z, x = 0) { placeAt(x, z, Math.PI); }, collide, npcTalk, missions: MISSIONS, missionTeam, missionStep,
+      teleport(z, x = 0) { placeAt(x, z, Math.PI); }, collide, npcTalk, eventToday, eventState, roamToday, nursery, requestsToday, requestsPanel, requestMatches, rivalTeam, rivalCurrent, missions: MISSIONS, missionTeam, missionStep,
       wild(id, lv) { return wildEncounter(ROUTES[0], { id, lv }); },
       roll: (i = 0) => rollWild(ROUTES[i]), weatherFor, weatherHere, conditionsFor, encounterTable,
       spots: () => world.areas.flatMap(i => i.spots || []), useSpot, fishTable, alphaFor, mapTab,
