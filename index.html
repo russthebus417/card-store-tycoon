@@ -37867,16 +37867,16 @@ void main() {
     }
     var Km = null;
 
-    // r263: shop sales show as a small pill in the corner (at most 3, gone in 2.5 s) instead of the big banner.
+    // r263: shop sales show as a small pill (at most 3, gone in 2.5 s) instead of the big banner. r264: top right, under the HUD buttons, clear of the action button.
     function saleChip263(label, amount) {
       let box = document.getElementById("saleChips263");
       if (!box) {
         box = document.createElement("div"); box.id = "saleChips263";
-        box.style.cssText = "position:fixed;right:10px;bottom:calc(150px + var(--safe, 0px));z-index:19;display:flex;flex-direction:column;align-items:flex-end;gap:4px;pointer-events:none";
+        box.style.cssText = "position:fixed;right:10px;top:calc(122px + var(--safe-top, 0px));z-index:19;display:flex;flex-direction:column;align-items:flex-end;gap:4px;pointer-events:none";
         document.body.append(box);
       }
       const c = document.createElement("div");
-      c.style.cssText = "max-width:62vw;background:rgba(20,14,30,.78);border:1px solid #3f6b4a;color:#d8f5df;border-radius:999px;padding:4px 10px;font:700 12px/1.25 system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;transform:translateY(6px);transition:opacity .25s,transform .25s";
+      c.style.cssText = "max-width:56vw;background:rgba(20,14,30,.78);border:1px solid #3f6b4a;color:#d8f5df;border-radius:999px;padding:4px 10px;font:700 12px/1.25 system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;transform:translateY(6px);transition:opacity .25s,transform .25s";
       const b = document.createElement("b"); b.style.color = "#7dff9a"; b.textContent = "+" + Pe(amount) + " ";
       c.append(b, document.createTextNode(label));
       box.append(c);
@@ -52167,6 +52167,21 @@ void main() {
       }
     }
     ev.sort((a, b) => a.t - b.t);
+    // r264: baseball's bottom of the 9th follows the rules. The home side (0) doesn't bat if it already leads,
+    // and a home run that takes the lead in the bottom of the 9th ends the game on the spot (walk-off).
+    let end = 1;
+    if (g.sport === "baseball") {
+      const B9 = 16 / 18, away = ev.filter(e => e.side === 1).reduce((s, e) => s + e.pts, 0);
+      let home = ev.filter(e => e.side === 0 && e.t < B9).reduce((s, e) => s + e.pts, 0);
+      if (home > away) { for (let i = ev.length - 1; i >= 0; i--) if (ev[i].side === 0 && ev[i].t >= B9) ev.splice(i, 1); end = 17 / 18; }
+      else {
+        const late = ev.filter(e => e.side === 0 && e.t >= B9);
+        for (const e of late) {
+          home += e.pts;
+          if (home > away) { e.walkoff = true; end = Math.min(.999, e.t + .012); ev.splice(0, ev.length, ...ev.filter(x => !(x.side === 0 && x.t > e.t))); break; }
+        }
+      }
+    }
     const sc = [0, 0];
     ev.forEach(e => { sc[e.side] += e.pts; });
     let ot = false;
@@ -52181,7 +52196,7 @@ void main() {
       } else { ev.push({ t: .998, side, pts, ot: true }); sc[side] += pts; }
       ev.sort((a, b) => a.t - b.t);
     }
-    return { ev, score: sc, ot };
+    return { ev, score: sc, ot, end };
   }
   function simFight(g, r) {
     const R = g.rounds, ev = [], pA = g.pWin;
@@ -52295,7 +52310,7 @@ void main() {
         g.res = simTeam(g, rng(hash("play" + id)));
         const nr = rng(hash("names" + id));
         g.res.ev.forEach(e => { const tm = e.side ? a : h; e.who = scorer(tm, nr); const vs = VERBS[sport][e.pts] || ["scores"]; e.verb = pick(vs, nr); });
-        g.end = 1;
+        g.end = g.res.end || 1;
       }
       if (sport === "mma") g.end = g.res.end;
       games.push(g);
