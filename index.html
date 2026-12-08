@@ -665,7 +665,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.08-r271</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.08-r272</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -52880,14 +52880,24 @@ void main() {
   // ---- r259: broadcast-style TV pictures. A raised side-on camera follows the play over a field drawn
   // to real proportions (units are yards for football, metres for the rest). Each possession is played
   // out from a seed: passes, drives, shots and goals land exactly on the scoring plays.
+  // r272: possessions alternate, and the first one after a score always goes to the team that didn't score
+  // (after a football safety, the team that scored gets the ball back on the free kick). The number of
+  // possessions between two scores is nudged by one when needed so both ends line up.
   function seg(g, f, per) {
     const ev = g.res.ev;
-    let prev = 0, next = null;
-    for (const e of ev) { if (e.t <= f) prev = e.t; else { next = e; break; } }
+    let prev = 0, prevE = null, next = null;
+    for (const e of ev) { if (e.t <= f) { prev = e.t; prevE = e; } else { next = e; break; } }
     const end = next ? next.t : 1, span = Math.max(.0001, end - prev);
-    const n = Math.max(1, Math.round(span * per)), x = Math.min(n - 1e-6, (f - prev) / span * n), k = Math.floor(x);
-    const lastSide = next ? next.side : (hash(g.id + "p" + Math.floor(prev * 1000)) & 1);
-    const side = (n - 1 - k) % 2 === 0 ? lastSide : 1 - lastSide;
+    const offOf = e => g.sport === "football" && e.pts === 2 ? 1 - e.side : e.side;   // who had the ball on the scoring play
+    let n = Math.max(1, Math.round(span * per));
+    if (prevE && next) {
+      const odd = (1 - offOf(prevE)) === offOf(next);
+      if ((n % 2 === 1) !== odd) n += n > 1 && span * per < n ? -1 : 1;
+    }
+    const x = Math.min(n - 1e-6, (f - prev) / span * n), k = Math.floor(x);
+    const off = next ? ((n - 1 - k) % 2 === 0 ? offOf(next) : 1 - offOf(next))
+      : prevE ? (k % 2 === 0 ? 1 - offOf(prevE) : offOf(prevE)) : ((hash(g.id + "p0") & 1) ^ (k & 1));
+    const side = next && k === n - 1 && g.sport === "football" && next.pts === 2 ? 1 - off : off;
     return { side, u: x - k, k, n, scoring: !!next && k === n - 1, next, seed: hash(g.id + ":" + Math.round(prev * 1e6) + ":" + k), f0: prev + span * k / n, f1: prev + span * (k + 1) / n };
   }
   // r269: smooth hand-offs between plays. A frame holds world positions (pos), a team per player (team(i)), the
@@ -53260,7 +53270,7 @@ void main() {
   // Planned in metres from the attacking side's own end boards (x, goal line to attack at 57.65) and across (y, centre 13).
   // Finishes: point slap shots through traffic, wrist shots from the slot, one-timers, rebounds, breakaways, wraparounds;
   // or dump-ins, big hits along the boards, saves, misses and blocks. Possessions after a goal start with a faceoff.
-  const HK = { L: 61, Wd: 26, R: 8.5, gl: 57.65 };
+  const HK = { L: 61, Wd: 26, R: 8.5, gl: 57.65, hw: 1.25, hh: 1.5, dp: 1.5 };   // r272: the goal is drawn a bit bigger than real so the net reads on TV
   function rinkIn(p, m = 1.2) {
     const { L, Wd, R } = HK; let [u, v] = p;
     u = Math.max(m, Math.min(L - m, u)); v = Math.max(m, Math.min(Wd - m, v));
@@ -53318,20 +53328,20 @@ void main() {
       step(4, mid, { [fwd]: mid }, { act: "pass", j: fwd });
       step(5, entry, {}, { act: "dr", to: entry });
     }
-    const gy = 12.2 + r() * 1.6, gh = .1 + r() * .9;
+    const gy = 12.15 + r() * 1.7, gh = .15 + r() * 1.05;
     const shoot = (from, w, extra = {}) => {
       const keepY = 13 + (from[1] - 13) * .15;
       let to, kmv;
-      if (out === "goal") { to = [gl + .55, gy, gh]; kmv = [gl - .9, lerp(keepY, gy, .4)]; }
+      if (out === "goal") { to = [gl + .7, gy, gh]; kmv = [gl - .9, lerp(keepY, gy, .4)]; }
       else if (out === "save") { to = [gl - .9, keepY + (gy - 13) * .3, gh]; kmv = [gl - .9, to[1]]; }
       else if (out === "wide") { to = [HK.L - 1, gy < 13 ? 10.6 - r() * 2 : 15.4 + r() * 2, .2]; kmv = [gl - .9, keepY]; }
       else { const bi = press(from); to = [from[0] + 2.5, from[1] + (13 - from[1]) * .15, .2]; extra = { ...extra, [bi]: [to[0] + .3, to[1]] }; kmv = [gl - .9, keepY]; }
       const st = step(w, out === "block" ? to : from, { 6: kmv, ...extra }, { act: "shot", shot: 1, to, h0: .05, pk: Math.min(.5, gh * .4), save: out === "save" ? 1 : 0, butterfly: out === "save" || out === "goal" ? 1 : 0, j: out === "save" && fin !== "rebound" ? 6 : undefined }, { noPress: true });
       if (out === "goal") {
-        put(2, null, { act: "loose", to: [gl + 1, gy, 0], net: 1 });
+        put(2, null, { act: "loose", to: [gl + 1.15, gy, .05], net: 1 });
         const sc = cur[st.byIdx ?? 4] || cur[4], boards = rinkIn([gl - 6, gy < 13 ? 1.5 : 24.5]), m = {};
         for (let i = 1; i < 6; i++) m[i] = i === scorer ? boards : rinkIn([lerp(cur[i][0], boards[0] - 1.5, .6), lerp(cur[i][1], boards[1], .5)]);
-        put(10, m, { act: "loose", to: [gl + 1, gy, 0], celeb: 1 });
+        put(10, m, { act: "loose", to: [gl + 1.15, gy, .05], celeb: 1 });
       } else if (out === "save") { put(5, null, { cover: 1 }); }
       else if (out === "wide") { const bk = rinkIn([HK.L - 2, to[1] < 13 ? 4 : 22]); step(6, bk, {}, { act: "loose", to: [bk[0], bk[1], 0] }); }
       else { const lo = rinkIn([from[0] - 4, from[1] + (r() < .5 ? 5 : -5)]); step(6, lo, {}, { act: "loose", to: [lo[0], lo[1], 0] }); }
@@ -53370,7 +53380,7 @@ void main() {
       put(3, { 6: [gl - 1.6, deke2[1]] }, { act: "dr", to: deke2, deke: 1 });
       scorer = j; shoot(deke2, 3);
     } else if (fin === "wrap") {
-      const s = r() < .5 ? 1 : -1, b1 = rinkIn([gl + 1.6, 13 - 3 * s], .9), b2 = rinkIn([gl + 1.6, 13 + 2.6 * s], .9), tuck = [gl - .4, 13 + 1.4 * s];
+      const s = r() < .5 ? 1 : -1, b1 = rinkIn([gl + 2.1, 13 - 3 * s], .9), b2 = rinkIn([gl + 2.1, 13 + 2.6 * s], .9), tuck = [gl - .4, 13 + 1.4 * s];
       step(4, b1, {}, { act: "dr", to: b1 });
       step(4, b2, { 6: [gl - .9, 13 - .6 * s] }, { act: "dr", to: b2 });
       scorer = pl.hold; shoot(tuck, 3);
@@ -53437,14 +53447,25 @@ void main() {
     flatText(c, cam, g.home.abbr, L / 2, 13, 2.2, "rgba(30,50,90,.35)", 7.5);
     c.restore();
     const atk = side ? 0 : 1, bulge = st.net || st.celeb ? .35 : 0;
+    // r272: a bigger goal with a grey mesh net. The back and far side are drawn before the players and puck,
+    // the top and near side after, so a goal puck sits inside the netting; a red goal light flashes on a goal.
     const goal = (s, front) => {
-      const gl = s ? L - 3.35 : 3.35, bb = s === atk ? bulge : 0, bk = s ? gl + 1.12 + bb : gl - 1.12 - bb, v0 = 13 - .915, v1 = 13 + .915, hh = 1.22;
+      const gl = s ? L - 3.35 : 3.35, d = s ? 1 : -1, bb = s === atk ? bulge : 0, { hw, hh, dp } = HK, v0 = 13 - hw, v1 = 13 + hw;
+      const bk = gl + d * (dp + bb), md = gl + d * dp * .45, th = hh * .95, mlw = Math.max(.5, lw * .45), mesh = "rgba(95,105,120,.75)", net = "rgba(225,230,238,.38)";
+      const side = v => { fill3(c, cam, [[gl, v, 0], [gl, v, hh], [md, v, th], [bk, v, 0]], net); for (let i = 1; i < 5; i++) { const t = i / 5; line3(c, cam, [[gl + (md - gl) * t, v, hh + (th - hh) * t], [gl + (bk - gl) * t, v, 0]], mesh, mlw); } for (let i = 1; i < 4; i++) { const t = i / 4; line3(c, cam, [[gl, v, hh * t], [lerp(bk, md, t), v, th * t]], mesh, mlw); } line3(c, cam, [[gl, v, hh], [md, v, th], [bk, v, 0]], mesh, mlw * 1.4); };
       if (!front) {
-        c.globalAlpha = .7;
-        for (let i = 0; i <= 5; i++) { const v = lerp(v0, v1, i / 5); line3(c, cam, [[gl, v, hh], [bk, v, hh * .7], [bk, v, 0]], "#f5f7fa", Math.max(.5, lw * .5)); }
-        line3(c, cam, [[gl, v0, hh], [bk, v0, hh * .7], [bk, v0, 0], [gl, v0, 0]], "#f5f7fa", Math.max(.5, lw * .5));
-        c.globalAlpha = 1;
-      } else line3(c, cam, [[gl, v0, 0], [gl, v0, hh], [gl, v1, hh], [gl, v1, 0]], "#d42a2a", Math.max(1.5, cam.ppu * .16));
+        if (s === atk && (st.net || st.celeb) && Math.floor(now / 180) % 2 === 0) { const [lx, ly, ls] = cam.P(gl + d * (dp + 1.6), 13, 2.7); const gr = c.createRadialGradient(lx, ly, 0, lx, ly, ls * 2.2); gr.addColorStop(0, "rgba(255,40,40,.95)"); gr.addColorStop(1, "rgba(255,40,40,0)"); c.fillStyle = gr; c.fillRect(lx - ls * 2.2, ly - ls * 2.2, ls * 4.4, ls * 4.4); }
+        fill3(c, cam, [[md, v0, th], [md, v1, th], [bk, v1, 0], [bk, v0, 0]], net);
+        for (let i = 0; i <= 6; i++) { const v = lerp(v0, v1, i / 6); line3(c, cam, [[md, v, th], [bk, v, 0]], mesh, mlw); }
+        for (let i = 1; i < 4; i++) { const t = i / 4; line3(c, cam, [[lerp(bk, md, t), v0, th * t], [lerp(bk, md, t), v1, th * t]], mesh, mlw); }
+        side(v0);
+        line3(c, cam, [[gl, v0, 0], [bk, v0, 0], [bk, v1, 0], [gl, v1, 0]], "#d42a2a", Math.max(1, cam.ppu * .08));
+      } else {
+        fill3(c, cam, [[gl, v0, hh], [gl, v1, hh], [md, v1, th], [md, v0, th]], net);
+        for (let i = 0; i <= 6; i++) { const v = lerp(v0, v1, i / 6); line3(c, cam, [[gl, v, hh], [md, v, th]], mesh, mlw); }
+        side(v1);
+        line3(c, cam, [[gl, v0, 0], [gl, v0, hh], [gl, v1, hh], [gl, v1, 0]], "#d42a2a", Math.max(1.5, cam.ppu * .16));
+      }
     };
     goal(0, false); goal(1, false);
     const people = [], sh = st.act === "shot" ? res.by : -1;
@@ -53531,27 +53552,39 @@ void main() {
   const HOOP_WIN = 1 / 40, HOOP_PRE = .62, HOOP_DROP = .8;
   function hoopsWindow(g, f) {
     const k = Math.floor(f / HOOP_WIN), a = k * HOOP_WIN, b = a + HOOP_WIN, u = clamp01((f - a) / HOOP_WIN);
+    // r272: the teams take turns (one play each), so nobody gets the ball twice in a row. A play shows the biggest
+    // basket that team scored since its last play (its own window and the one before), or a miss/steal/block/charge.
+    const side = (k + (hash(g.id + "hb") & 1)) & 1;
     let e = null;
-    for (const x of g.res.ev) { if (x.t >= b) break; if (x.t >= a && (!e || x.pts >= e.pts)) e = x; }
+    for (const x of g.res.ev) { if (x.t >= b) break; if (x.side === side && x.t >= a - HOOP_WIN && (!e || x.pts >= e.pts)) e = x; }
     const seed = hash(g.id + "hw" + k);
-    return { k, a, b, u, e, side: e ? e.side : (seed >> 3) & 1, seed };
+    return { k, a, b, u, e, side, seed };
   }
   // What the screens show: basketball catches up when the shot on screen drops; everything else is the live score.
   function shownScore(g, f) { return g.sport === "basketball" && gstate(g).s === "live" ? hoopsScore(g, f) : scoreAt(g, f); }
-  function hoopsScore(g, f) { const w = hoopsWindow(g, f); return scoreAt(g, w.u >= HOOP_DROP ? w.b - 1e-12 : w.a - 1e-12); }
+  // r272: each team's points go up when its own play's shot drops (its windows alternate with the other team's).
+  function hoopsScore(g, f) {
+    const w = hoopsWindow(g, f), sc = [0, 0];
+    for (const s of [0, 1]) {
+      const lim = w.side === s ? (w.u >= HOOP_DROP ? w.b : w.a - HOOP_WIN) : w.a;
+      for (const e of g.res.ev) { if (e.t >= lim) break; if (e.side === s) sc[s] += e.pts; }
+    }
+    return sc;
+  }
   const hoopsPlanCache = new Map();
   function hoopsPlan(g, w) {
     const key = g.id + ":" + w.k;
     if (hoopsPlanCache.has(key)) return hoopsPlanCache.get(key);
     if (hoopsPlanCache.size > 60) hoopsPlanCache.clear();
     const r = rng(w.seed), pick = a => a[Math.floor(r() * a.length)], m = r() < .5 ? -1 : 1;
-    const pts = w.e ? w.e.pts : 0;
+    const pts = w.e ? w.e.pts : 0, putback = (pts === 2 && r() < .5) || (pts === 3 && r() < .3);   // r272: a missed shot, an offensive rebound, then the basket (a putback, or a kick-out three)
     const S = { top: [8.7, 0], lw: [6.4, -5.1 * m], rw: [6.4, 5.1 * m], lc: [.9, -7 * m], rc: [.9, 7 * m], le: [5.7, -2.4 * m], re: [5.7, 2.4 * m], lb: [1.9, -2.5 * m], rb: [1.9, 2.5 * m] };
     const forms = [["top", "lw", "rw", "lc", "rb"], ["top", "lc", "rc", "le", "re"], ["top", "lw", "rc", "lb", "rb"], ["top", "rw", "lc", "re", "lb"]];
     const form = pick(forms).map(k => S[k].slice());
     let kind;
     if (pts === 1) kind = "ft";
     else if (pts === 3) kind = pick(["swing3", "swing3", "kick3", "iso", "break", "skip3"]);
+    else if (putback) kind = pick(["pnrPull", "iso", "swing3", "kick3"]);
     else if (pts === 2) kind = pick(["pnrRoll", "pnrPull", "drive", "post", "backdoor", "iso", "break", "drive", "pnrRoll"]);
     else kind = pick(["swing3", "kick3", "pnrRoll", "pnrPull", "drive", "post", "backdoor", "iso", "break", "skip3"]);
     const three = pts === 3 || (pts === 0 && ["swing3", "kick3", "skip3"].includes(kind)) || (pts === 0 && r() < .3);
@@ -53625,6 +53658,14 @@ void main() {
       else if (r() < .5) { put(3, null, { act: "dr", to: [1.7, .5] }); fin = r() < .5 ? "dunk" : "lay"; }
       else { put(3, { 1: [1.9, -1.3 * m] }, { act: "pass", j: 1, h0: 1.2, h1: 1.6, pk: .5 }); fin = r() < .6 ? "dunk" : "lay"; }
     }
+    if (putback) {
+      const h1 = pl.hold, s1 = cur[h1].slice(), d1 = Math.hypot(s1[0] - 1.575, s1[1]);
+      put(12, null, { act: "shot", fin: "jump", to: [1.95, (r() - .5) * .5, 3.12], h0: 2.5, pk: .9 + d1 * .12 });
+      const big = h1 === 4 ? 3 : 4, spot = [2.1 + r() * .6, (r() - .5) * 1.8];
+      put(6, { [big]: spot }, { act: "loose", to: [spot[0], spot[1], 2.5], pk: .9, j: big, reb: 1 });
+      if (pts === 3) { const j = h1 === 0 ? 1 : 0, out = r() < .5 ? [8.7, (r() - .5) * 2] : [6.3, (r() < .5 ? -5.2 : 5.2)]; put(5, { [j]: out }, { act: "pass", j, h0: 2.3, h1: 1.2, pk: .4 }); }
+      else fin = r() < .5 ? "dunk" : "lay";
+    }
     // The finish.
     const h = pl.hold, sp = cur[h].slice(), dist = Math.hypot(sp[0] - 1.575, sp[1]);
     const h0 = { jump: 2.5, lay: 2.7, dunk: 3.0, hook: 2.7, set: 2.3 }[fin], pk = { jump: .9 + dist * .12, lay: .6, dunk: .12, hook: 1.1, set: 1.0 }[fin];
@@ -53646,7 +53687,7 @@ void main() {
     }
     fitShot(pl.steps, HOOP_PRE, HOOP_DROP);
     return keep(pl.steps, start, kind, fin, end);
-    function keep(steps, st, kd, fn, en) { const v = { steps, start: st, kind: kd, fin: fn, end: en }; hoopsPlanCache.set(key, v); return v; }
+    function keep(steps, st, kd, fn, en) { const v = { steps, start: st, kind: kd, fin: fn, end: en, pb: putback && en === "make" }; hoopsPlanCache.set(key, v); return v; }
   }
   function hoopsFrame(g, f, now) {
     const L = 28.65, Wd = 15.24, w = hoopsWindow(g, f), plan = hoopsPlan(g, w), res = runPlay(plan.steps, plan.start, 0, w.u);
@@ -54362,7 +54403,7 @@ void main() {
         return d && w.u > d[1] ? { e: { side: 1 - w.side }, text: d[0], small: true, age: (w.u - d[1]) / (1 - d[1]) } : null;
       }
       if (w.u < HOOP_DROP) return null;
-      const pl = hoopsPlan(g, w), text = w.e.pts === 3 ? "3 PTS" : pl.fin === "dunk" ? "SLAM DUNK" : "";
+      const pl = hoopsPlan(g, w), text = w.e.pts === 3 ? "3 PTS" : pl.fin === "dunk" ? (pl.pb ? "PUTBACK DUNK" : "SLAM DUNK") : pl.pb ? "PUTBACK" : "";
       return text ? { e: w.e, text, small: true, age: (w.u - HOOP_DROP) / (1 - HOOP_DROP) } : null;
     }
     const win = { mma: .03, basketball: .007, football: .008, soccer: .013, hockey: .012, baseball: .009 }[g.sport];
