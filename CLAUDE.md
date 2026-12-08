@@ -60,7 +60,7 @@ Display:
 Lives in `<script id="wilds-quest">` (`window.WildsQuest`). The main script hands it a bridge (`window.__wildsBridge`: Three.js classes, `le`, `w`, save, toast, cash, `mintWildboundCopy`, card images) from `buildWilds97()`, and calls `WildsQuest.frame/label/action` through the old `wilds*97` shims. `paused()` also checks `WildsQuest.busy()`.
 
 - **Map:** through the gate at the south end of the road (realm is z < −300). 7 towns and 6 routes run south: Mossgate (Grove Well), Tidewater (Tide), Emberfall (Ember), Stonehollow (Stone), Galecrest (Gale), Duskmere (Dusk), then Aurora Summit (Crownmorrow shrine). Each town has a Wellspring (heal, kite-post travel, back to shop) and a Keeper Mart (except Aurora).
-- **Progress:** each town's south exit is barred until its Warden is beaten. Wardens need their 2 keepers beaten first. Route keepers battle on sight.
+- **Progress:** each town's south exit is barred until its Warden is beaten, except Mossgate (r256): its barrier stands at the south end of Hollowroot Wood (`trailBarrier`), so Route 1 (Lv 2–5) and the wood (Lv 4–7) are open for training before Bryony. Wardens need their 2 keepers beaten first (and their trial, r243). Walking up to a locked barrier shows what's next (`barrierHint`, `sigilNextStep`). Route keepers battle on sight.
 - **Team:** up to 6 Wildbound creature cards from the collection. Battles use each copy's Wild DNA (stats, 4 moves, trait). Levels/XP/HP/uses are saved per card id in `w.wildsQuest.mons`. Starter choice: Mosskip, Coalcoot or Puddlewink (Lv 6).
 - **Rewards:** beating a wild creature adds that exact copy (same id, so same DNA) to the collection at its level, with the same odds as pulling that card from a Booster (r231): Reverse Holo 8%, Holo 2%, Super Rare print 1% (the pack's 5% hit slot ÷ 5 cards; 40% holo), Special Illustration Rare 0.1% if the creature has one (40% holo) (`rollVariation`, reads `Wildbound.hitOdds`). First Warden win: sigil, cash, 3 Wildbound Boosters, 35% chance of a Wellspring Rare Pack. Daily rematches and Crownmorrow give a pack.
 - **Wellspring Rare Pack** (`wildbound-wells-rare`): not sold; hit slot is always Super Rare or better. `Wildbound.storyPrints` (empty) is where story-exclusive creatures/cards will go; they can appear in this pack.
@@ -245,7 +245,7 @@ Code is the "Long-term progress" block before the hook-up in wilds-quest. The go
 
 Code is the "Trials" block before `padTeams` in wilds-quest.
 - **Every Well town has a trial** that must be cleared before its Warden accepts a first challenge (`wardenTalk` checks `q.flags["trial:" + town]`; players who already have that sigil aren't blocked). `TRIALS`: Rootdeep Hollow (Mossgate cave, 2 rooms), S.S. Saltwind Star (Tidewater cruise ship, 3), Cinderdeep Mine (Emberfall, 3), Keeper's Spire (Stonehollow trainer tower, 4 floors), Galewright Windmill (Galecrest, 3), Gloamhaven Manor (Duskmere haunted manor, 3).
-- **Entrance** on the east side of town, south of the Well arena (since r252 the Mine, Spire and Manor are in side towns instead; see round 17) (`buildTrialEntrance`, `world.trialDoors`), with a themed building and a name plate.
+- **Entrance** on the east side of town, just south of the Well hall, with a signpost by the street pointing to it (r256) (since r252 the Mine, Spire and Manor are in side towns instead; see round 17) (`buildTrialEntrance`, `world.trialDoors`), with a themed building and a name plate.
 - **The ship needs a boarding pass** (`q.flags["pass:ship"]`), given by Ferryman Osk at the Ferry House on Route 2 (`ferryPassTalk`); the purser's assistant turns you away without one.
 - **Rooms** are built one at a time at x = 560 beside the town (`buildTrialRoom`, `world.interior.trial`), 14 × 18, themed dressing along the walls and a clear middle lane. Keepers spot you like route keepers (`trialSight`); the way on ("Go deeper", "Climb the stairs"…) opens once a room's keepers are beaten (`q.beaten`). The last room has a wellwater basin (free heal) and the trial master.
 - **Teams** (`trialTeams`, seeded): keepers 2/2/3/3/4/4 creatures at the town keepers' levels (+1 after the first room), Common/Uncommon of the town's type (30% a second type); the master 3/3/4/4/5/5 at the Warden's lowest level −1, with a Rare ace of the town's type from Tidewater on (Uncommon in Mossgate).
@@ -283,6 +283,10 @@ Code: the "Keeper's Field Guide" block before `keeperMenu` in wilds-quest.
 - **Where it opens:** Keeper › 📖 Guide tab; Warden Ilse's "Open the Field Guide" topic, and she offers it right after the starter; the shop's ❓ help has a "Wildbound & the Wilds guide" button (`WildsQuest.guide(chapterId)`).
 - **First-time tips** (`TIPS`, `queueTip`, `firstTips` in `frame()`): one short talk box the first time you reach a route, a landmark, a town past Mossgate, a side road gate, a side town, a trial entrance, or night. Flags `q.flags["tip:" + key]`; "Tips at new places" on the contents page sets `q.flags.noTips`.
 - Keep the guide's text in step when rules change (it reads numbers like the level cap, card limit and day pass live, but the wording is written by hand).
+
+#### Item info (r255)
+
+- **Press and hold** (or right-click) an item in the battle bag or in Keeper › Bag to see a card with what it does: heal/cure/revive amounts, how many you have, Mart price or sell price, where it can be used, where to get it, and (in battle) what it would do for the creature that's out right now. A normal tap still uses the item. Code: `itemFacts`, `itemNotes`, `itemInfoBox`, `holdFor` (before `itemUsable` in wilds-quest).
 
 ### Story creatures (Wellspring storyline)
 
