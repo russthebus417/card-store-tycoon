@@ -509,7 +509,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
 .card-row{position:relative;align-items:center;flex-wrap:nowrap}.card-row .flip-small{flex:0 0 36px}.flip-small{width:36px!important;height:36px!important;min-height:36px!important;min-width:36px!important;padding:0!important;border-radius:50%!important;font-size:20px!important;line-height:1!important;background:#433556!important;color:white!important;display:inline-flex!important;align-items:center;justify-content:center}.inspect-tools{display:flex;justify-content:center;align-items:center;gap:8px;margin:0 auto 8px}.inspect-tools .inspect-tilt-btn{margin:0}
 
 #hud{gap:5px}#hud>div:first-child{flex:1;min-width:0}.view-btns{flex-wrap:wrap;gap:4px}.view-btns .pill{padding:6px 8px;font-size:.7rem}.icon-row{flex:0 0 auto;display:grid;grid-template-columns:repeat(2,34px);gap:4px}.icon-btn{width:34px;height:34px;font-size:1rem}.cash-box{padding:7px 9px}.cash{font-size:1.2rem}.meta{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.product-art{display:block;width:100%;height:100px;object-fit:contain;margin-bottom:5px}.rip-wrapper{position:relative;width:130px;height:190px;margin:12px auto;overflow:visible}.rip-wrapper img{width:100%;height:100%;object-fit:contain}.rip-top,.rip-bottom{position:absolute;inset:0;transition:transform .45s,opacity .45s}.rip-top{clip-path:polygon(0 0,100% 0,100% 23%,0 23%)}.rip-bottom{clip-path:polygon(0 23%,100% 23%,100% 100%,0 100%)}.ripping .rip-top{transform:translate(45px,-70px) rotate(25deg);opacity:0}.ripping .rip-bottom{transform:translateY(50px);opacity:0}
-#ripBtn{display:block;margin:8px auto!important;min-width:140px;flex:0 0 auto}#revealActions:has(#ripBtn){display:flex;justify-content:center;align-items:center;width:100%}.hit-pop{position:fixed;top:18%;left:50%;transform:translateX(-50%);z-index:99999;background:#21172d;border:2px solid #e9c36b;border-radius:12px;padding:12px 20px;color:#ffe5a0;text-align:center;pointer-events:none;box-shadow:0 4px 24px #0009;max-width:85vw;font-weight:800}#achievementNotice{position:fixed;top:calc(76px + var(--safe-top,0px));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;z-index:100000;background:#201b2c;color:#fff;border:1px solid #e7bf65;border-radius:12px;padding:10px 18px;text-align:center;box-shadow:0 4px 24px #0009;pointer-events:none}#achievementNotice[hidden]{display:none}#achievementNotice small,#achievementNotice strong,#achievementNotice span{display:block}#achievementNotice small{color:#f4cf78;font-size:11px;letter-spacing:1px}#achievementNotice strong{font-size:16px;margin:4px 0}#achievementNotice span{font-size:13px;color:#a8e7b4}.inventory-controls{display:grid;gap:7px;margin:10px 0}.inventory-controls>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.inventory-controls input,.inventory-controls select{min-width:0;width:100%;padding:8px;border:1px solid #665875;border-radius:7px;background:#211a2d;color:#fff;font:inherit}.pack-zoom{position:fixed;inset:0;z-index:99999;background:#100c18ed;display:flex;align-items:center;justify-content:center;padding:12px;overflow:auto}.pack-zoom-panel{width:min(100%,480px);max-height:100%;overflow:auto;background:#2a2238;border-radius:14px;padding:12px;text-align:center}.pack-zoom-stage{perspective:850px;display:flex;justify-content:center;padding:12px;touch-action:none}.pack-zoom-card{position:relative;width:min(65vw,300px,42vh);transform-style:preserve-3d;will-change:transform}.pack-zoom-card img{width:100%;display:block;border-radius:8px;pointer-events:none}.pack-zoom-foil{position:absolute;inset:0;border-radius:8px;pointer-events:none;mix-blend-mode:screen;background:linear-gradient(120deg,transparent 18%,#f5368f65 28%,#645aff80 39%,#0ac7ff8c 49%,#25db9e80 58%,#ffbd377d 68%,transparent 80%);background-size:300% 300%;background-position:50% 50%}.pack-zoom-tools{display:flex;justify-content:center;gap:8px}.inspect-ghost .inspect-card-3d { filter: grayscale(1) brightness(.75) contrast(.9); opacity: .6; }
+#ripBtn{display:block;margin:8px auto!important;min-width:140px;flex:0 0 auto}#revealActions:has(#ripAllBtn){gap:10px;padding:0 16px;box-sizing:border-box}#revealActions:has(#ripAllBtn) #ripBtn{width:auto!important;flex:1 1 0;max-width:220px;margin:8px 0!important}#ripAllBtn{flex:0 0 auto;width:auto!important;min-height:52px;padding:0 16px;border-radius:14px;white-space:nowrap;margin:8px 0;font-weight:800}#revealActions:has(#ripBtn){display:flex;justify-content:center;align-items:center;width:100%}.hit-pop{position:fixed;top:18%;left:50%;transform:translateX(-50%);z-index:99999;background:#21172d;border:2px solid #e9c36b;border-radius:12px;padding:12px 20px;color:#ffe5a0;text-align:center;pointer-events:none;box-shadow:0 4px 24px #0009;max-width:85vw;font-weight:800}#achievementNotice{position:fixed;top:calc(76px + var(--safe-top,0px));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;z-index:100000;background:#201b2c;color:#fff;border:1px solid #e7bf65;border-radius:12px;padding:10px 18px;text-align:center;box-shadow:0 4px 24px #0009;pointer-events:none}#achievementNotice[hidden]{display:none}#achievementNotice small,#achievementNotice strong,#achievementNotice span{display:block}#achievementNotice small{color:#f4cf78;font-size:11px;letter-spacing:1px}#achievementNotice strong{font-size:16px;margin:4px 0}#achievementNotice span{font-size:13px;color:#a8e7b4}.inventory-controls{display:grid;gap:7px;margin:10px 0}.inventory-controls>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.inventory-controls input,.inventory-controls select{min-width:0;width:100%;padding:8px;border:1px solid #665875;border-radius:7px;background:#211a2d;color:#fff;font:inherit}.pack-zoom{position:fixed;inset:0;z-index:99999;background:#100c18ed;display:flex;align-items:center;justify-content:center;padding:12px;overflow:auto}.pack-zoom-panel{width:min(100%,480px);max-height:100%;overflow:auto;background:#2a2238;border-radius:14px;padding:12px;text-align:center}.pack-zoom-stage{perspective:850px;display:flex;justify-content:center;padding:12px;touch-action:none}.pack-zoom-card{position:relative;width:min(65vw,300px,42vh);transform-style:preserve-3d;will-change:transform}.pack-zoom-card img{width:100%;display:block;border-radius:8px;pointer-events:none}.pack-zoom-foil{position:absolute;inset:0;border-radius:8px;pointer-events:none;mix-blend-mode:screen;background:linear-gradient(120deg,transparent 18%,#f5368f65 28%,#645aff80 39%,#0ac7ff8c 49%,#25db9e80 58%,#ffbd377d 68%,transparent 80%);background-size:300% 300%;background-position:50% 50%}.pack-zoom-tools{display:flex;justify-content:center;gap:8px}.inspect-ghost .inspect-card-3d { filter: grayscale(1) brightness(.75) contrast(.9); opacity: .6; }
 .inspect-ghost .inspect-sheen { display: none; }
 .inspect-ghost-note { margin-top: 6px; font-weight: 700; color: #cbbfd8; }
 </style>
@@ -665,7 +665,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.08-r274</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.08-r276</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -819,7 +819,7 @@ window.CSTCoach = (() => {
     target: () => union($(".cash-box"))
   }, {
     title: "Grow your store",
-    body: "Spend profits on <b>Upgrades</b> like more shelves and the Grading Station. Tap ❓ any time to see the help again. Good luck!",
+    body: "Spend profits on <b>Upgrades</b> like more shelves and the Grading Mailbox. Tap ❓ any time to see the help again. Good luck!",
     target: () => union($("#btnUp")),
     next: "Let's play"
   }];
@@ -1923,7 +1923,7 @@ window.CSTSlots = (() => {
         n: 5,
         name: "Grading Mailbox",
         cost: 250,
-        desc: "Unlock grading by mail, 10 submission slots and a 9-slot graded card display."
+        desc: "The mailbox out front: send cards off for grading (10 submission slots) and get a 9-slot graded card display. Upgrade it later for faster grading."
       }, {
         id: "Dropper",
         n: 6,
@@ -1951,9 +1951,10 @@ window.CSTSlots = (() => {
       }, {
         id: "GradePro",
         n: 10,
-        name: "Grading Station Pro",
+        name: "Mailbox Express",
         cost: 1800,
-        desc: "20 submission slots and 50% faster turnaround."
+        requires: "GradeStation",
+        desc: "Upgrades your Grading Mailbox: 20 submission slots and grades come back twice as fast."
       }, {
         id: "Booth",
         n: 11,
@@ -34780,7 +34781,7 @@ void main() {
     Jt("WaxCase", -1.85, 10.05), pe.WaxCase.visible = !0;
     let Je = new Ot;
     Je.position.set(-3.2, 0, 10), Qe(1.8, 1.1, 1.1, We("metal", "#8a8f99"), 0, .7, 0, Je), Qe(.7, .15, .5, We("lens",
-      "#89c"), 0, 1.35, .1, Je), c.add(Je), pe.GradingStation = Je;
+      "#89c"), 0, 1.35, .1, Je), pe.GradingStation = Je;   // r275: never drawn; grading is the mailbox
     let office75 = new Ot;
     office75.position.set(5.4, 0, 5.05);
     Qe(1.8, .13, .85, We("officeWood75", "#78543b"), 0, 1, 0, office75);
@@ -34828,7 +34829,7 @@ void main() {
       .36, .04, We("dropCard", "#f4f0e8"), 0, .55, .62, Ke), c.add(Ke), pe.Dropper = Ke;
     let v = new Ot;
     v.position.set(3.6, 0, -3.2), Qe(.08, 1.05, .7, We("adBoard", "#1b3a7a"), 0, .7, 0, v), v.rotation.y = -.35, Qe(
-      .02, .7, .55, We("adFace", "#f4d35e"), .05, .78, 0, v), c.add(v), pe.Ads = v;
+      .02, .7, .55, We("adFace", "#f4d35e"), .05, .78, 0, v), pe.Ads = v;   // r275: the ad board isn't drawn any more (the owner found it a random blue and yellow box); the ads still work
     let G = new Ot;
     G.position.set(-6.4, 0, -3.4);
     let me = new Wt(new Ga(1.35, 1.15, 8), We("tent", "#c41212"));
@@ -35303,6 +35304,27 @@ void main() {
       model.userData.legs = [];
       model.userData.staffIdx = idx;
       dressCharacter(model, "staff" + idx, shirt, skin, 1, model.userData.arms, model.userData.legs);
+      // r275: work uniforms. Everyone wears the shop polo (white collar, name badge), charcoal work pants and a shop cap;
+      // floor and register staff add a dark green apron, stock clerks (orange polo) a hi-vis vest.
+      We("staff" + idx + "pants", "#29364b").color.set("#2c2d33");
+      We("staff" + idx + "shoe", "#202027").color.set("#141418");
+      Qe(.4, .06, .36, We("uniformCollar275", "#f1efe8"), 0, 1.43, 0, model);
+      if (idx >= 4) {
+        const vest = We("uniformVest275", "#d8f03a"), stripe = We("uniformStripe275", "#e9eef2");
+        Qe(.5, .6, .36, vest, 0, 1.08, 0, model);
+        Qe(.51, .05, .37, stripe, 0, .95, 0, model);
+        Qe(.51, .05, .37, stripe, 0, 1.15, 0, model);
+      } else {
+        const apron = We("uniformApron275", "#1d4a3a");
+        Qe(.44, .66, .03, apron, 0, .98, .185, model);
+        Qe(.05, .14, .03, apron, -.14, 1.36, .185, model);
+        Qe(.05, .14, .03, apron, .14, 1.36, .185, model);
+        Qe(.2, .1, .02, We("uniformPocket275", "#163a2d"), 0, .82, .202, model);
+      }
+      Qe(.13, .07, .02, We("uniformBadge275", "#ffffff"), .12, 1.27, idx >= 4 ? .19 : .205, model);
+      const cap = We(idx >= 4 ? "uniformCapStock275" : "uniformCap275", idx >= 4 ? "#c4661f" : "#1f6f6a");
+      Qe(.4, .14, .4, cap, 0, 1.86, 0, model);
+      Qe(.34, .03, .2, cap, 0, 1.79, .27, model);
       worldRig(model, null, model.userData.legs, .9);
       staffModels.push(model)
     }
@@ -35427,6 +35449,8 @@ void main() {
         // r268: cashiers (Staff1, Staff3) stand right behind their register keypads, facing the customer.
         m.position.set([1.6, 2.8, -2.0, -.3, 3.9, 2.4][i], 0, p - (i === 0 || i === 2 ? 1.62 : i === 3 ? 2 : i === 4 ? 1.3 : i === 5 ? 2.3 : 1.2));
         m.rotation.y = i === 0 || i === 2 ? Math.PI : Math.atan2(checkoutX - m.position.x, -2.9);
+        if (m.userData.job && window.__cstStockDropJob276) window.__cstStockDropJob276(m.userData.job);   // r276: hand back a box
+        if (m.userData.box268) m.userData.box268.visible = false;
         m.userData.job = null;
       });
       pe.Shelf1.visible = !0, pe.WaxCase && (pe.WaxCase.visible = !0), pe.Shelf2 && (pe.Shelf2.visible = Ve >= 1 || !!
@@ -35832,13 +35856,14 @@ void main() {
       // when there's no stock clerk or the pile is big). Fetching is skipped while the back room has nothing new.
       const stocker = STOCKERS274.includes(m.userData.staffIdx), un = stockWaiting274;
       const clerks = staffModels.filter((o, i) => STOCKERS274.includes(i) && o.visible).length;
-      if (un && un.free && (stocker || !clerks || un.free >= 14)) {
+      if (un && un.ready && (stocker || !clerks || un.free >= 14)) {
         const slot = taken.filter(j => j.kind === "fetch").length % 3;
-        return { kind: "fetch", stage: 0, x: 3.05 - slot * .55, z: p - 1.3, fx: 3.05 - slot * .55, fz: p - .4, t: stocker ? .35 : .6, speed: stocker ? 2.6 : 1.9, cap: stocker ? 12 : 6 };
+        return { kind: "fetch", stage: 0, x: BACKDOOR_X275 + (slot - 1) * .25, z: p - .62, fx: BACKDOOR_X275, fz: p + 1, t: stocker ? .7 : 1.1, speed: stocker ? 2.6 : 1.9, cap: stocker ? 12 : 6 };
       }
       // 1. Restock where a card was just picked up.
       while (restockQ265.length) {
         const id = restockQ265.shift(), sp = staffSpot265(id);
+        if (window.__cstNewFits276 && window.__cstNewFits276(id)) continue;   // r276: new cards will fill this gap
         if (sp && !taken.some(j => j.kind === "stock" && j.id === id)) return { kind: "stock", id, ...sp, t: .6 + Math.random() * .3, speed: stocker ? 2.6 : 1.9 };
       }
       // 1b. r270: any other gap that a card in the back could fill.
@@ -35861,17 +35886,27 @@ void main() {
       if (ids.length && Math.random() < .75) { const id = ids[Math.floor(Math.random() * ids.length)], sp = staffSpot265(id); if (sp) return { kind: "tidy", id, ...sp, t: 1.6 + Math.random() * 1.6 }; }
       return { kind: "wait", x: m.position.x, z: m.position.z, t: 1 + Math.random() * 2, arrived: true };
     }
+    var stockSync276 = 0;
     function floorStaff265(dt) {
       // r270: forget cards that are no longer being carried (bought, or put back when the customer gave up).
       if (held270.size) { const live = new Set(ge.filter(y => y.alive && y.payload?.card).flatMap(y => y.taken270 || [])); for (const id of [...held270.keys()]) if (!live.has(id)) held270.delete(id); }
       // r274: a staff member who was let go mid-delivery hands their box back.
-      staffModels.forEach(m => { const j = m.userData.job; if (!m.visible && j) { if (j.ids && window.__cstStockDrop274) window.__cstStockDrop274(j.ids, j.key); m.userData.job = null; staffBox268(m, false); } });
+      staffModels.forEach(m => { const j = m.userData.job; if (!m.visible && j) { window.__cstStockDropJob276 && window.__cstStockDropJob276(j); m.userData.job = null; staffBox268(m, false); if (m.userData.inBack275) staffHide275(m, false); } });
       const roam = ROAMERS265.map(i => staffModels[i]).filter(m => m && m.visible);
+      backRoomFrame275(dt, roam);
       if (!roam.length) { restockQ265.length = 0; return; }
+      // r276: rebuild stock reservations from live jobs, and give up on any job that has run far too long.
+      stockSync276 -= dt;
+      if (stockSync276 <= 0 && window.__cstStockSync276) {
+        stockSync276 = 2;
+        staffModels.forEach(m => { const j = m.userData.job; if (j) { j.age276 = (j.age276 || 0) + 2; if (j.age276 > 60) { m.userData.job = null; staffBox268(m, false); if (m.userData.inBack275) staffHide275(m, false); } } });
+        window.__cstStockSync276(staffModels.filter(m => m.visible && m.userData.job && m.userData.job.kind === "fetch" && m.userData.job.stage === 1).map(m => m.userData.job));
+      }
       stockWaiting274 = window.__cstUnstocked268 ? window.__cstUnstocked268() : null;
+      roam.forEach(m => { const j = m.userData.job; if (m.userData.inBack275 && !(j && j.kind === "fetch" && j.stage === 0)) staffHide275(m, false); });
       roam.forEach((m, k) => {
         let job = m.userData.job;
-        const urgent = restockQ265.length || (stockWaiting274 && stockWaiting274.free && STOCKERS274.includes(m.userData.staffIdx));
+        const urgent = restockQ265.length || (stockWaiting274 && stockWaiting274.ready && STOCKERS274.includes(m.userData.staffIdx));
         if (job && urgent && (job.kind === "tidy" || job.kind === "wait")) { job = m.userData.job = null; staffArms265(m, "", 0, k); }   // a restock comes first
         if (!job) job = m.userData.job = staffNewJob265(m, k, roam.filter(o => o !== m));
         if (job.kind === "chat") {
@@ -35900,23 +35935,37 @@ void main() {
           if (staffWalk265(m, job, dt)) job.arrived = true;
           return;
         }
+        if (job.kind === "fetch" && job.stage === 0 && !job.inBack) { job.inBack = true; staffHide275(m, true); }
         if (job.fx != null) m.rotation.y = Math.atan2(job.fx - m.position.x, job.fz - m.position.z);
         staffArms265(m, job.kind === "stock" || job.kind === "tidy" || job.kind === "fetch" ? "stock" : "", staffTime, k);
         job.t -= dt;
         if (job.t <= 0 && job.kind === "fetch") {
           if (job.stage === 0) {
+            staffHide275(m, false);
             // r274: pick up a box of new cards meant for one fixture with room, and carry it there.
             const plan = window.__cstStockPlan274 ? window.__cstStockPlan274(job.cap || 6) : null;
-            const sp = plan && staffSpot265(plan.key);
-            if (!sp) { if (plan) window.__cstStockDrop274(plan.ids, plan.key); m.userData.job = null; staffArms265(m, "", 0, k); return; }
-            Object.assign(job, sp, { stage: 1, arrived: false, path: null, stuck: 0, t: .25, carry: true, ids: plan.ids.slice(), key: plan.key });
+            // r276: one box, several stops, visited nearest first from the stock room door.
+            let stops = [];
+            if (plan) for (const st of plan.stops || [plan]) { const sp = staffSpot265(st.key); if (sp) stops.push({ ...st, sp }); else window.__cstStockDrop274(st.ids, st.key); }
+            if (!stops.length) { m.userData.job = null; staffArms265(m, "", 0, k); return; }
+            const order = [];
+            let at = { x: m.position.x, z: m.position.z };
+            while (stops.length) { let bi = 0, bd = 1e9; stops.forEach((st, i) => { const d = Math.hypot(st.sp.x - at.x, st.sp.z - at.z); if (d < bd) { bd = d; bi = i; } }); const st = stops.splice(bi, 1)[0]; order.push(st); at = st.sp; }
+            const first = order.shift();
+            Object.assign(job, first.sp, { stage: 1, arrived: false, path: null, stuck: 0, t: .25, carry: true, ids: first.ids.slice(), key: first.key, stops: order });
             staffBox268(m, true);
             return;
           }
           // Put the cards out one at a time, so the shelf fills up while they work.
+          const gap = STOCKERS274.includes(m.userData.staffIdx) ? .22 : .38;
           if (job.ids && job.ids.length) {
             window.__cstStockOne274(job.ids.shift(), job.key);
-            if (job.ids.length) { job.t = STOCKERS274.includes(m.userData.staffIdx) ? .22 : .38; return; }
+            if (job.ids.length) { job.t = gap; return; }
+          }
+          if (job.stops && job.stops.length) {
+            const nx = job.stops.shift();
+            Object.assign(job, nx.sp, { arrived: false, path: null, stuck: 0, t: gap, ids: nx.ids.slice(), key: nx.key });
+            return;
           }
         }
         if (job.t <= 0 && job.kind === "stock") window.__cstFillHoles270 && window.__cstFillHoles270(job.id);   // r270: the gap is filled once they're there
@@ -35935,8 +35984,76 @@ void main() {
       }
       m.userData.box268.visible = !!on
     }
+    // r275: the stock room behind the register. A door in the back wall, right of the counter, and a small room built
+    // onto the back of the shop (shelves of boxes). Staff fetching new stock walk to the door, it swings open, they
+    // step inside for a moment and come back out with a box.
+    var backRoom275 = null, backDoor275 = null, backRoomOuter275 = null;
+    const BACKDOOR_X275 = 4.4;
+    function buildBackRoom275() {
+      const g = new Ot;
+      c.add(g);
+      const frame = We("backDoorFrame275", "#4a3a2c"), wall = We("backRoomWall275", "#8d8577"), shelf = We("backRoomShelf275", "#6b5845");
+      // door frame and header on the inside face of the back wall
+      Qe(.12, 2.35, .12, frame, -.66, 1.18, -.26, g);
+      Qe(.12, 2.35, .12, frame, .66, 1.18, -.26, g);
+      Qe(1.44, .14, .12, frame, 0, 2.36, -.26, g);
+      Qe(1.2, 2.25, .02, We("backDoorDark275", "#17141a"), 0, 1.13, -.215, g);
+      const pivot = new Ot;
+      pivot.position.set(-.6, 0, -.24);
+      g.add(pivot);
+      Qe(1.18, 2.2, .06, We("backDoor275", "#7a5a3a"), .59, 1.11, 0, pivot);
+      Qe(.08, .08, .08, We("backDoorKnob275", "#d6b65a"), 1.05, 1.05, -.05, pivot);
+      Qe(.5, .3, .02, We("backDoorKick275", "#5d4429"), .59, .3, -.035, pivot);
+      // sign over the door
+      const cv = document.createElement("canvas");
+      cv.width = 256; cv.height = 64;
+      const x = cv.getContext("2d");
+      x.fillStyle = "#1f6f6a"; x.fillRect(0, 0, 256, 64);
+      x.fillStyle = "#f4f1e6"; x.font = "bold 34px system-ui, sans-serif"; x.textAlign = "center"; x.textBaseline = "middle";
+      x.fillText("STOCK ROOM", 128, 34);
+      const signMat = We("backRoomSign275", "#ffffff");
+      signMat.map = new zs(cv);
+      signMat.needsUpdate = true;
+      Qe(1.1, .28, .03, signMat, 0, 2.62, -.25, g);
+      // the room itself, behind the back wall (outside the shop shell). Hidden while you're inside the shop, where the
+      // camera often sits behind the back wall and the room would block the view.
+      const room = new Ot;
+      g.add(room);
+      backRoomOuter275 = room;
+      Qe(3.4, .12, 2.8, We("backRoomFloor275", "#5b5650"), 0, .06, 1.6, room);
+      Qe(.16, 2.9, 2.8, wall, -1.7, 1.45, 1.6, room);
+      Qe(.16, 2.9, 2.8, wall, 1.7, 1.45, 1.6, room);
+      Qe(3.56, 2.9, .16, wall, 0, 1.45, 3.0, room);
+      Qe(3.7, .18, 3.1, We("backRoomRoof275", "#4c4846"), 0, 2.95, 1.6, room);
+      const boxM = [We("stockBoxA275", "#b8875a"), We("stockBoxB275", "#a8774b"), We("stockBoxC275", "#c99a68")];
+      for (const sx of [-1.35, 1.35]) {
+        for (const y of [.35, 1.05, 1.75]) {
+          Qe(.5, .05, 2.3, shelf, sx, y, 1.6, room);
+          for (let k = 0; k < 4; k++) Qe(.36, .3, .4, boxM[(k + Math.round(y * 3)) % 3], sx, y + .18, .75 + k * .56, room);
+        }
+      }
+      for (let k = 0; k < 3; k++) Qe(.5, .36, .44, boxM[k], -.3 + k * .3, .3 + (k === 1 ? .36 : 0), 2.5, room);
+      Qe(.36, .05, .6, We("backRoomCart275", "#3c4048"), .5, .3, 1.4, room);
+      backRoom275 = g;
+      backDoor275 = pivot;
+    }
+    buildBackRoom275();
+    function backRoomFrame275(dt, roam) {
+      if (!backRoom275) return;
+      backRoom275.position.set(BACKDOOR_X275, 0, p);
+      if (backRoomOuter275) backRoomOuter275.visible = !(ce.position.z > -.3 && ce.position.z < p + .3 && Math.abs(ce.position.x) < S / 2 + .3);
+      Se.backRoom275 = { id: "backRoom275", minX: BACKDOOR_X275 - 1.85, maxX: BACKDOOR_X275 + 1.85, minZ: p + .2, maxZ: p + 3.15 };
+      const near = roam.some(m => { const j = m.userData.job; return j && j.kind === "fetch" && j.stage === 0 && Math.hypot(m.position.x - BACKDOOR_X275, m.position.z - p) < 1.9; });
+      const want = near ? -1.45 : 0;
+      backDoor275.rotation.y += (want - backDoor275.rotation.y) * Math.min(1, dt * 6);
+    }
+    function staffHide275(m, hide) {
+      m.children.forEach(ch => { if (ch !== m.userData.box268) ch.visible = !hide; });
+      m.userData.inBack275 = hide;
+    }
     window.__cstRestock265 = id => restockQ265.push(id);
     window.__cstStaff265 = () => staffModels.map((m, i) => ({ i, vis: m.visible, x: +m.position.x.toFixed(2), z: +m.position.z.toFixed(2), job: m.userData.job ? m.userData.job.kind + (m.userData.job.arrived ? '*' : '') : null, q: restockQ265.length })).concat([{ cust: ge.filter(y => y.alive).map(y => y.phase + ':' + y.pi + ':' + (y.payload ? 'P' : '') + ':' + y.shelf + (y.slot270 != null ? '#' + y.slot270 : '') + (y.took270 ? 'T' : '') + (y.stops270 ? '[' + y.stopI270 + '/' + y.stops270.length + ']' : '') + ':' + y.mesh.position.x.toFixed(1) + ',' + y.mesh.position.z.toFixed(1)) }]);
+    window.__cstStaffJobs276 = () => staffModels.map((m, i) => { const j = m.userData.job; return m.visible && j ? { i, kind: j.kind, stage: j.stage, arr: !!j.arrived, t: +(j.t || 0).toFixed(2), to: [+(j.x || 0).toFixed(2), +(j.z || 0).toFixed(2)], at: [+m.position.x.toFixed(2), +m.position.z.toFixed(2)], path: j.path ? j.path.length : null, stuck: j.stuck || 0, ids: j.ids ? j.ids.length : null, stops: j.stops ? j.stops.length : null, age: j.age276 || 0, hid: !!m.userData.inBack275 } : null; }).filter(Boolean);
     function route76(start, end) {
       let obstacles = fe.concat(Object.values(Se));
       const parkedCar = e.userData.parkedCarBounds?.();
@@ -38001,7 +38118,13 @@ void main() {
       }
       // Empty slots that aren't waiting for staff fill straight away: first with what the natural plan wanted there,
       // then with any card that fits.
-      const fill = (k, arr, pool) => { for (let i = 0; i < arr.length; i++) { if (arr[i] !== null) continue; const c = pool.find(x => !used.has(x.id) && slotFits270(k, x)); if (!c) return; arr[i] = c.id; used.add(c.id); } };
+      // r276: empty slots promised to a box on its way stay empty for it (gaps are used up first).
+      const fill = (k, arr, pool) => {
+        let keep = Math.max(0, prom276(k) - arr.filter(x => x === 0).length);
+        for (let i = arr.length - 1; i >= 0 && keep > 0; i--) if (arr[i] === null) { arr[i] = -1; keep--; }
+        for (let i = 0; i < arr.length; i++) { if (arr[i] !== null) continue; const c = pool.find(x => !used.has(x.id) && slotFits270(k, x)); if (!c) break; arr[i] = c.id; used.add(c.id); }
+        for (let i = 0; i < arr.length; i++) if (arr[i] === -1) arr[i] = null;
+      };
       for (const [k, arr] of Object.entries(res)) fill(k, arr, nat[k] || []);
       for (const [k, arr] of Object.entries(res).sort((x, y) => x[0].startsWith("Shelf") - y[0].startsWith("Shelf"))) fill(k, arr, t);
       for (const k of Object.keys(S)) if (!res[k]) delete S[k];
@@ -38015,8 +38138,11 @@ void main() {
       for (const k of key ? [key] : Object.keys(S)) {
         const arr = S[k];
         if (!Array.isArray(arr)) continue;
+        if (newFits276(k)) continue;
+        let skip = prom276(k);   // r276: gaps promised to a box on its way
         for (let i = 0; i < arr.length && n < max; i++) {
           if (arr[i] !== 0) continue;
+          if (skip > 0) { skip--; continue; }
           const j = back.findIndex(c => slotFits270(k, c));
           if (j < 0) continue;
           arr[i] = back[j].id; back.splice(j, 1); n++;
@@ -38027,7 +38153,7 @@ void main() {
     }
     window.__cstFillHoles270 = fillHoles270;
     window.__cstHoles270 = () => {
-      const S = w.slots270 || {}, keys = Object.keys(S).filter(k => Array.isArray(S[k]) && S[k].includes(0));
+      const S = w.slots270 || {}, keys = Object.keys(S).filter(k => Array.isArray(S[k]) && S[k].filter(x => x === 0).length > prom276(k) && !newFits276(k));
       if (!keys.length) return [];
       const back = es().back;
       return keys.filter(k => back.some(c => slotFits270(k, c)));
@@ -38196,49 +38322,111 @@ void main() {
     window.__cstUnstocked268 = () => {
       if (!(nt("Staff2") || nt("Staff4") || nt("Staff5") || nt("Staff6"))) { let n = 0; w.shop.forEach(c => { if (c.unstocked268) { delete c.unstocked268; n++ } }); if (n) Rt(); return { n: 0 } }
       const list = w.shop.filter(c => c.unstocked268 && !c.heldBack);
-      return { n: list.length, free: list.filter(c => !boxed274.has(c.id)).length, sealed: list.length && $e(list[0]) };
+      const free = list.filter(c => !boxed274.has(c.id));
+      // r276: only start a trip once there's room for a proper handful (or nothing has gone out for a while).
+      const now = performance.now();
+      if (!stockRoomCache276 || now - stockRoomCache276.at > 500) stockRoomCache276 = { at: now, room: stockRoom276(free) };
+      const room = stockRoomCache276.room, quiet = now - lastStock276 > 12000;
+      return { n: list.length, free: free.length, room, ready: free.length > 0 && (room >= Math.min(4, free.length) || (room > 0 && quiet)), sealed: list.length && $e(list[0]) };
     };
+    var stockRoomCache276 = null, lastStock276 = 0;
+    function stockRoom276(free) {
+      const S = w.slots270 || {};
+      let room = 0;
+      for (const [k, arr] of Object.entries(S)) {
+        if (!Array.isArray(arr)) continue;
+        const open = arr.filter(x => x === 0 || x === null).length - prom276(k);
+        if (open > 0) room += Math.min(open, free.filter(c => slotFits270(k, c)).length);
+      }
+      return room;
+    }
+    // r276: while new cards that fit a fixture are waiting, its gaps are kept for them (no refills from the back).
+    window.__cstNewFits276 = k => newFits276(k);
+    function newFits276(k) { return w.shop.some(c => c.unstocked268 && !c.heldBack && !boxed274.has(c.id) && slotFits270(k, c)); }
     // r274: staff carry a box of new cards to one fixture and put them out one by one. Cards in a box are "boxed"
     // (another staff member won't take them) and the free slots they're headed for are "promised".
-    const boxed274 = new Set(), promised274 = {};
+    // r276: a box can hold cards for several fixtures (up to 4 stops), so trips stay full when every case only has a
+    // gap or two. The spots a box is headed for stay reserved: gap refills (fillHoles270) and the instant fill of empty
+    // slots (placeSlots270) leave them alone, so the cards always have somewhere to go when the staff member arrives.
+    var boxed274 = new Set(), promised274 = {};
     window.__cstStockPlan274 = (max = 6) => {
       const list = w.shop.filter(c => c.unstocked268 && !c.heldBack && !boxed274.has(c.id));
       if (!list.length) return null;
       es();
       const S = w.slots270 || {};
-      let best = null;
+      const cands = [];
       for (const [k, arr] of Object.entries(S)) {
         if (!Array.isArray(arr)) continue;
         const gaps = arr.filter(x => x === 0).length, free = gaps + arr.filter(x => x === null).length - (promised274[k] || 0);
         if (free <= 0) continue;
-        const fits = list.filter(c => slotFits270(k, c));
-        if (!fits.length) continue;
-        const score = gaps * 3 + Math.min(free, fits.length) + Math.random();
-        if (!best || score > best.score) best = { k, score, ids: fits.slice(0, Math.min(max, free)).map(c => c.id) };
+        const fit = list.filter(c => slotFits270(k, c)).length;
+        if (!fit) continue;
+        cands.push({ k, free, score: Math.min(free, fit) * 4 + gaps + Math.random() * 2 });
       }
-      if (!best) {
+      // r276: open spots that are all spoken for by boxes on their way: the rest wait for the next trip.
+      if (!cands.length && Object.entries(S).some(([k, arr]) => Array.isArray(arr) && arr.some(x => x === 0 || x === null) && list.some(c => slotFits270(k, c)))) return null;
+      if (!cands.length) {
         // Every fixture is full: the new cards just go into back stock, no trip needed.
         list.forEach(c => delete c.unstocked268);
         Et(), Rt();
         return null;
       }
-      best.ids.forEach(id => boxed274.add(id));
-      promised274[best.k] = (promised274[best.k] || 0) + best.ids.length;
-      return { key: best.k, ids: best.ids };
+      cands.sort((a, b) => b.score - a.score);
+      const left = list.slice(), stops = [];
+      let room = max;
+      for (const c of cands) {
+        if (room <= 0 || stops.length >= 3) break;
+        const ids = [];
+        for (let i = 0; i < left.length && ids.length < Math.min(c.free, room); i++) if (slotFits270(c.k, left[i])) { ids.push(left[i].id); left.splice(i--, 1); }
+        if (!ids.length) continue;
+        if (stops.length && ids.length < 2) { left.push(...w.shop.filter(x => ids.includes(x.id))); continue; }   // not worth a stop for one card
+        room -= ids.length;
+        ids.forEach(id => boxed274.add(id));
+        promised274[c.k] = (promised274[c.k] || 0) + ids.length;
+        stops.push({ key: c.k, ids });
+      }
+      if (!stops.length) return null;
+      return { key: stops[0].key, ids: stops[0].ids, stops };
     };
+    function prom276(k) { return (typeof promised274 === "object" && promised274 && promised274[k]) || 0; }
+    function freeSlot276(arr) { let i = arr.indexOf(0); if (i < 0) i = arr.indexOf(null); return i; }
     window.__cstStockOne274 = (id, key) => {
+      lastStock276 = performance.now();
       if (boxed274.delete(id) && promised274[key]) promised274[key]--;
       const card = w.shop.find(c => c.id === id);
       if (!card || !card.unstocked268) return false;
       delete card.unstocked268;
-      const arr = (w.slots270 || {})[key];
-      if (Array.isArray(arr) && slotFits270(key, card)) {
-        let i = arr.indexOf(0);
-        if (i < 0) i = arr.indexOf(null);
-        if (i >= 0) arr[i] = id;
+      const S = w.slots270 || {}, arr = S[key];
+      let i = Array.isArray(arr) && slotFits270(key, card) ? freeSlot276(arr) : -1;
+      if (i >= 0) arr[i] = id;
+      else {
+        // Shouldn't happen any more, but if the spot went anyway, use any other open spot the card fits.
+        for (const [k, a] of Object.entries(S)) {
+          if (!Array.isArray(a) || !slotFits270(k, card)) continue;
+          const zeros = a.filter(x => x === 0).length + a.filter(x => x === null).length;
+          if (zeros <= (promised274[k] || 0)) continue;
+          const j = freeSlot276(a);
+          if (j >= 0) { a[j] = id; break; }
+        }
       }
       Et(), Rt();
       return true;
+    };
+    // r276: every couple of seconds the reservations are rebuilt from the boxes staff are actually carrying, so a box
+    // that got lost any other way can never keep cards or spots locked up for good.
+    window.__cstStockSync276 = jobs => {
+      boxed274.clear();
+      for (const k of Object.keys(promised274)) delete promised274[k];
+      for (const j of jobs) {
+        const all = [{ key: j.key, ids: j.ids || [] }].concat(j.stops || []);
+        for (const st of all) for (const id of st.ids || []) { boxed274.add(id); promised274[st.key] = (promised274[st.key] || 0) + 1; }
+      }
+    };
+    window.__cstStockDropJob276 = j => {
+      if (!j || !window.__cstStockDrop274) return;
+      if (j.ids) window.__cstStockDrop274(j.ids, j.key);
+      (j.stops || []).forEach(st => window.__cstStockDrop274(st.ids, st.key));
+      j.ids = null; j.stops = null;
     };
     window.__cstStockDrop274 = (ids, key) => { (ids || []).forEach(id => { if (boxed274.delete(id) && promised274[key]) promised274[key]--; }); };
     window.__cstStockNext268 = (count = 1) => {
@@ -40704,7 +40892,7 @@ void main() {
       }
       let r = nt("GradeStation") || nt("GradePro"),
         a = w.gradeQueue.length,
-        o = nt("GradePro") ? B.gradeSlotsPro : B.gradeSlots;
+        o = gradeSlots275();
       n += inventoryControls();
       let shopCards = inventoryPrefs.location === "collection" ? [] : inventoryCards(w.shop),
         collectionCards = inventoryPrefs.location === "shop" ? [] : inventoryCards(w.collection);
@@ -41240,6 +41428,9 @@ void main() {
       id: "Staff4", name: "Hire floor associate", cost: 925,
       desc: "Faster checkout and more patient customers; $26 per day", requires: "Staff2"
     }, {
+      id: "GradeRush", name: "Mailbox Priority", cost: 5200, requires: "GradePro",
+      desc: "Top mailbox upgrade: 30 submission slots and grades come back four times as fast as the basic mailbox."
+    }, {
       id: "Staff5", name: "Hire stock clerk", cost: 700,
       desc: "Does nothing but restock: carries big boxes of new cards out from the back and fills gaps fast; $18 per day"
     }, {
@@ -41602,7 +41793,7 @@ void main() {
       (B.stockroom || []).concat(B.security || []).forEach(n => add("Storage & security", n));
       visualUpgrades.forEach(n => add(/Exterior/.test(n.id) ? "Building & expansion" : /Displays|Lighting/.test(n
         .id) ? "Displays & lighting" : "Interior & decor", n));
-      businessUpgrades.forEach(n => add(upstairsUpgrades236.includes(n) ? "Upstairs" : n.id.startsWith("Staff") || n.id === "BreakRoom" ? "Employees" : ["Register2", "WildboundTable", "Sleeves", "Climate", "MarketTV", "RecordPlayer"].includes(n.id) ? "Equipment" : "Advertising", n));
+      businessUpgrades.forEach(n => add(upstairsUpgrades236.includes(n) ? "Upstairs" : n.id.startsWith("Staff") || n.id === "BreakRoom" ? "Employees" : ["Register2", "WildboundTable", "Sleeves", "Climate", "MarketTV", "RecordPlayer", "GradeRush"].includes(n.id) ? "Equipment" : "Advertising", n));
       const ownedOf = n => n.id !== "Expansion" && (nt(n.id) || du(n.id));
       const nameOf = id => (businessUpgrades.concat(B.upgrades, visualUpgrades, B.stockroom || [], B.security || []).find(u => u.id === id) || {}).name || id;
       const costs = dailyCosts(), costTotal = costs.reduce((sum, row) => sum + row.amt, 0);
@@ -41799,6 +41990,7 @@ void main() {
       }
       let qty = all ? w.packs[e] : 1;
       ripQty = qty;
+      ripKey275 = e;
       ripCost = C1(e) * qty;
       Ms = [];
       for (let k = 0; k < qty; k++) {
@@ -41820,6 +42012,24 @@ void main() {
       Rt()
     }
 
+    // r275: "Open all" on the first pack screen queues every remaining pack of the same kind.
+    var ripKey275 = null;
+    function ripAll275() {
+      const e = ripKey275, qty = e ? w.packs[e] || 0 : 0;
+      if (!qty) return;
+      for (let k = 0; k < qty; k++) {
+        let i = sh(e, Math.random, w.vaultDry);
+        w.packs[e]--;
+        dailyState().opened++;
+        records238().packs += 1;
+        if (Qo(e).oddsTier === 'vault') w.vaultDry = i.pulledOneOne ? 0 : w.vaultDry + 1;
+        Ms.push(...i.cards)
+      }
+      ripQty += qty;
+      ripCost += C1(e) * qty;
+      z('revealTitle').textContent = 'Pack 1 / ' + Math.ceil(Ms.length / ripSize);
+      Et();
+    }
     function ripNext() {
       let pack = Math.floor(Es / ripSize);
       if (pack === ripShown) return false;
@@ -41835,8 +42045,11 @@ void main() {
       z('cardRow').innerHTML = '<div class="rip-wrapper" id="ripWrapper"><img class="rip-top" src="' + art +
         '"><img class="rip-bottom" src="' + art + '"></div>';
       z('revealInfo').textContent = ripProduct.name;
-      z('revealActions').innerHTML = '<button class="primary" id="ripBtn">Rip pack</button>';
+      const more275 = pack === 0 && ripKey275 && (w.packs[ripKey275] || 0) > 0 ? w.packs[ripKey275] : 0;
+      z('revealActions').innerHTML = '<button class="primary" id="ripBtn">Rip pack</button>' +
+        (more275 ? '<button class="mini" id="ripAllBtn">Open all ' + (more275 + 1) + '</button>' : '');
       ct(z('reveal'), true);
+      if (more275) z('ripAllBtn').onclick = () => { z('ripAllBtn').remove(); ripAll275(); z('ripBtn').click(); };
       z('ripBtn').onclick = () => {
         z('ripBtn').disabled = true;
         z('ripWrapper').classList.add('ripping');
@@ -42299,22 +42512,22 @@ void main() {
         '<button class="mini reveal-main" id="stockBtn">Stock<small>sell in shop</small></button>' +
         '<div class="reveal-sub">' +
         (more ? '<button class="mini" id="keepRest">Keep rest</button><button class="mini" id="stockRest">Stock rest</button>' : '') +
-        '<button class="mini gold" id="packGradeBtn"' + (Df() ? '' : ' title="Unlock the Grading Station in Upgrades"') + '>' +
+        '<button class="mini gold" id="packGradeBtn"' + (Df() ? '' : ' title="Unlock the Grading Mailbox in Upgrades"') + '>' +
         (Df() ? 'Grade' : '\u{1F512} Grade') + '</button></div>' +
         '<div class="reveal-tip">Tap the card to inspect it up close</div>';
     }
 
     function packGrade105(t) {
       if (!af || Ms[Es] !== t) return;
-      if (!Df()) return Ue("Unlock the Grading Station in Upgrades first.");
+      if (!Df()) return Ue("Unlock the Grading Mailbox in Upgrades first.");
       if (!cu(t)) return Ue("This card cannot be graded.");
-      let capacity = () => (nt("GradePro") ? B.gradeSlotsPro : B.gradeSlots) - w.gradeQueue.length;
+      let capacity = () => gradeSlots275() - w.gradeQueue.length;
       if (capacity() <= 0) return Ue("No grading slots available.");
       let box = customerShell("Send to Grading");
       customerText(box, Ci(t) + " · " + Pe(wt(t)));
       for (const [id, {name, fee: mult, time}] of Object.entries(gradingCompanies)) {
         let fee = Math.round(th(t) * mult * 100) / 100,
-          seconds = time * (nt("GradePro") ? .5 : 1);
+          seconds = time * gradeSpeed275();
         customerButton(box, name + " · " + Pe(fee) + " · " + seconds + "s", () => {
           if (!af || Ms[Es] !== t || !Df() || !cu(t) || capacity() <= 0) return Ue(
             "Card or grading slot unavailable.");
@@ -42508,6 +42721,9 @@ void main() {
       }
     }
 
+    // r275: grading runs through the mailbox. Mailbox Express (GradePro) and Mailbox Priority (GradeRush) upgrade it.
+    function gradeSlots275() { return nt("GradeRush") ? 30 : nt("GradePro") ? B.gradeSlotsPro : B.gradeSlots }
+    function gradeSpeed275() { return nt("GradeRush") ? .25 : nt("GradePro") ? .5 : 1 }
     function Df() {
       return !!(nt("GradeStation") || nt("GradePro"))
     }
@@ -42523,7 +42739,7 @@ void main() {
     }
 
     function Ig() {
-      let t = nt("GradePro") ? B.gradeTimePro : B.gradeTime;
+      let t = B.gradeTime * gradeSpeed275();
       if (t >= 60) {
         let e = t / 60;
         return (Math.abs(e - Math.round(e)) < .05 ? String(Math.round(e)) : e.toFixed(1)) + " min"
@@ -42537,14 +42753,14 @@ void main() {
     }
 
     function lf(t) {
-      if (!Df()) return Ue("Unlock the Grading Station in Upgrades first."), false;
+      if (!Df()) return Ue("Unlock the Grading Mailbox in Upgrades first."), false;
       let cards = w.shop.concat(w.collection).filter(c => cu(c)),
         first = cards.find(c => c.id === t),
         selected = new Set(first ? [first.id] : []),
         company = "standard",
         companies = gradingCompanies;
       let box = customerShell("Grading submissions"),
-        cap = (nt("GradePro") ? B.gradeSlotsPro : B.gradeSlots) - w.gradeQueue.length;
+        cap = gradeSlots275() - w.gradeQueue.length;
       customerText(box, Math.max(0, cap) + " available slots · Select up to 20 cards");
       let select = document.createElement("select");
       select.style.cssText = "width:100%;padding:10px;background:#191424;color:white";
@@ -42578,7 +42794,7 @@ void main() {
       let refresh = () => {
         let c = companies[company];
         total.textContent = selected.size + " selected · " + Pe(cost()) + " · " + Math.round(discount() * 100) +
-          "% bulk discount · " + (c.time * (nt("GradePro") ? .5 : 1)) + "s · " + c.premium
+          "% bulk discount · " + (c.time * gradeSpeed275()) + "s · " + c.premium
       };
       select.onchange = () => {
         company = select.value;
@@ -42617,7 +42833,7 @@ void main() {
         if (!chosen.length || chosen.length !== selected.size || chosen.length > cap) return Ue(
           "Check selection and available slots.");
         if (!xs(cost())) return Ue("Not enough cash.");
-        let doneAt = Date.now() + companies[company].time * (nt("GradePro") ? .5 : 1) * 1000;
+        let doneAt = Date.now() + companies[company].time * gradeSpeed275() * 1000;
         chosen.forEach(c => w.gradeQueue.push({
           cardId: c.id,
           doneAt,
@@ -58055,26 +58271,51 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
   const cube = (b, x, y, z, w, h, d, color, ry = 0) => put(b, G.box, x, y, z, w, h, d, color, ry);
 
   function textPlane(text, opts = {}) {
-    const w = opts.w || 512, h = opts.h || 128;
+    // r275: the canvas follows the plate's shape (no stretched letters), text shrinks (or wraps to two lines) to fit
+    // inside the border, and the plate draws a little in front of whatever it's mounted on (no holes through the text).
+    const pw = opts.pw || 2.4, ph = opts.ph || .6;
+    const w = Math.max(512, opts.w || 512) * (opts.ph && opts.ph < .5 ? 1.5 : 1) | 0;
+    const h = opts.h && !opts.pw ? opts.h : Math.max(48, Math.round(w * ph / pw));
     const cv = document.createElement("canvas");
     cv.width = w;
     cv.height = h;
     const g = cv.getContext("2d");
+    const edge = Math.max(6, Math.round(h * .07));
     g.fillStyle = opts.bg || "#5b3f28";
     g.fillRect(0, 0, w, h);
     g.strokeStyle = opts.edge || "#2f2014";
-    g.lineWidth = 10;
-    g.strokeRect(5, 5, w - 10, h - 10);
+    g.lineWidth = edge;
+    g.strokeRect(edge / 2, edge / 2, w - edge, h - edge);
     g.fillStyle = opts.color || "#fff3d6";
-    g.font = "900 " + (opts.size || 54) + "px system-ui, sans-serif";
     g.textAlign = "center";
     g.textBaseline = "middle";
-    const lines = String(text).split("\n");
-    lines.forEach((line, i) => g.fillText(line, w / 2, h / 2 + (i - (lines.length - 1) / 2) * (opts.size || 54) * 1.1));
+    const font = n => "900 " + n + "px system-ui, sans-serif";
+    const padX = edge + h * .14, padY = edge + h * .08, boxW = w - padX * 2, boxH = h - padY * 2;
+    const scaleW = w / (opts.w || 512);
+    const fit = ls => {
+      let n = Math.min((opts.size || 54) * scaleW, boxH / (ls.length * 1.08));
+      g.font = font(n);
+      const widest = Math.max(...ls.map(l => g.measureText(l).width));
+      if (widest > boxW) n *= boxW / widest;
+      return Math.floor(n);
+    };
+    let lines = String(text).split("\n"), size = fit(lines);
+    if (lines.length === 1 && lines[0].indexOf(" ") > 0 && size < Math.min((opts.size || 54) * scaleW, boxH / 1.08) * .62) {
+      const words = lines[0].split(" ");
+      let best = null;
+      for (let k = 1; k < words.length; k++) {
+        const two = [words.slice(0, k).join(" "), words.slice(k).join(" ")], n = fit(two);
+        if (!best || n > best.n) best = { two, n };
+      }
+      if (best && best.n > size) { lines = best.two; size = best.n; }
+    }
+    g.font = font(size);
+    lines.forEach((line, i) => g.fillText(line, w / 2, h / 2 + (i - (lines.length - 1) / 2) * size * 1.08));
     const tex = new T.CanvasTexture(cv);
     tex.colorSpace = T.SRGB;
     tex.anisotropy = 4;
-    return new T.Mesh(new T.PlaneGeometry(opts.pw || 2.4, opts.ph || .6), new T.MeshBasicMaterial({ map: tex, side: 2 }));
+    const mat = new T.MeshBasicMaterial({ map: tex, side: 2, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+    return new T.Mesh(new T.PlaneGeometry(pw, ph), mat);
   }
 
   // A person, merged into one mesh so it can be moved and turned as one piece.
@@ -58405,7 +58646,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     const solid = (x, z, hx, hz) => solids.push([x - hx, x + hx, z - hz, z + hz]);
     const keepClear = [];
     const clear = (x, z, pad = 0) => !keepClear.some(c => Math.abs(x - c[0]) < c[2] + pad && Math.abs(z - c[1]) < c[3] + pad);
-    const info = { area, group, solids, grass: [], npcs: [], trainers: [], roamers: [], items: [], signs: [], wells: [], doors: [], heal: null, mart: null, barrier: null };
+    const info = { area, group, solids, grass: [], npcs: [], trainers: [], roamers: [], items: [], signs: [], wells: [], doors: [], heal: null, mart: null, barrier: null, keepClear };
     world.areas.push(info);
 
     // Ground: built at the end (buildGround), once paths, grass and hidden places are known.
@@ -58548,12 +58789,18 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     const holder = new T.Group();
     holder.add(post);
     const plate = textPlane(text, { pw: 2.4, ph: .66, w: 512, h: 140, size: text.length > 16 ? 40 : 52 });
-    plate.position.set(0, 1.75, .07);
+    plate.position.set(0, 1.75, .075);
     holder.add(plate);
+    // r275: the same face on the back, so the sign reads from both ways along the road.
+    const back = textPlane(text, { pw: 2.4, ph: .66, w: 512, h: 140, size: text.length > 16 ? 40 : 52 });
+    back.position.set(0, 1.75, -.075);
+    back.rotation.y = Math.PI;
+    holder.add(back);
     holder.position.set(x, 0, z);
     holder.rotation.y = yaw || 0;
     info.group.add(holder);
     info.solids.push([x - .4, x + .4, z - .3, z + .3]);
+    if (info.keepClear) info.keepClear.push([x, z, 1.7, 1.7]);
     info.signs.push({ text, x, z });
   }
 
@@ -58889,6 +59136,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
         if (t) {
           const sg = textPlane((at.s < 0 ? "← " : "") + t.name + (at.s > 0 ? " →" : ""), { pw: 2.6, ph: .5, size: t.name.length > 13 ? 34 : 42, bg: shade(familyColor(opts.trial.family), -.32), edge: "#1b1820" });
           sg.position.set(sxp, 1.9, at.ez + 4.25);
+          reserve(rectAt(sxp, at.ez + 4.25, 1.5, .45));
           info.group.add(sg);
           put(lit, G.box, sxp, .95, at.ez + 4.2, .1, 1.9, .1, "#3a3530");
           solid(sxp, at.ez + 4.2, .15, .15);
@@ -58942,11 +59190,20 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
       if (hd.service === "heal") { info.heal = { x: door.x, z: door.z }; world.heals.push({ ...info.heal, area: info }); }
       sidePref = -ok.s;
     });
+    // r275: the town's name sign gets its own clear spot by the street near the way in (it used to stand at a fixed x and
+    // could end up inside a building or a tree).
+    for (let k = 0; k < 40 && !out.sign; k++) {
+      const z = z0 - (area.index === 0 && !opts.side ? 11 : 7) - Math.floor(k / 2) * 1.5, s2 = k % 2 ? -1 : 1, x = streetX(z) + s2 * 3.8;
+      const r = rectAt(x, z, 1.6, .55);
+      if (r[0] > -half + 1.5 && r[1] < half - 1.5 && !overlaps(r, 1) && !laneHit(r, .5)) { reserve(r); out.sign = { x, z }; }
+    }
     // Street lamps, alternating sides, kerbs and a few cobbles.
     let ls = rand() < .5 ? -1 : 1;
     for (let z = z0 - 5; z > z1 + 4; z -= 8 + rand() * 3) {
       const x = streetX(z) + ls * 3.2, r = rectAt(x, z, .3, .3);
-      if (!overlaps(r, .4) && inside(r)) {
+      // r275: no lamp post between the way in and the town sign (it stood right in front of the name).
+      const hidesSign = out.sign && z > out.sign.z - 1 && Math.sign(x - streetX(z)) === Math.sign(out.sign.x - streetX(out.sign.z));
+      if (!hidesSign && !overlaps(r, .4) && inside(r)) {
         put(lit, G.cyl6, x, 1.3, z, .07, 2.6, .07, "#3a3530");
         put(lit, G.box, x, 2.65, z, .32, .12, .32, "#3a3530");
         put(glow, G.ball, x, 2.45, z, .16, .2, .16, "#ffe7a8");
@@ -59194,7 +59451,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     }
 
     // Town sign, townsfolk and the hedges that close the town's ends.
-    sign(info, town.name, 4, z0 - (area.index === 0 ? 11 : 3), Math.PI);
+    sign(info, town.name, L.sign ? L.sign.x : 4, L.sign ? L.sign.z : z0 - (area.index === 0 ? 11 : 3), Math.PI);
     (FOLK[town.key] || []).forEach(([name, line], i) => {
       const spot = L.folk[i] || { x: L.streetX(zc) + 3.5, z: zc - i * 4, s: 1 };
       addNpc(info, { kind: "talk", name, x: spot.x, z: spot.z, yaw: spot.s > 0 ? -Math.PI / 2 : Math.PI / 2, lines: [line], townIndex: area.index, look: LOOKS[(area.index * 3 + i) % LOOKS.length] });
@@ -59416,7 +59673,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     // The trial (a Well's own, moved out here) or the tower.
     const trialTown = town.trial ? TOWNS.find(t => t.key === town.trial) : TRIALS[town.key] ? town : null;
     const L = layoutTown(area, info, lit, glow, solid, keepClear, zc, { town, theme: town.theme, side: true, buildings: [svc.heal, svc.mart, ...homes], trial: trialTown });
-    sign(info, town.name, 4, area.z0 - 3, Math.PI);
+    sign(info, town.name, L.sign ? L.sign.x : 4, L.sign ? L.sign.z : area.z0 - 3, Math.PI);
     (town.folk || []).forEach(([name, line], i) => {
       const spot = L.folk[i] || { x: L.streetX(zc) + 3.5, z: zc - i * 5, s: 1 };
       addNpc(info, { kind: "talk", name, x: spot.x, z: spot.z, yaw: spot.s > 0 ? -Math.PI / 2 : Math.PI / 2, lines: [line], townIndex: road.from, look: LOOKS[(road.from * 3 + i + 5) % LOOKS.length] });
