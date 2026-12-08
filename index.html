@@ -665,7 +665,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.08-r267</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.08-r268</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -35421,8 +35421,9 @@ void main() {
         m.visible = !!ae["Staff" + (i + 1)];
         // r265: the sales assistant (Staff2) and floor associate (Staff4) roam the floor; keep them where they are.
         if (ROAMERS265.includes(i) && was && m.visible && m.userData.job) return;
-        m.position.set([-.85, 1.75, -2.35, .45][i], 0, p - (i === 3 ? 2 : 1.2));
-        m.rotation.y = Math.atan2(checkoutX - m.position.x, -2.9);
+        // r268: cashiers (Staff1, Staff3) stand right behind their register keypads, facing the customer.
+        m.position.set([1.6, 2.8, -2.0, -.3][i], 0, p - (i === 0 || i === 2 ? 1.62 : i === 3 ? 2 : 1.2));
+        m.rotation.y = i === 0 || i === 2 ? Math.PI : Math.atan2(checkoutX - m.position.x, -2.9);
         m.userData.job = null;
       });
       pe.Shelf1.visible = !0, pe.WaxCase && (pe.WaxCase.visible = !0), pe.Shelf2 && (pe.Shelf2.visible = Ve >= 1 || !!
@@ -35799,12 +35800,16 @@ void main() {
     function staffArms265(m, kind, t, k) {
       const [l, r] = m.userData.arms || [];
       if (!l || !r) return;
+      if (kind === "carry") { l.rotation.x = -1.05; r.rotation.x = -1.05; return; }
       if (kind === "stock") { l.rotation.x = -1.25 + .35 * Math.sin(t * 6 + k); r.rotation.x = -1.1 - .35 * Math.sin(t * 6 + k + 1.4); }
       else if (kind === "talk") { l.rotation.x = -.15 + .1 * Math.sin(t * 3 + k); r.rotation.x = -.55 + .3 * Math.sin(t * 4.2 + k); }
       else { l.rotation.x = 0; r.rotation.x = 0; }
     }
     function staffNewJob265(m, index, others) {
       const taken = others.map(o => o.userData.job).filter(Boolean);
+      // 0. r268: new stock waiting in the back: fetch a box from behind the counter and put the cards out.
+      const un = window.__cstUnstocked268 && window.__cstUnstocked268();
+      if (un && un.n && !taken.some(j => j.kind === "fetch")) return { kind: "fetch", stage: 0, x: 3.05, z: p - 1.3, fx: 3.05, fz: p - .4, t: 1.1, sealed: !!un.sealed };
       // 1. Restock where a card was just picked up.
       while (restockQ265.length) {
         const id = restockQ265.shift(), sp = staffSpot265(id);
@@ -35850,17 +35855,41 @@ void main() {
           return;
         }
         if (!job.arrived) {
-          staffArms265(m, "", 0, k);
+          staffArms265(m, job.carry ? "carry" : "", 0, k);
           if (staffWalk265(m, job, dt)) job.arrived = true;
           return;
         }
         if (job.fx != null) m.rotation.y = Math.atan2(job.fx - m.position.x, job.fz - m.position.z);
-        staffArms265(m, job.kind === "stock" || job.kind === "tidy" ? "stock" : "", staffTime, k);
+        staffArms265(m, job.kind === "stock" || job.kind === "tidy" || job.kind === "fetch" ? "stock" : "", staffTime, k);
         job.t -= dt;
-        if (job.t <= 0) { m.userData.job = null; staffArms265(m, "", 0, k); }
+        if (job.t <= 0 && job.kind === "fetch") {
+          if (job.stage === 0) {
+            // picked up the box: carry it to a case or shelf
+            const ids = job.sealed ? ["WaxCase"] : Object.keys(pe).filter(id => pe[id] && pe[id].visible && /^(Shelf|DisplayCase)/.test(id));
+            const sp = staffSpot265(ids[Math.floor(Math.random() * ids.length)] || "Shelf1");
+            if (!sp) { m.userData.job = null; return; }
+            Object.assign(job, sp, { stage: 1, arrived: false, path: null, stuck: 0, t: 2.4, carry: true });
+            staffBox268(m, true);
+            return;
+          }
+          staffBox268(m, false);
+          window.__cstStockNext268 && window.__cstStockNext268(3);
+        }
+        if (job.t <= 0) { if (job.kind === "fetch") staffBox268(m, false); m.userData.job = null; staffArms265(m, "", 0, k); }
       });
     }
 
+    function staffBox268(m, on) {
+      if (!m.userData.box268) {
+        const g = new Ot;
+        Qe(.46, .3, .34, We("staffBox268", "#b8875a"), 0, 0, 0, g);
+        Qe(.47, .04, .08, We("staffBoxTape268", "#e3d39c"), 0, .16, 0, g);
+        g.position.set(0, 1.0, .42);
+        m.add(g);
+        m.userData.box268 = g
+      }
+      m.userData.box268.visible = !!on
+    }
     window.__cstRestock265 = id => restockQ265.push(id);
     window.__cstStaff265 = () => staffModels.map((m, i) => ({ i, vis: m.visible, x: +m.position.x.toFixed(2), z: +m.position.z.toFixed(2), job: m.userData.job ? m.userData.job.kind + (m.userData.job.arrived ? '*' : '') : null, q: restockQ265.length })).concat([{ cust: ge.filter(y => y.alive).map(y => y.phase + ':' + y.pi + ':' + (y.payload ? 'P' : '') + ':' + y.shelf + ':' + y.mesh.position.z.toFixed(1)) }]);
     function route76(start, end) {
@@ -37788,7 +37817,8 @@ void main() {
 
     function es() {
       let plan = fixturePlan(),
-        t = $M().filter(c => !c.heldBack && !Pf(c)),
+        floorStaff = nt("Staff2") || nt("Staff4"),
+        t = $M().filter(c => !c.heldBack && !Pf(c) && !(floorStaff && c.unstocked268)),
         waxSlots = plan.WaxCase || 0,
         gradedSlots = plan.GradedCase || 0,
         regN = plan.RegisterCase || 0,
@@ -37994,6 +38024,25 @@ void main() {
     }
 
     window.__cstSaleChip = saleChip263;
+    // r268: with floor staff (Staff2/Staff4) hired, a card put into shop stock waits in the back until one of them walks it out
+    // to the shelves (the world's floorStaff265 calls __cstStockNext268). Without floor staff you put it out yourself, at once.
+    function newStock268(card) {
+      if (card && (nt("Staff2") || nt("Staff4"))) card.unstocked268 = true;
+      else if (card) delete card.unstocked268;
+      return card
+    }
+    window.__cstUnstocked268 = () => {
+      if (!(nt("Staff2") || nt("Staff4"))) { let n = 0; w.shop.forEach(c => { if (c.unstocked268) { delete c.unstocked268; n++ } }); if (n) Rt(); return { n: 0 } }
+      const list = w.shop.filter(c => c.unstocked268 && !c.heldBack);
+      return { n: list.length, sealed: list.length && $e(list[0]) };
+    };
+    window.__cstStockNext268 = (count = 1) => {
+      const list = w.shop.filter(c => c.unstocked268 && !c.heldBack);
+      if (!list.length) return 0;
+      list.slice(0, count).forEach(c => delete c.unstocked268);
+      Et(), Rt();
+      return Math.min(count, list.length)
+    };
     function Ue(t) {
       let e = z("toast");
       e.textContent = t, e.classList.add("show"), clearTimeout(Km), Km = setTimeout(() => e.classList.remove(
@@ -38275,7 +38324,7 @@ void main() {
     if (Array.isArray(w.pendingRips) && w.pendingRips.length) {
       for (const card of w.pendingRips) {
         if (card.wildboundPrintId) w.collection.push(card);
-        else w.shop.push(card);
+        else w.shop.push(newStock268(card));
       }
       w.pendingRips = [];
       df()
@@ -39807,7 +39856,7 @@ void main() {
       w.shop.splice(e, 1);
       let i = [];
       re.theirs.forEach(s => {
-        w.shop.push(s), i.push(s.id)
+        w.shop.push(newStock268(s)), i.push(s.id)
       }), re.cashIn && Is(re.cashIn, !0), pg();
       let n = re.theirs.reduce((s, r) => s + wt(r), 0) + (re.cashIn || 0) - (re.cashOut || 0);
       w.deals = Zd(w.deals, {
@@ -40016,7 +40065,7 @@ void main() {
           } else if (dest === "shop") {
             if (!inShop) {
               w.collection.splice(w.collection.indexOf(card), 1);
-              w.shop.push(card)
+              w.shop.push(newStock268(card))
             }
             card.heldBack = false;
             delete card.ask
@@ -40058,7 +40107,7 @@ void main() {
       eu = 0;
       let i = sh(Eu(), Math.random, 0).cards[0];
       i && (i.parallel = "Base", i.serial = 0, i.serialTo = 0, i.insert = null, i.auto = !1, i.rpa = !1, i
-        .imageVar = !1, i.heldBack = !1, w.shop.push(i), saleChip263("🃏 Dropper: " + Ci(i) + " added to stock"), Et(), Rt())
+        .imageVar = !1, i.heldBack = !1, w.shop.push(newStock268(i)), saleChip263("🃏 Dropper: " + Ci(i) + " added to stock"), Et(), Rt())
     }
 
     function Eu() {
@@ -41000,7 +41049,7 @@ void main() {
       const perDay = (w.unlocks.LoftDisplays2 ? 16 : 8) * (.6 + .6 * comfort236());
       if (L.sold >= Math.floor(ia() * perDay)) return;
       const shown = new Set(es().stocked.map(c => c && c.id));
-      const pool = w.shop.filter(c => c && !c.heldBack && !shown.has(c.id) && !Pf(c));
+      const pool = w.shop.filter(c => c && !c.heldBack && !(c.unstocked268 && (nt("Staff2") || nt("Staff4"))) && !shown.has(c.id) && !Pf(c));
       if (!pool.length) return;
       const card = pool[Math.floor(Math.random() * pool.length)];
       const price = Math.round(zr(card) * 100) / 100, book = wt(card);
@@ -41458,7 +41507,7 @@ void main() {
         w.packs[t] += 1;
         return
       }
-      i.ask = $u(i), w.shop.push(i), Ue("Stocked sealed " + e.name + " at " + Pe(i.ask) + "."), Et(), Bf(), Rt()
+      i.ask = $u(i), w.shop.push(newStock268(i)), Ue("Stocked sealed " + e.name + " at " + Pe(i.ask) + "."), Et(), Bf(), Rt()
     }
     var Ms = [],
       Es = 0,
@@ -42030,7 +42079,7 @@ void main() {
         a === "collection" && !$e(r) && So() >= s.cards && (a = "shop", Ue(
             "Backroom full \u2014 stocked in the shop.")), a === "collection" && $e(r) && Hr() >= s.sealed &&
           (a = "shop", Ue("Sealed storage full \u2014 stocked in the shop.")), a === "collection" ? w
-          .collection.push(r) : w.shop.push(r)
+          .collection.push(r) : w.shop.push(newStock268(r))
       }), e === "shop" && n.length && (w.claimed["first-stock-internal"] || (w.claimed[
         "first-stock-internal"] = !0)), mf(!1), Es += n.length, Es >= Ms.length ? of() : Cg(), Et(), Rt()
     }
@@ -42178,7 +42227,7 @@ void main() {
         s = w.shop.findIndex(r => r.id === t);
       if (s >= 0 ? i = w.shop.splice(s, 1)[0] : (s = w.collection.findIndex(r => r.id === t), s >= 0 && (i = w
           .collection.splice(s, 1)[0], n = "collection")), !!i) {
-        if (e === "shop") i.heldBack = !1, delete i.ask, w.shop.push(i);
+        if (e === "shop") i.heldBack = !1, delete i.ask, w.shop.push(newStock268(i));
         else {
           if (!$e(i) && So() >= ws().cards) {
             w.shop.push(i), Ue("Backroom full."), _n(), Et(), Rt();
@@ -45364,7 +45413,7 @@ void main() {
             oldAsk = card.ask;
           if (stock) {
             w.collection.splice(i, 1);
-            w.shop.push(card);
+            w.shop.push(newStock268(card));
             card.heldBack = false;
             delete card.ask
           }
@@ -49271,7 +49320,7 @@ void main() {
     Coronath: "Duskmere's guardian. It keeps a captive black sun, and when it raises it, noon turns to eclipse across the mere.",
     Crownmorrow: "The only creature of the seventh light. It rides Aurora between the wells and appears only when all six are in balance."
   });
-  window.Wildbound = { levelMoves, wildsLevelMoves, storyPrints, storyAvailable, readyStoryPrints, printsFor, storyArtReady, fieldNotes, dna, dnaStats, DNA_MAX, wildsTraits, wildsMovePools, wildsEffects, variationBoost, wildsBaseStats, roster, rarity, prints, availablePrints, supportPrints, printsById, packPrice, rawPrice, hitOdds, openPack, createBattle, takeTurn, practiceTurn, livingBenchSlots, supportLimit, validSupportLoadout, moveEffects, typeMultiplier, matchTone, matchPhrase };
+  window.Wildbound = { mightOf: id => creatureMight[id - 1] || 2, levelMoves, wildsLevelMoves, storyPrints, storyAvailable, readyStoryPrints, printsFor, storyArtReady, fieldNotes, dna, dnaStats, DNA_MAX, wildsTraits, wildsMovePools, wildsEffects, variationBoost, wildsBaseStats, roster, rarity, prints, availablePrints, supportPrints, printsById, packPrice, rawPrice, hitOdds, openPack, createBattle, takeTurn, practiceTurn, livingBenchSlots, supportLimit, validSupportLoadout, moveEffects, typeMultiplier, matchTone, matchPhrase };
 })();
 </script>
 <script id="wildbound-ui">
@@ -57036,6 +57085,12 @@ void main() {
 .wq-portal { position: fixed; right: 12px; top: calc(208px + env(safe-area-inset-top)); z-index: 40; display: none; min-height: 40px; padding: 7px 14px;
   border-radius: 99px; border: 3px solid #2b2340; background: linear-gradient(#b9a2ff, #7a5cd6); color: #fff; font: 900 14px/1 system-ui, sans-serif;
   box-shadow: 0 4px 14px #0007; cursor: pointer; text-shadow: 0 1px 2px #0008; }
+.wq-lead { position: fixed; left: 12px; top: calc(204px + env(safe-area-inset-top)); z-index: 40; display: none; align-items: center; gap: 6px; min-height: 40px; padding: 3px 12px 3px 4px;
+  border-radius: 99px; border: 3px solid #2b2340; background: linear-gradient(#8fe0b0, #3f9c6a); color: #10251a; font: 900 13px/1 system-ui, sans-serif; box-shadow: 0 4px 14px #0007; cursor: pointer; }
+.wq-lead img { width: 34px; height: 34px; image-rendering: pixelated; object-fit: contain; background: #ffffff55; border-radius: 99px; }
+.wq-lead-row { display: flex; gap: 6px; align-items: stretch; margin-bottom: 6px; }
+.wq-lead-row > .wq-mon-row { flex: 1; margin: 0; }
+.wq-lead-row > .wq-btn { flex: 0 0 auto; padding: 0 10px; font-size: 12px; }
 .wq-coins { position: fixed; left: 12px; top: calc(168px + env(safe-area-inset-top)); z-index: 40; display: none; pointer-events: none;
   background: #3b2d12e6; color: #ffe08a; border: 1px solid #c9a34a; border-radius: 99px; padding: 5px 11px; font: 800 12px/1.2 system-ui, sans-serif; box-shadow: 0 2px 8px #0006; }
 .wq-wx { position: fixed; right: 12px; top: calc(168px + env(safe-area-inset-top)); z-index: 40; display: none; pointer-events: none;
@@ -57068,12 +57123,12 @@ void main() {
 .wq-mon { position: relative; width: 82%; height: 82%; object-fit: contain; object-position: bottom; margin-bottom: 9%; filter: drop-shadow(0 6px 4px #0005); }
 .wq-mon-me { transform: scaleX(-1); }
 .wq-hint { font: 700 11px/1.2 system-ui; color: #cbbfd8; grid-column: 1 / -1; text-align: center; }
-.wq-info { position: absolute; background: #fbf7ec; border: 3px solid #2b2340; border-radius: 14px; padding: 7px 10px 8px; width: min(52%, 250px); box-sizing: border-box;
+.wq-info { position: absolute; background: #fbf7ec; border: 3px solid #2b2340; border-radius: 14px; padding: 7px 10px 8px; width: min(56%, 270px); box-sizing: border-box;
   box-shadow: 0 4px 0 #2b234055; }
 .wq-info-foe { left: 3%; top: 4%; border-bottom-right-radius: 4px; }
 .wq-info-me { right: 3%; bottom: 40%; border-top-left-radius: 4px; }
-.wq-info-top { display: flex; align-items: baseline; gap: 6px; }
-.wq-info-top b { font-size: 16px; font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wq-info-top { display: flex; align-items: baseline; gap: 2px 6px; flex-wrap: wrap; }
+.wq-info-top b { font-size: 15px; font-weight: 900; line-height: 1.1; overflow-wrap: anywhere; min-width: 0; }  /* r268: full names, wrapping if needed */
 .wq-lv { font-weight: 800; font-size: 13px; }
 .wq-chip { margin-left: auto; font-size: 10px; font-weight: 900; padding: 2px 7px; border-radius: 99px; color: #10141a; }
 .wq-hp { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
@@ -57141,7 +57196,7 @@ void main() {
 .wq-move-banner b { font: 900 21px/1.1 system-ui, sans-serif; color: color-mix(in srgb, var(--c) 45%, #fff); }
 @keyframes wqBanner { 0% { opacity: 0; translate: calc(var(--dx, -40px)) 0; } 12% { opacity: 1; translate: 0 0; } 80% { opacity: 1; } 100% { opacity: 0; } }
 .wq-feed { position: absolute; left: 3%; top: 19%; width: 52%; display: grid; gap: 3px; pointer-events: none; z-index: 5; }
-.wq-feed-row { background: #1f1a2cc4; color: #fff; font: 700 12px/1.25 system-ui, sans-serif; padding: 4px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: 8px; border-left: 3px solid #f6c453; animation: wqFeedIn .25s ease-out; transition: opacity .8s; }
+.wq-feed-row { background: #1f1a2cc4; color: #fff; font: 700 12px/1.25 system-ui, sans-serif; padding: 4px 8px; white-space: normal; overflow-wrap: anywhere; border-radius: 8px; border-left: 3px solid #f6c453; animation: wqFeedIn .25s ease-out; transition: opacity .8s; }
 .wq-feed-row.hurt { border-left-color: #ef4f45; color: #ffd0cc; }
 .wq-feed-row.good { border-left-color: #47d16c; }
 .wq-feed-row.old { opacity: .45; }
@@ -60741,6 +60796,14 @@ void main() {
     portalBtn.onclick = () => portalMenu();
     document.body.append(portalBtn);
     world.portalBtn = portalBtn;
+    // r268: the lead creature, one tap to change it.
+    const leadBtn = el("button", "wq-lead");
+    leadBtn.type = "button";
+    leadBtn.id = "wqLeadBtn";
+    leadBtn.title = "Change your lead creature";
+    leadBtn.onclick = () => leadPicker();
+    document.body.append(leadBtn);
+    world.leadBtn = leadBtn;
     const banner = el("div", "wq-banner");
     document.body.append(banner);
     world.bannerEl = banner;
@@ -60761,6 +60824,7 @@ void main() {
     B.releaseStick?.();
     if (world.keeperBtn) world.keeperBtn.style.display = "none";
     if (world.portalBtn) world.portalBtn.style.display = "none";
+    if (world.leadBtn) world.leadBtn.style.display = "none";
     const layer = el("div", "wq-layer " + (cls || ""));
     uiRoot.append(layer);
     let closed = false;
@@ -61022,6 +61086,7 @@ void main() {
     }
     if (world.keeperBtn) world.keeperBtn.style.display = inside && !busy() && !world.lock ? "block" : "none";
     if (world.portalBtn) world.portalBtn.style.display = world.keeperBtn?.style.display || "none";
+    leadFrame(inside, dt, now);
     if (!inside) {
       wxFrame(null);
       BSFX.setWeather(null);
@@ -61292,6 +61357,7 @@ void main() {
     else if (hit.type === "trialBack") gotoTrialRoom(world.interior.door, world.interior.room - 1, "back");
     else if (hit.type === "trialLeave") leaveTrial();
     else if (hit.type === "trialBlocked") talk("", "A keeper still stands guard in this room. Beat every keeper here to go on.");
+    else if (hit.type === "trialSearch") trialSearch(hit.spot);
     else if (hit.type === "trialBasin") { healAll(); sfx("rare", .6); talk("", "You scoop up the cool wellwater. Your team is fully rested."); }
     else if (hit.type === "shelf") readShelf();
     else if (hit.type === "tv") watchTv();
@@ -63287,6 +63353,7 @@ void main() {
     if (npc.kind === "resident") return residentTalk(npc);
     if (npc.kind === "sideGuard") return sideGuardTalk(npc);
     if (npc.kind === "trial") return trialTalk(npc);
+    if (npc.kind === "trialFolk") return trialFolkTalk(npc);
     if (npc.kind === "lost") return lostTalk(npc);
     if (npc.kind === "star") return starTalk(npc);
     if (npc.kind === "warden") return wardenTalk(npc);
@@ -64032,11 +64099,113 @@ void main() {
     return row;
   }
 
+  // --- Lead creature (r268): quick switch button and a follower that walks behind you ---------------
+  function setLead(id) {
+    const q = S(), i = q.party.indexOf(id);
+    if (i <= 0) return;
+    q.party.splice(i, 1);
+    q.party.unshift(id);
+    save();
+    world && (world.leadKey = null);
+  }
+  function leadPicker() {
+    if (busy() || world.lock) return;
+    const cards = partyCards();
+    if (!cards.length) return;
+    const h = panel("Choose your lead");
+    h.body.append(el("p", "wq-muted", "Your lead goes out first in every battle and walks with you."));
+    cards.forEach((card, i) => h.body.append(monRow(card, () => { setLead(card.id); h.close(); B.toast(partyBattler(card).name + " is your lead now."); }, i === 0 ? "Lead" : "Tap to lead")));
+  }
+  function leadFrame(inside, dt, now) {
+    const btnOn = world.keeperBtn?.style.display === "block";
+    const lead = inside ? partyCards()[0] : null;
+    const pr = lead && W().printsById[lead.wildboundPrintId];
+    const cid = pr ? pr.creatureId : 0;
+    if (world.leadBtn) {
+      world.leadBtn.style.display = btnOn && cid ? "flex" : "none";
+      if (cid && world.leadBtnId !== lead.id) {
+        world.leadBtnId = lead.id;
+        world.leadBtn.innerHTML = "";
+        const im = el("img"); im.src = sprite(cid); im.alt = "";
+        world.leadBtn.append(im, document.createTextNode(partyBattler(lead).name.split(" ")[0] + " ▾"));
+      }
+    }
+    // the follower
+    let f = world.follower;
+    const p = B.le.player.position;
+    const show = !!cid && inside && !battleOn && !fading;
+    if (!show) { if (f) f.visible = false; return; }
+    if (!f) {
+      f = world.follower = new T.Sprite(new T.SpriteMaterial({ transparent: true, alphaTest: .1 }));
+      f.center.set(.5, 0);
+      B.le.scene.add(f);
+    }
+    if (world.leadKey !== lead.id + ":" + cid) {
+      world.leadKey = lead.id + ":" + cid;
+      const img = new Image();
+      img.onload = () => {
+        const tex = new T.CanvasTexture(img);
+        tex.magFilter = 1003; tex.minFilter = 1003; tex.generateMipmaps = false; tex.colorSpace = T.SRGB;   // nearest, crisp pixels
+        tex.wrapS = 1000;   // repeat, so it can be mirrored
+        const old = f.material.map;
+        f.material.map = tex; f.material.needsUpdate = true;
+        old && old.dispose();
+        const m = W().mightOf ? W().mightOf(cid) : 2;
+        const hgt = .55 + Math.min(5, Math.max(1, m || 2)) * .1, asp = tex.image.width / Math.max(1, tex.image.height);
+        f.userData.size = [hgt * asp, hgt];
+        f.scale.set(hgt * asp, hgt, 1);
+      };
+      img.src = sprite(cid);
+      f.position.set(p.x, p.y, p.z + 1.2);
+      f.userData.trail = [];
+    }
+    const tr = f.userData.trail;
+    const last = tr[tr.length - 1];
+    if (!last || Math.hypot(last.x - p.x, last.z - p.z) > .25) tr.push({ x: p.x, y: p.y, z: p.z });
+    if (tr.length > 60) tr.splice(0, tr.length - 60);
+    const far = Math.hypot(f.position.x - p.x, f.position.z - p.z);
+    if (far > 9) { f.position.set(p.x, p.y, p.z + 1); tr.length = 0; }   // after a fade or travel, pop back beside you
+    // walk toward the point on your trail about 1.5 behind you
+    let target = null;
+    for (let i = tr.length - 1; i >= 0; i--) if (Math.hypot(tr[i].x - p.x, tr[i].z - p.z) >= 1.5) { target = tr[i]; break; }
+    const pos = f.position;
+    let moving = false;
+    if (target) {
+      const dx = target.x - pos.x, dz = target.z - pos.z, d = Math.hypot(dx, dz);
+      if (d > .05) {
+        const step = Math.min(d, (2.2 + d * 2.2) * dt);
+        const ox = pos.x;
+        pos.x += dx / d * step; pos.z += dz / d * step;
+        moving = true;
+        // face the way it walks, as seen from the camera
+        const cam = B.le.camera;
+        if (cam) {
+          const right = new T.Vector3(1, 0, 0).applyQuaternion(cam.quaternion);
+          const sx = (pos.x - ox) * right.x + (dz / d * step) * right.z;
+          if (Math.abs(sx) > .002 && f.material.map) { const flip = sx > 0; f.material.map.repeat.x = flip ? -1 : 1; f.material.map.offset.x = flip ? 1 : 0; }
+        }
+      }
+      pos.y += ((target.y || 0) - pos.y) * Math.min(1, dt * 8);
+    }
+    const sz = f.userData.size;
+    const hop = moving ? Math.abs(Math.sin(now * 9)) * .08 : Math.sin(now * 2.4) * .02;
+    if (sz) f.scale.set(sz[0], sz[1] * (1 + hop * .6), 1);
+    f.center.y = -hop;
+    f.visible = true;
+  }
+
   function teamTab(h, show) {
     const q = S();
     const cards = partyCards();
     h.body.append(el("p", "wq-muted", "Your team battles in the Wilds. Tap a creature for its stats and moves. Any Wildbound creature card in your collection can join (up to 6)."));
-    cards.forEach((card, i) => h.body.append(monRow(card, () => monDetail(h, card, show), i === 0 ? "Lead" : "")));
+    cards.forEach((card, i) => {
+      const row = monRow(card, () => monDetail(h, card, show), i === 0 ? "Lead" : "");
+      if (i === 0) { h.body.append(row); return; }
+      const wrap = el("div", "wq-lead-row");
+      wrap.append(row);
+      button(wrap, "★ Lead", () => { setLead(card.id); show("team"); });
+      h.body.append(wrap);
+    });
     if (cards.length < 6) button(h.body, "+ Add a creature from your collection", () => pickFromCollection(h, show), "gold wide");
   }
 
@@ -64228,6 +64397,22 @@ void main() {
     }
     h.body.append(box);
     storyLog(h);
+    // r268: favours for people inside the trials you've been into.
+    {
+      const seen = Object.keys(TRIALS).filter(k => q.flags["trialSeen:" + k]);
+      if (seen.length) {
+        const det = el("details", "wq-mission");
+        const rows = seen.map(k => {
+          const t = TRIALS[k], L = TRIAL_LIFE[trialLifeKind(t)], st = trialFavours(k);
+          const names = [L.lost.giver, L.tonic.giver, L.show.giver];
+          return [t.name, st.filter(v => v === 2).length, names.map((n, i) => (st[i] === 2 ? "✓ " : st[i] === "got" ? "↩ " : st[i] === 1 ? "… " : "· ") + n).join("  ")];
+        });
+        det.append(el("summary", "", "Trial favours: " + rows.reduce((a, r) => a + r[1], 0) + " / " + rows.length * 3 + " done"));
+        rows.forEach(r => det.append(el("div", "wq-step", r[0] + " (" + r[1] + "/3): " + r[2])));
+        det.append(el("small", "wq-muted", "✓ done · ↩ found it, take it back · … asked · · not met yet. Every trial room also has two spots worth searching."));
+        h.body.append(det);
+      }
+    }
     const sig = el("div", "wq-sigils");
     SIGILS.forEach((n, i) => sig.append(el("span", "wq-sigil" + (q.sigils.includes(i) ? " got" : ""), q.sigils.includes(i) ? "✦ " + n : "? Sigil " + (i + 1))));
     h.body.append(sig);
@@ -64707,6 +64892,9 @@ void main() {
     const aces = pool([t.fams[0]], [i ? "R" : "U"]).filter(c => !(town.warden ? town.warden.team : []).includes(c.id) && !mTeam.includes(c.id));
     mTeam.push((aces[Math.floor(r() * aces.length)] || main[0]).id);
     t.masterTeam = { team: mTeam, levels: mTeam.map((_, k) => k === mTeam.length - 1 ? wLo : wLo - 1) };
+    // r268: some keepers and the master bring a creature or two that cover the trial type's weaknesses.
+    t.trainers.forEach((room, ri) => room.forEach((tr, k) => { if (r() < .5) mixTeam(tr, t.fams[0], "trial:" + town.key + ri + "-" + k, 1, false); }));
+    mixTeam(t.masterTeam, t.fams[0], "trialm:" + town.key, t.masterTeam.team.length >= 5 ? 2 : 1, true);
     t.built = true;
     return t;
   }
@@ -64916,10 +65104,11 @@ void main() {
       solid(x0 + 4.4, z0 + 6.6, .8, .8);
       basin = { x: x0 + 4.4, z: z0 + 6.6 };
     }
+    const life = trialLife(door, room, group, lit, glow, solid, x0, z0, t, last);
     group.add(bake(lit, G.lit));
     group.add(bake(glow, G.glow));
     // Keepers, and the master in the last room.
-    const npcs = [], trainers = [];
+    const npcs = [...life.folk], trainers = [];
     trainersHere.forEach((tr, k) => {
       const [x, z, yaw] = keeperSpots[k];
       const mesh = person(LOOKS[((TOWNS.indexOf(town) + 8) * 3 + room * 2 + k) % LOOKS.length]);
@@ -64943,7 +65132,7 @@ void main() {
       npcs.push(npc); trainers.push(npc);
       solid(x, z, .45, .45);
     }
-    world.interior = { group, x: x0, z: z0, solids, npcs, door, trial: t, room, trainers, basin, back: { x: backX, z: backZ }, shelf: { x: 1e9, z: 1e9 }, tv: null };
+    world.interior = { group, x: x0, z: z0, solids, npcs, door, trial: t, room, trainers, basin, life, back: { x: backX, z: backZ }, shelf: { x: 1e9, z: 1e9 }, tv: null };
     return world.interior;
   }
   function trialCollide(x, z) {
@@ -64960,6 +65149,8 @@ void main() {
       if (d < bestD) { bestD = d; best = npc; }
     }
     if (best) return { label: (best.master ? "Challenge " : "Talk to ") + best.name, type: "npc", npc: best };
+    const found = trialSearchNear(p);
+    if (found) return found;
     if (r.basin && Math.hypot(p.x - r.basin.x, p.z - r.basin.z) < 1.8) return { label: "Drink from the basin", type: "trialBasin" };
     if (!last && Math.hypot(p.x - r.back.x, p.z - r.back.z) < 1.8) return roomClear(r) ? { label: th.next, type: "trialNext" } : { label: "The way on is blocked", type: "trialBlocked" };
     if (last && trialDone(r.door.town.key) && Math.hypot(p.x - r.x, p.z - (r.z - 8)) < 2) return { label: "Return to " + r.door.area.area.name, type: "trialLeave" };
@@ -65022,15 +65213,290 @@ void main() {
     for (const npc of r.trainers) {
       if (q.beaten[npc.key] || npc.returning) continue;
       if (npc.master && trialDone(r.door.town.key)) continue;
+      if (npc.master && !roomClear(r)) continue;   // r268: the master waits until every keeper before them is beaten
       const fx = Math.sin(npc.yaw), fz = Math.cos(npc.yaw);
       const dx = p.x - npc.homeX, dz = p.z - npc.homeZ;
       const along = dx * fx + dz * fz, across = Math.abs(dx * fz - dz * fx);
       if (along > .3 && along < npc.sight && across < 1.3 && alive()) { spotted(npc); return; }
     }
   }
+
+  // --- Trial life (r268): people to meet, favours to do and things to find inside every trial -------
+  // Each trial has three favours (find a lost thing in a deeper room, show a creature of another type,
+  // spare a Tonic), a chatty visitor in every room and two search spots per room. All one-time, saved in
+  // q.flags: "thelp:<trial>:<id>" (1 asked, "got" found, 2 done), "tsearch:<trial>:<room>:<n>".
+  const TRIAL_LIFE = {
+    cave: {
+      lost: { giver: "Spelunker Edda", item: "brass lantern", look: { coat: "#8a6a3a", hat: "wide", hatColor: "#5b4330" },
+        ask: ["My brass lantern rolled off into the dark when a {type} creature spooked me.", "If you spot it further in, I'd be ever so grateful."],
+        found: "A brass lantern, still faintly warm. This must be Spelunker Edda's.", thanks: "My lantern! I thought it was gone for good. Here, take this." },
+      tonic: { giver: "Root-tender Pell", look: { coat: "#4a6b3a", hair: "#7a4a2a" },
+        ask: "My little partner tripped over the roots and it's worn out. You wouldn't have a Tonic to spare?", thanks: "Look at that, it's perking right up. Thank you, keeper!" },
+      show: { giver: "Little Fen", look: { coat: "#c9a36a", hair: "#5b3a2a" },
+        ask: "I've only ever seen {type} creatures down here. Do you have a {fam} creature on your team? Can I see it?", thanks: "Whoa! It's even cooler than in the books! You can have my shiny rock." },
+      folk: [
+        { name: "Moss Scholar Ivo", look: { coat: "#3f6e5a", hat: "hood" }, lines: ["These roots run all the way to the Heartroot under Mossgate.", "The glowcaps only light up when someone walks by. Shy little things."] },
+        { name: "Hiker Bram", look: { coat: "#9a5a3a", hat: "cap", hatColor: "#3b5229" }, lines: ["I came down for the glowcaps and stayed for the battles.", "Mind your step. The floor's all roots and puddles."] },
+        { name: "Old Root-warden Tamsin", look: { coat: "#5a4a3a", hair: "#e8e2da" }, lines: ["I've kept this hollow for forty years. Never seen it this busy.", "Strangers in grey cloaks came through last month. Didn't say a word."] }
+      ],
+      search: ["Search the roots", "Look under the glowcaps", "Check the hollow stump"]
+    },
+    ship: {
+      lost: { giver: "Passenger Wendeline", item: "pearl hairpin", look: { coat: "#c97a9a", hat: "wide", hatColor: "#f4f1ea" },
+        ask: ["I've lost my pearl hairpin! It was my grandmother's.", "I was down on the lower decks earlier. Could you look for it?"],
+        found: "A pearl hairpin, wedged between two crates. Passenger Wendeline's!", thanks: "Oh, you found it! I could kiss you. Well, take this instead." },
+      tonic: { giver: "Deckhand Rory", look: { coat: "#2f5d8a", hat: "cap", hatColor: "#f4f1ea" },
+        ask: "My creature's seasick and fainting on me. Got a Tonic? The galley's out.", thanks: "Steady as she goes now. You're a lifesaver, matey." },
+      show: { giver: "Cabin Boy Pip", look: { coat: "#6b8aa8", hair: "#c9a36a" },
+        ask: "Everyone on this ship has {type} creatures. Have you got a {fam} one? I've never seen one up close!", thanks: "That's amazing! Here, the captain gave me this. You should have it." },
+      folk: [
+        { name: "Ship's Cook Bastien", look: { coat: "#f4f1ea", hat: "wide", hatColor: "#f4f1ea" }, lines: ["Fish stew again tonight. It's always fish stew.", "The keepers eat first. Battling makes you hungry."] },
+        { name: "Navigator Selka", look: { coat: "#3f4a6a", hair: "#222" }, lines: ["We never actually leave the harbour. Don't tell the passengers.", "On a clear night you can see the Aurora lights from the crow's nest."] },
+        { name: "Retired Captain Morrow", look: { coat: "#2b3550", hat: "cap", hatColor: "#1b2030" }, lines: ["Fifty years at sea and I still get lost below deck.", "Someone pried the Tidepearl right out of its case. A grey cloak, they said."] }
+      ],
+      search: ["Search the crates", "Check the barrels", "Look under the bunk"]
+    },
+    mine: {
+      lost: { giver: "Miner Gruff", item: "lucky pickaxe", look: { coat: "#6b4a2e", hat: "cap", hatColor: "#f6c453" },
+        ask: ["Dropped my lucky pickaxe down the shaft. Thirty years, never lost it once.", "It's somewhere deeper in. I can't go down there with my knee."],
+        found: "A worn pickaxe with a horseshoe scratched on the handle. Miner Gruff's lucky pickaxe!", thanks: "That's her! Thirty-one years now. Here, you earned this." },
+      tonic: { giver: "Lamp Girl Tess", look: { coat: "#b0603a", hair: "#3a2a20" },
+        ask: "My creature breathed in too much soot and it's wheezing. Have you got a Tonic?", thanks: "There we go, breathing easy. Thanks, keeper!" },
+      show: { giver: "Foreman Dagny", look: { coat: "#5a4a3c", hat: "cap", hatColor: "#f6c453" },
+        ask: "Down here it's all {type} creatures. I'm thinking of hiring a {fam} one for the night shift. Show me one on your team?", thanks: "Strong and steady. Good to know. Take this for your trouble." },
+      folk: [
+        { name: "Cart Pusher Lenn", look: { coat: "#7a5a3a", hair: "#222" }, lines: ["The carts run themselves now. I just push the stuck ones.", "The deeper you go, the hotter it gets. Bring water."] },
+        { name: "Geologist Marisol", look: { coat: "#3f6e8a", hat: "wide", hatColor: "#c9a36a" }, lines: ["These glowing veins are pure ember ore. Gorgeous, aren't they?", "Someone's been planting grey stones in the walls. They drink the heat right out."] },
+        { name: "Old Prospector Hob", look: { coat: "#8a7a5a", hair: "#e8e2da" }, lines: ["Found a gold nugget here once. Turned out to be a creature's tooth.", "Keep your lamp lit and your team healed."] }
+      ],
+      search: ["Search the ore cart", "Check the rubble", "Look behind the timbers"]
+    },
+    tower: {
+      lost: { giver: "Visitor Alba", item: "silver telescope", look: { coat: "#7a3f5a", hat: "wide", hatColor: "#2d2b36" },
+        ask: ["I left my silver telescope somewhere on the upper floors.", "The keepers won't let me past them. Would you look for it?"],
+        found: "A little silver telescope, tucked behind a pillar. Visitor Alba's!", thanks: "My telescope! Now I can finally see the view from the top. Take this." },
+      tonic: { giver: "Climber Joss", look: { coat: "#5a7a3f", hat: "cap", hatColor: "#2f5d8a" },
+        ask: "All these stairs wore my creature right out. Spare a Tonic?", thanks: "Thanks! We'll make the next flight now." },
+      show: { giver: "Apprentice Corin", look: { coat: "#4a4a6a", hair: "#c9a36a" },
+        ask: "My master says a good keeper studies every type. Have you got a {fam} creature I could study?", thanks: "Fascinating! I'll write it all down. This is for you." },
+      folk: [
+        { name: "Bellringer Odo", look: { coat: "#6b6458", hair: "#7a4a2a" }, lines: ["I ring the hour from the top. Well, I used to.", "Every floor has its own keeper. They take turns being grumpy."] },
+        { name: "Sightseer Pim", look: { coat: "#b0603a", hat: "wide", hatColor: "#f6c453" }, lines: ["I'm only here for the view. Do they really make everyone battle?", "My legs gave up two floors ago. I'm just going to sit here."] },
+        { name: "Stair-sweeper Nell", look: { coat: "#8a8a92", hair: "#222" }, lines: ["Eight hundred steps. I sweep every one of them.", "Funny thing: the dust up here is grey. Never used to be."] }
+      ],
+      search: ["Search the pillar", "Check the old chest", "Look behind the banner"]
+    },
+    mill: {
+      lost: { giver: "Miller Hettie", item: "brass gear key", look: { coat: "#d8ccb4", hat: "wide", hatColor: "#9a7550" },
+        ask: ["The brass gear key's gone! Without it I can't oil the top cogs.", "It must have fallen through the floorboards to an upper room."],
+        found: "A brass key shaped like a gear. Miller Hettie's!", thanks: "That's my key! The mill will thank you. And so do I." },
+      tonic: { giver: "Flour Boy Wim", look: { coat: "#f4f1ea", hair: "#c9a36a" },
+        ask: "My creature sneezed so hard on the flour it knocked itself out. A Tonic, please?", thanks: "Bless it! Back on its feet. Thank you!" },
+      show: { giver: "Kite Maker Ysolde", look: { coat: "#6a8a8a", hat: "hood" },
+        ask: "I design kites after {type} creatures. I'd love to sketch a {fam} one. Is there one on your team?", thanks: "Perfect! This one will fly beautifully. A gift for you." },
+      folk: [
+        { name: "Grain Merchant Osric", look: { coat: "#9a7a3a", hat: "cap", hatColor: "#5b4330" }, lines: ["Best flour in the Wilds, when the sails are turning.", "Grey grit in the gears. Who would do such a thing?"] },
+        { name: "Wind Watcher Sef", look: { coat: "#3f6e8a", hair: "#e8e2da" }, lines: ["The wind always blows here. Always.", "I can tell the weather tomorrow by how the sails creak."] },
+        { name: "Baker Lotta", look: { coat: "#c97a9a", hat: "wide", hatColor: "#f4f1ea" }, lines: ["Bread's in the oven downstairs. Smell that?", "The keepers here are tough, but they share their lunch."] }
+      ],
+      search: ["Search the flour sacks", "Check the crate", "Look under the millstone"]
+    },
+    manor: {
+      lost: { giver: "Maid Prudence", item: "silver locket", look: { coat: "#2a2033", hat: "hood" },
+        ask: ["The lady's silver locket is missing! I'll be dismissed if it isn't found.", "I'm too frightened to go further in. Would you look?"],
+        found: "A silver locket with a tiny portrait inside. Maid Prudence's charge!", thanks: "Oh thank goodness. The lady will never know. Please, take this." },
+      tonic: { giver: "Ghost Hunter Fitch", look: { coat: "#4a4a6a", hat: "wide", hatColor: "#2d2b36" },
+        ask: "Something in the dark gave my creature a terrible fright. It fainted dead away. A Tonic?", thanks: "There we are. Not a ghost after all, just a draught. Probably." },
+      show: { giver: "Lady Wren's Ward", look: { coat: "#7a3f5a", hair: "#2a2020" },
+        ask: "The manor is full of {type} creatures and they never smile. Do you have a {fam} creature? It might cheer the place up.", thanks: "It smiled! Nothing has smiled in this house for years. Take this." },
+      folk: [
+        { name: "Butler Grimsby", look: { coat: "#1b1820", hair: "#e8e2da" }, lines: ["The manor welcomes you. Mind the creaking stair.", "The master of the house has been away a long time. Grey visitors use his rooms now."] },
+        { name: "Portrait Painter Aurel", look: { coat: "#5a4a6a", hat: "hood" }, lines: ["Every portrait here watches you. I painted the eyes that way.", "Candlelight is kinder than daylight. To paintings and to people."] },
+        { name: "Gardener Bettony", look: { coat: "#4a6b3a", hat: "wide", hatColor: "#3b5229" }, lines: ["The roses only bloom at night here.", "I don't come inside much. The keepers in here are spooky."] }
+      ],
+      search: ["Search the bookcase", "Check the old wardrobe", "Look under the dust sheet"]
+    }
+  };
+  const trialLifeKind = t => TRIAL_LIFE[tkind(t)] ? tkind(t) : "tower";
+  function trialHelpFam(t, key) {
+    const opts = FAMS6.filter(f => f !== t.fams[0]);
+    return opts[hashStr("thelp:" + key) % opts.length];
+  }
+  function trialLvl(t) { return Math.max(...(t.masterTeam ? t.masterTeam.levels : [10])); }
+  // Called by buildTrialRoom before the room's meshes are baked.
+  function trialLife(door, room, group, lit, glow, solid, x0, z0, t, last) {
+    const L = TRIAL_LIFE[trialLifeKind(t)], key = door.town.key, q = S(), rooms = t.rooms.length, folk = [], searches = [];
+    const giverRoom = { lost: 0, tonic: Math.min(1, rooms - 1), show: rooms - 1 };
+    const foundRoom = Math.max(1, rooms - 1) === 0 ? 0 : Math.max(1, Math.min(rooms - 1, 2));
+    const spots = [[x0 + 4.4, z0 + 2.0, -Math.PI / 2], [x0 - 4.4, z0 - 1.0, Math.PI / 2]];
+    let si = 0;
+    const addFolk = (o, x, z, yaw) => {
+      const mesh = person(o.look || LOOKS[(hashStr(o.name) >>> 0) % LOOKS.length]);
+      mesh.position.set(x, 0, z);
+      mesh.rotation.y = yaw;
+      group.add(mesh);
+      solid(x, z, .45, .45);
+      const npc = { kind: "trialFolk", name: o.name, mesh, yaw, homeX: x, homeZ: z, area: door.area, life: o };
+      folk.push(npc);
+      return npc;
+    };
+    // Favour givers in their rooms, each with a "!" while the favour is open.
+    ["lost", "tonic", "show"].forEach(id => {
+      if (giverRoom[id] !== room) return;
+      const sp = spots[si++ % spots.length], o = L[id];
+      const npc = addFolk({ name: o.giver, look: o.look }, sp[0], sp[1], sp[2]);
+      npc.help = id;
+      const st = q.flags["thelp:" + key + ":" + id];
+      const mark = textPlane("!", { w: 128, h: 128, pw: .38, ph: .38, size: 96, bg: "#f6c453", edge: "#2b2340", color: "#2b2340" });
+      mark.position.set(sp[0], 2.25, sp[1]);
+      mark.visible = st !== 2;
+      group.add(mark);
+      npc.mark = mark;
+    });
+    // A visitor to chat with in every room.
+    const f = L.folk[room % L.folk.length];
+    addFolk(f, x0 - 4.4, z0 - 6.2, Math.PI / 2);
+    // Two things to search in every room (the lost item turns up in a deeper room once you've been asked).
+    const prop = (x, z) => {
+      const k = tkind(t);
+      if (k === "cave") put(lit, G.rock, x, .3, z, .7, .55, .6, shade(TRIAL_THEME[t.theme].wall, .05));
+      else if (k === "manor") cube(lit, x, .55, z, .9, 1.1, .5, "#5a3f2a");
+      else if (k === "tower") cube(lit, x, .3, z, .8, .6, .55, "#7a5a3a");
+      else if (k === "mill") put(lit, G.ball, x, .35, z, .5, .45, .4, "#e8dcc8");
+      else cube(lit, x, .35, z, .75, .7, .75, "#8a6646");
+      solid(x, z, .42, .42);
+    };
+    const sparkle = (x, z) => {
+      const m = new T.Mesh(new T.SphereGeometry(.09, 8, 6), new T.MeshBasicMaterial({ color: "#fff3a8" }));
+      m.position.set(x, 1.0, z);
+      group.add(m);
+      return m;
+    };
+    [[x0 + 4.6, z0 - 6.8], [x0 - 4.6, z0 + 6.0]].forEach(([x, z], n) => {
+      const flag = "tsearch:" + key + ":" + room + ":" + n;
+      prop(x, z);
+      const sp = { x, z: z + .75, flag, label: L.search[(room + n) % L.search.length], room, n };
+      sp.spark = sparkle(x, z);
+      sp.spark.visible = !q.flags[flag];
+      searches.push(sp);
+    });
+    if (room === foundRoom) {
+      const x = x0 + 4.6, z = z0 - 4.2;
+      const sp = { x, z, lost: true, label: "Pick up the " + L.lost.item };
+      sp.spark = sparkle(x, z);
+      sp.spark.position.y = .25;
+      sp.spark.scale.setScalar(1.6);
+      searches.push(sp);
+    }
+    return { folk, searches };
+  }
+  function trialSearchNear(p) {
+    const r = world.interior, q = S();
+    if (!r || !r.life) return null;
+    for (const sp of r.life.searches) {
+      if (Math.hypot(p.x - sp.x, p.z - sp.z) > 1.5) continue;
+      if (sp.lost) {
+        const st = q.flags["thelp:" + r.door.town.key + ":lost"];
+        if (st === 1) return { label: sp.label, type: "trialSearch", spot: sp };
+        continue;
+      }
+      if (!q.flags[sp.flag]) return { label: sp.label, type: "trialSearch", spot: sp };
+    }
+    return null;
+  }
+  function trialLoot(t, rand) {
+    const lv = trialLvl(t), coins = Math.round(6 + lv * .7);
+    const table = [["coins", 4], ["tonic", 3], ["clear", 2], ["sunberry", 2], ["wellshard", 2], ...(lv >= 15 ? [["revive", 1.5]] : []), ...(lv >= 22 ? [["grand", 2]] : []), ...(lv >= 32 ? [["ether", 1.2]] : []), ...(lv >= 45 ? [["flask", .6]] : [])];
+    let roll = rand() * table.reduce((a, x) => a + x[1], 0);
+    for (const [k, wt] of table) if ((roll -= wt) <= 0) return k === "coins" ? { coins } : { item: k, n: k === "wellshard" ? 2 : 1 };
+    return { coins };
+  }
+  async function trialSearch(sp) {
+    const r = world.interior, q = S(), t = r.trial, key = r.door.town.key, L = TRIAL_LIFE[trialLifeKind(t)];
+    if (sp.lost) {
+      if (q.flags["thelp:" + key + ":lost"] !== 1) return;
+      q.flags["thelp:" + key + ":lost"] = "got";
+      sp.spark.visible = false;
+      save();
+      sfx("coin");
+      await talk("", [L.lost.found, "Take it back to " + L.lost.giver + "."]);
+      return;
+    }
+    if (q.flags[sp.flag]) return;
+    q.flags[sp.flag] = true;
+    sp.spark.visible = false;
+    const got = trialLoot(t, seeded(hashStr(sp.flag)));
+    let line;
+    if (got.coins) { addCash(got.coins); line = "You found " + money(got.coins) + " tucked away."; }
+    else { q.items[got.item] = (q.items[got.item] || 0) + got.n; line = "You found " + itemName(got.item, got.n) + "!"; }
+    rankXp(15, "search");
+    save();
+    sfx("coin");
+    const left = r.life.searches.filter(s => !s.lost && !q.flags[s.flag]).length;
+    await talk("", [line, ...(left ? [] : ["That's everything in this room."])]);
+  }
+  async function trialHelpReward(t, key, id) {
+    const q = S(), lv = trialLvl(t);
+    const coins = Math.round((id === "lost" ? 30 : id === "show" ? 24 : 16) + lv * (id === "lost" ? 2.2 : 1.6));
+    const item = id === "lost" ? (lv >= 30 ? "ether" : lv >= 15 ? "grand" : "tonic") : id === "show" ? (lv >= 20 ? "revive" : "clear") : "wellshard";
+    const n = id === "tonic" ? 2 : id === "lost" && item === "tonic" ? 3 : 1;
+    addCash(coins);
+    q.items[item] = (q.items[item] || 0) + n;
+    q.flags["thelp:" + key + ":" + id] = 2;
+    q.stats.trialHelp = (q.stats.trialHelp || 0) + 1;
+    rankXp(80, "favour");
+    save();
+    sfx("rare", .5);
+    return money(coins) + " and " + itemName(item, n);
+  }
+  async function trialFolkTalk(npc) {
+    const r = world.interior, q = S(), t = r.trial, key = r.door.town.key, L = TRIAL_LIFE[trialLifeKind(t)];
+    const p = B.le.player.position;
+    npc.mesh.rotation.y = Math.atan2(p.x - npc.mesh.position.x, p.z - npc.mesh.position.z);
+    const fill = s => String(s).replace(/\{type\}/g, t.fams[0]).replace(/\{fam\}/g, trialHelpFam(t, key)).replace(/\{name\}/g, t.name);
+    const done = () => { npc.mesh.rotation.y = npc.yaw; if (npc.mark) npc.mark.visible = q.flags["thelp:" + key + ":" + npc.help] !== 2; };
+    if (!npc.help) { await talk(npc.name, npc.life.lines.map(fill)); return done(); }
+    const id = npc.help, o = L[id], flag = "thelp:" + key + ":" + id, st = q.flags[flag];
+    if (st === 2) { await talk(npc.name, id === "lost" ? "I'm never letting it out of my sight again. Thank you!" : id === "show" ? "I still can't stop thinking about your creature!" : "We're both doing much better now. Thanks again!"); return done(); }
+    if (id === "lost") {
+      if (st === "got") { await talk(npc.name, [fill(o.thanks), "You received " + (await trialHelpReward(t, key, id)) + "."]); return done(); }
+      if (!st) { q.flags[flag] = 1; save(); }
+      await talk(npc.name, (Array.isArray(o.ask) ? o.ask : [o.ask]).map(fill));
+      return done();
+    }
+    if (id === "tonic") {
+      const have = ["tonic", "sunberry", "grand"].find(k => (q.items[k] || 0) > 0);
+      if (!have) { await talk(npc.name, [fill(o.ask), "(You don't have a Tonic, Sunberry or Grand Tonic. Keeper Marts sell Tonics.)"]); return done(); }
+      const v = await choose(npc.name, fill(o.ask), [{ label: "Give a " + ITEMS[have].name, value: 1 }, { label: "Not right now", value: 0 }]);
+      if (!v) return done();
+      q.items[have]--;
+      await talk(npc.name, [fill(o.thanks), "You received " + (await trialHelpReward(t, key, id)) + "."]);
+      return done();
+    }
+    // show: a creature of the asked type on your team
+    const fam = trialHelpFam(t, key);
+    const card = partyCards().find(c => { const b = partyBattler(c); return b.family === fam || b.secondary === fam; });
+    if (!card) { await talk(npc.name, [fill(o.ask), "(Put a " + fam + " creature on your team and come back.)"]); return done(); }
+    const v = await choose(npc.name, fill(o.ask), [{ label: "Show " + partyBattler(card).name, value: 1 }, { label: "Not right now", value: 0 }]);
+    if (!v) return done();
+    await talk(npc.name, [fill(o.thanks), "You received " + (await trialHelpReward(t, key, id)) + "."]);
+    return done();
+  }
+  function trialFavours(key) {
+    const q = S();
+    return ["lost", "tonic", "show"].map(id => q.flags["thelp:" + key + ":" + id]);
+  }
+
   async function trialTalk(npc) {
     const q = S();
     if (npc.master) {
+      const left = world.interior.trainers.filter(n => !n.master && !q.beaten[n.key]).length;
+      if (left && !trialDone(world.interior.door.town.key)) {
+        npc.mesh.rotation.y = Math.atan2(B.le.player.position.x - npc.mesh.position.x, B.le.player.position.z - npc.mesh.position.z);
+        await talk(npc.name, ["Not so fast.", "Beat " + (left > 1 ? "the " + left + " keepers in this room" : "my last keeper here") + " first. Then I'll take you on."]);
+        npc.mesh.rotation.y = npc.yaw;
+        return;
+      }
       if (!trialDone(world.interior.door.town.key)) return trialMasterFight(npc);
       return trainerRematch(npc);
     }
@@ -65267,6 +65733,40 @@ void main() {
         pad(t, [3, 3, 4, 4, 5, 5][i], route.families.slice(0, 2), "trainer:" + (route.key || route.name) + j)));
     });
   }
+  // r268: specialists carry a few creatures of other types, picked to beat what beats their own type, so one
+  // type can't steamroll a whole Well. Creatures with the specialty as their second type are preferred.
+  const FAMS6 = ["Grove", "Tide", "Ember", "Stone", "Gale", "Dusk"];
+  function coverPick(family, rand, exclude) {
+    const tm = (a, d) => W().typeMultiplier(a, d);
+    const counters = FAMS6.filter(a => tm(a, family) > 1);
+    if (!counters.length) return null;
+    const covers = FAMS6.filter(x => x !== family && counters.some(a => tm(x, a) > 1));
+    const ok = c => c.id <= 150 && !exclude.includes(c.id) && ["C", "U"].includes(basePrint(c.id)?.tier) && covers.includes(c.family);
+    const themed = W().roster.filter(c => ok(c) && c.secondaryFamily === family);
+    const any = W().roster.filter(ok);
+    const from = themed.length && rand() < .6 ? themed : any;
+    return from.length ? from[Math.floor(rand() * from.length)] : null;
+  }
+  function mixTeam(t, family, seed, swaps, keepLast) {
+    if (!t || !Array.isArray(t.team) || t.team.length < 3 || swaps <= 0) return;
+    const r = seeded(hashStr("mix:" + seed));
+    const slots = t.team.map((_, k) => k).filter(k => !(keepLast && k === t.team.length - 1));
+    for (let n = 0; n < swaps && slots.length; n++) {
+      const k = slots.splice(Math.floor(r() * slots.length), 1)[0];
+      const c = coverPick(family, r, t.team);
+      if (c) t.team[k] = c.id;
+    }
+  }
+  function mixTeams() {
+    TOWNS.forEach(town => {
+      if (town.final || town.mixed) return;
+      town.mixed = true;
+      const w = town.warden;
+      if (w) mixTeam(w, town.family, "warden:" + town.key, w.team.length >= 5 ? 2 : 1, true);
+      town.keepers.forEach((k, j) => { if (seeded(hashStr("mixk:" + town.key + j))() < .65) mixTeam(k, town.family, "keeper:" + town.key + j, 1, false); });
+    });
+  }
+
   // r252: side road keepers get teams from their route's families (at most one Rare each).
   function fillSideTeams() {
     SIDE_ROADS.forEach(road => road.route.trainers.forEach((t, j) => {
@@ -65291,6 +65791,7 @@ void main() {
     T = bridge.THREE;
     fillSideTeams();
     padTeams();
+    mixTeams();
     buildWorld();
     ensureUi();
     bridge.le.scene.userData.wildsCollision = (x, z) => collide(x, z);
