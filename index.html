@@ -48851,6 +48851,7 @@ void main() {
   function signatureMove(card) {
     const might = creatureMight[card.id - 1];
     if (!might || might > 2 || card.id > 150) return null;
+    if ((card.id * 13 + 5) % 10 < 3) return null;  // about 3 in 10 stay plain: some creatures are just duds
     const opts = nicheMoves[card.family];
     if (!opts) return null;
     const [name, power, accuracy, uses, effect] = opts[(card.id * 7 + might) % opts.length];
