@@ -352,6 +352,7 @@ Code: the "Keeper's Field Guide" block before `keeperMenu` in wilds-quest.
 - **Higher tiers** add suspense before the flip, a glow, rays, particles, a flash and shake, and gold rain.
 - **The label goes in the reveal title** ("1 / 3 — AUTOGRAPH!"), never over the card. No toast pop-ups for pulls.
 - **Each revealed card shows ×N** copies of that exact parallel already in the collection, or NEW. Sports match on player + parallel; Wildbound on print + finish.
+- **Wellspring Rare Pack wrappers (r278):** three pixel wrappers made on the art side (`tools/storyart/packs/`, branch `claude/wellspring-pack-art`): A Grove Well (teal/gold, Pebblewell), B Moonlit Deep (navy/silver, Lumiathan), C Golden Dawn (gold foil, Augurion). Stored as `wellspringA/B/C` in `sportsWrapperArt` and drawn by `drawSportsWrapper(…, artKey)` from `cS()` when `isWellspringRarePack(n)`. `wellArt278(n)` picks one: `n.wellArt` (0–2) if given, else a hash of the sealed item's id, else random. The rip screen (`ripNext`) picks at random per pack; the Buy Pack tile shows `day % 3`. The Wildbound Booster and boxes keep the drawn look. Debug: `window.__cstJi278(card, w, h)`.
 
 ### Binder (Collection)
 
