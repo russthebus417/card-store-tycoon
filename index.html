@@ -665,7 +665,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.09-r279</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.09-r280</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -41664,6 +41664,23 @@ void main() {
         })
       } else customerButton(box, "Back to the shop", closeCustomer)
     }
+    // r280: time spent in the Wilds counts as time away from the shop. When you come back, staff sales for that
+    // time are paid with the same rules as offline time (awaySales219: 2.5 items an hour per staff, 8 h cap).
+    window.__cstWildsAway280 = ms => {
+      if (w.dayClosed) return null;
+      const sold = awaySales219(ms);
+      df();
+      Et();
+      if (!sold) return null;
+      const show = () => {
+        if (customerModal || document.querySelector(".overlay.show")) return setTimeout(show, 3000);
+        const box = customerShell("Back from the Wilds");
+        customerText(box, "You were out in the Wilds for " + (sold.hours >= 1 ? Math.floor(sold.hours) + "h " + Math.round((sold.hours % 1) * 60) + "m" : Math.round(sold.hours * 60) + "m") + ". Your staff kept the counter open and sold " + sold.count + " items for " + Pe(sold.total) + ".");
+        customerButton(box, "Back to the shop", closeCustomer);
+      };
+      setTimeout(show, 600);
+      return sold;
+    };
     function staffBonusCost() {
       return 15 * staffCount()
     }
@@ -57668,8 +57685,7 @@ void main() {
   }
 
   // --- Weather and time of day (r234) -------------------------------------------------
-  // Time follows the shop clock: day, then a golden evening, then night from about 4 PM (or once the shop
-  // has closed). Weather is rolled per region (the town and the three areas south of it) twice a day:
+  // Time follows the Wilds' own clock (r280, see timeNow): day, a golden evening from 5 PM, night 8 PM-5 AM. Weather is rolled per region (the town and the three areas south of it) twice a day:
   // once for the morning and once for the afternoon and night, so every keeper sees the same forecast.
   const WEATHER = {
     clear: { name: "Clear", icon: "☀️", night: "🌙" },
@@ -57690,18 +57706,42 @@ void main() {
   const RAIN_ONLY = new Set([16, 57, 59]);
   const MIST_ONLY = new Set([74, 139]);
   const WEATHER_BOOST = { rain: { Tide: 2.5, Gale: 1.3 }, mist: { Dusk: 2, Tide: 1.3 }, ash: { Ember: 2 }, dust: { Stone: 2 }, wind: { Gale: 2 }, snow: { Gale: 1.5, Tide: 1.3 } };
+  // r280: the Wilds keep their own 24-hour clock (q.wclock, hours since the first visit, starting 9 AM). It only runs
+  // while you're in the Wilds: one Wilds day is 72 real minutes (WILDS_DAY_MIN). Night 8 PM-5 AM, evening 5-8 PM.
+  const WILDS_DAY_MIN = 72;
+  const wclock = () => { const q = B && S(); return q && typeof q.wclock === "number" ? q.wclock : 9; };
+  const wildsDay = () => Math.floor(wclock() / 24);
   function timeNow() {
-    const t = B.sports?.dayProgress ? B.sports.dayProgress() : .3;
-    return { t, phase: t >= .68 ? "night" : t >= .5 ? "evening" : "day" };
+    const h = ((wclock() % 24) + 24) % 24;
+    return { h, t: ((h - 8 + 24) % 24) / 12, phase: h >= 20 || h < 5 ? "night" : h >= 17 ? "evening" : "day" };
+  }
+  function clockText() {
+    const h = timeNow().h, hh = Math.floor(h), mm = Math.floor((h - hh) * 60 / 10) * 10;
+    return (hh % 12 || 12) + ":" + String(mm).padStart(2, "0") + (hh < 12 ? " AM" : " PM");
+  }
+  // Runs once a second while you're in the Wilds and the page is showing: moves the clock and counts the time
+  // you've been away from the shop (paid out like offline time when you leave, see awayCredit).
+  setInterval(() => {
+    if (!B || !world || !world.wildsMode || document.visibilityState !== "visible") return;
+    const q = S();
+    if (typeof q.wclock !== "number") q.wclock = 9;
+    q.wclock += 24 / (WILDS_DAY_MIN * 60);
+    q.awayMs = (q.awayMs || 0) + 1000;
+  }, 1000);
+  function awayCredit() {
+    const q = S(), ms = q.awayMs || 0;
+    if (ms < 30 * 60 * 1000) return; // under half an hour carries over to the next trip
+    q.awayMs = 0;
+    try { window.__cstWildsAway280 && window.__cstWildsAway280(ms); } catch (e) {}
   }
   const isNight = () => timeNow().phase === "night";
-  function weatherFor(family, half, day = B.day()) {
+  function weatherFor(family, half, day = wildsDay()) {
     const odds = WEATHER_ODDS[family] || WEATHER_ODDS.Grove;
     const r = seeded(hashStr("wx|" + family + "|" + day + "|" + half));
     r();
     return weighted(odds.map(([key, weight]) => ({ key, weight })), r).key;
   }
-  const weatherHalf = () => timeNow().t < .5 ? 0 : 1;
+  const weatherHalf = () => timeNow().h < 12 ? 0 : 1;
   const weatherHere = family => weatherFor(family || "Grove", weatherHalf());
   function conditionsFor(route) {
     return { night: isNight(), weather: weatherHere(route.families[0]) };
@@ -57723,16 +57763,16 @@ void main() {
     const tn = timeNow(), wx = WEATHER[weatherHere(family)];
     const icon = wx === WEATHER.clear ? (tn.phase === "night" ? "🌙" : tn.phase === "evening" ? "🌇" : "☀️") : wx.icon;
     const time = tn.phase === "night" ? "Night" : tn.phase === "evening" ? "Evening" : "Day";
-    return icon + " " + (wx === WEATHER.clear ? (tn.phase === "day" ? "Clear" : "Clear " + time.toLowerCase()) : wx.name + " · " + time);
+    return icon + " " + (wx === WEATHER.clear ? (tn.phase === "day" ? "Clear" : "Clear " + time.toLowerCase()) : wx.name + " · " + time) + " · " + clockText();
   }
   function weatherChatter(name, townFamily) {
-    if (hashStr("wx" + name + "|" + B.day()) % 4) return null;
+    if (hashStr("wx" + name + "|" + wildsDay()) % 4) return null;
     const am = weatherFor(townFamily, 0), pm = weatherFor(townFamily, 1), w2 = WEATHER[pm];
     const later = am === pm ? (pm === "clear" ? "Clear skies all day, the old knee says." : "Looks like the " + w2.name.toLowerCase() + " is set in for the day.")
       : pm === "clear" ? "It should clear up this afternoon." : "My knee says " + w2.name.toLowerCase() + " this afternoon.";
     const tip = pm === "rain" || am === "rain" ? "Rain brings the water creatures out. Some only show their faces when it's pouring."
       : pm === "mist" || am === "mist" ? "In the mist you see things on the routes you'd swear weren't there in daylight."
-      : "Stay out past four and the night creatures wake up. Glowing ones, mostly. Bring a lantern.";
+      : "Stay out past eight and the night creatures wake up. Glowing ones, mostly. Bring a lantern.";
     return [later, tip];
   }
 
@@ -57831,9 +57871,11 @@ void main() {
       skyTmp.sky = new T.Color(); skyTmp.fog = new T.Color(); skyTmp.wx = new T.Color();
       skyTmp.eve = new T.Color("#f09a5c"); skyTmp.night = new T.Color("#141a36"); skyTmp.nightFog = new T.Color("#1a2038");
     }
-    const t = timeNow().t, w2 = WEATHER[kind] || WEATHER.clear;
-    const eveK = clamp((t - .42) / .2, 0, 1) * (1 - clamp((t - .64) / .1, 0, 1)) * .4;
-    const nightK = clamp((t - .6) / .14, 0, 1) * .86;
+    const h = timeNow().h, w2 = WEATHER[kind] || WEATHER.clear;
+    // r280: sunset glow 16:30-19:30, dark from 20:30 to 4:30, dawn 4:30-6 with a softer glow.
+    const eveK = Math.max(clamp((h - 16.5) / 1.5, 0, 1) * (1 - clamp((h - 18) / 1.5, 0, 1)) * .4,
+      clamp((h - 5) / 1, 0, 1) * (1 - clamp((h - 6) / 1.5, 0, 1)) * .25);
+    const nightK = (h >= 12 ? clamp((h - 19) / 1.5, 0, 1) : 1 - clamp((h - 4.5) / 1.5, 0, 1)) * .86;
     skyTmp.sky.copy(baseSky); skyTmp.fog.copy(baseFog);
     if (w2.tint) { skyTmp.wx.set(w2.tint); skyTmp.sky.lerp(skyTmp.wx, w2.tintK); skyTmp.fog.lerp(skyTmp.wx, w2.tintK); }
     if (eveK > 0) { skyTmp.sky.lerp(skyTmp.eve, eveK); skyTmp.fog.lerp(skyTmp.eve, eveK * .7); }
@@ -60963,7 +61005,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
         const am = WEATHER[weatherFor(t.family, 0)], pm = WEATHER[weatherFor(t.family, 1)];
         box.append(el("span", "", t.name + (t.final ? "" : " & routes") + ": " + am.icon + " " + am.name + " → " + (pm === WEATHER.clear ? "🌙" : pm.icon) + " " + pm.name + " later"));
       });
-      box.append(el("small", "", "Night falls around 4 PM. Some creatures only come out at night, in the rain or in the mist."));
+      box.append(el("small", "", "Wilds time: " + clockText() + ". The Wilds keep their own clock (a day lasts " + WILDS_DAY_MIN + " real minutes); night runs 8 PM to 5 AM. Some creatures only come out at night, in the rain or in the mist."));
       h.body.append(box);
     }
     // Side roads you know about: open, or what they still need.
@@ -63123,7 +63165,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
       if (!battleOn) window.__cstMusicDuck = inside;
     }
     if (world.keeperBtn) world.keeperBtn.style.display = inside && !busy() && !world.lock && !shopPageOpen() ? "block" : "none";
-    if (!!inside !== world.wildsMode) { world.wildsMode = !!inside; document.body.classList.toggle("cst-wilds", !!inside); }
+    if (!!inside !== world.wildsMode) { world.wildsMode = !!inside; document.body.classList.toggle("cst-wilds", !!inside); if (!inside) awayCredit(); }
     if (world.portalBtn) world.portalBtn.style.display = world.keeperBtn?.style.display || "none";
     if (world.keeperBtn?.style.display !== "block") { if (world.wxChip) world.wxChip.style.display = "none"; if (world.coinChip) world.coinChip.style.display = "none"; }
     leadFrame(inside, dt, now);
@@ -65454,7 +65496,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
         "And knock on doors in town! Residents give tips, trade, and sometimes need help finding someone or something.",
         "Keep an eye on the tree lines, too. Gaps lead to hidden places: hollows with rare creatures, old ruins, secret pools, dens and overlooks."]);
       else if (topic === "story") await talk(npc.name, storySoFar());
-      else if (topic === "weather") await talk(npc.name, ["The Wilds keep the same clock as your shop. Evening glows gold, and from about 4 PM it's night until the shop closes.",
+      else if (topic === "weather") await talk(npc.name, ["The Wilds keep their own clock. A full day out here passes in about " + WILDS_DAY_MIN + " minutes of yours, and the shop's clock waits while you're away. Evening glows gold from five, and night runs from eight until five in the morning.",
         "Each region has its own weather, and it can change at midday: rain in the grove and on the coast, ash over the caldera, dust in the hills, wind on the meadows, mist in the fen, snow on the summit.",
         "Weather brings out matching creatures. Rain draws Tide types, ash draws Ember, dust draws Stone, wind draws Gale and mist draws Dusk. At night, Dusk creatures are everywhere.",
         "A few creatures only show themselves at night, in the rain or in the mist. Check Keeper › Map for today's forecast."]);
@@ -65830,7 +65872,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
           "It can be a rarer finish, at the same odds as a Booster: reverse holo 8%, holo 2%, sometimes a Super Rare or a Special Illustration Rare. \"A shimmering wild...\" means it already rolled one.",
           "After a win, choose where the card goes: your battle team, your collection, or your shop's stock to sell."] },
         { h: "Where to look", p: [
-          "Each route has its own creatures and level range (read the sign at its start). Some only come out <b>at night</b> (after about 4 PM), in <b>rain</b> or in <b>mist</b>, and weather makes some types more common.",
+          "Each route has its own creatures and level range (read the sign at its start). Some only come out <b>at night</b> (8 PM to 5 AM on the Wilds clock), in <b>rain</b> or in <b>mist</b>, and weather makes some types more common.",
           "Landmarks have an <b>Alpha</b> once a day: a big, tough creature whose card is always a holo. Hidden <b>dens</b> hold a creature from far away. Shaking fruit trees can drop one, and fishing docks need a Keeper's Rod.",
           "You can earn " + cardCap() + " wild cards a day. Keeper Rank raises the limit."] }
       ] },
