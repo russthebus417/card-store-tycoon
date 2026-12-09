@@ -97,3 +97,8 @@ A SIR is `wb-full-art`: the art frame is absolutely positioned behind everything
 ## Things I did not do
 - No badge baked into the card art itself: the marker is a separate overlay, so the same art works with or without it.
 - No change to `index.html`, `families`, `typeChart` or the rarity rims.
+
+
+## Russ's decision (Dec 9, 2026)
+
+Russ picked the **recommended combo**: the name-bar badge, the bone/stone art frame and one crack corner. Use that for all Ancients.
