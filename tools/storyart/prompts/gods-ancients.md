@@ -58,3 +58,9 @@ Russ: "There needs to be some more action in the SIRs. Too similar pose to the S
 - Thalassos: the first try had giant floating seashells (goofy), so an edit pass removed them and added a crown of water spikes.
 - Anemos took four tries. A frontal spread-wing dive looked like the SR. A side-profile falcon stoop put the ring over the bird's back instead of its head, and an edit pass didn't move it. A banking dive still read as spread wings in the card crop. The keeper is a worm's-eye "talons-first" strike with the wings raised in a tall V and "ring around the head, NOT around the body".
 - Dryanthos, Petranos and Erebos worked on the first try.
+
+## Round 5 (Dec 9 2026): Solenthos and Thalassos SIR fixes, plain SIR renders
+- **Solenthos:** an edit pass on the previous raw: "the jet of solar fire must come DIRECTLY OUT OF ITS OPEN MOUTH... begins exactly inside the open jaws between the teeth... NO gap". It worked on the first try, and everything else (eclipse, halo, crown, pose) stayed.
+- **Thalassos:** the front-facing burst was too short. New prompt with the sprite *and the SR* as refs: "SIDE-ON diagonal... VERY LONG slender snake-like body... huge sweeping S-curve with THREE big visible loops... as long and sinuous as in the SR, NOT short or stubby". The tail fluke reaches the bottom of the image; I accepted that because it sits behind the moves panel and the head/halo are in the safe zone.
+- **Plain renders:** `mock2.mjs` got a `nofoil` flag (sets `data-finish="standard"` and drops the "Holo Foil" label). `extra_sheets.py` renders holo and plain cards.
+
