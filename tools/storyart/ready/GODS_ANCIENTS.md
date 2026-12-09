@@ -24,6 +24,9 @@ Russ: "Gods were supposed to have an SR and an SIR. If you're dropping the halo/
 - **Erebos** (Dusk/Aurora) replaces Umbranos (a seated winged panther): a **hooded night entity**, a tapering starry indigo cloak that frays into mist, a pale-silver **jackal** face with tall ears through the hood, glowing violet eyes, a floating lantern in one hand, **no wings, no cat**. Violet top gem.
 - Silhouette check against the others: qilin (horizontal quadruped), serpent (coil), elk king (broad standing biped), marble beast (low heavy block), roc (wide X-shaped wings), cloak (tall thin triangle).
 
+### Round 4: action SIRs
+Russ: "There needs to be some more action in the SIRs. Too similar pose to the SR." All six god SIRs were redrawn as action shots of the god's signature move, from a different camera angle and pose than its SR: Solenthos rears and breathes fire under an eclipse (Eclipse Halo), Thalassos bursts out of a whirlpool (Abyssal Crown), Dryanthos lunges as roots erupt (World-Tree Bloom), Petranos charges head-on through erupting crystals (Geode Cataclysm), Anemos strikes talons-first down a tornado (Eye of the Cyclone), and Erebos sweeps forward pulling the stars into its lantern (Starless Eclipse). The halo and crown are unchanged. All six SIRs are inside the original metric ranges. Sheet: `review/gods-sir-action.png` (SR | old SIR | new SIR per god).
+
 ## Type coverage for the gods
 
 | Type | God | Main colour |
@@ -77,7 +80,7 @@ All SIRs use `fullArtShift: .017` (`sirFraming[432/434/440/442/444/446] = .017`)
 ## File specs (same as the story drop)
 - `sprite.png`: battle sprite, style 3 (`pixelize.py sprite --style 3`, sat 1.18), at most 144×126, binary alpha, faces right. Put it in `assets/wildbound/battle/<id>.webp` like the others.
 - `common.png` / `sr.png`: 145×96 card art (`pixelize.py card --bright 0.2`, 56 colours). Story C/SR prints use the same format.
-- `sir.png`: 384×538 RGB, re-pixelated to the original SIR metrics (`pixelize.py sir`). Every SIR lands inside the original ranges (colours 111k-141k, flat .206-.322, block 30.9-42.1, clump 1.86-2.59, crisp .753-.798), with one exception: Thalassos's flat fraction is .325, just over the .322 ceiling, because most of the card is smooth sea (I added film grain to the raw to get it that low). Per-god numbers are in each HANDOFF. Framed for `fullArtShift: .017` (face y≈60-340, body within y≈55-380). Convert to WebP data URIs for `illustratedPrints` like the existing SIRs.
+- `sir.png`: 384×538 RGB, re-pixelated to the original SIR metrics (`pixelize.py sir`). Every SIR lands inside the original ranges (colours 111k-141k, flat .206-.322, block 30.9-42.1, clump 1.86-2.59, crisp .753-.798), (the round-4 action SIRs all land inside, including Thalassos). Per-god numbers are in each HANDOFF. Framed for `fullArtShift: .017` (face y≈60-340, body within y≈55-380). Convert to WebP data URIs for `illustratedPrints` like the existing SIRs.
 - `import_art.py` only knows story names (`STORY` list). For these you'll need to add them to the roster first, or copy the files by hand with `--raw` semantics (lossless copy).
 
 ## Holo foil note
