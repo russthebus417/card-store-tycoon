@@ -665,7 +665,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.09-r278</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.09-r279</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -65802,7 +65802,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
         { h: "Stats and grades", p: [
           "Final stat = the creature's base stat × its finish boost + its DNA points.",
           "Finish boosts (the highest applies): Reverse Holo ×1.1, Holo ×1.2, Super Rare ×1.25, Special Illustration Rare ×1.35, Crown ×1.5.",
-          "Each copy gets a grade from <b>S</b> to <b>D</b>, showing how it compares with other copies of the same creature. Stats are coloured blue (top), green, yellow or red. Keeper › Team shows it all."] },
+          "Each copy gets a grade from <b>S</b> to <b>D</b>, showing how it compares with every possible creature card: every creature, every finish it comes in and every DNA roll, all counted once (level doesn't count). Stats are coloured blue (top), green, yellow or red. Keeper › Team shows it all."] },
         { h: "Building a team", p: [
           "Your team is up to 6 creature cards from your <b>collection</b> (not shop stock). Add them in Keeper › Team. They stay in your collection while they battle.",
           "Levels, XP and moves are saved per card. Your first creature is your <b>partner</b> and can never be lost.",
@@ -66047,12 +66047,14 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
   function boostsFor(creatureId) {
     // r242: Crownmorrow has no plain card. Its base card is the Crown print, so copies are mostly Crown
     // (×1.5), then its Special Illustration Rare (×1.35) and Super Rare (×1.25), at about the real pull mix.
-    if (creatureId === 151) return [[1.5, .7], [1.35, .26], [1.25, .04]];
+    // r279: every finish counts once (not at pull odds). At pull odds a plain copy was 89% of the pool, so any
+    // shiny copy beat nearly everything and lots of cards showed 99.9%. Now the pool is every possible copy.
+    if (creatureId === 151) return [[1.5, 1], [1.35, 1], [1.25, 1]];
     const prints = W().printsFor ? W().printsFor(creatureId) : W().prints.filter(p => p.creatureId === creatureId);
-    const out = SAMPLE_FINISHES.slice();
-    if (prints.some(p => p.tier === "SR")) out.push([1.25, .01]);
-    if (prints.some(p => p.tier === "SIR")) out.push([1.35, .001]);
-    if (prints.some(p => p.tier === "CR" || p.tier === "Crown")) out.push([1.5, .002]);
+    const out = [[1, 1], [1.1, 1], [1.2, 1]];
+    if (prints.some(p => p.tier === "SR")) out.push([1.25, 1]);
+    if (prints.some(p => p.tier === "SIR")) out.push([1.35, 1]);
+    if (prints.some(p => p.tier === "CR" || p.tier === "Crown")) out.push([1.5, 1]);
     return out;
   }
   // r274: exact percentiles instead of 1,500 random samples (which let any shiny copy beat every sample and show 100%).
@@ -66099,7 +66101,8 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
   function allShifts() {
     if (allRef) return allRef;
     const list = [];
-    W().roster.filter(c => c.id !== 151 && (!c.story || !W().storyAvailable || W().storyAvailable(c))).forEach(c => {
+    // r279: every creature (Crownmorrow and the story creatures included), each finish it comes in, every DNA roll.
+    W().roster.filter(c => !c.story || !W().storyAvailable || W().storyAvailable(c)).forEach(c => {
       const pr = basePrint(c.id);
       if (!pr) return;
       const info = W().dna({ id: "qref-" + c.id, wildboundPrintId: pr.id, finish: "standard", brand: "wildbound" });
@@ -66123,11 +66126,12 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     });
     const sc = qualityScore(info.stats);
     const species = pct1(beatShare(sp, sc)), all = pct1(beatShare(allShifts(), sc));
-    const grade = species >= 88 ? "S" : species >= 70 ? "A" : species >= 45 ? "B" : species >= 20 ? "C" : "D";
-    return { stat, base, score: species, species, all, grade, word: { S: "Elite", A: "Great", B: "Good", C: "Okay", D: "Weak" }[grade] };
+    // r279: the grade is out of every possible creature copy (base stats, finish and DNA together).
+    const grade = all >= 90 ? "S" : all >= 70 ? "A" : all >= 45 ? "B" : all >= 20 ? "C" : "D";
+    return { stat, base, score: all, species, all, grade, word: { S: "Elite", A: "Great", B: "Good", C: "Okay", D: "Weak" }[grade] };
   }
   function qualityLine(qq, name) {
-    return "Grade " + qq.grade + " \u00b7 " + qq.word + ": better than " + qq.species.toFixed(1) + "% of " + name + " copies and " + qq.all.toFixed(1) + "% of all creatures (same level, every finish counted).";
+    return "Grade " + qq.grade + " \u00b7 " + qq.word + ": better than " + qq.all.toFixed(1) + "% of all possible creature cards, and " + qq.species.toFixed(1) + "% of possible " + name + " cards (base stats, finish and DNA; level not counted).";
   }
   const GRADE_COLOR = { S: "#d58cff", A: "#3ddc97", B: "#b5e35f", C: "#f6c453", D: "#ff6b6b" };
   const statColor = p => p >= 90 ? "#7cc8ff" : p >= 66 ? "#3ddc97" : p >= 33 ? "#f6c453" : "#ff6b6b";
@@ -67955,6 +67959,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     attach, frame, label, action, where: whereNow, resume: resumeAt, guide: chapter => B && guideMenu(chapter),
     music: BSFX,
     busy: () => !!B && busy(),
+    quality: card => { const info = W().dna(card); return info ? quality(info) : null; },
     get state() { return B ? S() : null; },
     areas: AREAS,
     towns: TOWNS,
