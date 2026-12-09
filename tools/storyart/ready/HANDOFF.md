@@ -256,3 +256,5 @@ All five battle sprites were redrawn in the roster-matched style 3 (`pixelize.py
 ## Gods & Ancients drop (Dec 9 2026)
 
 New categories: 2 gods (Solenthos, Ember; Thalassos, Tide) and 2 ancients (Osseodon, Stone/Ember; Gnathrok, Tide/Stone). The folders are `ready/Solenthos/`, `ready/Thalassos/`, `ready/Osseodon/` and `ready/Gnathrok/` (no print number in the folder name). Full notes, the type-coverage table for the gods and the suggested ids are in **`ready/GODS_ANCIENTS.md`**. Review sheet: `review/gods-ancients.png`.
+
+**Round 2 (Dec 9 2026):** I added the four remaining gods (Dryanthos Grove, Petranos Stone, Aetheros Gale, Umbranos Dusk). **All six gods are now <type>/Aurora.** I also added four more ancients (Eurythrax, Odonyx, Glyptarra, Volaskink) and redrew Thalassos's SR/SIR and Osseodon's SR. See `ready/GODS_ANCIENTS.md` (ids #182-193, prints WB-431..454). Review: `review/gods-ancients.png`, `review/gods-round2.png`, `review/ancients-round2.png`.
