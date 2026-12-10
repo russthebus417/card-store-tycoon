@@ -672,7 +672,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.10-r285</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.10-r286</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -56827,7 +56827,7 @@ void main() {
     grand: { name: "Grand Tonic", price: 10, desc: "Restores 120 HP.", heal: 120, sigils: 2 },
     ether: { name: "Ether Drop", price: 12, desc: "Refills every move's uses for one creature.", ether: true, sigils: 3 },
     flask: { name: "Wellwater Flask", price: 25, desc: "Fully restores HP and cures everything.", heal: 9999, cure: true, sigils: 4 },
-    charm: { name: "Binding Charm", price: 90, desc: "If your whole team faints, the charm breaks instead of a team card being lost.", sigils: 1, passive: true },
+    charm: { name: "Binding Charm", price: 90, desc: "If your whole team faints, the charm breaks instead of you losing Wellcoins and shop cash.", sigils: 1, passive: true },
     rod: { name: "Keeper's Rod", price: 35, desc: "Lets you fish from any dock in the Wilds.", sigils: 0, passive: true, keyItem: true },
     // Found in the Wilds, not sold.
     sunberry: { name: "Sunberry", desc: "A sweet wild berry. Restores 30 HP.", heal: 30, noShop: true, sell: .5 },
@@ -64930,7 +64930,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
   function itemNotes(key, b) {
     const item = ITEMS[key], n = [];
     if (item.field) n.push("Use it from Keeper › Bag while exploring. It can't be used in a battle.");
-    else if (item.passive) n.push(item.keyItem ? "Key item: it works just by being in your bag." : key === "charm" ? "Works on its own: it's used up the first time it saves a team card." : "You can't use it on a creature.");
+    else if (item.passive) n.push(item.keyItem ? "Key item: it works just by being in your bag." : key === "charm" ? "Works on its own: it's used up the first time it saves your money after a team wipe." : "You can't use it on a creature.");
     else n.push("Use it in battle (it takes your turn, and the foe still gets to move) or from Keeper › Bag between battles.");
     if (item.cure) n.push("Cures Burn, Poison, Confusion, Hex, Root and Sleep.");
     if (item.revive) n.push("Only works on a fainted creature.");
@@ -65755,30 +65755,29 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     const q = S();
     await fade(() => { dropInterior(); const s = healSpot(q.lastHeal); placeAt(s.x, s.z, s.yaw); });
   }
-  // After the first sigil, a full team wipe costs one random team card (never the partner).
-  // A Binding Charm breaks instead. The Rift never takes cards.
+  // r286: after the first sigil, a full team wipe costs money instead of a card (owner's call): 10% of your Wellcoins
+  // and 5% of your shop cash (at most $5,000). A Binding Charm breaks instead. The Rift never takes anything.
+  const WIPE_COINS = .10, WIPE_CASH = .05, WIPE_CASH_MAX = 5000;
   async function teamLoss(opts) {
     const q = S();
     if (opts.safe || q.sigils.length < 1) return;
-    const at = partyCards().filter(c => c.id !== q.partner);
-    if (!at.length) return;
+    const coins = Math.floor(Math.max(0, q.coins || 0) * WIPE_COINS);
+    const cash = Math.min(WIPE_CASH_MAX, Math.floor(Math.max(0, B.w.cash || 0) * WIPE_CASH * 100) / 100);
+    if (!coins && !cash) return;
     if (q.items.charm > 0) {
       q.items.charm--;
       save();
-      await talk("", ["Your Binding Charm cracks and crumbles…", "It held your team together. No card was lost."]);
+      await talk("", ["Your Binding Charm cracks and crumbles…", "It kept your purse safe. Nothing was lost."]);
       return;
     }
-    const lostCard = at[Math.floor(Math.random() * at.length)];
-    const name = W().dna(lostCard)?.name || "A creature";
-    const i = B.w.collection.indexOf(lostCard);
-    if (i >= 0) B.w.collection.splice(i, 1);
-    q.party = q.party.filter(id => id !== lostCard.id);
-    delete q.mons[lostCard.id];
-    q.lost.push({ name, day: B.day() });
+    q.coins = Math.max(0, (q.coins || 0) - coins);
+    if (cash > 0) B.spend(cash);
+    q.lost.push({ coins, cash, day: B.day() });
     if (q.lost.length > 30) q.lost.shift();
     save();
     B.hud();
-    await talk("", [name + "'s echo slipped away into the Wilds while the team was down…", "Its card is gone for good. A Binding Charm from the Keeper Mart prevents this. Your partner can never be lost."]);
+    await talk("", ["In the scramble back to the Wellspring, your purse spilled…",
+      "You dropped " + money(coins) + (cash > 0 ? " and " + cashStr(cash) + " of shop cash" : "") + ". A Binding Charm from the Keeper Mart prevents this."]);
   }
   function scavenge(party) {
     if (party.some(b => b.hp > 0 && b.trait === "scavenger") && Math.random() < .35) {
@@ -66070,7 +66069,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
         lines.push("You received the " + SIGILS[idx] + "!", "You also got " + money(cash) + " Wellcoins" + (sc ? " (and " + sc + " sent home to the shop)" : "") + " and 3 Wildbound Boosters" + (rare ? "… and a Wellspring Rare Pack!" : "."),
           "Your creatures can now grow to Lv " + levelCap() + ".",
           WARDEN_STORY[idx],
-          ...(q.sigils.length === 1 ? ["A word of warning, keeper: from now on, if your whole team faints, one team card may slip away for good. Your partner is always safe, and a Binding Charm protects the rest."] : []),
+          ...(q.sigils.length === 1 ? ["A word of warning, keeper: from now on, if your whole team faints, you'll drop some of your money: a tenth of your Wellcoins and a little of your shop cash. A Binding Charm keeps it safe."] : []),
           idx < 5 ? "The way south is open. The " + TOWNS[idx + 1].family + " Well waits in " + TOWNS[idx + 1].name + "." :
             "That's all six sigils. The Aurora Summit is open, south past the Lantern Marsh and the Mirrorfen.");
       } else {
@@ -66196,7 +66195,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
         "A few creatures only show themselves at night, in the rain or in the mist. Check Keeper › Map for today's forecast."]);
       else if (topic === "rules") await talk(npc.name, ["A day pass opens the gate until your shop closes. It costs more as you earn sigils.",
         "Sigils raise how far your creatures can grow: Lv 14 to start, 8 more per sigil. Stronger creatures fight at the cap.",
-        "Every wild creature you beat becomes a card, with no daily limit. After your first sigil, a full team wipe costs one team card. Your partner is always safe, and a Binding Charm protects the rest.",
+        "Every wild creature you beat becomes a card, with no daily limit. After your first sigil, a full team wipe costs 10% of your Wellcoins and 5% of your shop cash (at most $5,000). A Binding Charm keeps it safe.",
         "Nothing is ever lost in the Rift."]);
       return;
     }
@@ -66558,7 +66557,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
           "Creatures level up from battles; benched team members share a quarter of the XP.",
           "Your level cap is <b>Lv " + cap + "</b> right now: 14 + 8 per sigil, up to 60, and up to 100 through the Warden circuit after Crownmorrow. Creatures above the cap fight at the cap and earn no XP.",
           "At certain levels a creature offers to learn a new move. The Move Tutor in any Training Hall can teach back forgotten ones.",
-          "If your whole team faints you wake at the last Wellspring you rested at. After your first sigil, a full wipe also loses one random team card (never your partner) unless you carry a Binding Charm."] }
+          "If your whole team faints you wake at the last Wellspring you rested at. After your first sigil, a full wipe also costs 10% of your Wellcoins and 5% of your shop cash (at most $5,000) unless you carry a Binding Charm. Your cards are never lost."] }
       ] },
       { id: "catch", icon: "🌿", title: "Catching creatures", sub: "Earn cards from wild battles", pages: [
         { h: "Echoes become cards", p: [
@@ -67410,8 +67409,9 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     const perks = Object.entries(RANK_PERKS).map(([lv, t]) => (rankLv() >= +lv ? "✓ " : "Rank " + lv + ": ") + t);
     h.body.append(el("p", "wq-muted", "Rank perks: " + perks.join(" · ") + "."));
     h.body.append(el("p", "wq-muted", "Level cap: Lv " + levelCap() + (levelCap() >= MAX_LV ? " (max)" : q.flags.crown ? " · rises with each Warden circuit win" : " · rises 8 levels with each sigil") + ". Creatures above it fight at the cap."));
-    if (q.sigils.length >= 1) h.body.append(el("p", "wq-muted", "Team wipes: one random team card is lost (never your partner" + (cardById(q.partner) ? ", " + W().dna(cardById(q.partner)).name : "") + "). Binding Charms carried: " + (q.items.charm || 0) + ". The Rift never takes cards."));
-    if (q.lost.length) h.body.append(el("p", "wq-muted", "Lost to the Wilds: " + q.lost.slice(-6).map(x => x.name).join(", ") + "."));
+    if (q.sigils.length >= 1) h.body.append(el("p", "wq-muted", "Team wipes: you drop 10% of your Wellcoins and 5% of your shop cash (at most $5,000). Binding Charms carried: " + (q.items.charm || 0) + ". The Rift never takes anything."));
+    const lostNames = q.lost.filter(x => x.name);
+    if (lostNames.length) h.body.append(el("p", "wq-muted", "Lost to the Wilds before r286: " + lostNames.slice(-6).map(x => x.name).join(", ") + "."));
     h.body.append(el("p", "wq-muted", "Reward packs can be opened on the spot, or later from Buy packs → Wildbound. Wellspring Rare Packs always hold a Super Rare or better."));
     h.body.append(el("p", "wq-muted", "Towns visited: " + TOWNS.filter(t => q.visited.includes(t.key)).map(t => t.name).join(", ")));
   }

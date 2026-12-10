@@ -87,7 +87,7 @@ Lives in `<script id="wilds-quest">` (`window.WildsQuest`). The main script hand
 - **Battle screen:** sprites show the card finish (reverse = rainbow outline, holo = shimmer and shine, SR = sparkles and a gold glow, SIR = intense rainbow glow, Crown = golden radiance). PERFECT/ELITE DNA badge on the info card. Press and hold a move for its details. Wild creatures roll their variation before the battle ("A shimmering wild …").
 - **DNA inspect:** Keeper › Team › creature shows per-stat DNA bars and base × boost + DNA = final.
 - **Economy limits:** a day pass is needed to enter (30 + 15 per sigil, max 150; resets each in-game day). **No daily wild card limit since r285** (owner asked; was 12 a day, `WILD_CARD_CAP` is now unused and `cardCap()` returns Infinity; `today().cards` still counts the day's cards).
-- **Team loss:** after the first sigil, a full team wipe loses one random team card (never `q.partner`). A Binding Charm (Mart, $90) breaks instead. Never in the Rift. Lost names are kept in `q.lost`.
+- **Team wipe cost (r286, replaced losing a card):** after the first sigil, a full team wipe costs 10% of your Wellcoins and 5% of your shop cash, at most $5,000 (`teamLoss`, `WIPE_COINS`, `WIPE_CASH`, `WIPE_CASH_MAX`). Cards are never lost any more (owner's call). A Binding Charm (Mart) breaks instead. Never in the Rift. `q.lost` keeps `{coins, cash, day}`; old entries with a `name` are cards lost before r286 (shown in Journey).
 - **Instant reveals:** reward packs offer "Open now!" through the bridge `openPacks(id, n)` (opens exactly n with the shop's reveal) and `revealing()`.
 - **Towns:** a Ranger Lodge (3 daily quests from `rollQuests(day)`, all three earn a bonus Booster; also in Keeper › Quests) and a Training Hall (coach: half a level of XP for 6 × Lv cash, 3 sessions a day) on the west side. Warden Ilse answers questions (next goal, type chart, moves, rules).
 - **Rift Gate** (Aurora Summit, after 6 sigils): endless floors of 2–4 echoes, Lv 16 + 2 per floor and scaling past 60. Wounds carry over; every 5th floor heals. Cash each floor, a Booster every 5, a Rare Pack every 10, paid once per floor per day. Best floor and checkpoints in `q.rift`.
@@ -312,7 +312,7 @@ Code: the "Keeper's Field Guide" block before `keeperMenu` in wilds-quest.
 - **Weekly events (`EVENTS`, `eventToday`, `eventState`):** every 7th day (from day 7), rotating: Catching Contest (best wild card's DNA + finish bonus; 55 Booster, 68 Rare Pack), Fishing Tournament (4 / 8 catches), Wellspring Festival (wild wins ×2 Wellcoins, a Goldberry + 🪙60 gift from any Wellspring keeper). Claimed in Keeper › Missions (`eventBox`). `q.event`.
 - **Roaming guardians (`roamToday`, `rollRoam`):** each day one ready story guardian wanders a main-road route you can reach (7% of rolls there, Lv route max + 4, once a day). Rumour in Keeper › Map.
 - **Lead extras (`leadExtras`, from `leadFrame`):** the lead finds things on routes (up to 6 a day: berries, coins, a Tonic, a Wellshard), reacts to weather and night with a toast, and perks up when the roaming guardian or an unfought Alpha is in the area.
-- The day pass and team loss on a wipe are unchanged (the owner wants the punishing parts kept). The daily card cap was removed in r285 at the owner's request.
+- The day pass is unchanged and a wipe still costs something (the owner wants the punishing parts kept); since r286 a wipe costs money, not a card. The daily card cap was removed in r285 at the owner's request.
 
 #### Wilds bike (r281)
 
