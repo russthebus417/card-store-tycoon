@@ -672,7 +672,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.10-r295</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.10-r296</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -34717,15 +34717,26 @@ void main() {
       V.position.set(H, 0, Y), V.rotation.y = Z || 0, V.pips = [], V.userData.id295 = U;
       let ue = 4.2,
         Ce = 7;
-      Qe(ue, 2.55, .08, I, 0, 1.4, .34, V), Qe(ue, .12, .7, I, 0, .9, 0, V), Qe(ue, .12, .7, I, 0, 1.7, 0, V), Qe(ue,
+      // r296: shelves that stand away from the walls (Shelf5/6) are double-sided: the back board runs down the middle
+      // and a second set of 21 cards faces the other way.
+      const two296 = U === "Shelf5" || U === "Shelf6";
+      V.userData.double296 = two296;
+      Qe(ue, 2.55, .08, I, 0, 1.4, two296 ? 0 : .34, V), Qe(ue, .12, .7, I, 0, .9, 0, V), Qe(ue, .12, .7, I, 0, 1.7, 0, V), Qe(ue,
         .12, .7, I, 0, 2.5, 0, V), Qe(.12, 2.5, .7, I, -(ue / 2 - .06), 1.4, 0, V), Qe(.12, 2.5, .7, I, ue / 2 -
         .06, 1.4, 0, V);
       let Ze = -((Ce - 1) / 2) * .5;
       for (let pt = 0; pt < 3; pt++)
         for (let Lt = 0; Lt < Ce; Lt++) {
-          let _t = Xd(.42, .58, .03, Ze + Lt * .5, 1.22 + pt * .8, -.18, V);
+          let _t = Xd(.42, .58, .03, Ze + Lt * .5, 1.22 + pt * .8, two296 ? -.12 : -.18, V);
           _t.userData.shelfId = U, _t.userData.slotIndex = pt * Ce + Lt, V.pips.push(_t)
         }
+      if (two296)
+        for (let pt = 0; pt < 3; pt++)
+          for (let Lt = 0; Lt < Ce; Lt++) {
+            let _t = Xd(.42, .58, .03, -(Ze + Lt * .5), 1.22 + pt * .8, .12, V);
+            _t.rotation.y = Math.PI, _t.userData.back296 = !0;
+            _t.userData.shelfId = U, _t.userData.slotIndex = 3 * Ce + pt * Ce + Lt, V.pips.push(_t)
+          }
       return c.add(V), pe[U] = V, V
     }
 
@@ -35934,7 +35945,7 @@ void main() {
       let px = V.position.x, pz = V.position.z;
       if (pip) { const v = pip.position.clone(); pip.getWorldPosition(v); px = v.x; pz = v.z; }
       let ue;
-      if (across295(V)) ue = acrossSpot295(V, px);
+      if (across295(V)) ue = acrossSpot295(V, px, !!(pip && pip.userData.back296));
       else if (String(key).indexOf("Display") === 0 || /^WaxCase/.test(String(key)) || key === "GradedCase" || key === "RegisterCase") ue = { x: px, z: V.position.z + (V.position.z < 2 ? 1.35 : -1.35) };
       else { const Ce = V.position.x < 0 ? 1.65 : V.position.x > 0 ? -1.65 : 0; ue = { x: V.position.x + Ce, z: pz }; }
       if (Ui(ue.x, ue.z)) return;
@@ -35950,7 +35961,11 @@ void main() {
       ["That player's hot", "Prices are climbing"], ["Want it sleeved?", "On the house"], ["New stock today", "Fresh packs in"], ["Good eye!", "Mint corners on that"]];
     // r295: a shelf turned to run across the shop (the freestanding Shelf5/6) is browsed from its front side.
     function across295(V) { return V && /^Shelf/.test(V.userData.id295 || "") && Math.abs(Math.cos(V.rotation.y)) > .7; }
-    function acrossSpot295(V, px) { const dz = -Math.cos(V.rotation.y) >= 0 ? 1.35 : -1.35; return { x: px, z: V.position.z + dz }; }
+    function acrossSpot295(V, px, back) {
+      if (back == null) back = !!V.userData.double296 && Math.random() < .5;   // r296: double-sided shelves, either side
+      const dz = (-Math.cos(V.rotation.y) >= 0 ? 1.35 : -1.35) * (back ? -1 : 1);
+      return { x: px, z: V.position.z + dz };
+    }
     function staffSpot265(id) {
       const V = pe[id];
       if (!V || !V.visible) return null;
@@ -38677,8 +38692,8 @@ void main() {
         Shelf2: n >= 1 || boost ? 21 : 0,
         Shelf3: boost2 ? 21 : 14,
         Shelf4: n >= 1 || boost3 ? 21 : 0,
-        Shelf5: n >= 2 ? 21 : 0,
-        Shelf6: n >= 2 ? 21 : 0,
+        Shelf5: n >= 2 ? 42 : 0,   // r296: double-sided
+        Shelf6: n >= 2 ? 42 : 0,
         DisplayCase1: nt("CaseI") || nt("CaseII") ? 9 : 6,
         DisplayCase2: nt("CaseI") || nt("CaseII") ? 9 : 6,
         DisplayCase3: n >= 2 || nt("CaseII") ? 9 : 0,
