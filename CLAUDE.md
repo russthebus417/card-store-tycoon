@@ -476,6 +476,12 @@ The owner asked for the fun upgrades to come early and the grind to be for the h
 - `popScale293()` (main script, before `checkoutPlan`): 1 for the first 7 days, then −2% per day and −8% per expansion, never below 0.25. It multiplies the chances of coin flips, trade offers and haggles in `checkoutPlan`; customers who skip them just buy.
 - **Quiet VIPs:** 65% of VIPs (`vipQuiet293`, set at spawn) skip the "want a word" talk and just buy; the toast says "Big spender, no fuss."
 
+### Quieter small events, vault you can look in (r294)
+
+- **Player Injury and Player Breakout** are no longer events: no event pop-up and no event line in the HUD. They just move the player's market value, add a market news entry and show a small pill at the top right (`saleChip263`, 🤕 / 📈). The Robbery event (a thief walking in) has no pop-up either, just a "Someone suspicious just walked in" pill. Other events (storm, sales, autograph, viral, card show…) still open their pop-up.
+- **Doors:** the dark "doorway" panels behind the stock room and vault doors are gone (they were left from before the rooms were real and covered the doors when seen from the room side, which is how the in-store camera sees them).
+- **Tap the vault** (its door, room or a card in a case) to look at the cards inside in the normal inspect screen, with ◀ ▶ to step through them (`Ne` now includes `Vault281`; `dg` opens `Uf("Vault281", …)`). "Take out of vault" (the shelf's Remove button) holds a card back so the vault stops showing it.
+
 ### Shoplifters and security guards (r291)
 
 Code: the "r291: shoplifters and security guards" block in the world (before `__cstVaultWorld281`, `thiefFrame291` called from `floorStaff265`, so it also runs while you're away) and `window.__cstThief291` in the main script (after `__cstStaffEff`).

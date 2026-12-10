@@ -672,7 +672,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.10-r293</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.10-r294</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -36190,7 +36190,7 @@ void main() {
       Qe(.12, 2.35, .12, frame, -.66, 1.18, -.26, g);
       Qe(.12, 2.35, .12, frame, .66, 1.18, -.26, g);
       Qe(1.44, .14, .12, frame, 0, 2.36, -.26, g);
-      Qe(1.2, 2.25, .02, We("backDoorDark275", "#17141a"), 0, 1.13, -.215, g);
+      // r294: no dark doorway panel any more (the room behind is real now; the panel covered the door)
       const pivot = new Ot;
       pivot.position.set(-.6, 0, -.24);
       g.add(pivot);
@@ -36297,7 +36297,6 @@ void main() {
       Qe(.18, 2.45, .16, steel, -.78, 1.22, -.26, g);
       Qe(.18, 2.45, .16, steel, .78, 1.22, -.26, g);
       Qe(1.74, .2, .16, steel, 0, 2.42, -.26, g);
-      Qe(1.4, 2.3, .02, We("vaultInside281", "#141519"), 0, 1.15, -.21, g);
       const pivot = new Ot;
       pivot.position.set(-.7, 0, -.24);
       g.add(pivot);
@@ -37259,14 +37258,14 @@ void main() {
       let V = [];
       Kr.forEach(Ze => {
         let pt = pe[Ze];
-        if (!pt || !pt.visible || !pt.pips || Ze === "Vault281") return;   // r290: vault cases are look-only
+        if (!pt || !pt.visible || !pt.pips) return;   // r294: vault cards can be tapped too
         for (const pip of pt.pips) {
           if (pip.visible && pip.userData.cardId) V.push(pip);
         }
       });
       let ue = Ii.intersectObjects(V, !1);
       if (!ue.length) {
-        const cases = Kr.filter(caseId => caseId.startsWith("DisplayCase") && pe[caseId]?.visible);
+        const cases = Kr.filter(caseId => (caseId.startsWith("DisplayCase") || caseId === "Vault281") && pe[caseId]?.visible);   // r294: tap the vault door or room
         const fixture = Ii.intersectObjects(cases.map(caseId => pe[caseId]), true)[0];
         if (!fixture) return null;
         let group = fixture.object;
@@ -39746,7 +39745,10 @@ void main() {
         else if (le.pickGrading(n, s)) lf();
         else if (le.pickStock) {
           let r = le.pickStock(n, s);
-          if (r?.shelfId.startsWith("DisplayCase")) displayOptions(r.shelfId, r.cardId);
+          if (r?.shelfId === "Vault281") {   // r294: look at the cards in the vault
+            const vl = le.shelfCards ? le.shelfCards("Vault281") : [];
+            vl.length ? Uf("Vault281", r.cardId || vl[0].cardId) : Ue("The vault is empty. Your best cards ($50+) go in here.");
+          } else if (r?.shelfId.startsWith("DisplayCase")) displayOptions(r.shelfId, r.cardId);
           else if (r?.cardId) Uf(r.shelfId, r.cardId)
         }
       }
@@ -44264,7 +44266,7 @@ void main() {
           '<button class="mini gold" id="inspPrice">Set Price</button>', $e(t) && (h +=
             '<button class="mini gold" id="inspOpenSealed">Open this pack</button>'), h +=
           '<button class="mini blue" id="inspKeep">Move to Collection</button>', h +=
-          '<button class="mini" id="inspRemove">Remove from Shelf</button>'), h +=
+          '<button class="mini" id="inspRemove">' + (Vt && Vt.shelfId === "Vault281" ? "Take out of vault" : "Remove from Shelf") + '</button>'), h +=
         '<button class="ghost-btn span2" id="inspClose2">Close</button>', h += "</div>", e.innerHTML = h;
       if (Vt.previewCard || t.ghost) {
         for (const button of e.querySelectorAll(".inspect-actions button")) {
@@ -45095,9 +45097,14 @@ void main() {
       if (w.event = t, w.eventUntil = i ? e + i : 0, w.eventNextAt = e + ((B.events.minGapMin || 4) + (t.after ||
           0)) * 60, t.id === "robbery") Q1();
       else if (t.shock === "crash" || t.shock === "spike") {
+        // r294: injuries and breakouts are just market news: a small pill, no event slot, no pop-up
         let n = Yu(t.shock);
-        Ue(t.name + (n && n.title ? " \u2014 " + n.title : "!"))
+        w.event = null, w.eventUntil = 0, w.eventNextAt = e + (B.events.minGapMin || 4) * 60;
+        saleChip263((t.shock === "crash" ? "\u{1F915} " : "\u{1F4C8} ") + (n && n.title ? n.title : t.name));
+        Ff(), wu(), Et(), Rt();
+        return
       } else t.id === "autograph" ? H1() : Ue(t.name + "!");
+      if (t.id === "robbery") { Ff(), wu(), Et(), Rt(); return }  // r294: a robbery is just a thief walking in, no pop-up
       if (!customerModal) {
         let box = customerShell(t.name);
         customerText(box, z("toast").textContent);
@@ -45116,7 +45123,7 @@ void main() {
 
     function Q1() {
       // r291: a robbery is now a thief in the shop going for the best cards (guards can stop them)
-      if (window.__cstSpawnThief291 && window.__cstSpawnThief291(true)) { Ue("🦹 Someone suspicious just walked in..."); w.event = null; return }
+      if (window.__cstSpawnThief291 && window.__cstSpawnThief291(true)) { saleChip263("🦹 Someone suspicious just walked in"); w.event = null; return }
       if (Math.random() > V1()) {
         Ue("A robbery was attempted, but your security stopped it."), w.event = null;
         return
