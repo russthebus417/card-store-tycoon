@@ -45728,6 +45728,15 @@ void main() {
       { title: "Altostrider above the clouds", art: ["Altostrider", "Skyllama"], body: "Altostrider walks on the highest clouds and never touches the ground. Gale keepers say you see it only once in a lifetime, on the day you most need to find your way. The bridge tournaments named their highest prize for it: the Altostrider ribbon goes to a keeper who wins without losing a creature." },
       { title: "Dawnbraise and the morning bell", art: ["Dawnbraise", "Flickerfoal"], body: "Every morning in the Ember valleys, Dawnbraise climbs the eastern ridge and warms the stone. The bell towers ring when it appears. During the Long Still it kept rising every dawn, even when the valleys went cold. Ember keepers greet each other with 'the braise rose', meaning things will be all right." }
     ];
+    // r282: the six gods beneath the Wells, and the Ancients.
+    const wildboundOldPowers = [
+      { title: "The Old Powers · Before the Wells", art: ["Dryanthos", "Thalassos", "Solenthos"], body: "Before anyone dug a well, six great creatures slept beneath the land: Dryanthos under the Grove, Thalassos under the coast, Solenthos under the Ember mountains, Petranos under the highlands, Anemos above the Gale plateau and Erebos beneath the lowland marshes. The currents the first settlers found were their breath. Every Well was dug over a sleeping god, though the first keepers didn't know it." },
+      { title: "The Old Powers · The morning they wake to", art: ["Petranos", "Crownmorrow", "Anemos"], body: "Where the six breaths meet, Aurora shines, which is why each god carries a trace of it. Crownmorrow is not a god. It is the morning the gods wake to. The oldest tablets say that when a keeper earns Crownmorrow in balance, the Old Powers stir to see who earned it." },
+      { title: "The Old Powers · The torn ending", art: ["Erebos", "Somnelle"], body: "The chronicle of the Long Still kept in the Storyteller's Den at Aurora Summit has its last pages torn out. They told that the Wells never failed. When the river cities drained the currents, the Old Powers sank into a deeper sleep, and the land went still with them. Silas Mourne tore those pages out. He wanted the gods to stay asleep." },
+      { title: "The Old Powers · Six gods", art: ["Dryanthos", "Thalassos", "Solenthos", "Petranos", "Anemos", "Erebos"], body: "Dryanthos grows a forest wherever it sleeps. Thalassos turns the tide with each breath. Solenthos lit the first fire beneath the mountain. Petranos is the stone the passes were cut from. Anemos carried the first seeds across the world. Erebos is the dark that lets the world rest. Each answers, once a day, to a keeper who has faced it beneath its Well." },
+      { title: "The Ancients · Bones that woke", art: ["Osseodon", "Gnathrok", "Eurythrax"], body: "In the age when the gods walked, the land was full of other creatures. When the gods first slept, the currents slowed and those creatures turned to stone: the First Still. Their fossils lie in quarries, sea cliffs and fen beds. When a Well wakes, wellwater seeps back into the old seams, and some fossils crack open along a glowing blue line and walk again. The crack never closes." },
+      { title: "The Ancients · Where two currents cross", art: ["Odonyx", "Glyptarra", "Volaskink"], body: "The fossil beds run deepest where two currents cross, so every Ancient carries two types. Osseodon was dug out of the Echoing Quarry, its bones still warm. Gnathrok's stone jaw never stops growing. Eurythrax sheds shells as long as a boat on the Dusk shore. Odonyx snatches prey out of the air. Glyptarra can nap for a hundred years. Volaskink glides on warm air from the caldera. Printers mark their cards with a fossil badge and a crack in the corner." }
+    ];
     const wildboundCustoms = [
       { title: "The first binding", art: ["Mosskip", "Coalcoot", "Puddlewink"], body: "Most keepers make their first binding at twelve, on marked ground under witnesses. The keeper traces a creature's trail in ash and wellwater, and the creature chooses whether to answer. If it does, the echo of its call settles into the lines. A refused binding is no shame. Keepers say the creature is waiting for a better version of you." },
       { title: "Wild DNA · No two echoes alike", art: ["Crownmorrow", "Cyclonix", "Fulgar"], body: "Printers noticed early that no two bindings of the same creature behaved the same. One Mosskip leaps farther and another hits harder. Keepers call this Wild DNA: the echo each creature leaves in its binding. Every copy of a card carries its own. A rare print or shining finish strengthens the echo, but it never changes its shape. Turn over a creature card and the DNA shows through the printed back." },
@@ -45853,11 +45862,12 @@ void main() {
         ["The age of wells", wildboundHistory.slice(0, 8)],
         ["The six regions", wildboundRegions],
         ["Legends", wildboundLegends],
+        ["The Old Powers and the Ancients", wildboundOldPowers],
         ["Keepers' customs", wildboundCustoms],
         ["Tale · The lantern under the roots", wildboundHistory.slice(8)],
         ["Tale · The race of the seed winds", wildboundTaleTwo],
         ["Type matchups", typeMatchupPages238()],
-        ["Field guide · all 151 creatures", guide]
+        ["Field guide · every creature", guide]
       ];
       const pages = [], chapters = [];
       for (const [label, list] of parts) chapters.push([label, pages.length]), pages.push(...list);
@@ -60102,6 +60112,14 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
       keepClear.push([0, RETURN_GATE_Z, 4, 4]);
       addNpc(info, { kind: "guide", name: "Warden Ilse", x: 4.2, z: -481.5, yaw: -Math.PI / 2,
         look: { coat: "#3c5f4c", cape: "#2b4537", hat: "wide", hatColor: "#4a3a2a", hair: "#c9c2b8", staff: "#9ff2d6" } });
+      // r282: Dr. Penhallow, fossil scholar (the Ancients side story), across the road from Ilse.
+      world.scholar = addNpc(info, { kind: "scholar", name: "Dr. Ossia Penhallow", x: -4.2, z: -481.5, yaw: Math.PI / 2,
+        look: { coat: "#8a6a44", hat: "wide", hatColor: "#c9a86a", hair: "#3a2a20", staff: "#6fe3d4" } });
+      const smark = textPlane("!", { w: 128, h: 128, pw: .42, ph: .42, size: 96, bg: "#f6c453", edge: "#2b2340", color: "#2b2340" });
+      smark.position.set(-4.2, 2.3, -481.5);
+      smark.visible = false;
+      info.group.add(smark);
+      world.scholar.mark = smark;
     }
   }
 
@@ -61656,7 +61674,12 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     ["A map of the old Wilds. The paths are different. Some places on it have no name, only a star."],
     ["'Echoes remember. Beat an echo and it remembers you, and becomes yours.'", "So that's why wild creatures turn into cards."],
     ["The tablet lists names of keepers. The newest name has been scratched in very recently.", "It's... a name you don't recognise. Yet."],
-    ["'Beyond the summit, the Rift. Beyond the Rift, nobody has said.'"]
+    ["'Beyond the summit, the Rift. Beyond the Rift, nobody has said.'"],
+    // r282: the Old Powers and the Ancients
+    ["Six great shapes are carved sleeping in a ring, each under a well.", "'Dig gently. The well is their breath.'"],
+    ["A carving of strange creatures, half turned to stone.", "'When the first sleep came, the old beasts slept with it. When the wells wake, so will they.'"],
+    ["'The crown is the morning. The six are those who wake to it.'"],
+    ["A fossil shell is set into the tablet. A thin blue line glows along a crack in it.", "It's warm."]
   ];
   // Rare grass in hollows: the area's rarer creatures, a little stronger.
   function rareRoll(route) {
@@ -62864,6 +62887,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     (world.missionNpcs || (world.missionNpcs = [])).push(npc);
   }
   function missionFrame() {
+    scholarFrame();
     for (const npc of world.missionNpcs || []) {
       if (!npc.area.group.visible) continue;
       const id = missionStep(npc.mission);
@@ -64638,7 +64662,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
         const note = specialNote(foe.id);
         if (note) await say(foe.name + " is a rare sight. " + note);
       }
-      else if (opts.kind === "crown") await say("Crownmorrow descends in a ribbon of light!");
+      else if (opts.kind === "crown") await say(opts.intro || "Crownmorrow descends in a ribbon of light!");
       else {
         await say(opts.trainer + " wants to battle!");
         await say(opts.trainer + " sent out " + foe.name + "!", 800);
@@ -65973,6 +65997,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
         await talk("", ["The light settles into a Crown print.", "You also earned " + money(150) + " Wellcoins" + (sc ? " (and " + sc + " sent home to the shop)" : "") + " and a Wellspring Rare Pack.",
           "Crownmorrow will return to the shrine each day. Your creatures can now reach Lv 60, and the Rift Gate beside the shrine has opened.", "Every Warden now takes Silver circuit challenges. Each circuit win raises the level cap, all the way to Lv " + MAX_LV + "."]);
         await offerOpen([[RARE_PACK, 1]]);
+        await oldPowersIntro(true);
       } else {
         const rare = Math.random() < LEADER_REMATCH_RARE;
         grantPacks(rare ? RARE_PACK : BOOSTER, 1);
@@ -65987,6 +66012,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     const q = S();
     const p = B.le.player.position;
     if (npc.kind === "resident") return residentTalk(npc);
+    if (npc.kind === "scholar") return scholarTalk(npc);
     if (npc.kind === "sideGuard") return sideGuardTalk(npc);
     if (npc.kind === "mission") return missionTalk(npc);
     if (npc.kind === "rival") return rivalFight(npc.meet, npc);
@@ -66464,7 +66490,10 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
           "Keeper › Missions › Story so far keeps track of what you've learned."] },
         { h: "After the sixth sigil", p: [
           "With all six sigils, head for the Aurora Summit. Confront who waits there, then face <b>Crownmorrow</b> at the shrine.",
-          "After that: the <b>Warden circuit</b> (Silver, Gold and Crown challenges at every Well) lifts the level cap to 100, the <b>Rift Gate</b> has endless floors, the Skyward Aerie waits east of Galecrest, and Keeper Rank goes all the way to 100."] }
+          "After that: the <b>Warden circuit</b> (Silver, Gold and Crown challenges at every Well) lifts the level cap to 100, the <b>Rift Gate</b> has endless floors, the Skyward Aerie waits east of Galecrest, and Keeper Rank goes all the way to 100."] },
+        { h: "Ancients and the Old Powers", p: [
+          "<b>Ancients</b> are creatures from before the Wells, turned to stone long ago. As each Well wakes, some fossils crack open along a glowing seam and walk again. Once you hold a sigil they turn up now and then on routes of their types, and in packs. Dr. Penhallow by the Mossgate gate wants to see them.",
+          "<b>The Old Powers</b> are six gods sleeping beneath the Wells: Dryanthos, Thalassos, Solenthos, Petranos, Anemos and Erebos. Beat Crownmorrow and they wake. Each Warden can then take you down to face their Well's god, once a day. Your first win earns its card."] }
       ] }
     ];
   }
@@ -67508,12 +67537,16 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     const opts = [];
     if (ti >= 0 && circuitOpen(ti) && q.rematch["c:" + town.key] !== today) opts.push({ label: CIRCUIT[ti].name + " circuit challenge", value: "circuit" });
     if (q.rematch[town.key] !== today) opts.push({ label: "Daily rematch", value: "rematch" });
+    const godOpt = godOption(idx);
+    if (godOpt) opts.push(godOpt);
     opts.push({ label: "Not now", value: 0 });
     const status = ti < 0 ? "You've beaten my Crown tier. There's nothing left but daily rematches." :
       !circuitOpen(ti) ? "The " + CIRCUIT[ti].name + " circuit opens once you've won " + CIRCUIT[ti - 1].name + " at all six Wells (" + c[CIRCUIT[ti - 1].key].length + "/6)." :
       q.rematch["c:" + town.key] === today ? "You've had your circuit challenge today. Come back tomorrow." :
       "Ready for the " + CIRCUIT[ti].name + " circuit? Six creatures around Lv " + (CIRCUIT[ti].lv + idx) + ". Win and your level cap rises.";
+    if (!q.flags["story:arrive:7"]) await oldPowersIntro(false);
     const pick = await choose(w.name, status, opts);
+    if (pick === "god") { await godFight(npc, town, idx); return true; }
     if (pick !== "circuit") return pick === "rematch" ? "rematch" : true;
     const t = CIRCUIT[ti];
     const res = await battle({ kind: "leader", foes: circuitTeam(town, idx, ti), trainer: w.name, area: npc.area.area });
@@ -68391,7 +68424,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
       done: "You beat Silas Mourne at the shrine. He gave back the root, the pearl and the clapper, and the six currents rose bright again. Crownmorrow wakes for the keeper who saved the Wells." }
   ];
   const WARDEN_STORY = [
-    "Alder told me about the pin. A clock with no hands... the old sign of the Stillhands. If they're back, every Well is in danger. Head for Tidewater.",
+    "Alder told me about the pin. A clock with no hands... the old sign of the Stillhands. If they're back, every Well is in danger. Head for Tidewater. Oh, and Dr. Penhallow by the gate has been asking for you. Something about the old bones in the wood.",
     "The Tide Well is weaker without its pearl, but it holds, thanks to you. The thief rowed for Emberfall. Warden Cindra should hear about this.",
     "Three Wells, three pins. Somebody is going Well to Well, south along the road. Stonehollow is next. Be careful.",
     "My bell rings again. Whoever these Stillhands are, they fear noise, and now they fear you. If that letter is true, Galecrest's sails are next.",
@@ -68424,7 +68457,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
       const solved = TOWNS[i].final ? !!(q.flags["story:silas"] || q.flags.crown) : trialDone(TOWNS[i].key) || q.sigils.includes(i);
       return { ch, i, solved };
     }).filter(Boolean);
-    if (!shown.length) return;
+    if (!shown.length && !q.flags["anc:met"] && !q.flags["story:arrive:7"]) return;
     h.body.append(el("h3", "", "Story so far"));
     shown.forEach(({ ch, i, solved }) => {
       const box = el("div", "wq-mission");
@@ -68433,9 +68466,12 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
       if (solved) { const d = el("div", "wq-step", "✓ " + ch.done); d.style.color = "#8fd18f"; box.append(d); }
       h.body.append(box);
     });
+    mythStoryLog(h);
   }
   function storySoFar() {
     const q = S();
+    if (q.flags["story:arrive:7"]) return q.flags["story:gods"] ? ["You faced all six Old Powers beneath the Wells. They know your name now, and they'll answer you again each day."] :
+      ["Crownmorrow's dawn woke the six Old Powers sleeping beneath the Wells. You've faced " + godsBeaten() + " of 6. Ask any Warden to take you down to theirs."];
     const at = CHAPTERS.map((ch, i) => i).filter(i => q.flags["story:arrive:" + i]).pop();
     if (at == null) return ["All quiet so far. Win your first sigil in Mossgate, and keep your eyes open."];
     const ch = CHAPTERS[at], solved = TOWNS[at].final ? !!(q.flags["story:silas"] || q.flags.crown) : trialDone(TOWNS[at].key);
@@ -68475,6 +68511,227 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     } else if (res.outcome === "lose") {
       await talk("Silas Mourne", "Go home, keeper. Let the Wells rest.");
       await blackout();
+    }
+  }
+
+  // --- Story: the Ancients and the Old Powers (r282) ------------------------------------------------
+  // Ancients: fossils of creatures from before the Wells. As each Well wakes, wellwater seeps back into the
+  // old fossil beds and some crack open along a glowing seam and walk again (that's why they only turn up
+  // after your first sigil). Dr. Ossia Penhallow, a fossil scholar by the Mossgate gate, runs a three-step
+  // collection chain (q.flags["anc:1".."anc:3"]). The Old Powers: six gods sleep beneath the six Wells; the
+  // currents are their breath. Crownmorrow's dawn wakes them, which opens Chapter 8: each Warden takes you
+  // down to face their Well's god (q.flags["god:" + town index], daily rematch q.rematch["god:" + index]).
+  // Beating all six sets q.flags["story:gods"].
+  const OLD_POWERS = [
+    { name: "Dryanthos", warden: "The roots under the Grove Well are moving. Something vast is turning over down there, and it's asking for you.",
+      hello: ["Little binder. You woke the morning light.", "Every root in the Grove is mine. Show me the roots you have grown."],
+      win: ["Your roots go deep, and they hold.", "Carry my echo. The Grove will know you wherever you walk."] },
+    { name: "Thalassos", warden: "The tide pulled back a full mile at dawn and hasn't come in. The Tide Well is breathing like something huge is awake beneath it.",
+      hello: ["I am the deep that every river runs home to.", "Swim, binder, if you can."],
+      win: ["You did not sink. Few do.", "Take my echo. The sea will carry you home."] },
+    { name: "Solenthos", warden: "Every forge in Emberfall flared at once this morning. The heat is coming up from under the Well, and it's calling for the keeper who woke Crownmorrow.",
+      hello: ["I lit the first fire beneath this mountain, before there were smiths to tend it.", "Show me that yours still burns."],
+      win: ["Your fire is small, but it does not go out.", "Take my echo. Keep it warm."] },
+    { name: "Petranos", warden: "The Spire bell rang by itself at dawn, three times. The old stories say that's the mountain waking. It wants to see you.",
+      hello: ["I am the stone your passes were cut from.", "Move me, binder."],
+      win: ["You moved the mountain a little. That is more than most.", "Take my echo. Swear your oaths on it."] },
+    { name: "Anemos", warden: "Every kite in Galecrest turned to face the Well this morning and hasn't moved since. The wind is waiting for someone.",
+      hello: ["I carried the first seeds across the world before there were kites to follow me.", "Catch me."],
+      win: ["You kept up with the wind.", "Take my echo. You'll never lose your way."] },
+    { name: "Erebos", warden: "The lanterns went out all at once last night, then lit again, violet. Something old is awake beneath the Dusk Well.",
+      hello: ["I am the dark that lets the world rest.", "Even the dawn must sleep. Let us see if yours can stay awake."],
+      win: ["You stood in the dark and did not fade.", "Take my echo. When you are tired, I will be there."] }
+  ];
+  const godRoster = i => W().roster.find(c => c.name === OLD_POWERS[i].name);
+  const godsBeaten = () => OLD_POWERS.filter((g, i) => S().flags["god:" + i]).length;
+  async function oldPowersIntro(atShrine) {
+    const q = S();
+    if (q.flags["story:arrive:7"]) return;
+    if (!atShrine) {
+      q.flags["story:arrive:7"] = true;
+      save();
+      sfx("rare", .6);
+      await talk("", "Chapter 8: The Old Powers");
+      await talk("", ["A letter sealed in grey wax is waiting for you. It's from Silas Mourne."]);
+      await talk("Silas Mourne", ["Keeper. The chronicle of the Long Still in the Storyteller's Den has its ending torn out. I tore it. The ending says the Wells never failed. The six Old Powers beneath them fell asleep.",
+        "Every Well was dug over a sleeping god. Their breath is the currents. Crownmorrow is the morning they wake to, and you've woken it.",
+        "Now they'll want to see who earned that morning. Ask any Warden: each one can take you down to their Well's god."]);
+      return;
+    }
+    q.flags["story:arrive:7"] = true;
+    save();
+    sfx("rare", .6);
+    await talk("", "Chapter 8: The Old Powers");
+    await talk("", ["Crownmorrow's light rolls down the mountain like a sunrise.", "Far to the north, the ground trembles. One after another, all six Wells answer with a sound like a deep breath."]);
+    await talk("Silas Mourne", ["You feel that? I tried to stop it, and you've woken them.",
+      "The chronicle of the Long Still in the Storyteller's Den has its ending torn out. I tore it. The ending says the Wells never failed. The six Old Powers beneath them fell asleep.",
+      "Every Well was dug over a sleeping god. Their breath is the currents. Crownmorrow is the morning they wake to.",
+      "Now they'll want to see who earned that morning. Go back to the Wardens, keeper. Each one can take you down to their Well's god. Be ready."]);
+  }
+  // Called from circuitTalk: an option for the Well's god, once Crownmorrow is beaten.
+  function godOption(idx) {
+    const q = S();
+    if (!q.flags.crown || !OLD_POWERS[idx] || !godRoster(idx)) return null;
+    if (q.rematch["god:" + idx] === B.day()) return null;
+    return { label: (q.flags["god:" + idx] ? "Face " : "Go down to ") + OLD_POWERS[idx].name + (q.flags["god:" + idx] ? " again" : ""), value: "god" };
+  }
+  async function godFight(npc, town, idx) {
+    const q = S(), g = OLD_POWERS[idx], creature = godRoster(idx);
+    const first = !q.flags["god:" + idx];
+    if (first) await talk(town.warden.name, [g.warden, "The way down is under the Well. I'll keep the door. Go on."]);
+    await talk("", first ? ["You climb down beneath the " + town.family + " Well, into a chamber lit by the current itself.", g.name + " opens its eyes."] : [g.name + " is waiting beneath the Well."]);
+    await talk(g.name, g.hello);
+    const go = await choose("", g.name + " is watching you.", [{ label: "Battle " + g.name, value: 1 }, { label: "Step back", value: 0 }]);
+    if (!go) return;
+    const print = W().mythPrints.find(p => p.creatureId === creature.id && p.tier === "SR");
+    const card = B.mint(print, Math.random() < .4 ? "holo" : "standard");
+    const base = 60 + idx;
+    const lv = first ? base : clamp(Math.max(base, highestLevel() + 3), base, MAX_LV);
+    await flash();
+    const foe = makeBattler(card, lv, "foe", { wild: true });
+    foe.maxHp = foe.hp = Math.round(foe.maxHp * 2);
+    foe.stats = { ...foe.stats, maxHp: foe.maxHp, power: Math.round(foe.stats.power * 1.25), defense: Math.round(foe.stats.defense * 1.25) };
+    const res = await battle({ kind: "crown", foes: [foe], area: npc.area.area, intro: g.name + " rises from the current!" });
+    if (res.outcome === "win") {
+      q.rematch["god:" + idx] = B.day();
+      if (first) {
+        q.flags["god:" + idx] = true;
+        rankXp(700, "god");
+        addCash(300);
+        const sc = shopCash(300);
+        grantPacks(RARE_PACK, 1);
+        save();
+        await talk(g.name, g.win);
+        await wildReward(card, foe);
+        await talk("", ["You also found " + money(300) + " Wellcoins" + (sc ? " (and " + sc + " sent home to the shop)" : "") + " and a Wellspring Rare Pack.",
+          godsBeaten() < 6 ? "Old Powers faced: " + godsBeaten() + " of 6. " + g.name + " will answer you again each day." : g.name + " will answer you again each day."]);
+        await offerOpen([[RARE_PACK, 1]]);
+        if (godsBeaten() === 6 && !q.flags["story:gods"]) await godsFinale();
+      } else {
+        const rare = Math.random() < LEADER_REMATCH_RARE;
+        grantPacks(rare ? RARE_PACK : BOOSTER, 1);
+        save();
+        await talk("", g.name + " sinks back into the current, leaving a " + (rare ? "Wellspring Rare Pack!" : "Wildbound Booster."));
+        await offerOpen([[rare ? RARE_PACK : BOOSTER, 1]]);
+      }
+    } else if (res.outcome === "lose") {
+      await talk(g.name, "Not yet, binder. Rest, and come back.");
+      await blackout();
+    }
+  }
+  async function godsFinale() {
+    const q = S();
+    q.flags["story:gods"] = true;
+    rankXp(1000, "gods");
+    addCash(1000);
+    const sc = shopCash(1000);
+    grantPacks(RARE_PACK, 3);
+    save();
+    sfx("win");
+    await talk("", ["That night, six lights rise from the six Wells and meet above the Aurora Summit.",
+      "For a moment the whole sky turns the colour of Crownmorrow's dawn, and every current in the Wilds sings at once, the way Old Maera said they used to.",
+      "The Old Powers are awake, and they know your name."]);
+    await talk("", ["You received " + money(1000) + " Wellcoins" + (sc ? " (and " + sc + " sent home to the shop)" : "") + " and 3 Wellspring Rare Packs."]);
+    await offerOpen([[RARE_PACK, 3]]);
+  }
+
+  // Dr. Ossia Penhallow, fossil scholar, by the Mossgate gate.
+  const ANCIENT_STEPS = [
+    { n: 1, coins: 200, boosters: 2, xp: 150 },
+    { n: 3, coins: 500, rare: 1, xp: 300 },
+    { n: 6, coins: 1200, rare: 2, xp: 600 }
+  ];
+  function ancientsOwned() {
+    const ids = new Set();
+    for (const c of B.w.collection || []) {
+      const pr = c.wildboundPrintId && W().printsById[c.wildboundPrintId];
+      if (pr && pr.category === "ancient") ids.add(pr.creatureId);
+    }
+    return ids.size;
+  }
+  const ancientStep = () => ANCIENT_STEPS.findIndex((s, i) => !S().flags["anc:" + (i + 1)]);
+  function scholarReady() {
+    const q = S(), i = ancientStep();
+    if (!q.flags.started || !(q.sigils || []).length) return false;
+    if (!q.flags["anc:met"]) return true;
+    return i >= 0 && ancientsOwned() >= ANCIENT_STEPS[i].n;
+  }
+  function scholarFrame() {
+    const npc = world.scholar;
+    if (npc && npc.mark && npc.area.group.visible) npc.mark.visible = scholarReady();
+  }
+  async function scholarTalk(npc) {
+    const q = S(), name = npc.name, p = B.le.player.position;
+    npc.mesh.rotation.y = Math.atan2(p.x - npc.mesh.position.x, p.z - npc.mesh.position.z);
+    try {
+      if (!(q.sigils || []).length) {
+        await talk(name, ["Dr. Ossia Penhallow, fossil scholar. I came to study the old bones in Hollowroot Wood.",
+          "They're older than the Wells, you know. Older than anything in the chronicles. I keep hoping one will twitch. Silly of me."]);
+        return;
+      }
+      if (!q.flags["anc:met"]) {
+        q.flags["anc:met"] = true;
+        save();
+        await talk(name, ["Keeper! Did you feel it when the Grove Well woke?",
+          "Wellwater is running through the old fossil beds again. And some of the fossils are cracking open, glowing blue along the seam. Then they get up and walk.",
+          "I call them Ancients. Creatures from before the Wells, turned to stone when the currents slowed. The First Still, I think. Waking up one by one.",
+          "Find them for me. They turn up now and then in the wild, on routes that match their types, and in packs. Six kinds, so far as I can tell."]);
+      }
+      const i = ancientStep(), have = ancientsOwned();
+      if (i < 0) {
+        await talk(name, ["All six Ancients, and you found every one.",
+          q.flags["story:gods"] ? "And now the Old Powers themselves are awake. I'll be writing for the rest of my life." :
+            q.flags.crown ? "The Wardens say the Old Powers stir beneath the Wells now. Go and see them. Then come and tell me everything." :
+              "The oldest bones in the quarry aren't bones at all. Whatever they belong to is still alive, asleep under the Wells. Earn Crownmorrow's dawn, and I think you'll meet them."]);
+        return;
+      }
+      const s = ANCIENT_STEPS[i];
+      if (have < s.n) {
+        await talk(name, [s.n === 1 ? "Bring an Ancient into your collection and I'll show you what I've found." :
+          "You've found " + have + " kind" + (have === 1 ? "" : "s") + " of Ancient. Bring me " + s.n + (s.n === 6 ? ", all of them," : " different kinds") + " and I'll have something for you.",
+          "Ancients show a fossil badge by their name and a crack in the corner of the card."]);
+        return;
+      }
+      q.flags["anc:" + (i + 1)] = true;
+      addCash(s.coins);
+      rankXp(s.xp, "ancients");
+      const packs = [];
+      if (s.boosters) { grantPacks(BOOSTER, s.boosters); packs.push([BOOSTER, s.boosters]); }
+      if (s.rare) { grantPacks(RARE_PACK, s.rare); packs.push([RARE_PACK, s.rare]); }
+      save();
+      sfx("win");
+      const lore = [
+        ["A real Ancient! Look at the seam: that's wellwater, glowing in the cracks. It never closes.",
+          "The fossil beds are deepest where two currents cross. That's why each Ancient carries two types."],
+        ["Three kinds! I've been dating the stone around them. They all went still at the same moment, long before the Long Still.",
+          "Something put the whole world to sleep once, keeper. Something much bigger than these."],
+        ["All six! Now I can tell you what I found in the deepest seam of the Echoing Quarry.",
+          "A bone so big I couldn't see the end of it, and it was warm. It isn't a fossil. Whatever it belongs to is still alive, asleep under the Wells.",
+          q.flags.crown ? "The Wardens say the Old Powers are stirring now. Go and face them." : "The old tablets call them the Old Powers. Earn Crownmorrow's dawn, and I think they'll wake."]
+      ][i];
+      await talk(name, [...lore, "Here, for your trouble: " + money(s.coins) + " Wellcoins" + (s.boosters ? " and " + s.boosters + " Wildbound Boosters." : " and " + s.rare + " Wellspring Rare Pack" + (s.rare > 1 ? "s." : "."))]);
+      await offerOpen(packs);
+    } finally { npc.mesh.rotation.y = npc.yaw; }
+  }
+  // Missions › Story so far: the ancients chain and Chapter 8.
+  function mythStoryLog(h) {
+    const q = S();
+    if (q.flags["anc:met"]) {
+      const box = el("div", "wq-mission"), i = ancientStep();
+      box.append(el("b", "", "Side story: The Waking Bones"));
+      const d = el("div", "wq-step" + (i < 0 ? "" : " now"), i < 0 ? "✓ You found all six Ancients for Dr. Penhallow." :
+        "Dr. Penhallow (by the Mossgate gate) wants Ancients for her research: " + ancientsOwned() + " / " + ANCIENT_STEPS[i].n + " kinds in your collection.");
+      if (i < 0) d.style.color = "#8fd18f";
+      box.append(d);
+      h.body.append(box);
+    }
+    if (q.flags["story:arrive:7"]) {
+      const box = el("div", "wq-mission"), done = !!q.flags["story:gods"];
+      box.append(el("b", "", "Chapter 8: The Old Powers"));
+      box.append(el("div", "wq-step" + (done ? "" : " now"), "Crownmorrow's dawn woke the six Old Powers sleeping beneath the Wells. Each Warden can take you down to face theirs (" + godsBeaten() + " / 6)."));
+      OLD_POWERS.forEach((g, k) => { const s = el("div", "wq-step", (q.flags["god:" + k] ? "✓ " : "• ") + g.name + " beneath the " + TOWNS[k].family + " Well, " + TOWNS[k].name); if (q.flags["god:" + k]) s.style.color = "#8fd18f"; box.append(s); });
+      if (done) { const d = el("div", "wq-step", "✓ You faced all six Old Powers, and every current in the Wilds sang at once."); d.style.color = "#8fd18f"; box.append(d); }
+      h.body.append(box);
     }
   }
 
