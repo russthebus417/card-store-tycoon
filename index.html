@@ -492,6 +492,13 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
 #rentLine { color: #d8c7a0; font-weight: 700; margin-top: 1px; font-size: 0.68rem; }
 
 .binder-grade { width: 100%; margin-top: 8px; min-height: 44px; }
+/* r281: pocket badges sit in a strip under the card so they never cover HP, names, numbers or logos */
+.binder-pocket { flex-direction: column; justify-content: flex-start; gap: 2px; }
+.binder-pocket img { flex: 1 1 auto; min-height: 0; height: auto; max-height: calc(100% - 15px); }
+.binder-info { display: flex; gap: 3px; width: 100%; height: 13px; flex: 0 0 13px; align-items: center; justify-content: center; min-width: 0; pointer-events: none; }
+.binder-info > span { position: static; line-height: 11px; box-shadow: none; }
+.binder-info .binder-par, .binder-info .binder-missing-name { flex: 0 1 auto; min-width: 0; padding: 1px 4px; }
+.binder-info .binder-count, .binder-info .binder-copies { flex: 0 0 auto; font-size: .52rem; padding: 1px 4px; }
 
 .fair-meter { margin-top: 10px; padding: 8px 10px; border-radius: 12px; background: #352b45; }
 .fair-meter .fair-vals { font-size: 0.82rem; font-weight: 700; }
@@ -665,7 +672,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.09-r279</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.10-r281</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -1929,7 +1936,7 @@ window.CSTSlots = (() => {
         n: 6,
         name: "Card Dropper",
         cost: 1500,
-        desc: "A free Base Retail-odds card every 10s."
+        desc: "A free Base Retail-odds card every 30 s, straight into shop stock. It runs in the back room."
       }, {
         id: "Ads",
         n: 7,
@@ -11544,6 +11551,22 @@ window.CSTSlots = (() => {
     g.restore()
   }
 
+  // r281: special serials are shown by colouring the printed number (no badges over the card or slab label).
+  // #1 serial gold, perfect serial pink, jersey match blue.
+  function serialInk281(c, fallback) {
+    const sp = serialSpecials(c);
+    if (!sp.length) return fallback;
+    const k = sp.some(x => x.key === "first") ? "first" : sp.some(x => x.key === "perfect") ? "perfect" : "jersey";
+    return k === "first" ? "#ffd23f" : k === "perfect" ? "#ff6fd8" : "#5fd4ff"
+  }
+
+  function serialGlow281(ctx, c) {
+    if (!serialSpecials(c).length) return false;
+    ctx.shadowColor = "rgba(0,0,0,.85)";
+    ctx.shadowBlur = 3;
+    return true
+  }
+
   function hn(t) {
     let e = Bn(t.parallel);
     return !e || !e.serialTo ? "" : e.id === "Printing Plate" ? (t.plate || "") + " 1/1" : (t.serial > 0 ? t.serial :
@@ -13191,7 +13214,7 @@ window.CSTSlots = (() => {
   function J0(t, e, i, n, s, r) {
     t.fillStyle = r || "#111", t.textAlign = "left", t.font = "bold 9px system-ui, sans-serif";
     let o = hn(e);
-    o && (t.textAlign = "right", t.font = "10px 'Courier New', monospace", t.fillText(o, i + s, n))
+    o && (t.save(), t.textAlign = "right", serialGlow281(t, e) ? (t.font = "bold 11px 'Courier New', monospace", t.fillStyle = serialInk281(e, t.fillStyle)) : t.font = "10px 'Courier New', monospace", t.fillText(o, i + s, n), t.restore())
   }
 
   function ha(t, e, i) {
@@ -13922,7 +13945,7 @@ window.CSTSlots = (() => {
     if (F) {
       t.font = "bold 8px 'Courier New', monospace";
       let O = t.measureText(F).width + 8;
-      t.fillStyle = l.foil, Pt(t, T - O, i - d - 16, O, 12, 2), t.fill(), t.fillStyle = ir(l.foil), t.textAlign =
+      t.fillStyle = serialInk281(n, l.foil), Pt(t, T - O, i - d - 16, O, 12, 2), t.fill(), t.fillStyle = serialSpecials(n).length ? "#1d1606" : ir(l.foil), t.textAlign =
         "center", t.textBaseline = "middle", t.fillText(F, T - O / 2, i - d - 10), T -= O + 4
     }
     t.fillStyle = o.id === "Base" ? "#FCBF49" : l.foil, Pt(t, T - E, i - d - 16, E, 12, 2), t.fill(), t.fillStyle = o
@@ -14052,7 +14075,7 @@ window.CSTSlots = (() => {
     let M = hn(n);
     M && (t.font = "bold 9px Georgia, serif", t.textAlign = "right", t.fillStyle = "rgba(0,0,0,0.7)", t.fillText(M,
         e - h - 7, i - h - 8), t.fillStyle = "rgba(255,245,210,0.7)", t.fillText(M, e - h - 9, i - h - 10), t
-      .fillStyle = c, t.fillText(M, e - h - 8, i - h - 9)), l.tag && fa(t, l.tag, h + 4, h + 4, c, "#201808")
+      .fillStyle = serialInk281(n, c), t.fillText(M, e - h - 8, i - h - 9)), l.tag && fa(t, l.tag, h + 4, h + 4, c, "#201808")
   }
 
   function mh(t, e, i, n) {
@@ -14107,7 +14130,7 @@ window.CSTSlots = (() => {
       "8px 'Courier New', monospace", t.textAlign = "left", t.textBaseline = "alphabetic", t.fillText($o(s, a)
         .toUpperCase(), d + 6, i - d - 8);
     let I = hn(n);
-    I && (t.textAlign = "right", t.fillStyle = u, t.fillText(I, e - d - 6, i - d - 8)), t.restore(), t.save(), t
+    I && (t.textAlign = "right", t.fillStyle = serialInk281(n, u), serialSpecials(n).length && (t.font = "bold 9px 'Courier New', monospace"), t.fillText(I, e - d - 26, i - d - 8)), t.restore(), t.save(), t
       .translate(5, 5), mh(t, e - 10, i - 10, d - 3), t.strokeStyle = c, t.lineWidth = 3, t.shadowColor = c, t
       .shadowBlur = 8, t.stroke(), t.shadowBlur = 0, t.restore(), l.tag && fa(t, l.tag, d + 4, d + 4, c, "#0a0a14")
   }
@@ -14338,6 +14361,8 @@ window.CSTSlots = (() => {
   }
 
   window.__cstJi278 = (c, w, h, back) => Ji(c, w, h, back);
+  window.__cstMakeCard281 = (pid, opts) => dp(Ri.find(p => p.id === pid) || Ri[0], opts || {}, Math.random);
+  window.__cstPlayers281 = () => Ri.map(p => [p.id, p.sport, p.number]);
   function cS(t, e, i, n) {
     if (isWellspringRarePack(n)) {
       drawSportsWrapper(t, e, i, n, wellArt278(n));
@@ -14566,7 +14591,8 @@ window.CSTSlots = (() => {
     text(Ci(e), 29, 55, 10, ink, 185);
     const wildboundPrint = e.wildboundPrintId && window.Wildbound?.printsById[e.wildboundPrintId];
     const parallel = wildboundPrint?.kind || (wildboundPrint && window.Wildbound.rarity[wildboundPrint.tier].label) || e.parallel || "Base";
-    text(parallel + " · " + (e.brand || ""), 29, 67, 9, ink, 185);
+    const special281 = serialSpecials(e)[0];
+    text(parallel + (hn(e) ? " " + hn(e) : "") + " · " + (special281 ? special281.short : (e.brand || "")), 29, 67, 9, special281 ? "#a8741a" : ink, 185);
     if (!v && !z) {
       g.fillStyle = accent;
       g.fillRect(218, 22, 2, 47)
@@ -15180,7 +15206,8 @@ window.CSTSlots = (() => {
     ctx.font = "bold 10px monospace";
     ctx.textAlign = "right";
     ctx.textBaseline = "middle";
-    ctx.fillStyle = "#fff1c9";
+    ctx.fillStyle = serialInk281(c, "#fff1c9");
+    serialGlow281(ctx, c) && (ctx.font = "900 11px monospace");
     ctx.fillText(label, 284, 405, 100);
     ctx.restore()
   }
@@ -15267,7 +15294,6 @@ window.CSTSlots = (() => {
         full.width = 300;
         full.height = 420;
         Sh(full, t);
-        drawSerialBadges(full, t);
         let ctx = s.getContext("2d");
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = "high";
@@ -34187,7 +34213,11 @@ void main() {
   function Xd(t, e, i, n, s, r, a) {
     let o = Kd(),
       l = Gm(),
-      c = new Wt(new Jn(t, e, i), [o, o, o, o, l, l]);
+      g = new Jn(t, e, i);
+    // r281: the four edges share one material and the two faces share another, so draw each pair as one group
+    // (2 draw calls per card instead of 6). Material slots stay [edge×4, face×2].
+    g.clearGroups(), g.addGroup(0, 24, 0), g.addGroup(24, 12, 4);
+    let c = new Wt(g, [o, o, o, o, l, l]);
     return c.position.set(n, s, r), c.name = "pip", c.userData.isPip = !0, c.userData.emptyColor = "#3a2a1c", c
       .userData.cardId = null, a.add(c), c
   }
@@ -34801,6 +34831,9 @@ void main() {
       return c.add(Z), pe[U] = Z, Z
     }
     Jt("WaxCase", -1.85, 10.05), pe.WaxCase.visible = !0;
+    // r281: more sealed displays as the shop grows (tier 2 and tier 3).
+    Jt("WaxCase2", -1.85, 10.05), pe.WaxCase2.visible = !1;
+    Jt("WaxCase3", -1.85, 10.05), pe.WaxCase3.visible = !1;
     let Je = new Ot;
     Je.position.set(-3.2, 0, 10), Qe(1.8, 1.1, 1.1, We("metal", "#8a8f99"), 0, .7, 0, Je), Qe(.7, .15, .5, We("lens",
       "#89c"), 0, 1.35, .1, Je), pe.GradingStation = Je;   // r275: never drawn; grading is the mailbox
@@ -35486,7 +35519,7 @@ void main() {
         .DisplayCase3 && (pe.DisplayCase3.visible = V), pe.DisplayCase4 && (pe.DisplayCase4.visible = V), office75
         .visible = !!ae.Office, officeRoom81.visible = !!ae.Office, pe.GradingStation && (pe.GradingStation
           .visible = false), pe.GradedCase.visible = !!(ae.GradeStation || ae.GradePro),
-        pe.Dropper && (pe.Dropper.visible = !!ae.Dropper), pe.Ads && (pe.Ads.visible = !!ae.Ads), pe.Booth && (pe
+        pe.Dropper && (pe.Dropper.visible = false), pe.Ads && (pe.Ads.visible = !!ae.Ads), pe.Booth && (pe
           .Booth.visible = !!ae.Booth), pe.Decor && (pe.Decor.visible = true), st = !!ae.Remodel;
       solidRightWall.visible = !ae.Office;
       officeConnection.visible = !!ae.Office;
@@ -35519,6 +35552,9 @@ void main() {
       pe.DisplayCase4.position.set(caseX, 0, caseBack);
       pe.GradedCase.position.set(-S / 2 + 2.5, 0, p - 1.1);
       pe.WaxCase.position.set(S / 2 - 2.5, 0, p - 1.1);
+      pe.WaxCase2.position.set(S / 2 - 2.5, 0, p - 4.3);
+      pe.WaxCase3.position.set(-S / 2 + 2.5, 0, p - 4.3);
+      pe.WaxCase2.visible = Ve >= 1, pe.WaxCase3.visible = Ve >= 2;
       if (pe.RegisterCase) pe.RegisterCase.position.set(0, 0, p - 2.55);
       let ue = !!(ae.Sign || ae.Remodel || ae.Ads);
       we.dispose(), we = zm(localStorage.getItem(window.CSTSlots.signKey()) || "CARD SHOP", ue), Ye.map = we, Ye.emissiveMap = we,
@@ -35580,8 +35616,7 @@ void main() {
           .x - 1.83, officeRoom81.position.x - 1.67, officeRoom81.position.z + .8, officeRoom81.position.z + 1.9), Ce(
           "OfficeFrontR81", !!ae.Office, officeRoom81.position.x - 1.83, officeRoom81.position.x - 1.67, officeRoom81
           .position.z - 1.9, officeRoom81.position.z - .8), Lt("GradingStation", false,
-          .95, .6), pt("GradedCase", !!(ae.GradeStation || ae.GradePro)), pt("WaxCase", true), Lt("Dropper", !!ae
-          .Dropper, .55, .55), Ce("Mailbox", !0, 1.7, 2.55, -1.75, -1.1), Ce("Ads", !!ae.Ads, 3.1, 4.15, -3.65, -
+          .95, .6), pt("GradedCase", !!(ae.GradeStation || ae.GradePro)), pt("WaxCase", true), pt("WaxCase2", Ve >= 1), pt("WaxCase3", Ve >= 2), Lt("Dropper", false, .55, .55), Ce("Mailbox", !0, 1.7, 2.55, -1.75, -1.1), Ce("Ads", !!ae.Ads, 3.1, 4.15, -3.65, -
         2.75), Ce("Booth", !!ae.Booth, -7.8, -5, -4.8, -2);
       const table = shopBattleTable.position;
       Ce("WildboundTable", !!ae.WildboundTable, table.x - 1.55, table.x + 1.55, table.z - .55, table.z + .55);
@@ -35780,8 +35815,9 @@ void main() {
           x: -6.2,
           z: 3.05
         };
-      if (V)
-        if (String(U).indexOf("Display") === 0 || U === "WaxCase" || U === "GradedCase" || U === "RegisterCase") ue = {
+      if (V && U === "Vault281") ue = { x: V.position.x + .35, z: p - .9 };   // r281: wait by the vault door
+      else if (V)
+        if (String(U).indexOf("Display") === 0 || /^WaxCase/.test(String(U)) || U === "GradedCase" || U === "RegisterCase") ue = {
           x: V.position.x,
           z: V.position.z + (V.position.z < 2 ? 1.35 : -1.35)
         };
@@ -35826,7 +35862,7 @@ void main() {
       let px = V.position.x, pz = V.position.z;
       if (pip) { const v = pip.position.clone(); pip.getWorldPosition(v); px = v.x; pz = v.z; }
       let ue;
-      if (String(key).indexOf("Display") === 0 || key === "WaxCase" || key === "GradedCase" || key === "RegisterCase") ue = { x: px, z: V.position.z + (V.position.z < 2 ? 1.35 : -1.35) };
+      if (String(key).indexOf("Display") === 0 || /^WaxCase/.test(String(key)) || key === "GradedCase" || key === "RegisterCase") ue = { x: px, z: V.position.z + (V.position.z < 2 ? 1.35 : -1.35) };
       else { const Ce = V.position.x < 0 ? 1.65 : V.position.x > 0 ? -1.65 : 0; ue = { x: V.position.x + Ce, z: pz }; }
       if (Ui(ue.x, ue.z)) return;
       H.path[2] = ue; H.shelf = key; H.slot270 = idx; H.route76 = null;
@@ -35842,7 +35878,7 @@ void main() {
     function staffSpot265(id) {
       const V = pe[id];
       if (!V || !V.visible) return null;
-      if (String(id).indexOf("Display") === 0 || id === "WaxCase" || id === "GradedCase" || id === "RegisterCase")
+      if (String(id).indexOf("Display") === 0 || /^WaxCase/.test(String(id)) || id === "GradedCase" || id === "RegisterCase")
         return { x: V.position.x + (Math.random() - .5) * .6, z: V.position.z + (V.position.z < 2 ? 1.35 : -1.35), fx: V.position.x, fz: V.position.z };
       const o = V.position.x < 0 ? 1.65 : V.position.x > 0 ? -1.65 : 0;
       return { x: V.position.x + o, z: V.position.z + (Math.random() - .5) * .8, fx: V.position.x, fz: V.position.z };
@@ -35877,6 +35913,15 @@ void main() {
       // r274: several staff can fetch at once; a stock clerk carries 12 cards, a floor assistant 6 (and only helps
       // when there's no stock clerk or the pile is big). Fetching is skipped while the back room has nothing new.
       const stocker = STOCKERS274.includes(m.userData.staffIdx), un = stockWaiting274;
+      // r281: a customer waiting at the vault comes first. Floor staff take them in; stock clerks only if no one else can.
+      if (ae.Vault && !taken.some(j => j.kind === "vault")) {
+        const vc = ge.find(y => y.alive && y.shelf === "Vault281" && y.pi === 3 && !y.escort281 && !y.vaultDone281 && y.payload?.card && !y.checkoutDone);
+        const floor = staffModels.some((o, i) => (i === 1 || i === 3) && o.visible);
+        if (vc && (!stocker || !floor)) {
+          vc.escort281 = m;
+          return { kind: "vault", cust: vc, x: VAULT_X281 - .5, z: p - .85, fx: VAULT_X281, fz: p + 1, t: 6.5, speed: 2.3 };
+        }
+      }
       const clerks = staffModels.filter((o, i) => STOCKERS274.includes(i) && o.visible).length;
       if (un && un.ready && (stocker || !clerks || un.free >= 14)) {
         const slot = taken.filter(j => j.kind === "fetch").length % 3;
@@ -35916,6 +35961,7 @@ void main() {
       staffModels.forEach(m => { const j = m.userData.job; if (!m.visible && j) { window.__cstStockDropJob276 && window.__cstStockDropJob276(j); m.userData.job = null; staffBox268(m, false); if (m.userData.inBack275) staffHide275(m, false); } });
       const roam = ROAMERS265.map(i => staffModels[i]).filter(m => m && m.visible);
       backRoomFrame275(dt, roam);
+      vaultFrame281(dt);
       if (!roam.length) { restockQ265.length = 0; return; }
       // r276: rebuild stock reservations from live jobs, and give up on any job that has run far too long.
       stockSync276 -= dt;
@@ -35928,8 +35974,10 @@ void main() {
       roam.forEach(m => { const j = m.userData.job; if (m.userData.inBack275 && !(j && j.kind === "fetch" && j.stage === 0)) staffHide275(m, false); });
       roam.forEach((m, k) => {
         let job = m.userData.job;
-        const urgent = restockQ265.length || (stockWaiting274 && stockWaiting274.ready && STOCKERS274.includes(m.userData.staffIdx));
-        if (job && urgent && (job.kind === "tidy" || job.kind === "wait")) { job = m.userData.job = null; staffArms265(m, "", 0, k); }   // a restock comes first
+        const vaultWait = ae.Vault && !STOCKERS274.includes(m.userData.staffIdx) && !roam.some(o => o.userData.job && o.userData.job.kind === "vault") &&
+          ge.some(y => y.alive && y.shelf === "Vault281" && y.pi === 3 && !y.escort281 && !y.vaultDone281 && y.payload?.card);
+        const urgent = vaultWait || restockQ265.length || (stockWaiting274 && stockWaiting274.ready && STOCKERS274.includes(m.userData.staffIdx));
+        if (job && (vaultWait && job.kind === "chat" || urgent && (job.kind === "tidy" || job.kind === "wait"))) { job = m.userData.job = null; staffArms265(m, "", 0, k); }   // a restock comes first
         if (!job) job = m.userData.job = staffNewJob265(m, k, roam.filter(o => o !== m));
         if (job.kind === "chat") {
           const y = job.cust;
@@ -35952,9 +36000,30 @@ void main() {
           if (job.t <= 0) { m.userData.job = null; staffArms265(m, "", 0, k); }
           return;
         }
+        if (job.kind === "vault") {
+          const y = job.cust;
+          if (!y || !y.alive || y.checkoutDone || y.escort281 !== m) { if (job.inside) staffHide275(m, false); if (y && y.vaultIn281) { vaultHideCust281(y, false); y.vaultDone281 = true; } m.userData.job = null; return; }
+        }
         if (!job.arrived) {
           staffArms265(m, job.carry ? "carry" : "", 0, k);
           if (staffWalk265(m, job, dt)) job.arrived = true;
+          return;
+        }
+        if (job.kind === "vault") {
+          const y = job.cust;
+          if (!job.inside) {
+            job.greet = (job.greet || 0) + dt;
+            m.rotation.y = Math.atan2(y.mesh.position.x - m.position.x, y.mesh.position.z - m.position.z);
+            if (job.greet < .9) { if (!job.said) { job.said = true; if (!m.userData.talker) m.userData.talker = { mesh: m, bubble: null }; ft(m.userData.talker, "Right this way", "The vault's back here"); } staffArms265(m, "talk", staffTime, k); return; }
+            job.inside = true; staffHide275(m, true); vaultHideCust281(y, true);
+          }
+          job.t -= dt;
+          if (job.t <= 0) {
+            staffHide275(m, false); vaultHideCust281(y, false);
+            y.vaultDone281 = true; y.wait = .4; y.escort281 = null;
+            ft(y, "What a card", "I'll take it");
+            m.userData.job = null; staffArms265(m, "", 0, k);
+          }
           return;
         }
         if (job.kind === "fetch" && job.stage === 0 && !job.inBack) { job.inBack = true; staffHide275(m, true); }
@@ -36069,6 +36138,67 @@ void main() {
       const want = near ? -1.45 : 0;
       backDoor275.rotation.y += (want - backDoor275.rotation.y) * Math.min(1, dt * 6);
     }
+    // r281: the card vault. A steel door in the back wall left of the counter and a small strongroom behind it.
+    const VAULT_X281 = -4.4;
+    let vault281 = null, vaultDoor281 = null, vaultOuter281 = null;
+    function buildVault281() {
+      const g = new Ot;
+      c.add(g);
+      const steel = We("vaultSteel281", "#6f7680"), dark = We("vaultDark281", "#2a2d33"), chrome = We("vaultChrome281", "#c9ced6");
+      Qe(.18, 2.45, .16, steel, -.78, 1.22, -.26, g);
+      Qe(.18, 2.45, .16, steel, .78, 1.22, -.26, g);
+      Qe(1.74, .2, .16, steel, 0, 2.42, -.26, g);
+      Qe(1.4, 2.3, .02, We("vaultInside281", "#141519"), 0, 1.15, -.21, g);
+      const pivot = new Ot;
+      pivot.position.set(-.7, 0, -.24);
+      g.add(pivot);
+      Qe(1.4, 2.28, .16, dark, .7, 1.14, 0, pivot);
+      Qe(1.2, 2.04, .03, steel, .7, 1.14, -.09, pivot);
+      const wheel = new Wt(new Xn(.32, .32, .05, 18), chrome);
+      wheel.rotation.x = Math.PI / 2; wheel.position.set(.7, 1.2, -.12); pivot.add(wheel);
+      for (let a = 0; a < 3; a++) { const sp = Qe(.62, .05, .05, chrome, .7, 1.2, -.15, pivot); sp.rotation.z = a * Math.PI / 3; }
+      for (const yy of [.5, 1.2, 1.9]) Qe(.08, .16, .08, chrome, 1.32, yy, -.1, pivot);
+      const cv = document.createElement("canvas");
+      cv.width = 256; cv.height = 64;
+      const x = cv.getContext("2d");
+      x.fillStyle = "#1d2129"; x.fillRect(0, 0, 256, 64);
+      x.fillStyle = "#e7c36a"; x.textAlign = "center"; x.textBaseline = "middle";
+      x.font = "bold 30px system-ui, sans-serif"; x.fillText("VAULT", 128, 22);
+      x.font = "bold 16px system-ui, sans-serif"; x.fillText("STAFF ONLY", 128, 50);
+      const signMat = We("vaultSign281", "#ffffff");
+      signMat.map = new zs(cv); signMat.needsUpdate = true;
+      Qe(1.3, .3, .03, signMat, 0, 2.72, -.25, g);
+      const room = new Ot;
+      g.add(room);
+      vaultOuter281 = room;
+      const wall = We("vaultWall281", "#5d6168");
+      Qe(3.0, .12, 2.6, We("vaultFloor281", "#3f4247"), 0, .06, 1.5, room);
+      Qe(.18, 2.9, 2.6, wall, -1.5, 1.45, 1.5, room);
+      Qe(.18, 2.9, 2.6, wall, 1.5, 1.45, 1.5, room);
+      Qe(3.2, 2.9, .18, wall, 0, 1.45, 2.8, room);
+      Qe(3.3, .2, 2.9, We("vaultRoof281", "#3c3f45"), 0, 2.95, 1.5, room);
+      g.visible = false;
+      vault281 = g; vaultDoor281 = pivot;
+      pe.Vault281 = g;
+    }
+    buildVault281();
+    function vaultHideCust281(y, hide) {
+      if (!y || !y.mesh) return;
+      if (hide) { y.vaultVis281 = y.mesh.children.map(ch => ch.visible); y.mesh.children.forEach(ch => { ch.visible = false; }); }
+      else if (y.vaultVis281) { y.mesh.children.forEach((ch, i) => { ch.visible = y.vaultVis281[i] !== false; }); y.vaultVis281 = null; }
+      y.vaultIn281 = hide;
+    }
+    function vaultFrame281(dt) {
+      if (!vault281) return;
+      vault281.visible = !!ae.Vault;
+      if (!ae.Vault) { delete Se.vault281; return; }
+      vault281.position.set(VAULT_X281, 0, p);
+      vaultOuter281.visible = !(ce.position.z > -.3 && ce.position.z < p + .3 && Math.abs(ce.position.x) < S / 2 + .3);
+      Se.vault281 = { id: "vault281", minX: VAULT_X281 - 1.6, maxX: VAULT_X281 + 1.6, minZ: p + .2, maxZ: p + 2.9 };
+      const open = staffModels.some(m => { const j = m.userData.job; return m.visible && j && j.kind === "vault" && (j.inside || (j.arrived && (j.greet || 0) > .5) || (j.t < .8 && j.inside)); });
+      vaultDoor281.rotation.y += ((open ? -1.5 : 0) - vaultDoor281.rotation.y) * Math.min(1, dt * 5);
+    }
+    window.__cstVaultWorld281 = () => ({ vis: vault281 && vault281.visible, visit: ge.filter(y => y.alive && y.shelf === "Vault281").map(y => ({ pi: y.pi, t: +(y.vaultT281 || 0).toFixed(1), esc: !!y.escort281, in: !!y.vaultIn281, done: !!y.vaultDone281, card: !!y.payload?.card, phase: y.phase })) });
     function staffHide275(m, hide) {
       m.children.forEach(ch => { if (ch !== m.userData.box268) ch.visible = !hide; });
       m.userData.inBack275 = hide;
@@ -36256,13 +36386,27 @@ void main() {
           return
         }
         let queueIndex = -1;
+        // r281: a vault visitor waits by the vault door until a staff member takes them in (one at a time).
+        if (Y.pi === 3 && Y.shelf === "Vault281" && !Y.vaultDone281 && Y.payload?.card && !Y.checkoutDone) {
+          const esc = Y.escort281;
+          if (esc && !(esc.visible && esc.userData.job && esc.userData.job.cust === Y)) {
+            Y.escort281 = null;
+            if (Y.vaultIn281) { vaultHideCust281(Y, false); Y.vaultDone281 = true; }
+          }
+          if (!Y.vaultDone281) {
+            Y.vaultT281 = (Y.vaultT281 || 0) + U;
+            if (!Y.vaultIn281) { Y.mesh.rotation.y = 0; Y.mesh.position.y = characterGround(Y.mesh.position.x, Y.mesh.position.z); }
+            if (!Y.escort281 && Y.vaultT281 > 40) { Y.payload = null; ft(Y, "Nobody to open the vault", "Maybe next time"); }
+            else return;
+          }
+        }
         if (Y.pi === 3 && !Y.took270 && Y.payload?.card && !Y.checkoutDone) {
           // r270: the customer takes the card off the fixture: its slot stays empty until staff refill it.
           // r271: customers with several stops take each card in turn, then head for the till.
           const take = id => {
             held270.set(id, Y.shelf); Y.taken270.push(id);
             const k = window.__cstTake270 ? window.__cstTake270(id) : null;
-            if ((k || Y.shelf) && restockQ265.length < 8) restockQ265.push(k || Y.shelf);
+            if ((k || Y.shelf) && Y.shelf !== "Vault281" && restockQ265.length < 8) restockQ265.push(k || Y.shelf);
           };
           const stops = Y.stops270;
           if (stops && Y.stopI270 < stops.length) {
@@ -36410,7 +36554,7 @@ void main() {
           Y = Te.x * Qi.z + Te.z * Oi.z,
           Z = Math.hypot(H, Y);
         Z > 1 && (H /= Z, Y /= Z);
-        let V = e.userData.driving84 ? (e.userData.carSpeed88 || 8.4) : 4.2,
+        let V = e.userData.driving84 ? (e.userData.carSpeed88 || 8.4) : 4.2 * (e.userData.walkMult281 || 1),
           ue = ce.position.x + H * V * U,
           Ce = ce.position.z + Y * V * U;
         const driving = !!e.userData.driving84;
@@ -36436,7 +36580,7 @@ void main() {
         .lookAt(Bs)
     }
     let Kr = ["Shelf1", "Shelf2", "Shelf3", "Shelf4", "Shelf5", "Shelf6", "DisplayCase1", "DisplayCase2",
-        "DisplayCase3", "DisplayCase4", "WaxCase", "GradedCase", "RegisterCase"
+        "DisplayCase3", "DisplayCase4", "WaxCase", "WaxCase2", "WaxCase3", "GradedCase", "RegisterCase"
       ],
       wo = new Map,
       Ii = new qa,
@@ -36513,7 +36657,7 @@ void main() {
             mat = ue.material[4];
           if (ue.userData.cardId !== Ze.id || ue.userData.texSig !== pt || !mat?.map || mat.map !== X(Ze)) J(
             ue, Ze);
-          if (H.startsWith("Display") || H === "GradedCase" || H === "RegisterCase" || H === "WaxCase") {
+          if (H.startsWith("Display") || H === "GradedCase" || H === "RegisterCase" || /^WaxCase/.test(H)) {
             ue.renderOrder = 2;
             ue.material[4].depthWrite = true;
             ue.material[4].emissiveIntensity = .55
@@ -36799,11 +36943,63 @@ void main() {
         Math.max(Tt, 2.2) : Tt
     }
     let graphicsDiagFrames = 0;
+    // r281: draw less. Anything the camera can't see is skipped for that one frame only: past the fog, or, while
+    // you're inside the shop, more than 46 away (the walls hide the rest of the street). Visibility is put back right
+    // after drawing, so game code that shows and hides things is never affected. Groups holding a light are never
+    // skipped (changing the number of lights would make every material rebuild).
+    const cull281 = { at: 0, list: [], boxes: new Map(), v: new Q, on: true };
+    function cullList281() {
+      const list = [];
+      for (const c of e.children) {
+        if (!c.isObject3D || c === ce || c === n) continue;
+        const kids = c.children && c.children.length > 30 ? c.children : [c];
+        for (const k of kids) {
+          if (k === ce || k === n || k.isLight) continue;
+          let light = false, mesh = false;
+          k.traverse(o => { if (o.isLight) light = true; if (o.isMesh || o.isSprite || o.isPoints) mesh = true; });
+          if (!light && mesh && !k.userData.noCull281) list.push(k);
+        }
+      }
+      return list;
+    }
+    function boxOf281(k) {
+      let mnx = 1e9, mxx = -1e9, mnz = 1e9, mxz = -1e9;
+      k.updateWorldMatrix(true, true);
+      k.traverse(o => {
+        if (!(o.isMesh || o.isSprite || o.isPoints) || !o.geometry) return;
+        const g = o.geometry;
+        if (!g.boundingSphere) g.computeBoundingSphere();
+        const bs = g.boundingSphere; if (!bs) return;
+        const v = cull281.v.copy(bs.center).applyMatrix4(o.matrixWorld);
+        const r = bs.radius * o.matrixWorld.getMaxScaleOnAxis();
+        mnx = Math.min(mnx, v.x - r); mxx = Math.max(mxx, v.x + r); mnz = Math.min(mnz, v.z - r); mxz = Math.max(mxz, v.z + r);
+      });
+      return { mnx, mxx, mnz, mxz, t: performance.now() + Math.random() * 600 };
+    }
+    function cullRender281(commute) {
+      const now = performance.now();
+      if (!cull281.on || !e.fog) return s.render(e, n);
+      if (now - cull281.at > 3000) { cull281.list = cullList281(); cull281.at = now; }
+      const cp = n.getWorldPosition(cull281.v.clone()), P = ce.position;
+      const inside = Math.abs(P.x) < S / 2 && P.z > -.2 && P.z < p + .3 && !commute;
+      const D = inside ? 46 : e.fog.far + 2, hid = [];
+      for (const k of cull281.list) {
+        if (!k.visible) continue;
+        let b = cull281.boxes.get(k);
+        if (!b || now - b.t > 1500) { b = boxOf281(k); cull281.boxes.set(k, b); }
+        if (b.mnx > b.mxx) continue;
+        const dx = Math.max(b.mnx - cp.x, 0, cp.x - b.mxx), dz = Math.max(b.mnz - cp.z, 0, cp.z - b.mxz);
+        if (dx * dx + dz * dz > D * D) { k.visible = false; hid.push(k); }
+      }
+      s.render(e, n);
+      for (const k of hid) k.visible = true;
+    }
+    window.__cstCull281 = on => { if (typeof on === "boolean") cull281.on = on; return cull281.on; };
 
     function ii(U, H, commute) {
       Iu(U);
       ce.position.y = characterGround(ce.position.x,ce.position.z);
-      Wr(U), xi(U), Ru(U), ze(), commute ? floorStaff265(U) : Co(U, H), Ht(U), e.userData.lifeFrame84?.(), worldPolishFrame(U), s.render(e, n), ++
+      Wr(U), xi(U), Ru(U), ze(), commute ? floorStaff265(U) : Co(U, H), Ht(U), e.userData.lifeFrame84?.(), worldPolishFrame(U), cullRender281(commute), ++
         graphicsDiagFrames % 180 === 0 && window.__cardStoreGraphicsReport && window.__cardStoreGraphicsReport(s
           .getContext().isContextLost() ? "WebGL context is lost" : "Renderer running")
     }
@@ -37847,10 +38043,26 @@ void main() {
         DisplayCase3: n >= 2 || nt("CaseII") ? 9 : 0,
         DisplayCase4: n >= 2 || nt("CaseII") ? 9 : 0,
         WaxCase: 5,
+        WaxCase2: n >= 1 ? 5 : 0,
+        WaxCase3: n >= 2 ? 5 : 0,
         GradedCase: Df() ? 9 : 0,
         RegisterCase: 6
       }
     }
+
+    // r281: sealed product only goes in the sealed displays, and you can only stock as much as they hold
+    // (1 case, then 2 at shop tier 2 and 3 at tier 3). Sealed kept in your collection doesn't count.
+    function sealedCap281() {
+      const pl = fixturePlan();
+      return (pl.WaxCase || 0) + (pl.WaxCase2 || 0) + (pl.WaxCase3 || 0)
+    }
+    function sealedStocked281() { return w.shop.filter($e).length }
+    function sealedFullMsg281() {
+      const n = sealedCap281(), cases = n / 5;
+      return "Your sealed display" + (cases > 1 ? "s are" : " is") + " full (" + n + " items)." +
+        ((w.expansions || 0) < 2 ? " Expand the shop for another sealed case." : "")
+    }
+    window.__cstSealed281 = () => ({ cap: sealedCap281(), stocked: sealedStocked281() });
 
     function ff() {
       return Object.entries(fixturePlan()).filter(([k]) => k.startsWith("Shelf")).reduce((a, [k, v]) => a + v, 0)
@@ -38028,17 +38240,37 @@ void main() {
       return typeof sport === "string" && In(sport) ? sport : "mixed"
     }
 
+    // r281: the card vault holds the most valuable singles in shop stock (worth $50+). They're off the shop floor, so
+    // es() leaves them out; a staff member shows them to one customer at a time (world: the "Vault281" fixture).
+    const VAULT_SLOTS281 = 8;
+    let vaultCache281 = null;
+    function vaultCards281() {
+      if (!nt("Vault") || !Array.isArray(w.shop)) return [];
+      const now = performance.now();
+      if (vaultCache281 && now - vaultCache281.t < 800 && vaultCache281.n === w.shop.length) return vaultCache281.list;
+      const held = window.__cstHeld270 || new Map();
+      const list = w.shop.filter(c => c && !$e(c) && !c.heldBack && !Pf(c) && !held.has(c.id) && wt(c) >= 50)
+        .map(c => [c, wt(c)]).sort((a, b) => b[1] - a[1]).slice(0, VAULT_SLOTS281).map(x => x[0]);
+      list.forEach(c => { if (c.unstocked268) delete c.unstocked268; });
+      vaultCache281 = { t: now, n: w.shop.length, list, ids: new Set(list.map(c => c.id)) };
+      return list;
+    }
+    function vaultIds281() { vaultCards281(); return vaultCache281 && nt("Vault") ? vaultCache281.ids : new Set() }
+    window.__cstVault281 = () => ({ on: nt("Vault"), cards: vaultCards281().map(c => ({ id: c.id, name: Ci(c), value: wt(c) })), total: vaultCards281().reduce((a, c) => a + wt(c), 0) });
+
     function es() {
       let plan = fixturePlan(),
         floorStaff = nt("Staff2") || nt("Staff4") || nt("Staff5") || nt("Staff6"),
         held = window.__cstHeld270 || new Map(),
-        t = $M().filter(c => !c.heldBack && !Pf(c) && !(floorStaff && c.unstocked268) && !held.has(c.id)),
-        waxSlots = plan.WaxCase || 0,
+        vault = vaultIds281(),
+        t = $M().filter(c => !c.heldBack && !Pf(c) && !(floorStaff && c.unstocked268) && !held.has(c.id) && !vault.has(c.id)),
+        waxKeys = ["WaxCase", "WaxCase2", "WaxCase3"].filter(k => plan[k]),
+        waxSlots = waxKeys.reduce((a, k) => a + plan[k], 0),
         gradedSlots = plan.GradedCase || 0,
         regN = plan.RegisterCase || 0,
         singles = t.filter(c => !$e(c)),
         sealed = t.filter($e),
-        register = singles.slice(0, regN),
+        register = singles.map(c => [c, wt(c)]).sort((a, b) => b[1] - a[1]).slice(0, regN).map(x => x[0]),   // r281: the best cards outside the vault sit by the register
         taken = new Set(register.map(c => c.id)),
         afterReg = singles.filter(c => !taken.has(c.id)),
         graded = afterReg.filter(artworkIsGraded).slice(0, gradedSlots),
@@ -38080,7 +38312,6 @@ void main() {
         }
       }
       while (graded.length < gradedSlots && cursor < rest.length) graded.push(rest[cursor++]);
-      while (wax.length < waxSlots && cursor < rest.length) wax.push(rest[cursor++]);
       rest = fillDisplays(rest.slice(cursor), bySport.get("mixed"));
       const shelfSlots = ff();
       // r270: cards keep their slot. The natural plan above only says where a card *would* go; slots270 remembers
@@ -38094,7 +38325,7 @@ void main() {
         else if (k.startsWith("Display")) nat[k] = displayCards[k] || [];
         else if (k === "RegisterCase") nat[k] = register;
         else if (k === "GradedCase") nat[k] = graded;
-        else if (k === "WaxCase") nat[k] = wax;
+        else if (/^WaxCase/.test(k)) { let off = 0; for (const wk of waxKeys) { if (wk === k) break; off += plan[wk]; } nat[k] = wax.slice(off, off + n); }
       }
       const slotMap = placeSlots270(plan, nat, t, floorStaff);
       const out = {};
@@ -38103,7 +38334,7 @@ void main() {
       for (const k of Object.keys(displayCards)) displayCards[k] = (out[k] || []).filter(Boolean);
       const shelfKeys = Object.keys(plan).filter(k => k.startsWith("Shelf") && plan[k]);
       const shelves = shelfKeys.flatMap(k => (out[k] || []).filter(Boolean));
-      const reg2 = (out.RegisterCase || []).filter(Boolean), gr2 = (out.GradedCase || []).filter(Boolean), wax2 = (out.WaxCase || []).filter(Boolean);
+      const reg2 = (out.RegisterCase || []).filter(Boolean), gr2 = (out.GradedCase || []).filter(Boolean), wax2 = waxKeys.flatMap(k => (out[k] || []).filter(Boolean));
       const cases = Object.values(displayCards).flat();
       const stocked = reg2.concat(gr2, cases, shelves, wax2), placed = new Set(stocked.map(c => c.id));
       return {
@@ -38120,7 +38351,7 @@ void main() {
     }
     function slotFits270(k, c) {
       if (!c) return false;
-      if (k === "WaxCase") return $e(c);
+      if (/^WaxCase/.test(k)) return $e(c);
       if ($e(c)) return false;
       if (k.startsWith("Display")) { const sp = displaySport(k); return sp === "mixed" || (c.wildboundPrintId ? "wildbound" : bg(c)) === sp; }
       return true;
@@ -38137,6 +38368,20 @@ void main() {
           if (id && byId.has(id) && !used.has(id)) { used.add(id); return id; }
           return id === 0 && floorStaff ? 0 : null;   // 0 = a gap a customer left, waiting for staff
         });
+      }
+      // r281: the register case shows the most valuable cards outside the vault. A clearly better card (10%+) moves
+      // there from wherever it sits, swapping out the cheapest one.
+      if (res.RegisterCase && nat.RegisterCase) {
+        const reg = res.RegisterCase;
+        for (const c of nat.RegisterCase) {
+          if (reg.includes(c.id)) continue;
+          let lo = -1, lv = Infinity;
+          reg.forEach((id, i) => { const v = id === null ? -1 : id === 0 ? Infinity : byId.has(id) ? wt(byId.get(id)) : -1; if (v < lv) { lv = v; lo = i; } });
+          if (lo < 0 || lv >= wt(c) * .9) continue;
+          if (used.has(c.id)) for (const [k2, arr2] of Object.entries(res)) { const j = arr2.indexOf(c.id); if (k2 !== "RegisterCase" && j >= 0) arr2[j] = null; }
+          if (reg[lo]) used.delete(reg[lo]);
+          reg[lo] = c.id; used.add(c.id);
+        }
       }
       // Empty slots that aren't waiting for staff fill straight away: first with what the natural plan wanted there,
       // then with any card that fits.
@@ -38911,6 +39156,7 @@ void main() {
       return Math.round(base * (.75 + Math.random() * .5) * patienceUpgrades() * 10) / 10
     }
 
+    window.__cstSpawn281 = () => h1();   // test hook: spawn one shopper now
     function h1() {
       if (w.dayClosed || w.storeClosing) return;
       let {
@@ -38947,22 +39193,42 @@ void main() {
           });
         h.length && (r = h)
       }
-      if (n.budgetBase != null) {
+      // r281: VIPs (3%) and high rollers (6%) come in with deep pockets and look at the valuable cards: the vault
+      // (one visitor at a time, shown by staff), else the priciest cards on display.
+      const vip = !!window.__cstVipNext || Math.random() < .03, rich = !vip && Math.random() < .06;
+      let vaultPick = null;
+      if (vip || rich) {
+        const vl = vaultCards281(), busy = (le.crowd270 ? le.crowd270() : {}).Vault281;
+        if (vl.length && !busy && Math.random() < (vip ? .7 : .45)) {
+          vaultPick = vip ? vl[0] : vl[Math.floor(Math.random() * vl.length)];
+          a = "Vault281", r = [vaultPick];
+        } else {
+          const pool = t.filter(c => !$e(c)).map(c => [c, wt(c)]).sort((x, y) => y[1] - x[1]);
+          const top = pool.slice(0, Math.max(1, Math.ceil(pool.length * (vip ? .1 : .25)))).map(x => x[0]);
+          if (top.length) r = top;
+        }
+      } else if (n.budgetBase != null) {
         let u = po(),
           d = n.budgetBase * (1 + (n.budgetPerLevel || 0) * u) * exteriorBudget(),
           h = r.filter(f => wt(f) * n.wtpMin <= d);
         h.length ? r = h : r = []
       }
-      if (g.length && r.length && r.every(x => g.some(y => y.id === x.id))) a = "GradedCase";
+      if (!vaultPick && g.length && r.length && r.every(x => g.some(y => y.id === x.id))) a = "GradedCase";
       let l = le.spawnCustomer(a),
         c = Math.min(B.buyChanceCap, (B.buyChanceBase + B.buyChancePerSlot * t.length + .005 * Object.values(w
           .unlocks || {}).filter(Boolean).length) * (.7 + satisfaction() / 160));
       l && (l.customerType = n, customerProfile(l, n), l.linePatienceMax = rollLinePatience(n), l.linePatience = l
-        .linePatienceMax, l.isVIP = !!window.__cstVipNext || Math.random() < .01, window.__cstVipNext = false);
+        .linePatienceMax, l.isVIP = vip, l.rich281 = rich, window.__cstVipNext = false);
+      if (l && (vip || rich)) {
+        // deep pockets: enough for the priciest card they might want, and then some
+        const want = r.reduce((m, c) => Math.max(m, zr(c, ag(c))), 0);
+        l.wallet = Math.round(Math.max(l.wallet * (5 + Math.random() * 6), want * (1.2 + Math.random() * .5)) * 100) / 100;
+        if (rich && Math.random() < .5) l.tradeCards.push(valuableTradeCard281());
+      }
       if (l && l.isVIP) {
         vipMark(l, true);
-        Ue("A VIP walked in. They will want a word before they buy.")
-      }
+        Ue(vaultPick ? "A VIP walked in. They want to see the vault." : "A VIP walked in. They will want a word before they buy.")
+      } else if (l && vaultPick) saleChip263("🔐 A big spender wants to see the vault");
       // r271: spread shoppers around the store. Cards on fixtures other customers are already heading to count for less.
       const crowd = le.crowd270 ? le.crowd270() : {}, keyOf = c => (window.__cstSlotOf270 && window.__cstSlotOf270(c.id) || {}).key;
       const spreadPick = list => {
@@ -38972,15 +39238,17 @@ void main() {
         for (let i = 0; i < list.length; i++) { x -= wts[i]; if (x <= 0) return list[i]; }
         return list[list.length - 1];
       };
-      if (l && r.length && Math.random() <= c) {
-        let card = l.isVIP ? r.slice().sort((a, b) => wt(b) - wt(a))[0] : spreadPick(r),
+      if (l && r.length && (vaultPick || Math.random() <= c)) {
+        let card = vaultPick || (l.isVIP ? r.slice().sort((a, b) => wt(b) - wt(a))[0] : spreadPick(r)),
           premium = newsPremium(card),
           commit = Math.max(.4, Math.min(1.2, .92 + premium * 1.2));
-        Math.random() <= Math.min(1, commit) && (l.payload = {
+        (vaultPick || Math.random() <= Math.min(1, commit)) && (l.payload = {
           card,
           type: n
         });
-        if (l.payload && !l.isVIP && le.setStops270) {
+        if (vaultPick) {
+          // r281: they wait at the vault door until a staff member takes them in (world handles the visit).
+        } else if (l.payload && !l.isVIP && !l.rich281 && le.setStops270) {
           // r271: some customers pick up a couple more cards from other spots in the store on the way.
           const roll = Math.random(), more = roll < .1 ? 2 : roll < .38 ? 1 : 0, extras = [], keys = new Set([keyOf(card)]);
           let budget = (l.wallet || 40) - zr(card, ag(card));
@@ -39023,9 +39291,20 @@ void main() {
           let c = Dn(Math.random);
           collectorWear(c);
           return c
-        })
+        });
+        // r281: about 1 in 10 customers brings a card worth trading for: a star or chase player in a rare parallel.
+        if (Math.random() < .1) npc.tradeCards.push(valuableTradeCard281());
       }
       return npc
+    }
+    function valuableTradeCard281() {
+      const pool = Ri.filter(p => !p.legacyOnly && m0(p) !== "starter");
+      const pl = (pool.length ? pool : Ri)[Math.floor(Math.random() * (pool.length || Ri.length))];
+      const roll = Math.random(), par = roll < .02 ? "Superfractor" : roll < .1 ? "Black" : roll < .25 ? "Red" : roll < .45 ? "Orange" : roll < .7 ? "Gold" : "Prism";
+      const brands = ["fleetwood", "topline", "donmore", "neon", "sandlot"];
+      const c = dp(pl, { parallel: Bn(par) ? par : "Gold", brand: brands[Math.floor(Math.random() * brands.length)], auto: Math.random() < .25 }, Math.random);
+      collectorWear(c);
+      return c
     }
 
     function vipMark(npc, on) {
@@ -39870,7 +40149,7 @@ void main() {
       const job = npc.payload;
       if (!job?.card || !w.shop.some(card => card.id === job.card.id && !Pf(card))) return null;
       const type = job.type || B.customerTypes[0];
-      const displayed = es().cases.some(card => card.id === job.card.id);
+      const displayed = npc.shelf === "Vault281" || es().cases.some(card => card.id === job.card.id);   // r281: vault cards sell at the case price
       const asking = zr(job.card, displayed);
       const market = wt(job.card);
       const ceiling = sg(job.card, displayed, type);
@@ -40901,7 +41180,7 @@ void main() {
         s = ws();
       n += '<p class="hint">Stocked ' + t.length + " / " + (ff() + su() + fu() + (Df() ? 9 : 0)) +
         " display slots (" + su() + " in cases). Backroom " + So() + " / " + s.cards + " cards, " + Hr() + " / " +
-        s.sealed + " sealed. Satisfaction " + satisfaction().toFixed(0) + " · " + satisfactionLabel() +
+        s.sealed + " sealed. Sealed displays " + sealedStocked281() + " / " + sealedCap281() + ". Satisfaction " + satisfaction().toFixed(0) + " · " + satisfactionLabel() +
         ".</p>", w.shop.length || (n +=
           '<p class="hint">Stock cards from pack openings, or move some from your collection.</p>');
       n += inventoryTabs();
@@ -41085,7 +41364,10 @@ void main() {
     // Checklist binder: one pocket per player (or Wildbound creature / support card).
     // Owned entries show your best copy first; tapping opens every copy you own.
     let binderFilter = "all",
+      binderPrice281 = 0,
+      binderSort281 = "list",
       binderEntries = [];
+    const binderTop281 = e => e.copies.reduce((m, c) => Math.max(m, wt(c)), 0);
     const binderGhosts = new Map();
 
     function binderCopyRank(c) {
@@ -41235,8 +41517,18 @@ void main() {
         core = entries.filter(e => !e.extra),
         have = core.filter(e => e.copies.length).length,
         shown = binderFilter === "owned" ? entries.filter(e => e.copies.length) :
-        binderFilter === "missing" ? core.filter(e => !e.copies.length) : entries,
-        r = Math.max(1, Math.ceil(shown.length / 9));
+        binderFilter === "missing" ? core.filter(e => !e.copies.length) : entries;
+      if (binderPrice281 > 0) shown = shown.filter(e => binderTop281(e) >= binderPrice281);
+      if (binderSort281 !== "list") {
+        const sorters = {
+          valueDesc: (a, b) => binderTop281(b) - binderTop281(a),
+          valueAsc: (a, b) => (a.copies.length ? binderTop281(a) : 1e12) - (b.copies.length ? binderTop281(b) : 1e12),
+          name: (a, b) => String(a.label).localeCompare(String(b.label)),
+          copies: (a, b) => b.copies.length - a.copies.length || binderTop281(b) - binderTop281(a)
+        };
+        shown = shown.slice().sort(sorters[binderSort281] || (() => 0))
+      }
+      let r = Math.max(1, Math.ceil(shown.length / 9));
       binderEntries = shown;
       w.binderPage >= r && (w.binderPage = r - 1), w.binderPage < 0 && (w.binderPage = 0);
       let a = w.binderPage,
@@ -41267,6 +41559,13 @@ void main() {
       u += '<div class="binder-filters">' + [["all", "All"], ["owned", "Owned"], ["missing", "Missing"]].map(([id, label]) =>
         '<button type="button" class="binder-tab' + (binderFilter === id ? " on" : "") + '" style="--accent:' + c +
         '" data-binder-filter="' + id + '">' + label + "</button>").join("") + "</div>";
+      const opt281 = (list, cur) => list.map(([v, l]) => '<option value="' + v + '"' + (String(cur) === String(v) ? " selected" : "") + ">" + l + "</option>").join("");
+      u += '<div class="binder-sortbar" style="display:flex;gap:6px;margin:4px 0 6px">' +
+        '<select id="binderPrice281" aria-label="Filter by price" style="flex:1;min-width:0;padding:7px;border-radius:8px;background:#1d1828;color:#fff;border:1px solid #ffffff2a">' +
+        opt281([[0, "Any price"], [5, "$5+"], [25, "$25+"], [100, "$100+"], [500, "$500+"], [2000, "$2,000+"]], binderPrice281) + "</select>" +
+        '<select id="binderSort281" aria-label="Sort" style="flex:1.3;min-width:0;padding:7px;border-radius:8px;background:#1d1828;color:#fff;border:1px solid #ffffff2a">' +
+        opt281([["list", "Sort: checklist order"], ["valueDesc", "Sort: value high → low"], ["valueAsc", "Sort: value low → high"], ["name", "Sort: name A–Z"], ["copies", "Sort: most copies"]], binderSort281) +
+        "</select></div>";
       let sections = [...new Set(shown.slice(o, o + 9).map(e => e.section).filter(Boolean))];
       u += '<div class="binder" style="--accent:' + c + '">', u +=
         '<div class="binder-rings" aria-hidden="true"><i></i><i></i><i></i></div>', u +=
@@ -41284,23 +41583,25 @@ void main() {
           let tag = binderCopyTag(best);
           u += '<button type="button" class="binder-pocket filled' + ($m(best) ? " slab" : "") + '" data-binder-entry="' + (o + h) +
             '" aria-label="' + Ci(best).replace(/"/g, "&quot;") + '"><img alt="" src="' + Ji(best, 150, 210) +
-            '"><span class="binder-sheen"></span><span class="binder-count" title="Parallels owned">' + binderVariants(entry).owned + "/" +
-            binderVariants(entry).total + "</span>" + (entry.copies.length > 1 ? '<span class="binder-copies">\xD7' +
-              entry.copies.length + "</span>" : "") + (tag ? '<span class="binder-par">' + tag + "</span>" : "") + "</button>"
+            '"><span class="binder-sheen"></span><span class="binder-info">' + (tag ? '<span class="binder-par">' + tag + "</span>" : "") + (entry.copies.length > 1 ? '<span class="binder-copies">\xD7' +
+              entry.copies.length + "</span>" : "") + '<span class="binder-count" title="Parallels owned">' + binderVariants(entry).owned + "/" +
+            binderVariants(entry).total + "</span></span></button>"
         } else {
           u += '<button type="button" class="binder-pocket missing" data-binder-entry="' + (o + h) + '" aria-label="Missing: ' +
-            entry.label.replace(/"/g, "&quot;") + '"><img alt="" src="' + binderGhost(entry) + '"><span class="binder-count binder-count-none">0/' + binderVariants(entry).total +
-            '</span><span class="binder-missing-name">' +
-            entry.label + "</span></button>"
+            entry.label.replace(/"/g, "&quot;") + '"><img alt="" src="' + binderGhost(entry) + '"><span class="binder-info"><span class="binder-missing-name">' +
+            entry.label + '</span><span class="binder-count binder-count-none">0/' + binderVariants(entry).total + "</span></span></button>"
         }
       }
       u += "</div></div></div>", u += '<div class="binder-nav">', u +=
         '<button type="button" class="mini" data-binder-prev' + (a <= 0 ? " disabled" : "") +
         ">‹ Prev</button>", u += '<button type="button" class="mini" data-binder-next' + (a >= r - 1 ? " disabled" : "") +
         ">Next ›</button>", u += "</div>", u += '<p class="hint binder-hint">' + (shown.length ? "Badges show parallels owned / possible. Tap a card to see every copy, best first." :
-          binderFilter === "missing" ? "Complete! You own every card in this checklist." : "Nothing collected here yet.") +
+          binderPrice281 > 0 ? "No cards worth that much here yet." : binderFilter === "missing" ? "Complete! You own every card in this checklist." : "Nothing collected here yet.") +
         " Shop stock doesn't count.</p>",
-        z("bookSheet").innerHTML = u, E1()
+        z("bookSheet").innerHTML = u, E1();
+      const bp281 = z("binderPrice281"), bs281 = z("binderSort281");
+      bp281 && (bp281.onchange = () => { binderPrice281 = Number(bp281.value) || 0; w.binderPage = 0; Vi() });
+      bs281 && (bs281.onchange = () => { binderSort281 = bs281.value; w.binderPage = 0; Vi() })
     }
 
     // The row of collection sets for the open binder tab: progress bars, ✓ when the reward is earned.
@@ -41526,8 +41827,8 @@ void main() {
       const L = w.loft237 && w.loft237.day === day ? w.loft237 : (w.loft237 = { day, sold: 0, total: 0 });
       const perDay = (w.unlocks.LoftDisplays2 ? 16 : 8) * (.6 + .6 * comfort236());
       if (L.sold >= Math.floor(ia() * perDay)) return;
-      const shown = new Set(es().stocked.map(c => c && c.id));
-      const pool = w.shop.filter(c => c && !c.heldBack && !(c.unstocked268 && (nt("Staff2") || nt("Staff4") || nt("Staff5") || nt("Staff6"))) && !shown.has(c.id) && !Pf(c) && !(window.__cstHeld270 && window.__cstHeld270.has(c.id)));
+      const shown = new Set(es().stocked.map(c => c && c.id)), vaulted = vaultIds281();
+      const pool = w.shop.filter(c => c && !vaulted.has(c.id) && !c.heldBack && !(c.unstocked268 && (nt("Staff2") || nt("Staff4") || nt("Staff5") || nt("Staff6"))) && !shown.has(c.id) && !Pf(c) && !(window.__cstHeld270 && window.__cstHeld270.has(c.id)));
       if (!pool.length) return;
       const card = pool[Math.floor(Math.random() * pool.length)];
       const price = Math.round(zr(card) * 100) / 100, book = wt(card);
@@ -41548,10 +41849,14 @@ void main() {
     };
     window.__cstHappiness = () => ({ comfort: comfort236(), points: comfortPoints236(), max: comfortMax236, satisfaction: satisfaction(), open: !w.dayClosed });
     businessUpgrades.push(...upstairsUpgrades236);
+    // r281: the card vault. A locked room off the back wall that holds the shop's most valuable singles. Cards in it
+    // can't be stolen in a robbery; a staff member takes one customer back at a time to see them.
+    businessUpgrades.push({ id: "Vault", name: "Card vault", cost: 18000, requires: "Staff2",
+      desc: "A locked room for your " + 8 + " most valuable cards. Robbers can't touch it; staff take big spenders back one at a time · $8 per day" });
 
     // ── Running costs, staff mood and log-in rewards (r219) ─────────────────
     const upkeep219 = { Sign: 2, Ads: 12, AdSocial: 25, AdRegional: 55, Booth: 90, LoyaltyProgram: 8, Climate: 4,
-      SnackBar: 10, SnackBar2: 18, ArcadeCorner: 6, ArcadeCorner2: 12, RooftopSign: 3, EventStage: 30, VIPLounge: 40 };
+      SnackBar: 10, SnackBar2: 18, ArcadeCorner: 6, ArcadeCorner2: 12, RooftopSign: 3, EventStage: 30, VIPLounge: 40, Vault: 8 };
     const adIds219 = ["Sign", "Ads", "AdSocial", "AdRegional", "Booth"];
     const wages219 = { Staff1: 12, Staff2: 22, Staff3: 28, Staff4: 26, Staff5: 18, Staff6: 18 };
     function biz() {
@@ -41664,6 +41969,23 @@ void main() {
         })
       } else customerButton(box, "Back to the shop", closeCustomer)
     }
+    // r280: time spent in the Wilds counts as time away from the shop. When you come back, staff sales for that
+    // time are paid with the same rules as offline time (awaySales219: 2.5 items an hour per staff, 8 h cap).
+    window.__cstWildsAway280 = ms => {
+      if (w.dayClosed) return null;
+      const sold = awaySales219(ms);
+      df();
+      Et();
+      if (!sold) return null;
+      const show = () => {
+        if (customerModal || document.querySelector(".overlay.show")) return setTimeout(show, 3000);
+        const box = customerShell("Back from the Wilds");
+        customerText(box, "You were out in the Wilds for " + (sold.hours >= 1 ? Math.floor(sold.hours) + "h " + Math.round((sold.hours % 1) * 60) + "m" : Math.round(sold.hours * 60) + "m") + ". Your staff kept the counter open and sold " + sold.count + " items for " + Pe(sold.total) + ".");
+        customerButton(box, "Back to the shop", closeCustomer);
+      };
+      setTimeout(show, 600);
+      return sold;
+    };
     function staffBonusCost() {
       return 15 * staffCount()
     }
@@ -41815,7 +42137,7 @@ void main() {
       (B.stockroom || []).concat(B.security || []).forEach(n => add("Storage & security", n));
       visualUpgrades.forEach(n => add(/Exterior/.test(n.id) ? "Building & expansion" : /Displays|Lighting/.test(n
         .id) ? "Displays & lighting" : "Interior & decor", n));
-      businessUpgrades.forEach(n => add(upstairsUpgrades236.includes(n) ? "Upstairs" : n.id.startsWith("Staff") || n.id === "BreakRoom" ? "Employees" : ["Register2", "WildboundTable", "Sleeves", "Climate", "MarketTV", "RecordPlayer", "GradeRush"].includes(n.id) ? "Equipment" : "Advertising", n));
+      businessUpgrades.forEach(n => add(upstairsUpgrades236.includes(n) ? "Upstairs" : n.id === "Vault" ? "Storage & security" : n.id.startsWith("Staff") || n.id === "BreakRoom" ? "Employees" : ["Register2", "WildboundTable", "Sleeves", "Climate", "MarketTV", "RecordPlayer", "GradeRush"].includes(n.id) ? "Equipment" : "Advertising", n));
       const ownedOf = n => n.id !== "Expansion" && (nt(n.id) || du(n.id));
       const nameOf = id => (businessUpgrades.concat(B.upgrades, visualUpgrades, B.stockroom || [], B.security || []).find(u => u.id === id) || {}).name || id;
       const costs = dailyCosts(), costTotal = costs.reduce((sum, row) => sum + row.amt, 0);
@@ -41979,6 +42301,10 @@ void main() {
         Ue("Sealed storage is full (" + ws().sealed + ").");
         return
       }
+      if (sealedStocked281() >= sealedCap281()) {
+        Ue(sealedFullMsg281());
+        return
+      }
       w.packs[t] -= 1;
       let i = _u(t);
       if (!i) {
@@ -42016,7 +42342,7 @@ void main() {
       ripCost = C1(e) * qty;
       Ms = [];
       for (let k = 0; k < qty; k++) {
-        let i = sh(e, Math.random, w.vaultDry);
+        let i = maybeGod281(e, sh(e, Math.random, w.vaultDry));
         w.packs[e]--;
         dailyState().opened++;
         records238().packs += 1;
@@ -42040,7 +42366,7 @@ void main() {
       const e = ripKey275, qty = e ? w.packs[e] || 0 : 0;
       if (!qty) return;
       for (let k = 0; k < qty; k++) {
-        let i = sh(e, Math.random, w.vaultDry);
+        let i = maybeGod281(e, sh(e, Math.random, w.vaultDry));
         w.packs[e]--;
         dailyState().opened++;
         records238().packs += 1;
@@ -42052,6 +42378,48 @@ void main() {
       z('revealTitle').textContent = 'Pack 1 / ' + Math.ceil(Ms.length / ripSize);
       Et();
     }
+    // r281: god packs. Extremely rare (1 in 3,000 packs, any product): every card in the pack is a hit. Sports packs
+    // turn into star/chase players in Gold-or-better parallels (some signed); Wildbound packs into holo Rares, Super
+    // Rares and SIRs. Boxes roll once per pack inside. Test: window.__cstGodNext = true.
+    const GOD_ODDS281 = 1 / 3000;
+    function maybeGod281(key, res) {
+      if (!res || !Array.isArray(res.cards) || !res.cards.length) return res;
+      const prod = Qo(key), size = prod.wildbound ? 5 : productFormat(prod).includes('PACK') ? (prod.cards || res.cards.length) : 6;
+      const packs = Math.max(1, Math.ceil(res.cards.length / size));
+      for (let k = 0; k < packs; k++) {
+        if (!(window.__cstGodNext || Math.random() < GOD_ODDS281)) continue;
+        window.__cstGodNext = false;
+        for (let j = k * size; j < Math.min(res.cards.length, (k + 1) * size); j++) {
+          const g = godCard281(res.cards[j]);
+          if (g) { g.godPack281 = true; res.cards[j] = g; }
+        }
+        res.god281 = true;
+      }
+      return res;
+    }
+    function godCard281(c) {
+      if (!c) return null;
+      if (c.wildboundPrintId || c.brand === "wildbound") {
+        const W = window.Wildbound;
+        const pool = W && (W.availablePrints || W.prints);
+        if (!pool) return null;
+        const roll = Math.random(), tier = roll < .12 ? "SIR" : roll < .45 ? "SR" : "R";
+        // Only released prints (SIRs without art aren't in availablePrints).
+        let list = pool.filter(x => x.tier === tier && !x.kind);
+        if (!list.length) list = pool.filter(x => ["R", "SR"].includes(x.tier) && !x.kind);
+        const pr = list[Math.floor(Math.random() * list.length)];
+        if (!pr) return null;
+        const finish = pr.tier === "SIR" ? (Math.random() < .4 ? "holo" : "standard") : Math.random() < .75 ? "holo" : "reverse";
+        return mintWildboundCopy(pr, finish);
+      }
+      if ($e(c)) return null;
+      const pool = Ri.filter(p => !p.legacyOnly && m0(p) !== "starter" && (!c.sport || p.sport === c.sport));
+      if (!pool.length) return null;
+      const pl = pool[Math.floor(Math.random() * pool.length)];
+      const roll = Math.random(), par = roll < .03 ? "Superfractor" : roll < .15 ? "Black" : roll < .35 ? "Red" : roll < .65 ? "Orange" : "Gold";
+      return dp(pl, { parallel: Bn(par) ? par : "Gold", brand: c.brand || "fleetwood", auto: Math.random() < .35 }, Math.random);
+    }
+
     function ripNext() {
       let pack = Math.floor(Es / ripSize);
       if (pack === ripShown) return false;
@@ -42114,12 +42482,14 @@ void main() {
         const serials = serialSpecials(c);
         if (serials.length) { special = true; tier = Math.max(tier, serials.length > 1 ? 3 : 2); }
       }
+      if (c.godPack281) return Math.max(tier, 3);
       return special ? Math.max(tier, 1) : tier
     }
 
     function pullLabels(c, tier) {
       const value = wt(c),
         lines = [];
+      if (c.godPack281) lines.push("GOD PACK");
       if (c.wildboundPrintId) {
         const print = window.Wildbound?.printsById[c.wildboundPrintId];
         if (print?.story) lines.push("STORY CREATURE");
@@ -42130,10 +42500,11 @@ void main() {
         const parallel = Bn(c.parallel);
         serialSpecials(c).forEach(special => lines.push(special.label));
         pullKinds(c).forEach(kind => lines.push(kind === "RARE PARALLEL" ? c.parallel.toUpperCase() + " /" + parallel.serialTo : kind));
-        if (!lines.length && parallel && parallel.id !== "Base") lines.push(c.parallel.toUpperCase());
-        if (!lines.length && c.insert) lines.push(String(c.insert).toUpperCase());
+        // r281: say what the thing is ("GLITCH INSERT", "PINK PULSAR PARALLEL"), not just its name.
+        if (!lines.length && parallel && parallel.id !== "Base") lines.push(c.parallel.toUpperCase() + (/parallel|refractor|fractor/i.test(c.parallel) ? "" : " PARALLEL"));
+        if (!lines.length && c.insert) lines.push(String(c.insert).toUpperCase() + (/\b(SP|RC|insert)$/i.test(c.insert) ? "" : " INSERT"));
       }
-      if (value >= 40) lines.unshift(value >= 500 ? "JACKPOT " + Pe(value) : "BIG PULL " + Pe(value));
+      if (value >= 40) lines.splice(c.godPack281 ? 1 : 0, 0, value >= 500 ? "JACKPOT " + Pe(value) : "BIG PULL " + Pe(value));
       if (!lines.length) lines.push(["", "NICE PULL", "BIG HIT", "HUGE HIT", "INCREDIBLE"][tier]);
       return [...new Set(lines)].slice(0, 3)
     }
@@ -42601,6 +42972,7 @@ void main() {
       }
       let net = total - ripCost,
         roi = ripCost > 0 ? net / ripCost * 100 : 0;
+      const opened281 = Ms.slice();
       Ms = [];
       z("revealTitle").textContent = "Opening summary";
       let row = z("cardRow");
@@ -42641,7 +43013,21 @@ void main() {
         "font-size:1.15rem;font-weight:800;color:" + (net >= 0 ? "#78e6a5" : "#ff9292"));
       add("Based on current product price and card book values; not realized cash profit.",
         "font-size:.75rem;opacity:.75;margin-top:5px");
-      z("revealActions").innerHTML = '<button class="primary" id="summaryDone">Done</button>';
+      const recs281 = gradeRecs281(opened281);
+      if (recs281.length) {
+        add("Worth grading?", "margin-top:10px;font-weight:800;color:#9fd8ff");
+        recs281.forEach(r => add("• " + Ci(r.c) + " · likely a " + (r.lo < r.hi && r.f > .2 && r.f < .8 ? r.lo + "–" + r.hi : r.g) + " · " + Pe(wt(r.c)) + " → ~" + Pe(r.after) + " graded (fee " + Pe(r.fee) + ")",
+          "font-size:.82rem"));
+        Df() || add("Unlock the Grading Mailbox in Upgrades to send cards off.", "font-size:.75rem;opacity:.8");
+      }
+      z("revealActions").innerHTML = (recs281.length && Df() ? '<button id="summaryGrade" style="background:linear-gradient(#f2c35a,#c98e22);color:#231503;font-weight:800">Grade these (' + recs281.length + ')</button>' : "") +
+        '<button class="primary" id="summaryDone">Done</button>';
+      const gradeBtn281 = z("summaryGrade");
+      gradeBtn281 && (gradeBtn281.onclick = () => {
+        af = false;
+        ct(z("reveal"), false);
+        lf(recs281[0].c.id, recs281.map(r => r.c.id))
+      });
       z("summaryDone").onclick = () => {
         af = false;
         ct(z("reveal"), false);
@@ -42728,6 +43114,10 @@ void main() {
         s = w.shop.findIndex(r => r.id === t);
       if (s >= 0 ? i = w.shop.splice(s, 1)[0] : (s = w.collection.findIndex(r => r.id === t), s >= 0 && (i = w
           .collection.splice(s, 1)[0], n = "collection")), !!i) {
+        if (e === "shop" && n !== "shop" && $e(i) && sealedStocked281() >= sealedCap281()) {
+          w.collection.push(i), Ue(sealedFullMsg281()), Et(), Rt();
+          return
+        }
         if (e === "shop") i.heldBack = !1, delete i.ask, w.shop.push(newStock268(i));
         else {
           if (!$e(i) && So() >= ws().cards) {
@@ -42775,11 +43165,29 @@ void main() {
         "Send to Grading \xB7 unlock in Upgrades"
     }
 
-    function lf(t) {
+    function gradeRecs281(list) {
+      const owned = new Set(w.shop.concat(w.collection).map(c => c.id));
+      return (list || []).filter(c => c && owned.has(c.id) && cu(c)).map(c => {
+        Yi(c);
+        const v = wt(c),
+          o = Math.max(5, Math.min(10, c.condObs)),
+          lo = Math.floor(o), hi = Math.min(10, lo + 1), f = o - lo,
+          g = f >= .5 ? hi : lo,
+          gm = (B.gradeMult[lo] || 1) * (1 - f) + (B.gradeMult[hi] || 1) * f,
+          raw = d0(c) || 1,
+          after = Math.round(v / raw * gm * 100) / 100,
+          fee = th(c);
+        return { c, g, lo, hi, f, after, fee, gain: after - v - fee, v }
+      }).filter(r => r.v >= 10 && r.g >= 8 && r.gain >= Math.max(8, r.v * .15))
+        .sort((a, b) => b.gain - a.gain).slice(0, 5)
+    }
+    window.__cstGradeRecs281 = list => gradeRecs281(list || w.collection.concat(w.shop)).map(r => [Ci(r.c), r.g, r.v, r.after, r.fee]);
+
+    function lf(t, pre) {
       if (!Df()) return Ue("Unlock the Grading Mailbox in Upgrades first."), false;
       let cards = w.shop.concat(w.collection).filter(c => cu(c)),
         first = cards.find(c => c.id === t),
-        selected = new Set(first ? [first.id] : []),
+        selected = new Set(Array.isArray(pre) ? pre.filter(id => cards.some(c => c.id === id)) : first ? [first.id] : []),
         company = "standard",
         companies = gradingCompanies;
       let box = customerShell("Grading submissions"),
@@ -49406,7 +49814,7 @@ void main() {
     crack: "Lowers the foe's Defense",
     daze: "Confuses the foe for 2–4 turns: 1 in 3 chance it hurts itself instead",
     hex: "Hexes the foe for 4 turns: its moves cost an extra use and its healing is halved",
-    heal: "Restores 40% of max HP",
+    heal: "Restores a third of max HP (less each time in the same battle)",
     guard: "Raises the user's Defense",
     boost: "Raises the user's Power",
     quick: "Always strikes first",
@@ -49432,13 +49840,13 @@ void main() {
   // copy's DNA keeps choosing the same slots: change a slot's move in place, never add or remove one.
   const wildsMovePools = Object.freeze({
     Grove: [["Vine Lash", 45, 100, 20, ""], ["Seed Volley", 20, 95, 15, "multi"], ["Rootbind", 35, 100, 15, "root", 100],
-      ["Pollen Mend", 0, 100, 8, "heal"], ["Drowse Spores", 0, 75, 10, "sleep", 100], ["Overgrowth", 95, 80, 5, ""],
+      ["Pollen Mend", 0, 100, 5, "heal"], ["Drowse Spores", 0, 75, 10, "sleep", 100], ["Overgrowth", 95, 80, 5, ""],
       ["Sap Leech", 50, 100, 10, "drain"]],
     Ember: [["Ember Snap", 45, 100, 20, ""], ["Scorch", 40, 100, 15, "burn", 50], ["Flame Fang", 65, 95, 10, "flinch", 20],
       ["Kindle", 0, 100, 10, "boost"], ["Cinderfall", 100, 85, 5, "recoil"], ["Spark Dart", 35, 100, 15, "quick"],
       ["Kiln Breath", 60, 95, 10, "burn", 20]],
     Tide: [["Splash Jab", 45, 100, 20, ""], ["Brine Spray", 40, 100, 15, "soak", 60], ["Riptide", 70, 95, 10, "crit"],
-      ["Tidal Rest", 0, 100, 8, "heal"], ["Undertow Crash", 95, 80, 5, ""], ["Current Slip", 35, 100, 15, "quick"],
+      ["Tidal Rest", 0, 100, 5, "heal"], ["Undertow Crash", 95, 80, 5, ""], ["Current Slip", 35, 100, 15, "quick"],
       ["Mist Shell", 0, 100, 8, "veil"]],
     Stone: [["Pebble Barrage", 18, 90, 15, "multi"], ["Shale Crush", 40, 100, 15, "crack", 60], ["Boulder Ram", 70, 90, 10, "flinch", 30],
       ["Bedrock", 0, 100, 10, "guard"], ["Landslide", 100, 85, 5, "recoil"], ["Grit Up", 0, 100, 10, "boost"],
@@ -49452,7 +49860,7 @@ void main() {
     Aurora: [["Prism Beam", 80, 100, 10, ""], ["Aurora Veil", 0, 100, 8, "guard"], ["Crown Radiance", 100, 85, 5, ""],
       ["Dawnlight", 0, 100, 3, "heal"]],
     Wild: [["Feral Swipe", 40, 100, 25, ""], ["Wild Rush", 70, 95, 10, "recoil"], ["Dash Strike", 35, 100, 15, "quick"],
-      ["Sharp Howl", 0, 100, 10, "boost"], ["Lull Song", 0, 75, 8, "sleep", 100], ["Catch Breath", 0, 100, 6, "heal"]]
+      ["Sharp Howl", 0, 100, 10, "boost"], ["Lull Song", 0, 75, 8, "sleep", 100], ["Catch Breath", 0, 100, 4, "heal"]]
   });
   function wildsMoveDesc(effect, chance, power) {
     if (!effect) return "";
@@ -49535,11 +49943,11 @@ void main() {
   // main type's list, plus its secondary type's (or Neutral) attacks 8 levels later.
   const wildsLevelMoves = Object.freeze({
     Grove: [[12, "Thorn Whip", 60, 100, 15, ""], [20, "Leech Bloom", 70, 100, 10, "drain"], [30, "Canopy Crash", 85, 95, 10, "flinch", 20],
-      [42, "Verdant Renewal", 0, 100, 6, "heal"], [55, "Worldroot Fury", 120, 85, 5, "root", 50]],
+      [42, "Verdant Renewal", 0, 100, 4, "heal"], [55, "Worldroot Fury", 120, 85, 5, "root", 50]],
     Ember: [[12, "Blaze Kick", 60, 100, 15, "burn", 10], [20, "Magma Bite", 75, 95, 10, "burn", 30], [30, "Forge Fist", 85, 95, 10, "crit"],
       [42, "Stoke the Fire", 0, 100, 8, "boost"], [55, "Caldera Blast", 125, 85, 5, "recoil"]],
     Tide: [[12, "Wave Crash", 60, 100, 15, ""], [20, "Undertow Grip", 70, 100, 10, "soak", 30], [30, "Maelstrom", 85, 90, 10, "root", 30],
-      [42, "Moon Tide", 0, 100, 6, "heal"], [55, "Leviathan Surge", 120, 85, 5, ""]],
+      [42, "Moon Tide", 0, 100, 4, "heal"], [55, "Leviathan Surge", 120, 85, 5, ""]],
     Stone: [[12, "Rock Toss", 60, 95, 15, "crack", 20], [20, "Gravel Storm", 25, 95, 10, "multi"], [30, "Tremor", 85, 95, 10, "flinch", 20],
       [42, "Ironhide", 0, 100, 8, "guard"], [55, "Mountain Fall", 125, 85, 5, "recoil"]],
     Gale: [[12, "Wing Slash", 60, 100, 15, "crit"], [20, "Twister", 70, 95, 10, "daze", 30], [30, "Sky Dive", 90, 90, 10, ""],
@@ -49553,10 +49961,10 @@ void main() {
   // effect the big hitters don't get, so small creatures have a reason to be on a team. Picked by family
   // and id, so it never changes. [name, power, accuracy, uses, effect]
   const nicheMoves = Object.freeze({
-    Grove: [["Thornvenom", 0, 90, 10, "toxic"], ["Moss Nap", 0, 100, 5, "rest"], ["Sap Share", 0, 100, 8, "pain"], ["Pollen Drift", 0, 100, 10, "yawn"]],
+    Grove: [["Thornvenom", 0, 90, 10, "toxic"], ["Moss Nap", 0, 100, 3, "rest"], ["Sap Share", 0, 100, 8, "pain"], ["Pollen Drift", 0, 100, 10, "yawn"]],
     Ember: [["Last Ember", 20, 100, 10, "reversal"], ["Spitfire Mark", 0, 100, 15, "fixed"], ["Smoke Screen", 0, 100, 10, "haze"], ["Cinder Venom", 0, 90, 10, "toxic"]],
-    Tide: [["Tidal Slumber", 0, 100, 5, "rest"], ["Clear Current", 0, 100, 10, "haze"], ["Ebb and Flow", 0, 100, 8, "pain"], ["Lull Tide", 0, 100, 10, "yawn"]],
-    Stone: [["Last Stand", 20, 100, 10, "reversal"], ["Stonesleep", 0, 100, 5, "rest"], ["Sure Stone", 0, 100, 15, "fixed"], ["Dust Reset", 0, 100, 10, "haze"]],
+    Tide: [["Tidal Slumber", 0, 100, 3, "rest"], ["Clear Current", 0, 100, 10, "haze"], ["Ebb and Flow", 0, 100, 8, "pain"], ["Lull Tide", 0, 100, 10, "yawn"]],
+    Stone: [["Last Stand", 20, 100, 10, "reversal"], ["Stonesleep", 0, 100, 3, "rest"], ["Sure Stone", 0, 100, 15, "fixed"], ["Dust Reset", 0, 100, 10, "haze"]],
     Gale: [["Hush Breeze", 0, 100, 10, "yawn"], ["Clearing Wind", 0, 100, 10, "haze"], ["Needle Gust", 0, 100, 15, "fixed"], ["Final Flurry", 20, 100, 10, "reversal"]],
     Dusk: [["Dream Feast", 50, 100, 10, "dreamfeast"], ["Soul Share", 0, 100, 8, "pain"], ["Nightshade Bite", 0, 90, 10, "toxic"], ["Night Mark", 0, 100, 15, "fixed"]]
   });
@@ -57668,8 +58076,7 @@ void main() {
   }
 
   // --- Weather and time of day (r234) -------------------------------------------------
-  // Time follows the shop clock: day, then a golden evening, then night from about 4 PM (or once the shop
-  // has closed). Weather is rolled per region (the town and the three areas south of it) twice a day:
+  // Time follows the Wilds' own clock (r280, see timeNow): day, a golden evening from 5 PM, night 8 PM-5 AM. Weather is rolled per region (the town and the three areas south of it) twice a day:
   // once for the morning and once for the afternoon and night, so every keeper sees the same forecast.
   const WEATHER = {
     clear: { name: "Clear", icon: "☀️", night: "🌙" },
@@ -57690,18 +58097,42 @@ void main() {
   const RAIN_ONLY = new Set([16, 57, 59]);
   const MIST_ONLY = new Set([74, 139]);
   const WEATHER_BOOST = { rain: { Tide: 2.5, Gale: 1.3 }, mist: { Dusk: 2, Tide: 1.3 }, ash: { Ember: 2 }, dust: { Stone: 2 }, wind: { Gale: 2 }, snow: { Gale: 1.5, Tide: 1.3 } };
+  // r280: the Wilds keep their own 24-hour clock (q.wclock, hours since the first visit, starting 9 AM). It only runs
+  // while you're in the Wilds: one Wilds day is 72 real minutes (WILDS_DAY_MIN). Night 8 PM-5 AM, evening 5-8 PM.
+  const WILDS_DAY_MIN = 72;
+  const wclock = () => { const q = B && S(); return q && typeof q.wclock === "number" ? q.wclock : 9; };
+  const wildsDay = () => Math.floor(wclock() / 24);
   function timeNow() {
-    const t = B.sports?.dayProgress ? B.sports.dayProgress() : .3;
-    return { t, phase: t >= .68 ? "night" : t >= .5 ? "evening" : "day" };
+    const h = ((wclock() % 24) + 24) % 24;
+    return { h, t: ((h - 8 + 24) % 24) / 12, phase: h >= 20 || h < 5 ? "night" : h >= 17 ? "evening" : "day" };
+  }
+  function clockText() {
+    const h = timeNow().h, hh = Math.floor(h), mm = Math.floor((h - hh) * 60 / 10) * 10;
+    return (hh % 12 || 12) + ":" + String(mm).padStart(2, "0") + (hh < 12 ? " AM" : " PM");
+  }
+  // Runs once a second while you're in the Wilds and the page is showing: moves the clock and counts the time
+  // you've been away from the shop (paid out like offline time when you leave, see awayCredit).
+  setInterval(() => {
+    if (!B || !world || !world.wildsMode || document.visibilityState !== "visible") return;
+    const q = S();
+    if (typeof q.wclock !== "number") q.wclock = 9;
+    q.wclock += 24 / (WILDS_DAY_MIN * 60);
+    q.awayMs = (q.awayMs || 0) + 1000;
+  }, 1000);
+  function awayCredit() {
+    const q = S(), ms = q.awayMs || 0;
+    if (ms < 30 * 60 * 1000) return; // under half an hour carries over to the next trip
+    q.awayMs = 0;
+    try { window.__cstWildsAway280 && window.__cstWildsAway280(ms); } catch (e) {}
   }
   const isNight = () => timeNow().phase === "night";
-  function weatherFor(family, half, day = B.day()) {
+  function weatherFor(family, half, day = wildsDay()) {
     const odds = WEATHER_ODDS[family] || WEATHER_ODDS.Grove;
     const r = seeded(hashStr("wx|" + family + "|" + day + "|" + half));
     r();
     return weighted(odds.map(([key, weight]) => ({ key, weight })), r).key;
   }
-  const weatherHalf = () => timeNow().t < .5 ? 0 : 1;
+  const weatherHalf = () => timeNow().h < 12 ? 0 : 1;
   const weatherHere = family => weatherFor(family || "Grove", weatherHalf());
   function conditionsFor(route) {
     return { night: isNight(), weather: weatherHere(route.families[0]) };
@@ -57723,16 +58154,16 @@ void main() {
     const tn = timeNow(), wx = WEATHER[weatherHere(family)];
     const icon = wx === WEATHER.clear ? (tn.phase === "night" ? "🌙" : tn.phase === "evening" ? "🌇" : "☀️") : wx.icon;
     const time = tn.phase === "night" ? "Night" : tn.phase === "evening" ? "Evening" : "Day";
-    return icon + " " + (wx === WEATHER.clear ? (tn.phase === "day" ? "Clear" : "Clear " + time.toLowerCase()) : wx.name + " · " + time);
+    return icon + " " + (wx === WEATHER.clear ? (tn.phase === "day" ? "Clear" : "Clear " + time.toLowerCase()) : wx.name + " · " + time) + " · " + clockText();
   }
   function weatherChatter(name, townFamily) {
-    if (hashStr("wx" + name + "|" + B.day()) % 4) return null;
+    if (hashStr("wx" + name + "|" + wildsDay()) % 4) return null;
     const am = weatherFor(townFamily, 0), pm = weatherFor(townFamily, 1), w2 = WEATHER[pm];
     const later = am === pm ? (pm === "clear" ? "Clear skies all day, the old knee says." : "Looks like the " + w2.name.toLowerCase() + " is set in for the day.")
       : pm === "clear" ? "It should clear up this afternoon." : "My knee says " + w2.name.toLowerCase() + " this afternoon.";
     const tip = pm === "rain" || am === "rain" ? "Rain brings the water creatures out. Some only show their faces when it's pouring."
       : pm === "mist" || am === "mist" ? "In the mist you see things on the routes you'd swear weren't there in daylight."
-      : "Stay out past four and the night creatures wake up. Glowing ones, mostly. Bring a lantern.";
+      : "Stay out past eight and the night creatures wake up. Glowing ones, mostly. Bring a lantern.";
     return [later, tip];
   }
 
@@ -57831,9 +58262,11 @@ void main() {
       skyTmp.sky = new T.Color(); skyTmp.fog = new T.Color(); skyTmp.wx = new T.Color();
       skyTmp.eve = new T.Color("#f09a5c"); skyTmp.night = new T.Color("#141a36"); skyTmp.nightFog = new T.Color("#1a2038");
     }
-    const t = timeNow().t, w2 = WEATHER[kind] || WEATHER.clear;
-    const eveK = clamp((t - .42) / .2, 0, 1) * (1 - clamp((t - .64) / .1, 0, 1)) * .4;
-    const nightK = clamp((t - .6) / .14, 0, 1) * .86;
+    const h = timeNow().h, w2 = WEATHER[kind] || WEATHER.clear;
+    // r280: sunset glow 16:30-19:30, dark from 20:30 to 4:30, dawn 4:30-6 with a softer glow.
+    const eveK = Math.max(clamp((h - 16.5) / 1.5, 0, 1) * (1 - clamp((h - 18) / 1.5, 0, 1)) * .4,
+      clamp((h - 5) / 1, 0, 1) * (1 - clamp((h - 6) / 1.5, 0, 1)) * .25);
+    const nightK = (h >= 12 ? clamp((h - 19) / 1.5, 0, 1) : 1 - clamp((h - 4.5) / 1.5, 0, 1)) * .86;
     skyTmp.sky.copy(baseSky); skyTmp.fog.copy(baseFog);
     if (w2.tint) { skyTmp.wx.set(w2.tint); skyTmp.sky.lerp(skyTmp.wx, w2.tintK); skyTmp.fog.lerp(skyTmp.wx, w2.tintK); }
     if (eveK > 0) { skyTmp.sky.lerp(skyTmp.eve, eveK); skyTmp.fog.lerp(skyTmp.eve, eveK * .7); }
@@ -57978,6 +58411,8 @@ body.cst-wilds #btnCustomers, body.cst-wilds #btnPause, body.cst-wilds #btnSpeed
 body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { display: none !important; }
 .wq-lead { position: fixed; left: 12px; top: calc(146px + env(safe-area-inset-top)); z-index: 40; display: none; align-items: center; gap: 6px; min-height: 40px; padding: 3px 12px 3px 4px;
   border-radius: 99px; border: 3px solid #2b2340; background: linear-gradient(#8fe0b0, #3f9c6a); color: #10251a; font: 900 13px/1 system-ui, sans-serif; box-shadow: 0 4px 14px #0007; cursor: pointer; }
+.wq-bike { position: fixed; left: 12px; top: calc(194px + env(safe-area-inset-top)); z-index: 40; display: none; align-items: center; min-height: 34px; padding: 3px 12px;
+  border-radius: 99px; border: 3px solid #2b2340; background: linear-gradient(#9fd2ff, #3d86c4); color: #0e1d2c; font: 900 13px/1 system-ui, sans-serif; box-shadow: 0 4px 14px #0007; cursor: pointer; }
 .wq-lead img { width: 34px; height: 34px; image-rendering: pixelated; object-fit: contain; background: #ffffff55; border-radius: 99px; }
 .wq-lead-row { display: flex; gap: 6px; align-items: stretch; margin-bottom: 6px; }
 .wq-lead-row > .wq-mon-row { flex: 1; margin: 0; }
@@ -60963,7 +61398,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
         const am = WEATHER[weatherFor(t.family, 0)], pm = WEATHER[weatherFor(t.family, 1)];
         box.append(el("span", "", t.name + (t.final ? "" : " & routes") + ": " + am.icon + " " + am.name + " → " + (pm === WEATHER.clear ? "🌙" : pm.icon) + " " + pm.name + " later"));
       });
-      box.append(el("small", "", "Night falls around 4 PM. Some creatures only come out at night, in the rain or in the mist."));
+      box.append(el("small", "", "Wilds time: " + clockText() + ". The Wilds keep their own clock (a day lasts " + WILDS_DAY_MIN + " real minutes); night runs 8 PM to 5 AM. Some creatures only come out at night, in the rain or in the mist."));
       h.body.append(box);
     }
     // Side roads you know about: open, or what they still need.
@@ -61498,6 +61933,8 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
   const HOUSES = {
     // Side-road towns (r252).
     thornwick: [
+      { name: "Spokewright Cycles", wall: "#e9e2cf", roof: "#2f6b8a", read: ["A catalogue of bikes. The Trailhopper is circled three times in red."],
+        residents: [{ name: "Cyclist Pell", service: "bike", lines: ["Welcome to Spokewright Cycles! Only bike shop this side of the brambles.", "Walking the routes takes forever. On a Trailhopper you'll fly."], look: { coat: "#2f6b8a", hat: "cap", hatColor: "#e2b33a" } }] },
       { name: "Honeycomb Cottage", wall: "#efe0b8", roof: "#7a4a22", read: ["A beekeeping almanac. Half the pages are stuck together with honey."],
         residents: [{ name: "Beekeeper Hollyann", lines: ["The bees here only visit Grove creatures' flowers. Very picky bees.", "Bramblegate Lane has berry bushes all along it. Take what you need, the brambles grow it back by morning."], look: { coat: "#d9a83a", hat: "wide", hatColor: "#f2e6c0", hair: "#7a4a2a" } },
           { name: "Grandpa Teasel", service: "rest", lines: ["Sit down, sit down. You look like you fought your way through the brambles.", "Back in my day, the road from Mossgate was open all year. Then the Long Still came and the thorns took it."], look: { coat: "#6b5a3a", hair: "#e8e2da" } }] },
@@ -62460,6 +62897,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     if (r.service === "mart") return mart();
     if (r.service === "ranger") return rangerTalk({ name: r.name });
     if (r.service === "coach") return coachTalk({ name: r.name });
+    if (r.service === "bike") return bikeShop(r);
     if (r.service === "rest") {
       await talk(r.name, r.lines);
       const ok = await choose(r.name, "Rest here a while?", [{ label: "Rest my team", value: 1 }, { label: "No thanks", value: 0 }]);
@@ -63123,10 +63561,11 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
       if (!battleOn) window.__cstMusicDuck = inside;
     }
     if (world.keeperBtn) world.keeperBtn.style.display = inside && !busy() && !world.lock && !shopPageOpen() ? "block" : "none";
-    if (!!inside !== world.wildsMode) { world.wildsMode = !!inside; document.body.classList.toggle("cst-wilds", !!inside); }
+    if (!!inside !== world.wildsMode) { world.wildsMode = !!inside; document.body.classList.toggle("cst-wilds", !!inside); if (!inside) awayCredit(); }
     if (world.portalBtn) world.portalBtn.style.display = world.keeperBtn?.style.display || "none";
     if (world.keeperBtn?.style.display !== "block") { if (world.wxChip) world.wxChip.style.display = "none"; if (world.coinChip) world.coinChip.style.display = "none"; }
     leadFrame(inside, dt, now);
+    bikeFrame(inside);
     if (!inside) {
       wxFrame(null);
       BSFX.setWeather(null);
@@ -63732,13 +64171,16 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
         await ui.statusFx(a, d, mv);
         if (mv.effect === "heal") {
           if (a.hp >= a.maxHp) return say("But " + who(a) + " is already at full HP!");
-          const amount = Math.round(a.maxHp * .4 * (a.hex > 0 ? .5 : 1));
+          // r281: heals 33% of max HP, and each later heal in the same battle gives two thirds of the last one
+          const tired = Math.pow(2 / 3, a.healUses || 0);
+          a.healUses = (a.healUses || 0) + 1;
+          const amount = Math.max(1, Math.round(a.maxHp * .33 * tired * (a.hex > 0 ? .5 : 1)));
           const before = a.hp;
           a.hp = Math.min(a.maxHp, a.hp + amount);
           ui.fx(a, "heal");
           ui.healNum(a, a.hp - before);
           ui.refresh();
-          return say(who(a) + " recovered HP!" + (a.hex > 0 ? " The hex dulled it." : ""));
+          return say(who(a) + " recovered HP!" + (a.hex > 0 ? " The hex dulled it." : tired < 1 ? " It's less effective each time." : ""));
         }
         if (mv.effect === "rest") {
           if (a.hp >= a.maxHp && !a.burn && !a.poison) return say("But " + who(a) + " isn't tired!");
@@ -65454,7 +65896,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
         "And knock on doors in town! Residents give tips, trade, and sometimes need help finding someone or something.",
         "Keep an eye on the tree lines, too. Gaps lead to hidden places: hollows with rare creatures, old ruins, secret pools, dens and overlooks."]);
       else if (topic === "story") await talk(npc.name, storySoFar());
-      else if (topic === "weather") await talk(npc.name, ["The Wilds keep the same clock as your shop. Evening glows gold, and from about 4 PM it's night until the shop closes.",
+      else if (topic === "weather") await talk(npc.name, ["The Wilds keep their own clock. A full day out here passes in about " + WILDS_DAY_MIN + " minutes of yours, and the shop's clock waits while you're away. Evening glows gold from five, and night runs from eight until five in the morning.",
         "Each region has its own weather, and it can change at midday: rain in the grove and on the coast, ash over the caldera, dust in the hills, wind on the meadows, mist in the fen, snow on the summit.",
         "Weather brings out matching creatures. Rain draws Tide types, ash draws Ember, dust draws Stone, wind draws Gale and mist draws Dusk. At night, Dusk creatures are everywhere.",
         "A few creatures only show themselves at night, in the rain or in the mist. Check Keeper › Map for today's forecast."]);
@@ -65620,7 +66062,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     const mv = list.find(x => x.name === mvName);
     const b = partyBattler(card);
     const m = monState(card);
-    if (Array.isArray(m.uses)) b.moves.forEach((x, i) => { if (typeof m.uses[i] === "number") x.left = m.uses[i]; });
+    if (Array.isArray(m.uses)) b.moves.forEach((x, i) => { if (typeof m.uses[i] === "number") x.left = clamp(m.uses[i], 0, x.uses); });
     const price = tutorPrice(mv);
     if (S().coins < price) return B.toast("Not enough Wellcoins.");
     const ok = await offerMove(b, mv, null);
@@ -65830,7 +66272,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
           "It can be a rarer finish, at the same odds as a Booster: reverse holo 8%, holo 2%, sometimes a Super Rare or a Special Illustration Rare. \"A shimmering wild...\" means it already rolled one.",
           "After a win, choose where the card goes: your battle team, your collection, or your shop's stock to sell."] },
         { h: "Where to look", p: [
-          "Each route has its own creatures and level range (read the sign at its start). Some only come out <b>at night</b> (after about 4 PM), in <b>rain</b> or in <b>mist</b>, and weather makes some types more common.",
+          "Each route has its own creatures and level range (read the sign at its start). Some only come out <b>at night</b> (8 PM to 5 AM on the Wilds clock), in <b>rain</b> or in <b>mist</b>, and weather makes some types more common.",
           "Landmarks have an <b>Alpha</b> once a day: a big, tough creature whose card is always a holo. Hidden <b>dens</b> hold a creature from far away. Shaking fruit trees can drop one, and fishing docks need a Keeper's Rod.",
           "You can earn " + cardCap() + " wild cards a day. Keeper Rank raises the limit."] }
       ] },
@@ -65843,7 +66285,8 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
           "<b>Wellspring:</b> heals your team for free, sets where you wake if you lose, and has kite posts to fly to any town you've visited.",
           "<b>Keeper Mart:</b> Tonics, Clear Leaves, Revive Seeds and more, plus buying back things you find.",
           "<b>Ranger Lodge:</b> three daily quests. Finish all three for a bonus Booster.",
-          "<b>Training Hall:</b> a coach who trains creatures for Wellcoins, and the Move Tutor."] },
+          "<b>Training Hall:</b> a coach who trains creatures for Wellcoins, and the Move Tutor.",
+          "<b>Spokewright Cycles</b> in Thornwick (west of Mossgate) sells a Trailhopper bike for 🪙 600. Riding is almost twice as fast as walking outdoors; tap 🚲 under your lead to get on or off."] },
         { h: "Things that keep going", p: [
           "<b>Keeper Rank</b> (1–100) rises with almost everything you do and pays Wellcoins, packs and perks.",
           "<b>Field research</b> (Keeper › Research) has 8 tasks per creature: see it, catch it, beat it 25 times, catch one at night...",
@@ -66207,6 +66650,69 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     q.party.unshift(id);
     save();
     world && (world.leadKey = null);
+  }
+  // r281: the Trailhopper bike, sold at Spokewright Cycles in Thornwick. Ride outdoors at BIKE_MULT walking speed.
+  const BIKE_PRICE = 600, BIKE_MULT = 1.85;
+  async function bikeShop(r) {
+    const q = S();
+    await talk(r.name, r.lines);
+    if (q.bike) {
+      await talk(r.name, ["How's the Trailhopper riding? Tap the 🚲 button under your lead to hop on or off.", "Bikes don't fit indoors, so you'll walk inside houses, trials and caves."]);
+      return
+    }
+    const ok = await choose(r.name, "A Trailhopper bike: much faster than walking on every route and in town. " + money(BIKE_PRICE) + ". You have " + money(coinsOf()) + ".",
+      [{ label: "Buy the bike (" + money(BIKE_PRICE) + ")", value: 1 }, { label: "Not today", value: 0 }]);
+    if (!ok) return;
+    if (!spendCoins(BIKE_PRICE)) { await talk(r.name, "Come back when you've got " + money(BIKE_PRICE) + ". Wild battles pay Wellcoins."); return; }
+    q.bike = true;
+    q.bikeOn = true;
+    save();
+    sfx("rare", .7);
+    await talk(r.name, ["She's all yours! Tap 🚲 under your lead button to get on or off.", "Mind the tall grass. Creatures still jump out at cyclists."]);
+  }
+  function bikeMesh() {
+    const g = new T.Group(), dark = new T.MeshLambertMaterial({ color: 0x1d1d24 }), paint = new T.MeshLambertMaterial({ color: 0x2f8ac0 });
+    for (const z of [-.42, .42]) {
+      const tire = new T.Mesh(new T.CylinderGeometry(.3, .3, .07, 14), dark);
+      tire.rotation.z = Math.PI / 2;
+      tire.position.set(0, .3, z);
+      g.add(tire);
+      const hub = new T.Mesh(new T.CylinderGeometry(.08, .08, .09, 8), paint);
+      hub.rotation.z = Math.PI / 2;
+      hub.position.set(0, .3, z);
+      g.add(hub);
+    }
+    const bar = (len, x, y, z, rx) => { const m = new T.Mesh(new T.BoxGeometry(.06, .06, len), paint); m.position.set(x, y, z); m.rotation.x = rx || 0; g.add(m); return m; };
+    bar(.86, 0, .55, 0);
+    bar(.42, 0, .42, -.22, -.9);
+    bar(.42, 0, .42, .22, .9);
+    const bars = new T.Mesh(new T.BoxGeometry(.5, .05, .05), dark); bars.position.set(0, .82, .38); g.add(bars);
+    const stem = new T.Mesh(new T.BoxGeometry(.05, .3, .05), paint); stem.position.set(0, .68, .38); g.add(stem);
+    const seat = new T.Mesh(new T.BoxGeometry(.16, .05, .24), dark); seat.position.set(0, .66, -.22); g.add(seat);
+    g.visible = false;
+    return g
+  }
+  function bikeFrame(inside) {
+    const q = S();
+    const riding = !!(inside && q.bike && q.bikeOn && !world.interior && !battleOn && !fading);
+    const sc = B.le.scene;
+    if (sc) sc.userData.walkMult281 = riding ? BIKE_MULT : 1;
+    if (!world.bikeBtn && q.bike) {
+      const b = el("button", "wq-bike");
+      b.type = "button";
+      b.id = "wqBikeBtn";
+      b.onclick = () => { const qq = S(); qq.bikeOn = !qq.bikeOn; save(); B.toast(qq.bikeOn ? "🚲 On the bike." : "🚶 Walking."); };
+      document.body.append(b);
+      world.bikeBtn = b;
+    }
+    if (world.bikeBtn) {
+      const show = inside && q.bike && world.keeperBtn?.style.display === "block" && !world.interior;
+      world.bikeBtn.style.display = show ? "flex" : "none";
+      const label = q.bikeOn ? "🚶 Walk" : "🚲 Ride";
+      if (world.bikeBtn.textContent !== label) world.bikeBtn.textContent = label;
+    }
+    if (inside && q.bike && !world.bike) { world.bike = bikeMesh(); B.le.player.add(world.bike); }
+    if (world.bike) world.bike.visible = riding;
   }
   function leadPicker() {
     if (busy() || world.lock) return;
@@ -67966,7 +68472,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     routes: ROUTES,
     // Story creatures live in the Wildbound script (storyCreatures / storyPrints).
     debug: {
-      teleport(z, x = 0) { placeAt(x, z, Math.PI); }, collide, npcTalk, eventToday, eventState, roamToday, nursery, requestsToday, requestsPanel, requestMatches, rivalTeam, rivalCurrent, missions: MISSIONS, missionTeam, missionStep, quality, qualityLine,
+      teleport(z, x = 0) { placeAt(x, z, Math.PI); }, collide, bikeShop, npcTalk, eventToday, eventState, roamToday, nursery, requestsToday, requestsPanel, requestMatches, rivalTeam, rivalCurrent, missions: MISSIONS, missionTeam, missionStep, quality, qualityLine,
       wild(id, lv) { return wildEncounter(ROUTES[0], { id, lv }); },
       roll: (i = 0) => rollWild(ROUTES[i]), weatherFor, weatherHere, conditionsFor, encounterTable,
       spots: () => world.areas.flatMap(i => i.spots || []), useSpot, fishTable, alphaFor, mapTab,
