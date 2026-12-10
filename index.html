@@ -45716,7 +45716,7 @@ void main() {
       { title: "The Stone highlands · The passes that held", art: ["Faultback", "Granitortoise", "Cairncat"], body: "The Stone highlands are mountain passes, quarries and terraced fields. Stone keepers are famous for keeping promises: an oath made on a cairn is never broken. When the Long Still dried the other regions, the Stone passes stayed open, and every relief crew crossed them. Stone breaks Gale and cools Ember, and erodes against Tide and Grove." },
       { title: "The Gale heights · Kites over the plateau", art: ["Altostrider", "Cyclonix", "Jetfeather"], body: "The Gale heights are windswept plateaus where whole villages fly kites to read the weather. Gale keepers are travelers and messengers. The first warnings of the Long Still were carried by Driftwings bound in the heights. Gale scatters Tide and lifts Grove seeds, but Stone stops it cold and Dusk swallows it." },
       { title: "The Dusk lowlands · Lanterns in the marsh", art: ["Murkmonarch", "Hushowl", "Lanternkit"], body: "The Dusk lowlands are marshes, drowned forests and towns lit only by lanterns. Dusk is the current that draws spent magic back into the earth, and its keepers are healers, archivists and storytellers. Every chronicle in this book was first copied in a Dusk library. Dusk silences Gale and drains Tide, but Grove takes root in it and Ember lights it up." },
-      { title: "The seventh light · Aurora", art: ["Crownmorrow"], body: "Aurora has no region and no well. It shows up as a pale light over valleys after storms, wherever the six currents meet in balance. Crownmorrow is its only creature. Keepers who see it are said to carry the light in their binding for life, and the oldest Crown prints are kept in a shrine at the edge of the Wilds." }
+      { title: "The seventh light · Aurora", art: ["Crownmorrow"], body: "Aurora has no region and no well. It shows up as a pale light over valleys after storms, wherever the six currents meet in balance. Crownmorrow is its only creature: the shared dream of the six Old Powers sleeping beneath the Wells, given wings. Keepers who see it are said to carry the light in their binding for life, and the oldest Crown prints are kept in a shrine at the edge of the Wilds." }
     ];
     const wildboundLegends = [
       { title: "Elderbough and the last bridge", art: ["Elderbough", "Thornbill"], body: "When the Long Still dried the rivers, the root bridges of the Grove began to crack. Elderbough wrapped its own roots around the last bridge and held it together for eleven years. Relief crews crossed it with water and seed. When the Accord was signed, Elderbough let go and the bridge stood on its own. Grove keepers still leave a cup of water at its roots every spring." },
@@ -45731,7 +45731,8 @@ void main() {
     // r282: the six gods beneath the Wells, and the Ancients.
     const wildboundOldPowers = [
       { title: "The Old Powers · Before the Wells", art: ["Dryanthos", "Thalassos", "Solenthos"], body: "Before anyone dug a well, six great creatures slept beneath the land: Dryanthos under the Grove, Thalassos under the coast, Solenthos under the Ember mountains, Petranos under the highlands, Anemos above the Gale plateau and Erebos beneath the lowland marshes. The currents the first settlers found were their breath. Every Well was dug over a sleeping god, though the first keepers didn't know it." },
-      { title: "The Old Powers · The morning they wake to", art: ["Petranos", "Crownmorrow", "Anemos"], body: "Where the six breaths meet, Aurora shines, which is why each god carries a trace of it. Crownmorrow is not a god. It is the morning the gods wake to. The oldest tablets say that when a keeper earns Crownmorrow in balance, the Old Powers stir to see who earned it." },
+      { title: "The Old Powers · The dream given wings", art: ["Petranos", "Crownmorrow", "Anemos"], body: "The six gods dream together, and the light of that shared dream is Aurora, which is why each of them carries a trace of it. Crownmorrow is the dream given wings. Each god wears a halo set with one gem, emerald, sapphire, ruby, topaz, opal and amethyst, and Crownmorrow's crown holds all six. It rides Aurora from Well to Well, carrying each god's breath to the others, and that is what keeps the currents in balance. When the gods sank too deep, it faded to a pale light seen after storms. When a keeper earns Crownmorrow in balance, the Old Powers wake to see who earned it." },
+      { title: "The Old Powers · The Seventh Dawn", art: ["Crownmorrow", "Solenthos", "Erebos"], body: "The oldest tablets tell of a Seventh Dawn: the morning all six gems on Crownmorrow's crown burn at once and the six gods stand around it in a ring of light. The first keepers saw it only once, on the day they signed the Six Wells Accord. Keepers since have called the shrine on the Aurora Summit the place where the dream comes down to earth." },
       { title: "The Old Powers · The torn ending", art: ["Erebos", "Somnelle"], body: "The chronicle of the Long Still kept in the Storyteller's Den at Aurora Summit has its last pages torn out. They told that the Wells never failed. When the river cities drained the currents, the Old Powers sank into a deeper sleep, and the land went still with them. Silas Mourne tore those pages out. He wanted the gods to stay asleep." },
       { title: "The Old Powers · Six gods", art: ["Dryanthos", "Thalassos", "Solenthos", "Petranos", "Anemos", "Erebos"], body: "Dryanthos grows a forest wherever it sleeps. Thalassos turns the tide with each breath. Solenthos lit the first fire beneath the mountain. Petranos is the stone the passes were cut from. Anemos carried the first seeds across the world. Erebos is the dark that lets the world rest. Each answers, once a day, to a keeper who has faced it beneath its Well." },
       { title: "The Ancients · Bones that woke", art: ["Osseodon", "Gnathrok", "Eurythrax"], body: "In the age when the gods walked, the land was full of other creatures. When the gods first slept, the currents slowed and those creatures turned to stone: the First Still. Their fossils lie in quarries, sea cliffs and fen beds. When a Well wakes, wellwater seeps back into the old seams, and some fossils crack open along a glowing blue line and walk again. The crack never closes." },
@@ -50334,7 +50335,7 @@ void main() {
     Odonyx: "An ancient dragonfly with wings wider than a door. It snatches its prey out of the air with hooked legs.",
     Glyptarra: "A small ancient tortoise with a mossy dome of a shell. It can nap for a hundred years and wake up hungry.",
     Volaskink: "A small ancient lizard that glides on warm air from the caldera, flaps of skin spread like wings.",
-    Crownmorrow: "The only creature of the seventh light. It rides Aurora between the wells and appears only when all six are in balance."
+    Crownmorrow: "The only creature of the seventh light: the dream of the six Old Powers, given wings. Its crown holds one gem for each god, and it rides Aurora between the wells when all six are in balance."
   });
   window.Wildbound = { mythSetNo, ancientBadgeArt, ancientCrackArt, mightOf: id => creatureMight[id - 1] || roster[id - 1]?.might || 2, mythPrints, readyMythPrints, mythHold, levelMoves, wildsLevelMoves, storyPrints, storyAvailable, readyStoryPrints, printsFor, storyArtReady, fieldNotes, dna, dnaStats, DNA_MAX, wildsTraits, wildsMovePools, wildsEffects, variationBoost, wildsBaseStats, roster, rarity, prints, availablePrints, supportPrints, printsById, packPrice, rawPrice, hitOdds, openPack, createBattle, takeTurn, practiceTurn, livingBenchSlots, supportLimit, validSupportLoadout, moveEffects, typeMultiplier, matchTone, matchPhrase };
 })();
@@ -61678,7 +61679,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     // r282: the Old Powers and the Ancients
     ["Six great shapes are carved sleeping in a ring, each under a well.", "'Dig gently. The well is their breath.'"],
     ["A carving of strange creatures, half turned to stone.", "'When the first sleep came, the old beasts slept with it. When the wells wake, so will they.'"],
-    ["'The crown is the morning. The six are those who wake to it.'"],
+    ["Six halos are carved around a winged crown. Each halo has one gem; the crown has all six.", "'The six dream. The crown is their dream, given wings.'"],
     ["A fossil shell is set into the tablet. A thin blue line glows along a crack in it.", "It's warm."]
   ];
   // Rare grass in hollows: the area's rarer creatures, a little stronger.
@@ -65966,6 +65967,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
       return;
     }
     if (!q.flags.crown && !q.flags["story:silas"]) { await silasFight(); return; }
+    if (q.flags["story:gods"] && !q.flags["story:dawn"]) { await dawnFight(); return; }
     const today = B.day();
     if (q.rematch.crown === today) {
       await talk("", "The light has faded for today. Crownmorrow will return tomorrow.");
@@ -66493,7 +66495,8 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
           "After that: the <b>Warden circuit</b> (Silver, Gold and Crown challenges at every Well) lifts the level cap to 100, the <b>Rift Gate</b> has endless floors, the Skyward Aerie waits east of Galecrest, and Keeper Rank goes all the way to 100."] },
         { h: "Ancients and the Old Powers", p: [
           "<b>Ancients</b> are creatures from before the Wells, turned to stone long ago. As each Well wakes, some fossils crack open along a glowing seam and walk again. Once you hold a sigil they turn up now and then on routes of their types, and in packs. Dr. Penhallow by the Mossgate gate wants to see them.",
-          "<b>The Old Powers</b> are six gods sleeping beneath the Wells: Dryanthos, Thalassos, Solenthos, Petranos, Anemos and Erebos. Beat Crownmorrow and they wake. Each Warden can then take you down to face their Well's god, once a day. Your first win earns its card."] }
+          "<b>The Old Powers</b> are six gods sleeping beneath the Wells: Dryanthos, Thalassos, Solenthos, Petranos, Anemos and Erebos. Aurora is the light of their shared dream, and Crownmorrow is that dream given wings: its crown holds one gem for each god. Beat Crownmorrow and they wake. Each Warden can then take you down to face their Well's god, once a day. Your first win earns its card and lights its gem on Crownmorrow's crown.",
+          "With all six gems lit, return to the Aurora shrine for the <b>Seventh Dawn</b>: Crownmorrow, crowned in the light of all six gods."] }
       ] }
     ];
   }
@@ -68470,7 +68473,8 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
   }
   function storySoFar() {
     const q = S();
-    if (q.flags["story:arrive:7"]) return q.flags["story:gods"] ? ["You faced all six Old Powers beneath the Wells. They know your name now, and they'll answer you again each day."] :
+    if (q.flags["story:arrive:7"]) return q.flags["story:dawn"] ? ["You faced all six Old Powers and beat Crownmorrow crowned in their light. They know your name now, and they'll answer you again each day."] :
+      q.flags["story:gods"] ? ["All six gems on Crownmorrow's crown are lit. Go to the Aurora shrine: the Seventh Dawn is waiting."] :
       ["Crownmorrow's dawn woke the six Old Powers sleeping beneath the Wells. You've faced " + godsBeaten() + " of 6. Ask any Warden to take you down to theirs."];
     const at = CHAPTERS.map((ch, i) => i).filter(i => q.flags["story:arrive:" + i]).pop();
     if (at == null) return ["All quiet so far. Win your first sigil in Mossgate, and keep your eyes open."];
@@ -68523,23 +68527,23 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
   // down to face their Well's god (q.flags["god:" + town index], daily rematch q.rematch["god:" + index]).
   // Beating all six sets q.flags["story:gods"].
   const OLD_POWERS = [
-    { name: "Dryanthos", warden: "The roots under the Grove Well are moving. Something vast is turning over down there, and it's asking for you.",
-      hello: ["Little binder. You woke the morning light.", "Every root in the Grove is mine. Show me the roots you have grown."],
+    { name: "Dryanthos", gem: "emerald", warden: "The roots under the Grove Well are moving. Something vast is turning over down there, and it's asking for you.",
+      hello: ["Little binder. You carry the light of our dream. You woke Crownmorrow.", "My emerald burns on its crown. Every root in the Grove is mine. Show me the roots you have grown."],
       win: ["Your roots go deep, and they hold.", "Carry my echo. The Grove will know you wherever you walk."] },
-    { name: "Thalassos", warden: "The tide pulled back a full mile at dawn and hasn't come in. The Tide Well is breathing like something huge is awake beneath it.",
-      hello: ["I am the deep that every river runs home to.", "Swim, binder, if you can."],
+    { name: "Thalassos", gem: "sapphire", warden: "The tide pulled back a full mile at dawn and hasn't come in. The Tide Well is breathing like something huge is awake beneath it.",
+      hello: ["I am the deep that every river runs home to. My sapphire rides on Crownmorrow's crown.", "You woke our child of light. Now swim, binder, if you can."],
       win: ["You did not sink. Few do.", "Take my echo. The sea will carry you home."] },
-    { name: "Solenthos", warden: "Every forge in Emberfall flared at once this morning. The heat is coming up from under the Well, and it's calling for the keeper who woke Crownmorrow.",
-      hello: ["I lit the first fire beneath this mountain, before there were smiths to tend it.", "Show me that yours still burns."],
+    { name: "Solenthos", gem: "ruby", warden: "Every forge in Emberfall flared at once this morning. The heat is coming up from under the Well, and it's calling for the keeper who woke Crownmorrow.",
+      hello: ["I lit the first fire beneath this mountain, before there were smiths to tend it.", "My ruby is the red in Crownmorrow's dawn. Show me that your fire still burns."],
       win: ["Your fire is small, but it does not go out.", "Take my echo. Keep it warm."] },
-    { name: "Petranos", warden: "The Spire bell rang by itself at dawn, three times. The old stories say that's the mountain waking. It wants to see you.",
-      hello: ["I am the stone your passes were cut from.", "Move me, binder."],
+    { name: "Petranos", gem: "topaz", warden: "The Spire bell rang by itself at dawn, three times. The old stories say that's the mountain waking. It wants to see you.",
+      hello: ["I am the stone your passes were cut from. My topaz holds Crownmorrow's crown together.", "Move me, binder."],
       win: ["You moved the mountain a little. That is more than most.", "Take my echo. Swear your oaths on it."] },
-    { name: "Anemos", warden: "Every kite in Galecrest turned to face the Well this morning and hasn't moved since. The wind is waiting for someone.",
-      hello: ["I carried the first seeds across the world before there were kites to follow me.", "Catch me."],
+    { name: "Anemos", gem: "opal", warden: "Every kite in Galecrest turned to face the Well this morning and hasn't moved since. The wind is waiting for someone.",
+      hello: ["I carried the first seeds across the world, and I carry Crownmorrow between the Wells on my winds.", "My opal shines on its crown. Catch me."],
       win: ["You kept up with the wind.", "Take my echo. You'll never lose your way."] },
-    { name: "Erebos", warden: "The lanterns went out all at once last night, then lit again, violet. Something old is awake beneath the Dusk Well.",
-      hello: ["I am the dark that lets the world rest.", "Even the dawn must sleep. Let us see if yours can stay awake."],
+    { name: "Erebos", gem: "amethyst", warden: "The lanterns went out all at once last night, then lit again, violet. Something old is awake beneath the Dusk Well.",
+      hello: ["I am the dark that lets the world rest. Without night, there is no dawn, and no Crownmorrow.", "My amethyst sits on its crown. Let us see if your light can stay awake."],
       win: ["You stood in the dark and did not fade.", "Take my echo. When you are tired, I will be there."] }
   ];
   const godRoster = i => W().roster.find(c => c.name === OLD_POWERS[i].name);
@@ -68554,7 +68558,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
       await talk("", "Chapter 8: The Old Powers");
       await talk("", ["A letter sealed in grey wax is waiting for you. It's from Silas Mourne."]);
       await talk("Silas Mourne", ["Keeper. The chronicle of the Long Still in the Storyteller's Den has its ending torn out. I tore it. The ending says the Wells never failed. The six Old Powers beneath them fell asleep.",
-        "Every Well was dug over a sleeping god. Their breath is the currents. Crownmorrow is the morning they wake to, and you've woken it.",
+        "Every Well was dug over a sleeping god. Their breath is the currents, and Aurora is the light of the dream they share. Crownmorrow is that dream given wings, with one gem on its crown for each of them, and you've woken it.",
         "Now they'll want to see who earned that morning. Ask any Warden: each one can take you down to their Well's god."]);
       return;
     }
@@ -68565,7 +68569,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     await talk("", ["Crownmorrow's light rolls down the mountain like a sunrise.", "Far to the north, the ground trembles. One after another, all six Wells answer with a sound like a deep breath."]);
     await talk("Silas Mourne", ["You feel that? I tried to stop it, and you've woken them.",
       "The chronicle of the Long Still in the Storyteller's Den has its ending torn out. I tore it. The ending says the Wells never failed. The six Old Powers beneath them fell asleep.",
-      "Every Well was dug over a sleeping god. Their breath is the currents. Crownmorrow is the morning they wake to.",
+      "Every Well was dug over a sleeping god. Their breath is the currents, and Aurora is the light of the dream they share. Crownmorrow is that dream given wings: look at its crown. Six gems, one for each of them.",
       "Now they'll want to see who earned that morning. Go back to the Wardens, keeper. Each one can take you down to their Well's god. Be ready."]);
   }
   // Called from circuitTalk: an option for the Well's god, once Crownmorrow is beaten.
@@ -68602,6 +68606,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
         grantPacks(RARE_PACK, 1);
         save();
         await talk(g.name, g.win);
+        await talk("", ["Far to the south, on the Aurora Summit, the " + g.gem + " on Crownmorrow's crown blazes with light."]);
         await wildReward(card, foe);
         await talk("", ["You also found " + money(300) + " Wellcoins" + (sc ? " (and " + sc + " sent home to the shop)" : "") + " and a Wellspring Rare Pack.",
           godsBeaten() < 6 ? "Old Powers faced: " + godsBeaten() + " of 6. " + g.name + " will answer you again each day." : g.name + " will answer you again each day."]);
@@ -68619,20 +68624,50 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
       await blackout();
     }
   }
+  // After the sixth god: every gem on Crownmorrow's crown is lit. The Seventh Dawn waits at the Aurora shrine.
   async function godsFinale() {
     const q = S();
     q.flags["story:gods"] = true;
-    rankXp(1000, "gods");
-    addCash(1000);
-    const sc = shopCash(1000);
-    grantPacks(RARE_PACK, 3);
     save();
-    sfx("win");
-    await talk("", ["That night, six lights rise from the six Wells and meet above the Aurora Summit.",
-      "For a moment the whole sky turns the colour of Crownmorrow's dawn, and every current in the Wilds sings at once, the way Old Maera said they used to.",
-      "The Old Powers are awake, and they know your name."]);
-    await talk("", ["You received " + money(1000) + " Wellcoins" + (sc ? " (and " + sc + " sent home to the shop)" : "") + " and 3 Wellspring Rare Packs."]);
-    await offerOpen([[RARE_PACK, 3]]);
+    await talk("", ["That night, six lights rise from the six Wells: emerald, sapphire, ruby, topaz, opal and amethyst.",
+      "They cross the sky and meet above the Aurora Summit, and every gem on Crownmorrow's crown is lit at once.",
+      "Go to the Aurora shrine. Crownmorrow is waiting, crowned in all six lights."]);
+  }
+  // The Seventh Dawn: Crownmorrow with all six gems lit, once, at the shrine (shrine() calls this).
+  async function dawnFight() {
+    const q = S();
+    await talk("", ["The shrine pillars blaze in six colours.", "Crownmorrow descends, and behind it the six Old Powers stand in a ring of light: Dryanthos, Thalassos, Solenthos, Petranos, Anemos and Erebos.",
+      "Their light pours into Crownmorrow's crown. This is what the first keepers saw: the six gods dreaming together, and their dream given wings."]);
+    const go = await choose("", "Crownmorrow, crowned in Aurora, is watching you.", [{ label: "Battle Crownmorrow", value: 1 }, { label: "Step back", value: 0 }]);
+    if (!go) return;
+    const crownPrint = W().prints.find(p => p.creatureId === 151 && p.tier === "CR");
+    const card = B.mint(crownPrint, "holo");
+    const lv = clamp(Math.max(75, highestLevel() + 3), 75, MAX_LV);
+    await flash();
+    const foe = makeBattler(card, lv, "foe", { wild: true });
+    foe.maxHp = foe.hp = Math.round(foe.maxHp * 3);
+    foe.stats = { ...foe.stats, maxHp: foe.maxHp, power: Math.round(foe.stats.power * 1.4), defense: Math.round(foe.stats.defense * 1.4) };
+    const res = await battle({ kind: "crown", foes: [foe], area: world.current, intro: "Crownmorrow descends, crowned in all six lights of the Old Powers!" });
+    if (res.outcome === "win") {
+      q.flags["story:dawn"] = true;
+      q.rematch.crown = B.day();
+      rankXp(1000, "dawn");
+      addCash(1000);
+      const sc = shopCash(1000);
+      grantPacks(RARE_PACK, 3);
+      save();
+      sfx("win");
+      await talk("", ["The six gems flare, and for a moment the whole sky turns the colour of Crownmorrow's dawn.",
+        "Every current in the Wilds sings at once, the way Old Maera said they used to before the Long Still.",
+        "The Old Powers bow their heads to you, one by one, and sink back into their Wells. Crownmorrow's light settles into a shining Crown print."]);
+      await wildReward(card, foe);
+      await talk("", ["You also received " + money(1000) + " Wellcoins" + (sc ? " (and " + sc + " sent home to the shop)" : "") + " and 3 Wellspring Rare Packs.",
+        "The Old Powers will still answer you beneath their Wells each day, and Crownmorrow at the shrine."]);
+      await offerOpen([[RARE_PACK, 3]]);
+    } else if (res.outcome === "lose") {
+      await talk("", "The six lights dim. Crownmorrow will wait for you to return.");
+      await blackout();
+    }
   }
 
   // Dr. Ossia Penhallow, fossil scholar, by the Mossgate gate.
@@ -68730,7 +68765,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
       box.append(el("b", "", "Chapter 8: The Old Powers"));
       box.append(el("div", "wq-step" + (done ? "" : " now"), "Crownmorrow's dawn woke the six Old Powers sleeping beneath the Wells. Each Warden can take you down to face theirs (" + godsBeaten() + " / 6)."));
       OLD_POWERS.forEach((g, k) => { const s = el("div", "wq-step", (q.flags["god:" + k] ? "✓ " : "• ") + g.name + " beneath the " + TOWNS[k].family + " Well, " + TOWNS[k].name); if (q.flags["god:" + k]) s.style.color = "#8fd18f"; box.append(s); });
-      if (done) { const d = el("div", "wq-step", "✓ You faced all six Old Powers, and every current in the Wilds sang at once."); d.style.color = "#8fd18f"; box.append(d); }
+      if (done) { const dawn = !!q.flags["story:dawn"]; const d = el("div", "wq-step" + (dawn ? "" : " now"), dawn ? "✓ The Seventh Dawn: you beat Crownmorrow crowned in all six lights, and every current in the Wilds sang at once." : "All six gems on Crownmorrow's crown are lit. Go to the Aurora shrine."); if (dawn) d.style.color = "#8fd18f"; box.append(d); }
       h.body.append(box);
     }
   }
