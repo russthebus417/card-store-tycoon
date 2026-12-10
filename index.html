@@ -672,7 +672,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.10-r288</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.10-r290</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -35210,7 +35210,7 @@ void main() {
       st = !1;
 
     function Ie(U) {
-      Ve = Math.max(0, U || 0), S = u + Math.min(Ve, 4) * f, p = d - 2 + Math.min(Ve, 4) * 3.5 + (ae && ae.Upstairs ? 6 : 0);
+      Ve = Math.max(0, U || 0), S = u + Math.min(Ve, 4) * f, p = d - 2 + Math.min(Ve, 4) * 4.5 + (ae && ae.Upstairs ? 6 : 0);   // r290: 4.5 deeper per expansion (was 3.5)
       let Y = (S - 2.6) / 2,
         Z = S / 2;
       C.children[0] && C.children[0].userData.bw && xn(C.children[0], S + .4, h, .4, 0, h / 2, 0), xn(O, Y, h, .4, -(
@@ -35605,8 +35605,14 @@ void main() {
       pe.DisplayCase4.position.set(caseX, 0, caseBack);
       pe.GradedCase.position.set(-S / 2 + 2.5, 0, p - 1.1);
       pe.WaxCase.position.set(S / 2 - 2.5, 0, p - 1.1);
-      pe.WaxCase2.position.set(S / 2 - 2.5, 0, p - 4.3);
-      pe.WaxCase3.position.set(-S / 2 + 2.5, 0, p - 4.3);
+      pe.WaxCase2.position.set(S / 2 - 3.4, 0, p - 4.3);    // r290: in from the side shelves
+      pe.WaxCase3.position.set(-S / 2 + 3.4, 0, p - 4.3);
+      {
+        // r290: back shelves sit right behind the middle ones, or past the stairs / office shelf
+        const z5 = ae.Upstairs ? 19.9 : 12.4, z6 = ae.Office ? 16.5 : 12.4;
+        if (pe.Shelf5) pe.Shelf5.position.set(-S / 2 + .75, 0, Math.min(z5, p - 5));
+        if (pe.Shelf6) pe.Shelf6.position.set(S / 2 - .75, 0, Math.min(z6, p - 5));
+      }
       pe.WaxCase2.visible = Ve >= 1, pe.WaxCase3.visible = Ve >= 2;
       if (pe.RegisterCase) pe.RegisterCase.position.set(0, 0, p - 2.55);
       let ue = !!(ae.Sign || ae.Remodel || ae.Ads);
@@ -35681,6 +35687,7 @@ void main() {
       Ce("planterL", _t, -4.75, -3.65, -2.15, -1.05), Ce("planterR", _t, 3.65, 4.75, -2.15, -1.05)
     }
     vt({});
+    window.__cstFixtures290 = () => ({ S, p, boxes: Object.values(Se).map(b => ({ ...b })), vis: Object.fromEntries(Object.keys(pe).map(k => [k, !!(pe[k] && pe[k].visible)])) });
 
     function Xt() {
       const U = ae.Office ? fe.filter(wall => wall.id !== "wallR") : fe.slice();
@@ -36035,6 +36042,7 @@ void main() {
           ge.some(y => y.alive && y.shelf === "Vault281" && y.pi === 3 && !y.escort281 && !y.vaultDone281 && y.payload?.card);
         const urgent = vaultWait || restockQ265.length || (stockWaiting274 && stockWaiting274.ready && STOCKERS274.includes(m.userData.staffIdx));
         if (job && (vaultWait && job.kind === "chat" || urgent && (job.kind === "tidy" || job.kind === "wait"))) { job = m.userData.job = null; staffArms265(m, "", 0, k); }   // a restock comes first
+        if (!job && m.position.z > p - .3) m.position.set(Math.max(-S / 2 + 1, Math.min(S / 2 - 1, m.position.x)), m.position.y, p - .7);   // r290: never start a walk from inside a back room
         if (!job) job = m.userData.job = staffNewJob265(m, k, roam.filter(o => o !== m));
         if (job.kind === "chat") {
           const y = job.cust;
@@ -36059,7 +36067,12 @@ void main() {
         }
         if (job.kind === "vault") {
           const y = job.cust;
-          if (!y || !y.alive || y.checkoutDone || y.escort281 !== m) { if (job.inside) staffHide275(m, false); if (y && y.vaultIn281) { vaultHideCust281(y, false); y.vaultDone281 = true; } m.userData.job = null; return; }
+          if (!y || !y.alive || y.checkoutDone || y.escort281 !== m) { if (job.inside) vaultOut290(m, job, y); if (y && y.vaultIn281) { vaultHideCust281(y, false); y.vaultDone281 = true; } m.userData.job = null; return; }
+        }
+        if (job.exit290 && job.exit290.length) {    // r290: out of the stock room first, box in hand
+          staffArms265(m, "carry", 0, k);
+          walkPts290(m, job.exit290, job.speed || 2, dt);
+          return;
         }
         if (!job.arrived) {
           staffArms265(m, job.carry ? "carry" : "", 0, k);
@@ -36072,35 +36085,66 @@ void main() {
             job.greet = (job.greet || 0) + dt;
             m.rotation.y = Math.atan2(y.mesh.position.x - m.position.x, y.mesh.position.z - m.position.z);
             if (job.greet < .9) { if (!job.said) { job.said = true; if (!m.userData.talker) m.userData.talker = { mesh: m, bubble: null }; ft(m.userData.talker, "Right this way", "The vault's back here"); } staffArms265(m, "talk", staffTime, k); return; }
-            job.inside = true; staffHide275(m, true); vaultHideCust281(y, true);
+            // r290: walk the customer into the strongroom (both stay visible), look over a glass case, walk back out
+            job.inside = true; job.vph = 1;
+            y.vaultIn281 = true; y.vaultHome290 = { x: y.mesh.position.x, z: y.mesh.position.z };
+            job.home290 = { x: m.position.x, z: m.position.z };
+            const sp = vault281.userData.spots290, vx = VAULT_X281;
+            job.sPts = [{ x: vx - .25, z: p - .3 }, { x: vx - .25, z: p + .5 }, { x: vx + sp[0].x, z: p + sp[0].z }];
+            job.cPts = [{ x: vx + .2, z: p - .45 }, { x: vx + .2, z: p + .5 }, { x: vx + sp[1].x, z: p + sp[1].z }];
           }
-          job.t -= dt;
-          if (job.t <= 0) {
-            staffHide275(m, false); vaultHideCust281(y, false);
+          const sp = vault281.userData.spots290, vx = VAULT_X281;
+          if (job.vph === 1) {
+            const a = walkPts290(m, job.sPts, 1.5, dt), b = walkPts290(y.mesh, job.cPts, 1.4, dt);
+            staffArms265(m, "", 0, k);
+            if (a && b) { job.vph = 2; job.t = 4.2; }
+            return;
+          }
+          if (job.vph === 2) {
+            m.rotation.y = Math.atan2(vx + sp[0].fx - m.position.x, p + sp[0].fz - m.position.z);
+            y.mesh.rotation.y = Math.atan2(vx + sp[1].fx - y.mesh.position.x, p + sp[1].fz - y.mesh.position.z);
+            staffArms265(m, "talk", staffTime, k);
+            job.t -= dt;
+            if (job.t <= 0) {
+              job.vph = 3;
+              job.sPts = [{ x: vx - .25, z: p + .5 }, { x: vx - .25, z: p - .3 }, job.home290];
+              job.cPts = [{ x: vx + .2, z: p + .5 }, { x: vx + .2, z: p - .45 }, y.vaultHome290];
+            }
+            return;
+          }
+          const a = walkPts290(m, job.sPts, 1.5, dt), b = walkPts290(y.mesh, job.cPts, 1.4, dt);
+          staffArms265(m, "", 0, k);
+          if (a && b) {
+            vaultHideCust281(y, false);
             y.vaultDone281 = true; y.wait = .4; y.escort281 = null;
             ft(y, "What a card", "I'll take it");
             m.userData.job = null; staffArms265(m, "", 0, k);
           }
           return;
         }
-        if (job.kind === "fetch" && job.stage === 0 && !job.inBack) { job.inBack = true; staffHide275(m, true); }
+        if (job.kind === "fetch" && job.stage === 0 && !job.stage0done290) { stockRoomVisit290(m, job, k, dt); if (!job.stage0done290) return; }
         if (job.fx != null) m.rotation.y = Math.atan2(job.fx - m.position.x, job.fz - m.position.z);
         staffArms265(m, job.kind === "stock" || job.kind === "tidy" || job.kind === "fetch" ? "stock" : "", staffTime, k);
         job.t -= dt;
         if (job.t <= 0 && job.kind === "fetch") {
           if (job.stage === 0) {
-            staffHide275(m, false);
             // r274: pick up a box of new cards meant for one fixture with room, and carry it there.
             const plan = window.__cstStockPlan274 ? window.__cstStockPlan274(job.cap || 6) : null;
             // r276: one box, several stops, visited nearest first from the stock room door.
             let stops = [];
             if (plan) for (const st of plan.stops || [plan]) { const sp = staffSpot265(st.key); if (sp) stops.push({ ...st, sp }); else window.__cstStockDrop274(st.ids, st.key); }
-            if (!stops.length) { m.userData.job = null; staffArms265(m, "", 0, k); return; }
+            if (!stops.length) {
+              staffBox268(m, false); staffArms265(m, "", 0, k);
+              if (job.inRoom290) Object.assign(job, { stage: 1, x: BACKDOOR_X275, z: p - .7, arrived: false, path: null, t: 0, ids: [], stops: [], key: null, carry: false, inRoom290: false, exit290: [{ x: BACKDOOR_X275, z: m.position.z }, { x: BACKDOOR_X275, z: p + .45 }, { x: BACKDOOR_X275, z: p - .7 }] });
+              else m.userData.job = null;
+              return;
+            }
             const order = [];
             let at = { x: m.position.x, z: m.position.z };
             while (stops.length) { let bi = 0, bd = 1e9; stops.forEach((st, i) => { const d = Math.hypot(st.sp.x - at.x, st.sp.z - at.z); if (d < bd) { bd = d; bi = i; } }); const st = stops.splice(bi, 1)[0]; order.push(st); at = st.sp; }
             const first = order.shift();
             Object.assign(job, first.sp, { stage: 1, arrived: false, path: null, stuck: 0, t: .25, carry: true, ids: first.ids.slice(), key: first.key, stops: order });
+            if (job.inRoom290) { job.exit290 = [{ x: BACKDOOR_X275, z: m.position.z }, { x: BACKDOOR_X275, z: p + .45 }, { x: BACKDOOR_X275, z: p - .7 }]; job.inRoom290 = false; }
             staffBox268(m, true);
             return;
           }
@@ -36163,35 +36207,82 @@ void main() {
       signMat.map = new zs(cv);
       signMat.needsUpdate = true;
       Qe(1.1, .28, .03, signMat, 0, 2.62, -.25, g);
-      // the room itself, behind the back wall (outside the shop shell). Hidden while you're inside the shop, where the
-      // camera often sits behind the back wall and the room would block the view.
+      // the room itself, behind the back wall. r290: bigger (5 × 3.6) and visible from the shop: only its roof hides
+      // while you're inside, plus any wall that would block the view of you (cutaway, like the office).
       const room = new Ot;
       g.add(room);
       backRoomOuter275 = room;
-      Qe(3.4, .12, 2.8, We("backRoomFloor275", "#5b5650"), 0, .06, 1.6, room);
-      Qe(.16, 2.9, 2.8, wall, -1.7, 1.45, 1.6, room);
-      Qe(.16, 2.9, 2.8, wall, 1.7, 1.45, 1.6, room);
-      Qe(3.56, 2.9, .16, wall, 0, 1.45, 3.0, room);
-      Qe(3.7, .18, 3.1, We("backRoomRoof275", "#4c4846"), 0, 2.95, 1.6, room);
-      const boxM = [We("stockBoxA275", "#b8875a"), We("stockBoxB275", "#a8774b"), We("stockBoxC275", "#c99a68")];
-      for (const sx of [-1.35, 1.35]) {
-        for (const y of [.35, 1.05, 1.75]) {
-          Qe(.5, .05, 2.3, shelf, sx, y, 1.6, room);
-          for (let k = 0; k < 4; k++) Qe(.36, .3, .4, boxM[(k + Math.round(y * 3)) % 3], sx, y + .18, .75 + k * .56, room);
+      const RW = 5.4, RD = 4.2, rz = .2 + RD / 2;   // r290b: roomier so staff walk in easily
+      Qe(RW, .12, RD, We("backRoomFloor275", "#5b5650"), 0, .06, rz, room);
+      const walls = [
+        Qe(.16, 2.9, RD, wall, -RW / 2, 1.45, rz, room),
+        Qe(.16, 2.9, RD, wall, RW / 2, 1.45, rz, room),
+        Qe(RW + .16, 2.9, .16, wall, 0, 1.45, .2 + RD, room)
+      ];
+      const roof = Qe(RW + .3, .18, RD + .3, We("backRoomRoof275", "#4c4846"), 0, 2.95, rz, room);
+      Qe(1.6, .04, .5, We("backRoomLight290", "#fff6d8", { emissive: "#fff2c0", emissiveIntensity: .9 }), 0, -.11, 0, roof);
+      // low wall stubs shown while the full walls are cut away
+      const lips = [Qe(.16, .45, RD, wall, -RW / 2, .22, rz, room), Qe(.16, .45, RD, wall, RW / 2, .22, rz, room), Qe(RW + .16, .45, .16, wall, 0, .22, .2 + RD, room)];
+      g.userData.lips290 = lips;
+      const boxM = [We("stockBoxA275", "#b8875a"), We("stockBoxB275", "#a8774b"), We("stockBoxC275", "#c99a68"), We("stockBoxD290", "#8f6a45")];
+      const post = We("backRoomPost290", "#3c4048");
+      // metal shelving along both side walls and the back wall, crammed with boxes (some open)
+      const unit = (cx, cz, len, alongX) => {
+        const w = alongX ? len : .55, d = alongX ? .55 : len;
+        for (const y of [.12, .7, 1.28, 1.86]) Qe(w, .05, d, shelf, cx, y, cz, room);
+        for (const a of [-1, 1]) for (const b of [-1, 1]) Qe(.05, 2.1, .05, post, cx + (alongX ? a * len / 2 : b * .26), 1.05, cz + (alongX ? b * .26 : a * len / 2), room);
+        let k = 0;
+        for (const y of [.12, .7, 1.28, 1.86]) {
+          const n = Math.floor(len / .5);
+          for (let i = 0; i < n; i++) {
+            if ((i * 7 + k * 3) % 5 === 4) continue;    // a few gaps
+            const t = -len / 2 + .3 + i * (len - .6) / Math.max(1, n - 1), bh = .26 + ((i + k) % 3) * .05;
+            const bx = Qe(alongX ? .4 : .42, bh, alongX ? .42 : .4, boxM[(i + k) % 4], cx + (alongX ? t : 0), y + .03 + bh / 2, cz + (alongX ? 0 : t), room);
+            if ((i + k) % 6 === 2) Qe(alongX ? .36 : .02, .14, alongX ? .02 : .36, boxM[3], bx.position.x + (alongX ? 0 : .2), y + .03 + bh + .05, bx.position.z + (alongX ? .2 : 0), room);  // open flap
+          }
+          k++;
         }
-      }
-      for (let k = 0; k < 3; k++) Qe(.5, .36, .44, boxM[k], -.3 + k * .3, .3 + (k === 1 ? .36 : 0), 2.5, room);
-      Qe(.36, .05, .6, We("backRoomCart275", "#3c4048"), .5, .3, 1.4, room);
+      };
+      unit(-RW / 2 + .4, rz + .1, RD - .9, false);
+      unit(RW / 2 - .4, rz + .1, RD - .9, false);
+      // along the back (the side the in-store camera looks over): low pallets of boxes on the right, a sorting table on
+      // the left. The middle of the room stays clear as a walkway from the door.
+      const bz = .2 + RD - .5;
+      Qe(1.7, .12, .8, We("backRoomPallet290", "#9b7a4e"), .85, .14, bz, room);
+      for (let i = 0; i < 3; i++) for (let l = 0; l < 1 + (i % 2); l++) Qe(.5, .32, .5, boxM[(i + l) % 4], .3 + i * .55, .36 + l * .33, bz, room);
+      Qe(1.1, .06, .55, shelf, -.9, .82, bz, room);
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) Qe(.05, .8, .05, post, -.9 + sx * .5, .4, bz + sz * .23, room);
+      Qe(.42, .26, .34, boxM[0], -1.15, .98, bz, room);
+      for (let i = 0; i < 4; i++) Qe(.12, .02, .17, We("stockPack290" + i, ["#d9534f", "#4a7bd0", "#e2b54a", "#3fae6a"][i]), -.7 + i * .07, .86, bz - .06 + (i % 2) * .12, room);
+      g.userData.walls290 = walls; g.userData.roof290 = roof;
+      // where staff stand to dig through the boxes (room-local x, z, facing x, z)
+      g.userData.spots290 = [
+        { x: -1.3, z: 1.5, fx: -RW / 2, fz: 1.5 }, { x: -1.3, z: 2.7, fx: -RW / 2, fz: 2.7 },
+        { x: 1.3, z: 1.5, fx: RW / 2, fz: 1.5 }, { x: 1.3, z: 2.7, fx: RW / 2, fz: 2.7 },
+        { x: .7, z: 3.0, fx: .7, fz: RD }, { x: -.9, z: 3.0, fx: -.9, fz: RD }
+      ];
       backRoom275 = g;
       backDoor275 = pivot;
     }
     buildBackRoom275();
+    // r290: back rooms stay visible from the shop. While you're inside the shop the roof is lifted off and any wall
+    // standing between the camera and you is cut away, so you can watch staff in the stock room and the vault cases.
+    function backRoomsSee290(g) {
+      const pl = ce.position, inShop = pl.z > -.3 && pl.z < p + .3 && Math.abs(pl.x) < S / 2 + .3;
+      const roof = g.userData.roof290, walls = g.userData.walls290 || [];
+      // r290: from the in-store camera (which sits behind the back wall) the rooms read as a cutaway: roof and walls
+      // come off and low stubs mark the outline, the same way the shop's own back wall is cut away.
+      if (roof) roof.visible = !inShop;
+      const cut = inShop && n.position.z > p - .5;
+      walls.forEach(wl => { wl.visible = !cut && (!inShop || !cutawayOccludes(n.position, pl, wl)); });
+      (g.userData.lips290 || []).forEach(l => { l.visible = cut; });
+    }
     function backRoomFrame275(dt, roam) {
       if (!backRoom275) return;
       backRoom275.position.set(BACKDOOR_X275, 0, p);
-      if (backRoomOuter275) backRoomOuter275.visible = !(ce.position.z > -.3 && ce.position.z < p + .3 && Math.abs(ce.position.x) < S / 2 + .3);
-      Se.backRoom275 = { id: "backRoom275", minX: BACKDOOR_X275 - 1.85, maxX: BACKDOOR_X275 + 1.85, minZ: p + .2, maxZ: p + 3.15 };
-      const near = roam.some(m => { const j = m.userData.job; return j && j.kind === "fetch" && j.stage === 0 && Math.hypot(m.position.x - BACKDOOR_X275, m.position.z - p) < 1.9; });
+      backRoomsSee290(backRoom275);
+      Se.backRoom275 = { id: "backRoom275", minX: BACKDOOR_X275 - 2.8, maxX: BACKDOOR_X275 + 2.8, minZ: p + .2, maxZ: p + 4.5 };
+      const near = roam.some(m => { const j = m.userData.job; return j && j.kind === "fetch" && (j.stage === 0 || j.exit290) && Math.hypot(m.position.x - BACKDOOR_X275, m.position.z - p) < 1.9; });
       const want = near ? -1.45 : 0;
       backDoor275.rotation.y += (want - backDoor275.rotation.y) * Math.min(1, dt * 6);
     }
@@ -36232,15 +36323,59 @@ void main() {
       Qe(1.88, .08, .08, goldM, 0, 2.62, -.18, gold);
       for (const sx of [-1.25, 1.25]) { Qe(.12, .3, .12, goldM, sx, 2.1, -.2, gold); Qe(.16, .16, .16, We("vaultLamp287", "#fff1b8"), sx, 2.32, -.2, gold); }
       g.add(gold); g.userData.gold287 = gold;
+      // r290: a bigger strongroom (4.6 × 3.4) you can see into from the shop, with premium glass cases holding the
+      // vault's cards (pips filled through setStock as "Vault281").
       const room = new Ot;
       g.add(room);
       vaultOuter281 = room;
-      const wall = We("vaultWall281", "#5d6168");
-      Qe(3.0, .12, 2.6, We("vaultFloor281", "#3f4247"), 0, .06, 1.5, room);
-      Qe(.18, 2.9, 2.6, wall, -1.5, 1.45, 1.5, room);
-      Qe(.18, 2.9, 2.6, wall, 1.5, 1.45, 1.5, room);
-      Qe(3.2, 2.9, .18, wall, 0, 1.45, 2.8, room);
-      Qe(3.3, .2, 2.9, We("vaultRoof281", "#3c3f45"), 0, 2.95, 1.5, room);
+      const wall = We("vaultWall281", "#5d6168"), VW = 5.2, VD = 4.0, vz = .2 + VD / 2;   // r290b: roomier
+      Qe(VW, .12, VD, We("vaultFloor281", "#3f4247"), 0, .06, vz, room);
+      Qe(VW - .6, .02, VD - .7, We("vaultRug290", "#5a1e2a"), 0, .13, vz + .1, room);
+      const vwalls = [
+        Qe(.18, 2.9, VD, wall, -VW / 2, 1.45, vz, room),
+        Qe(.18, 2.9, VD, wall, VW / 2, 1.45, vz, room),
+        Qe(VW + .18, 2.9, .18, wall, 0, 1.45, .2 + VD, room)
+      ];
+      // safe-deposit boxes high on the side walls (children of the walls, so they come off with them)
+      const sdb = We("vaultBox290", "#8a919b"), knob = We("vaultKnob290", "#d6b65a");
+      vwalls.slice(0, 2).forEach((wl, wi) => {
+        const sx = wi ? -.11 : .11;
+        for (let r = 0; r < 3; r++) for (let c2 = 0; c2 < 6; c2++) {
+          const bz = -1.4 + c2 * .56, by = 1.45 + r * .36 - 1.45;
+          Qe(.04, .3, .44, sdb, sx, by, bz, wl);
+          Qe(.03, .05, .05, knob, sx * 1.3, by, bz + .14, wl);
+        }
+      });
+      const vroof = Qe(VW + .3, .2, VD + .3, We("vaultRoof281", "#3c3f45"), 0, 2.95, vz, room);
+      Qe(2.2, .04, .4, We("vaultLight290", "#fff6d8", { emissive: "#fff2c0", emissiveIntensity: 1 }), 0, -.12, 0, vroof);
+      g.userData.lips290 = [Qe(.18, .5, VD, wall, -VW / 2, .25, vz, room), Qe(.18, .5, VD, wall, VW / 2, .25, vz, room), Qe(VW + .18, .5, .18, wall, 0, .25, .2 + VD, room)];
+      // four premium cases: walnut base, gold trim, a lit felt bed and a glass hood. 4 cards each.
+      const walnut = We("vaultWalnut290", "#3b2416"), goldT = We("vaultCaseGold290", "#e2b54a"),
+        felt = We("vaultFelt290", "#1d1a3a", { emissive: "#2a2266", emissiveIntensity: .35 }),
+        vglass = We("vaultGlass290", "#e4f6ff", { transparent: true, opacity: .14, depthWrite: false });
+      const pips = [];
+      const vcase = (cx, cz, rot) => {
+        const cg = new Ot; cg.position.set(cx, 0, cz); cg.rotation.y = rot; room.add(cg);
+        Qe(1.5, .78, .62, walnut, 0, .39, 0, cg);
+        Qe(1.56, .04, .68, goldT, 0, .8, 0, cg);
+        Qe(1.4, .03, .52, felt, 0, .83, 0, cg);
+        Qe(1.44, .34, .56, vglass, 0, 1.0, 0, cg);
+        for (const a of [-1, 1]) for (const b of [-1, 1]) Qe(.03, .34, .03, goldT, a * .72, 1.0, b * .28, cg);
+        Qe(1.46, .03, .58, goldT, 0, 1.18, 0, cg).material = vglass;
+        for (const b of [-1, 1]) Qe(1.46, .025, .025, goldT, 0, 1.18, b * .28, cg);
+        for (let i = 0; i < 4; i++) {
+          const pip = Xd(.24, .34, .015, -.51 + i * .34, .88, 0, cg);
+          pip.rotation.x = -1.42;    // nearly flat, so they read from the in-store camera too
+          pips.push(pip);
+        }
+      };
+      vcase(-1.9, 1.45, Math.PI / 2 + .0001);     // left wall, facing the middle
+      vcase(1.9, 1.45, -Math.PI / 2);             // right wall
+      vcase(-.85, 3.55, Math.PI);                 // back, facing the door
+      vcase(.85, 3.55, Math.PI);
+      g.pips = pips;
+      g.userData.walls290 = vwalls; g.userData.roof290 = vroof;
+      g.userData.spots290 = [{ x: -.85, z: 1.6, fx: -1.9, fz: 1.45 }, { x: .4, z: 2.75, fx: .85, fz: 3.55 }];
       g.visible = false;
       vault281 = g; vaultDoor281 = pivot;
       pe.Vault281 = g;
@@ -36268,12 +36403,58 @@ void main() {
         sg.mat.map.needsUpdate = true;
         vault281.userData.gold287.visible = vlv === 3;
       }
-      vaultOuter281.visible = !(ce.position.z > -.3 && ce.position.z < p + .3 && Math.abs(ce.position.x) < S / 2 + .3);
-      Se.vault281 = { id: "vault281", minX: VAULT_X281 - 1.6, maxX: VAULT_X281 + 1.6, minZ: p + .2, maxZ: p + 2.9 };
+      backRoomsSee290(vault281);
+      Se.vault281 = { id: "vault281", minX: VAULT_X281 - 2.7, maxX: VAULT_X281 + 2.7, minZ: p + .2, maxZ: p + 4.3 };
       const open = staffModels.some(m => { const j = m.userData.job; return m.visible && j && j.kind === "vault" && (j.inside || (j.arrived && (j.greet || 0) > .5) || (j.t < .8 && j.inside)); });
       vaultDoor281.rotation.y += ((open ? -1.5 : 0) - vaultDoor281.rotation.y) * Math.min(1, dt * 5);
     }
     window.__cstVaultWorld281 = () => ({ vis: vault281 && vault281.visible, visit: ge.filter(y => y.alive && y.shelf === "Vault281").map(y => ({ pi: y.pi, t: +(y.vaultT281 || 0).toFixed(1), esc: !!y.escort281, in: !!y.vaultIn281, done: !!y.vaultDone281, card: !!y.payload?.card, phase: y.phase })) });
+    // r290: walk straight through a list of points (inside the back rooms, where route76 can't path). True when done.
+    function walkPts290(obj, pts, speed, dt) {
+      const pos = obj.position;
+      while (pts.length) {
+        const d = pts[0], dx = d.x - pos.x, dz = d.z - pos.z, dist = Math.hypot(dx, dz);
+        if (dist < .05) { pts.shift(); continue; }
+        const st = Math.min(dist, speed * dt);
+        pos.x += dx / dist * st; pos.z += dz / dist * st;
+        pos.y = characterGround(pos.x, pos.z);
+        obj.rotation.y = Math.atan2(dx, dz);
+        return false;
+      }
+      return true;
+    }
+    // r290: a fetch trip goes into the stock room: through the door to a shelf, dig through the boxes for a moment,
+    // then (planned in the main fetch code) come back out carrying the box.
+    function stockRoomVisit290(m, job, k, dt) {
+      const spots = backRoom275.userData.spots290, bx = BACKDOOR_X275;
+      if (!job.rph) {
+        const busy = staffModels.filter(o => o !== m && o.userData.job && o.userData.job.spot290 != null).map(o => o.userData.job.spot290);
+        let si = Math.floor(Math.random() * spots.length);
+        for (let i = 0; i < spots.length && busy.includes(si); i++) si = (si + 1) % spots.length;
+        job.spot290 = si; job.rph = 1; job.inRoom290 = true;
+        const sp = spots[si];
+        job.rPts = [{ x: bx, z: p - .3 }, { x: bx, z: p + .55 }, { x: bx, z: p + sp.z }, { x: bx + sp.x, z: p + sp.z }];
+        const stocker = STOCKERS274.includes(m.userData.staffIdx);
+        job.rt = (stocker ? 1.3 : 1.8) + Math.random() * 1.1;
+      }
+      const sp = spots[job.spot290];
+      if (job.rph === 1) {
+        staffArms265(m, "", 0, k);
+        if (walkPts290(m, job.rPts, job.speed || 2, dt)) job.rph = 2;
+        return;
+      }
+      // rummaging: face the shelf, reach in, lean and shift about
+      job.rt -= dt;
+      const tt = staffTime;
+      m.rotation.y = Math.atan2(bx + sp.fx - m.position.x, p + sp.fz - m.position.z) + Math.sin(tt * 2.3 + k) * .35;
+      m.position.y = characterGround(m.position.x, m.position.z) - Math.max(0, Math.sin(tt * 3.1 + k)) * .12;
+      staffArms265(m, "stock", tt * 1.4, k);
+      if (job.rt <= 0) { m.position.y = characterGround(m.position.x, m.position.z); job.t = 0; job.stage0done290 = true; }
+    }
+    function vaultOut290(m, job, y) {
+      if (job.home290) m.position.set(job.home290.x, characterGround(job.home290.x, job.home290.z), job.home290.z);
+      if (y && y.vaultHome290 && y.mesh) y.mesh.position.set(y.vaultHome290.x, y.mesh.position.y, y.vaultHome290.z);
+    }
     function staffHide275(m, hide) {
       m.children.forEach(ch => { if (ch !== m.userData.box268) ch.visible = !hide; });
       m.userData.inBack275 = hide;
@@ -36471,7 +36652,7 @@ void main() {
           if (!Y.vaultDone281) {
             Y.vaultT281 = (Y.vaultT281 || 0) + U;
             if (!Y.vaultIn281) { Y.mesh.rotation.y = 0; Y.mesh.position.y = characterGround(Y.mesh.position.x, Y.mesh.position.z); }
-            if (!Y.escort281 && Y.vaultT281 > 40) { Y.payload = null; ft(Y, "Nobody to open the vault", "Maybe next time"); }
+            if (!Y.escort281 && Y.vaultT281 > 55) { Y.payload = null; ft(Y, "Nobody to open the vault", "Maybe next time"); }
             else return;
           }
         }
@@ -36655,7 +36836,7 @@ void main() {
         .lookAt(Bs)
     }
     let Kr = ["Shelf1", "Shelf2", "Shelf3", "Shelf4", "Shelf5", "Shelf6", "DisplayCase1", "DisplayCase2",
-        "DisplayCase3", "DisplayCase4", "WaxCase", "WaxCase2", "WaxCase3", "GradedCase", "RegisterCase"
+        "DisplayCase3", "DisplayCase4", "WaxCase", "WaxCase2", "WaxCase3", "GradedCase", "RegisterCase", "Vault281"
       ],
       wo = new Map,
       Ii = new qa,
@@ -36732,7 +36913,7 @@ void main() {
             mat = ue.material[4];
           if (ue.userData.cardId !== Ze.id || ue.userData.texSig !== pt || !mat?.map || mat.map !== X(Ze)) J(
             ue, Ze);
-          if (H.startsWith("Display") || H === "GradedCase" || H === "RegisterCase" || /^WaxCase/.test(H)) {
+          if (H.startsWith("Display") || H === "GradedCase" || H === "RegisterCase" || H === "Vault281" || /^WaxCase/.test(H)) {
             ue.renderOrder = 2;
             ue.material[4].depthWrite = true;
             ue.material[4].emissiveIntensity = .55
@@ -36766,7 +36947,7 @@ void main() {
       let V = [];
       Kr.forEach(Ze => {
         let pt = pe[Ze];
-        if (!pt || !pt.visible || !pt.pips) return;
+        if (!pt || !pt.visible || !pt.pips || Ze === "Vault281") return;   // r290: vault cases are look-only
         for (const pip of pt.pips) {
           if (pip.visible && pip.userData.cardId) V.push(pip);
         }
@@ -36794,7 +36975,7 @@ void main() {
         Z = 2.85;
       if (Kr.forEach(ue => {
           let Ce = pe[ue];
-          if (!Ce || !Ce.visible) return;
+          if (!Ce || !Ce.visible || ue === "Vault281") return;
           let Ze = Math.hypot(U - Ce.position.x, H - Ce.position.z);
           Ze < Z && (Z = Ze, Y = ue)
         }), !Y) return null;
@@ -40035,6 +40216,8 @@ void main() {
           length: n
         }, (_, j) => (stock.wax || [])[j] || null)
       });
+      // r290: the vault's cards sit in its glass cases
+      if (nt("Vault")) { const vc = vaultCards281(); i.Vault281 = Array.from({ length: vaultSlots287() }, (_, j) => vc[j] || null); }
       le.setStock(i)
     }
 
@@ -44831,14 +45014,17 @@ void main() {
       { id: "gym", name: "Home gym", cost: 3000, tier: 3, desc: "Treadmill and weights: you walk 10% faster everywhere." },
       { id: "gradedesk", name: "Home grading desk", cost: 5000, tier: 3, desc: "Sort submissions at home: +5 Grading Mailbox slots." },
       { id: "pool", name: "Pool table", cost: 4000, tier: 4, desc: "Rack 'em up after work." },
-      { id: "garage", name: "Garage", cost: 4000, tier: 4, desc: "A workshop for your car. Unlocks engine tuning and sport tyres." },
+      { id: "carport", name: "Carport", cost: 1500, tier: 2, cars: 1, desc: "A covered spot by the driveway: room for 1 more car." },
+      { id: "garage", name: "Garage", cost: 4000, tier: 4, cars: 1, desc: "A one-car garage beside the house: room for 1 more car." },
       { id: "hottub", name: "Hot tub", cost: 6000, tier: 5, desc: "You come in relaxed: customers wait 5% longer." },
       { id: "gallery", name: "Collector's gallery wall", cost: 8000, tier: 5, space: 60, desc: "+60 personal display spaces in lit frames." },
+      { id: "garage2", name: "Two-bay garage extension", cost: 20000, tier: 6, cars: 2, desc: "Doubles the garage: room for 2 more cars." },
       { id: "trophy", name: "Trophy case", cost: 12000, tier: 6, desc: "Word gets around about your collection: +3% shop traffic." },
       { id: "swimpool", name: "Swimming pool", cost: 60000, tier: 7, desc: "Pool parties for the team: staff mood +5 every morning." },
+      { id: "garage3", name: "Collector car barn", cost: 100000, tier: 8, cars: 3, desc: "A big barn for your car collection: room for 3 more cars." },
       { id: "homevault", name: "Private card vault", cost: 150000, tier: 8, space: 300, desc: "+300 personal display spaces behind a steel door." }
     ];
-    // Car customizing. Looks work on any car; performance parts need the Garage.
+    // Car customizing, done at Gearhead Garage (r289; was the home computer, with performance parts needing a home garage).
     const carMods287 = [
       { id: "paint", name: "Custom paint", cost: 300, kind: "paint", desc: "Pick a new colour." },
       { id: "stripes", name: "Racing stripes", cost: 500, desc: "Two stripes over the hood and roof." },
@@ -44846,10 +45032,10 @@ void main() {
       { id: "tint", name: "Tinted windows", cost: 400, desc: "Dark glass." },
       { id: "spoiler", name: "Rear spoiler", cost: 900, desc: "A wing on the back." },
       { id: "glow", name: "Neon underglow", cost: 1500, kind: "glow", desc: "A glow under the car. Pick its colour." },
-      { id: "tyres", name: "Sport tyres", cost: 2500, garage: true, speed: .05, desc: "+5% driving speed." },
-      { id: "tune1", name: "Engine tune I", cost: 2000, garage: true, speed: .06, desc: "+6% driving speed." },
-      { id: "tune2", name: "Engine tune II", cost: 7000, garage: true, speed: .08, needs: "tune1", desc: "+8% more driving speed." },
-      { id: "tune3", name: "Engine tune III", cost: 20000, garage: true, speed: .1, needs: "tune2", desc: "+10% more driving speed." }
+      { id: "tyres", name: "Sport tyres", cost: 2500, speed: .05, desc: "+5% driving speed." },
+      { id: "tune1", name: "Engine tune I", cost: 2000, speed: .06, desc: "+6% driving speed." },
+      { id: "tune2", name: "Engine tune II", cost: 7000, speed: .08, needs: "tune1", desc: "+8% more driving speed." },
+      { id: "tune3", name: "Engine tune III", cost: 20000, speed: .1, needs: "tune2", desc: "+10% more driving speed." }
     ];
     const carPaints287 = [["Cherry red", "#c63a3a"], ["Midnight blue", "#23345e"], ["Forest green", "#2f6b45"], ["Sunset orange", "#e0762f"], ["Pearl white", "#efefe9"], ["Gloss black", "#1c1d22"], ["Candy purple", "#7b2fd1"], ["Gold flake", "#d8a640"], ["Teal", "#1f8f8a"], ["Hot pink", "#e64f9c"]];
     const glowColors287 = [["Blue", "#3df5ff"], ["Pink", "#ff4fd8"], ["Green", "#6dff7a"], ["Gold", "#ffd45e"], ["Red", "#ff3d5a"]];
@@ -45034,6 +45220,22 @@ void main() {
         for (let i = 0; i < 6; i++) box(house, x, .35 + i * .4, z + 3.02, 3.4, .34, .04, i % 2 ? "#d8d8dc" : "#c4c4ca");
         solid(x, z, 4.5, 6.1); spot("Garage", x, z + 3.8, 1.8);
       }
+      if (homeUp287("carport")) {
+        // over the driveway parking spot (world x -8, z -138 → house-local x 6)
+        const x = 6, z = 13.5;
+        for (const sx of [-1.4, 1.4]) for (const sz of [-2.4, 2.4]) { box(house, x + sx, 1.25, z + sz, .16, 2.5, .16, "#6b6f75"); solid(x + sx, z + sz, .2, .2); }
+        box(house, x, 2.55, z, 3.2, .12, 5.2, "#4a4f57");
+      }
+      if (homeUp287("garage2") || homeUp287("garage3")) {
+        // extra bays west of the garage
+        const bays = (homeUp287("garage2") ? 1 : 0) + (homeUp287("garage3") ? 1 : 0);
+        for (let k = 1; k <= bays; k++) {
+          const x = -W - 2.45 - 4.4 * k, z = -.5, big = k === 2;
+          box(house, x, 1.5, z, 4.4, 3, 6, big ? "#9b6a45" : "#c9c1b2"); box(house, x, 3.05, z, 4.7, .14, 6.3, big ? "#6b2f22" : "#4a4a50");
+          for (let i = 0; i < 6; i++) box(house, x, .35 + i * .4, z + 3.02, 3.4, .34, .04, big ? (i % 2 ? "#b88a5c" : "#a87a4c") : (i % 2 ? "#d8d8dc" : "#c4c4ca"));
+          solid(x, z, 4.5, 6.1);
+        }
+      }
       if (homeUp287("hottub")) {
         const x = -W + 2.5, z = -D - 2.2;
         const tub = new Wt(new Xn(1.1, 1.1, .8, 18), new Gs({ color: "#7a5a3a" })); tub.position.set(x, .4, z); house.add(tub);
@@ -45070,8 +45272,8 @@ void main() {
       return spots;
     }
     // Cars: body style per model plus your custom parts.
-    function buildCar287(car, box) {
-      const a = life82(), c = cars82[a.car] || cars82[0], m = a.mods || {};
+    function buildCar287(car, box, model, mods) {
+      const a = life82(), c = cars82[model ?? a.car] || cars82[0], m = mods || a.mods || {};
       const paint = m.paint || c[3], style = c[5], glass = m.tint ? "#1a1f26" : "#435a6b";
       const wheel = (x, z, r = .33) => {
         const t = new Wt(new Xn(r, r, .28, 14), new Gs({ color: "#24242b" })); t.rotation.z = Math.PI / 2; t.position.set(x, r, z); car.add(t);
@@ -45104,6 +45306,106 @@ void main() {
       if (m.spoiler) { box(car, 0, top - .05 + .3, style === "truck" ? -1.95 : -1.85, 1.7, .08, .4, paint); for (const s of [-.6, .6]) box(car, s, top - .1 + .1, style === "truck" ? -1.95 : -1.85, .08, .35, .1, "#1c1c22"); }
       if (m.glow) { const g = new Wt(new Jn(1.9, .02, 3.6), new Vl({ color: m.glow, transparent: true, opacity: .55 })); g.position.set(0, .04, 0); car.add(g); }
     }
+    // r289: Gearhead Garage, a mechanic shop on the east side of the road (south of the Rally Room), does all
+    // car parts and paint. Bays face the road (west). Building x 11..21, z -139..-129.
+    const MECH289 = { x0: 11, x1: 21, z0: -139, z1: -129, door: { x: 9.6, z: -134 } };
+    function buildMechanic289(root, solids, box) {
+      const { x0, x1, z0, z1 } = MECH289, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, H = 4.2;
+      box(root, cx - 1.5, .05, cz, x1 - x0 + 3, .1, z1 - z0 + 1, "#5a5f63");               // concrete apron
+      for (const [z, dz] of [[z0 + .15, .3], [z1 - .15, .3]]) box(root, cx, H / 2, z, x1 - x0, H, dz, "#c9ccd1");
+      box(root, x1 - .15, H / 2, cz, .3, H, z1 - z0, "#c9ccd1");
+      box(root, cx, H + .1, cz, x1 - x0 + .5, .2, z1 - z0 + .5, "#3c4046");
+      // front (west) wall with two bays: one open with a car on a lift, one with a roll-up door
+      const bayW = 3.6, bayA = cz - 2.3, bayB = cz + 2.3;
+      box(root, x0 + .15, H - .45, cz, .3, .9, z1 - z0, "#c9ccd1");
+      for (const z of [z0 + .35, cz, z1 - .35]) box(root, x0 + .15, (H - .9) / 2, z, .3, H - .9, z === cz ? 1 : .7, "#c9ccd1");
+      for (let i = 0; i < 8; i++) box(root, x0 + .1, .25 + i * .4, bayB, .06, .36, bayW, i % 2 ? "#d9d9de" : "#b9bcc2");
+      box(root, x0 + 1.5, .02 + .06, bayA, 2.8, .04, bayW, "#2f3236");                     // inside floor of the open bay
+      box(root, x1 - .35, (H - .9) / 2, bayA, .05, H - .9, bayW, "#1e2124");
+      for (const s of [-1, 1]) box(root, x0 + 2.3, 1.0, bayA + s * 1.3, .25, 2, .25, "#d8a640");   // lift posts
+      box(root, x0 + 2.3, 1.15, bayA, 2.4, .12, 2.2, "#3a3d42");
+      const lifted = new Ot; lifted.position.set(x0 + 2.3, 1.2, bayA); lifted.rotation.y = Math.PI / 2; lifted.scale.setScalar(.85); root.add(lifted);
+      box(lifted, 0, .65, 0, 1.85, .65, 3.7, "#4d7fb8"); box(lifted, 0, 1.15, -.15, 1.5, .6, 1.85, "#435a6b");
+      // tyre stacks, oil drums, a toolbox and the mechanic
+      for (let i = 0; i < 4; i++) { const t = new Wt(new Xn(.42, .42, .26, 14), new Gs({ color: "#1d1e22" })); t.position.set(x0 - 1.1, .14 + i * .27, z1 - .7); root.add(t); }
+      for (const [dx, col] of [[0, "#c0392b"], [.75, "#2d6be0"]]) { const d = new Wt(new Xn(.32, .32, .95, 12), new Gs({ color: col })); d.position.set(x0 - .9 + dx, .48, z0 + .7); root.add(d); }
+      box(root, x0 + .8, .55, bayA + 1.55, .6, 1.1, .45, "#c0392b");
+      const mech = new Ot; mech.position.set(x0 - .7, 0, cz); mech.rotation.y = -Math.PI / 2; root.add(mech);
+      box(mech, 0, .45, 0, .36, .9, .24, "#2b4a7a"); box(mech, 0, 1.15, 0, .46, .6, .28, "#2b4a7a");
+      const head = new Wt(new ps(.18, 10, 8), new Gs({ color: "#c98d63" })); head.position.y = 1.62; mech.add(head);
+      box(mech, 0, 1.79, .02, .38, .1, .38, "#d8a640");
+      // sign over the bays
+      const tex = signTexture(1024, 200, (g, W, Hh) => {
+        g.fillStyle = "#1c2430"; g.fillRect(0, 0, W, Hh);
+        g.strokeStyle = "#f2b33d"; g.lineWidth = 10; g.strokeRect(8, 8, W - 16, Hh - 16);
+        g.textAlign = "center"; g.textBaseline = "middle";
+        glowText(g, "GEARHEAD GARAGE", W / 2, Hh * .42, "900 92px system-ui, sans-serif", "#ffe39a", "#ff9f1c", 16, W - 80);
+        glowText(g, "PAINT · PARTS · TUNING", W / 2, Hh * .8, "800 34px system-ui, sans-serif", "#9ef0ff", "#3df5ff", 8, W - 120);
+      });
+      signFace(root, 6.6, 1.3, tex, x0 - .02, H + .9, cz, -Math.PI / 2);
+      box(root, x0 + .05, H + .9, cz, .1, 1.45, 6.8, "#1c2430");
+      solids.push([x0, x1, z0, z1]);
+    }
+    function nearMechanic289(p, r = 3.2) { return Math.hypot(p.x - MECH289.door.x, p.z - MECH289.door.z) < r }
+    function mechanic289() {
+      migrate287();
+      const a = life82(), m = a.mods, c = cars82[a.car];
+      const box = customerShell("Gearhead Garage");
+      customerText(box, "Cash " + Pe(w.cash) + " · Working on your " + c[0] + " (speed " + Math.round(carSpeed287() * 10) / 10 + "). To work on another of your cars, drive it here.");
+      const row = (title, sub, btnLabel, fn, disabled, done) => {
+        const r = document.createElement("div");
+        r.style.cssText = "display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:8px 10px;margin:6px 0;border-radius:12px;background:" + (done ? "#2f4a3a" : "#342c46");
+        const t = document.createElement("div");
+        t.innerHTML = "<b></b><div style='opacity:.75;font-size:13px'></div>";
+        t.querySelector("b").textContent = title; t.querySelector("div").textContent = sub;
+        r.append(t);
+        if (btnLabel) { const b = document.createElement("button"); b.className = "mini" + (disabled ? "" : " gold"); b.textContent = btnLabel; b.disabled = !!disabled; b.onclick = fn; r.append(b); }
+        box.append(r);
+      };
+      const redo = () => { df(); if (lifeWorld84) buildLife84(); le.scene.userData.carSpeed88 = carSpeed287(); Et(); mechanic289() };
+      const buy = (cost, fn) => () => { if (cost > 0 && !xs(cost)) { Ue("Not enough cash"); return } fn(); window.cstAudio && window.cstAudio.effect && window.cstAudio.effect("car"); redo() };
+      carMods287.forEach(x => {
+        const owned = !!m[x.id], needPrev = x.needs && !m[x.needs];
+        if (x.kind === "paint" || x.kind === "glow") {
+          const list = x.kind === "paint" ? carPaints287 : glowColors287;
+          row(x.name, x.desc + (owned ? " · Now: " + ((list.find(p => p[1] === m[x.id]) || [""])[0]) : "") + " · " + Pe(x.cost), owned && x.kind === "glow" ? "Remove" : "", () => { delete m[x.id]; redo() }, false, owned);
+          const grid = document.createElement("div");
+          grid.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;margin:-2px 0 8px 10px";
+          list.forEach(([name, col]) => {
+            const b = document.createElement("button");
+            b.title = name;
+            b.style.cssText = "width:34px;height:34px;border-radius:50%;border:3px solid " + (m[x.id] === col ? "#ffd45e" : "#ffffff33") + ";background:" + col;
+            b.onclick = buy(x.cost, () => { m[x.id] = col; Ue(x.name + ": " + name + " · " + Pe(x.cost)) });
+            grid.append(b);
+          });
+          box.append(grid);
+          return;
+        }
+        const sub = x.desc + (needPrev ? " · Needs " + carMods287.find(y => y.id === x.needs).name : "");
+        if (owned) row(x.name, sub, x.speed ? "" : "Remove", () => { delete m[x.id]; redo() }, false, true);
+        else row(x.name, sub, (needPrev ? "🔒 " : "Buy · ") + Pe(x.cost), buy(x.cost, () => { m[x.id] = true; Ue("Fitted: " + x.name) }), needPrev || w.cash < x.cost);
+      });
+      customerButton(box, "Done", closeCustomer);
+    }
+    // r289: you can own several cars. The driveway holds one; a carport and garages add room.
+    function carCap289() { return 1 + homeUps287.reduce((n, u) => n + (u.cars && homeUp287(u.id) ? u.cars : 0), 0) }
+    function syncCar289() {
+      const a = life82();
+      if (!Array.isArray(a.fleet) || !a.fleet.length) a.fleet = [{ m: a.car | 0, mods: a.mods && typeof a.mods === "object" ? a.mods : {} }];
+      a.fleet = a.fleet.filter(f => f && cars82[f.m]);
+      if (!a.fleet.length) a.fleet = [{ m: 0, mods: {} }];
+      a.fleet.forEach(f => { if (!f.mods || typeof f.mods !== "object") f.mods = {}; });
+      a.active = Math.max(0, Math.min(a.fleet.length - 1, a.active | 0));
+      a.car = a.fleet[a.active].m;
+      a.mods = a.fleet[a.active].mods;
+    }
+    // Spare cars park in a row in the front yard, west of the front walk.
+    function spareSpots289(depth) {
+      const a = life82(), out = [];
+      let k = 0;
+      a.fleet.forEach((f, i) => { if (i !== a.active) out.push({ i, x: -18 - 2.8 * k++, z: -150 + depth / 2 + 5.5 }); });
+      return out;
+    }
     function homeUp287(id) { const a = life82(); return !!(a.ups && a.ups[id]) }
     function homeSpaces287() { const a = life82(); return homes82[a.home][2] + homeUps287.reduce((n, u) => n + (u.space && homeUp287(u.id) ? u.space : 0), 0) }
     function homeTraffic287() { const a = w.life82; if (!a) return 0; return (homes82[a.home] || homes82[0])[7] + (a.ups && a.ups.trophy ? .03 : 0) }
@@ -45135,6 +45437,7 @@ void main() {
       }
       if (a && (!a.ups || typeof a.ups !== "object")) a.ups = {};
       if (a && (!a.mods || typeof a.mods !== "object")) a.mods = {};
+      if (a) syncCar289();
       return moved;
     }
     function life82() {
@@ -45208,6 +45511,7 @@ void main() {
           }
         })
       }
+      syncCar289();
       let root = new Ot,
         house = new Ot,
         car = new Ot,
@@ -45745,6 +46049,13 @@ void main() {
       });
       buildCar287(car, box);
       const spots287 = homeFurniture287(house, solids, width, depth, wh, hz, box);
+      buildMechanic289(root, solids, box);
+      const spares289 = spareSpots289(depth).map(sp => {
+        const g = new Ot; g.position.set(sp.x, 0, sp.z); root.add(g);
+        buildCar287(g, box, a.fleet[sp.i].m, a.fleet[sp.i].mods);
+        solids.push([sp.x - 1.0, sp.x + 1.0, sp.z - 1.9, sp.z + 1.9]);
+        return { ...sp, label: "Drive your " + cars82[a.fleet[sp.i].m][0] };
+      });
       car.position.copy(park);
       car.rotation.y = old ? old.car.rotation.y : 0;
       lifeWorld84 = {
@@ -45760,7 +46071,8 @@ void main() {
         deskZ: deskZ + hz,
         booksX: booksX - 14,
         booksZ: booksZ + hz,
-        spots287
+        spots287,
+        spares289
       };
       le.scene.userData.lifeCollision84 = (x, z) => solids.some(r => x + .38 > r[0] && x - .38 < r[1] && z + .38 >
         r[2] && z - .38 < r[3]) || (!driving84 && parkedCarCollision(car, x, z));
@@ -45810,12 +46122,14 @@ void main() {
       if (sbLabel !== null) return sbLabel;
       const upLabel = window.Upstairs ? window.Upstairs.label(p) : null;
       if (upLabel !== null) return upLabel;
+      if (nearMechanic289(p, driving84 ? 4 : 2.6)) return "Gearhead Garage";
       if (driving84 && Math.hypot(p.x + 22, p.z + 76) < 4) return "Park at casino";
       if (driving84 && Math.hypot(p.x - 3.2, p.z + 52) < 5.5) return "Park at convention";
       if (driving84) return p.x > 5.5 && Math.hypot(p.x - 8, p.z + 8) < 2.5 ? "Park at store" : p.x < -5.5 && Math
         .hypot(p.x + 8, p.z + 138) < 2.5 ? "Park at home" : "Exit car";
       if (le.nearWildboundTable(p.x,p.z)) return "Wildbound battle table";
       if (Math.hypot(p.x - l.car.position.x, p.z - l.car.position.z) < 3) return "Enter car";
+      for (const sp of l.spares289 || []) if (Math.hypot(p.x - sp.x, p.z - sp.z) < 2.8) return sp.label;
       if (p.x < -13 && p.x > -31 && p.z < -82 && p.z > -100) {
         if (Math.hypot(p.x + 16, p.z + 85) < 3) return "Casino rewards desk";
         for (let j = 0; j < 4; j++)
@@ -46515,6 +46829,17 @@ void main() {
         return true
       }
       if (homeAction287(label)) return true;
+      if (label === "Gearhead Garage") { mechanic289(); return true }
+      if (label.startsWith("Drive your ")) {
+        const sp = (l.spares289 || []).find(x => x.label === label);
+        if (!sp) return false;
+        const a = life82(), old = cars82[a.car][0];
+        if (Math.hypot(l.car.position.x + 14, l.car.position.z + 140) > 28) { Ue("Bring your " + old + " home first, then swap cars."); return true }
+        a.active = sp.i; syncCar289(); df();
+        buildLife84();   // the new car takes the old one's parking spot; the old one joins the row
+        Ue("Swapped: your " + cars82[a.car][0] + " is parked where your " + old + " was. Tap Enter car to drive it.");
+        return true
+      }
       if (label === "Personal collection") {
         collection82();
         return true
@@ -48104,8 +48429,9 @@ void main() {
       let a = life82(),
         box = customerShell("Home computer");
       const tabs = document.createElement("div");
-      tabs.style.cssText = "display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-bottom:8px";
-      [["homes", "🏠 Homes"], ["ups", "🛋️ Home upgrades"], ["cars", "🚗 Cars"], ["mods", "🔧 Customize"]].forEach(([id, label]) => {
+      tabs.style.cssText = "display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px";
+      if (computerTab287 === "mods") computerTab287 = "cars";
+      [["homes", "🏠 Homes"], ["ups", "🛋️ Upgrades"], ["cars", "🚗 Cars"]].forEach(([id, label]) => {
         const b = document.createElement("button");
         b.className = "mini" + (computerTab287 === id ? " gold" : "");
         b.style.cssText = "min-height:40px;font-size:13px";
@@ -48158,46 +48484,39 @@ void main() {
           if (owned) row(u.name, sub, "", null, true, true);
           else row(u.name, sub, fits ? "Buy · " + Pe(u.cost) : "🔒 " + Pe(u.cost), buy(u.cost, () => { a.ups[u.id] = true; Ue("Installed: " + u.name) }), !fits || w.cash < u.cost);
         });
-      } else if (computerTab287 === "cars") {
-        customerText(box, "Auto marketplace · Your " + cars82[a.car][0] + " trades in for " + Pe(cars82[a.car][2]) + ". Custom parts move to your new car.");
-        cars82.forEach((c, i) => {
-          const cost = c[1] - cars82[a.car][2];
-          const sub = "Top speed " + Math.round(c[4] * 10) / 10 + " · " + c[5];
-          if (i === a.car) row(c[0] + " (yours)", sub, "", null, true, true);
-          else row(c[0], sub, cost < 0 ? "Sell · get " + Pe(-cost) : "Pay " + Pe(cost), () => {
-            if (cost > 0 && !xs(cost)) { Ue("Not enough cash"); return }
-            if (cost < 0) Is(-cost);
-            a.car = i;
-            df();
-            if (lifeWorld84) buildLife84();
-            if (driving84) le.scene.userData.carSpeed88 = carSpeed287();
-            Et();
-            computer82();
-          }, cost > 0 && w.cash < cost);
-        });
       } else {
-        const m = a.mods;
-        customerText(box, "Customize your " + cars82[a.car][0] + ". Driving speed now " + Math.round(carSpeed287() * 10) / 10 + "." + (homeUp287("garage") ? "" : " Performance parts need a Garage (home upgrade)."));
-        carMods287.forEach(x => {
-          const owned = !!m[x.id], needGarage = x.garage && !homeUp287("garage"), needPrev = x.needs && !m[x.needs];
-          if (x.kind === "paint" || x.kind === "glow") {
-            const list = x.kind === "paint" ? carPaints287 : glowColors287;
-            row(x.name, x.desc + (owned ? " · Now: " + ((list.find(p => p[1] === m[x.id]) || [""])[0]) : ""), owned && x.kind === "glow" ? "Remove" : "", () => { delete m[x.id]; df(); if (lifeWorld84) buildLife84(); computer82() }, false, owned);
-            const grid = document.createElement("div");
-            grid.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;margin:-2px 0 8px 10px";
-            list.forEach(([name, col]) => {
-              const b = document.createElement("button");
-              b.title = name;
-              b.style.cssText = "width:34px;height:34px;border-radius:50%;border:3px solid " + (m[x.id] === col ? "#ffd45e" : "#ffffff33") + ";background:" + col;
-              b.onclick = buy(x.cost, () => { m[x.id] = col; Ue(x.name + ": " + name + " · " + Pe(x.cost)) });
-              grid.append(b);
+        // r289: your cars (as many as your driveway, carport and garages hold) and the dealership.
+        const cap = carCap289(), n = a.fleet.length;
+        const parts = f => carMods287.filter(x => f.mods[x.id]).length;
+        customerText(box, "Your cars · " + n + " / " + cap + " spaces (the driveway holds 1; a carport and garages add more). Paint and parts are done at Gearhead Garage, on the east side of the road south of the Rally Room.");
+        a.fleet.forEach((f, i) => {
+          const c = cars82[f.m], active = i === a.active;
+          const sub = "Top speed " + Math.round(c[4] * 10) / 10 + " · " + parts(f) + " custom parts" + (active ? " · the one you drive" : " · parked in the front yard") + " · sells for " + Pe(c[2]);
+          if (active) row(c[0], sub, n > 1 ? "" : "", null, true, true);
+          else {
+            row(c[0], sub, "Sell · " + Pe(c[2]), () => {
+              const j = a.fleet.indexOf(f); if (j < 0) return;
+              a.fleet.splice(j, 1); if (a.active > j) a.active--; syncCar289(); Is(c[2]); df(); if (lifeWorld84) buildLife84(); Et(); Ue("Sold your " + c[0] + " for " + Pe(c[2])); computer82();
             });
-            box.append(grid);
-            return;
           }
-          const sub = x.desc + (needGarage ? " · Needs a Garage" : needPrev ? " · Needs " + carMods287.find(y => y.id === x.needs).name : "");
-          if (owned) row(x.name, sub, x.speed ? "" : "Remove", () => { delete m[x.id]; df(); if (lifeWorld84) buildLife84(); computer82() }, false, true);
-          else row(x.name, sub, (needGarage || needPrev ? "🔒 " : "Buy · ") + Pe(x.cost), buy(x.cost, () => { m[x.id] = true; Ue("Fitted: " + x.name); if (driving84) le.scene.userData.carSpeed88 = carSpeed287() }), needGarage || needPrev || w.cash < x.cost);
+        });
+        customerText(box, n < cap ? "Dealership · you have room for " + (cap - n) + " more car" + (cap - n > 1 ? "s" : "") + "." : "Dealership · no room for another car, so a new one trades in the car you drive (" + Pe(cars82[a.car][2]) + "). Custom parts move to the new car.");
+        cars82.forEach((c, i) => {
+          const sub = "Top speed " + Math.round(c[4] * 10) / 10 + " · " + c[5];
+          if (n < cap) row(c[0], sub, "Buy · " + Pe(c[1]), () => {
+            if (c[1] > 0 && !xs(c[1])) { Ue("Not enough cash"); return }
+            a.fleet.push({ m: i, mods: {} }); df(); if (lifeWorld84) buildLife84(); Et(); Ue("Your new " + c[0] + " is parked in the front yard."); computer82();
+          }, w.cash < c[1]);
+          else {
+            if (i === a.car) return;
+            const cost = c[1] - cars82[a.car][2];
+            row(c[0], sub, cost < 0 ? "Trade · get " + Pe(-cost) : "Trade · pay " + Pe(cost), () => {
+              if (cost > 0 && !xs(cost)) { Ue("Not enough cash"); return }
+              if (cost < 0) Is(-cost);
+              a.fleet[a.active].m = i; syncCar289();
+              df(); if (lifeWorld84) buildLife84(); if (driving84) le.scene.userData.carSpeed88 = carSpeed287(); Et(); computer82();
+            }, cost > 0 && w.cash < cost);
+          }
         });
       }
       customerButton(box, "Back home", backHome84)
@@ -48224,7 +48543,7 @@ void main() {
         Ue(["You sink the 8-ball. Clean game!", "Scratch on the break. Again!", "A three-ball run, then a miss.", "Bank shot off two rails. Nice."][Math.floor(Math.random() * 4)]);
         return true
       }
-      if (label === "Garage") { computer82("mods"); return true }
+      if (label === "Garage") { computer82("cars"); return true }
       if (label === "Relax in the hot tub") { Ue("Ahh. Warm bubbles and quiet. You feel ready for tomorrow."); return true }
       if (label === "Take a swim") { Ue("A few laps in the pool. Refreshing!"); return true }
       if (label === "Private card vault") { collection82(); return true }
@@ -52763,7 +53082,7 @@ void main() {
   function stairInfo() {
     const d = dims();
     const w = 1.5, x = -d.half + .2 + w / 2 + .05;
-    const z0 = 10, z1 = Math.max(z0 + 4, Math.min(17, d.depth - 3));
+    const z0 = 11, z1 = Math.max(z0 + 4, Math.min(17.5, d.depth - 3));   // r290: starts at 11 so the foot clears Shelf2
     return { x, z0, z1, h: d.h, w, foot: { x: x + .2, z: z0 - .95 } };
   }
 
