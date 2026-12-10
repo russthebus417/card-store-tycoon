@@ -509,6 +509,10 @@ Code: the "r291: shoplifters and security guards" block in the world (before `__
 - **Customer arrival hitch:** `ag(card)` (is this card in a display case?) rebuilt the full shelf plan `es()` on every call, and a new customer picking extra cards asks it for every stocked card (300 cards = 300 plans). `ag` now keeps the case/register ids for 300 ms (`ag.cache285`).
 - Late-game test (all upgrades, 2 expansions, 300 cards stocked, a shopper every 0.7 s): 631 → about 490 draws running, customer spawning dropped out of the profile, the shelf plan from 350 ms to 100 ms per 15 s.
 
+### Respawn nearby (r292)
+
+Settings has "📍 Respawn nearby" for when you're stuck. `respawnSafe292(driving)` in the world (exposed as `le.respawn292`, called by `window.__cstRespawn292` in the main script) searches outward from where you stand (rings 0.4 apart, out to 40) for the closest spot that is free of collision with room around it (0.5 on foot, 1.2 in the car) and open ground in at least two directions, then puts you there. It uses `Ui`, so it works in the shop, town, loft, rooms and the Wilds. In the car it moves the car too.
+
 ### Title screen (r241)
 
 The three cards on the title screen are random rare cards each time: each slot is a 50/50 pick between a rare sports card (a star or chase player in Gold, Orange, Prism, Red, Black or Superfractor, 40% autographed) and a Wildbound Rare, Super Rare, SIR or Crown print (story prints included). Wildbound slots are filled in once the Wildbound script has loaded (`data-wildbound-title-pick`).

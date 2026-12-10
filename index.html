@@ -672,7 +672,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.10-r291</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.10-r292</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -37573,6 +37573,27 @@ void main() {
     function qs(U, H) {
       ce.position.set(U, 0, H)
     }
+    // r292: "Respawn nearby" (Settings). Look outward from where you are for the closest open spot: free of walls
+    // with room around it and open ground in at least two directions, so you can walk away. Works in the shop, the
+    // town, the loft, rooms and the Wilds (Ui knows every area's collision); in the car it checks road collision.
+    function respawnSafe292(driving) {
+      const x0 = ce.position.x, z0 = ce.position.z;
+      const free = (x, z, r) => {
+        if (Ui(x, z, driving)) return false;
+        for (let a = 0; a < 8; a++) if (Ui(x + Math.cos(a * Math.PI / 4) * r, z + Math.sin(a * Math.PI / 4) * r, driving)) return false;
+        return true;
+      };
+      const roomy = (x, z) => free(x, z, driving ? 1.2 : .5) &&
+        [0, 1, 2, 3].filter(k => free(x + Math.cos(k * Math.PI / 2) * 1.6, z + Math.sin(k * Math.PI / 2) * 1.6, .2)).length >= 2;
+      for (let r = .8; r <= 40; r += .4) {
+        const n = Math.max(10, Math.round(Math.PI * 2 * r / .45)), off = Math.random() * Math.PI * 2;
+        for (let i = 0; i < n; i++) {
+          const a = off + i / n * Math.PI * 2, x = x0 + Math.cos(a) * r, z = z0 + Math.sin(a) * r;
+          if (roomy(x, z)) { ce.position.set(x, characterGround(x, z), z); return { x, z, d: r }; }
+        }
+      }
+      return null;
+    }
 
     function an(U, H, Y, Z, V, ue, Ce) {
       Zt = {
@@ -38011,6 +38032,7 @@ void main() {
       clearBubble: Oe,
       forceFollow: Jr,
       placePlayer: qs,
+      respawn292: respawnSafe292,
       poseCamera: an,
       collide: Ui,
       allSolids: Xt,
@@ -42527,6 +42549,12 @@ void main() {
       }
     };
     function guardsHired291() { return ["Guard1", "Guard2"].filter(nt).length }
+    window.__cstRespawn292 = () => {
+      const r = le.respawn292 ? le.respawn292(!!driving84) : null;
+      if (r && driving84 && lifeWorld84 && lifeWorld84.car) lifeWorld84.car.position.set(r.x, lifeWorld84.car.position.y, r.z);
+      Ue(r ? "📍 Moved you to a safe spot nearby." : "Couldn't find an open spot nearby. Try walking a little and press it again.");
+      return r;
+    };
     window.__cstThefts291 = () => ({ ...thefts291(), holding: stolen291.size });
     function dailyCosts() {
       const rows = [];
@@ -49498,7 +49526,7 @@ void main() {
 })()
 </script>
 <button id="settingsToggle" aria-label="Settings" style="position:fixed;right:12px;bottom:calc(98px + var(--safe));z-index:9;background:#433556;border-radius:12px;width:42px;height:42px;font-size:19px">&#9881;</button>
-<div class="overlay center" id="settingsOverlay"><div class="sheet"><div class="sheet-head"><h2>Settings</h2><button class="close-btn" id="settingsClose">Close</button></div><div class="row-line"><span>Background music</span><button class="mini blue" id="musicToggle" aria-label="Mute music">Music on</button></div><div class="row-line"><span>Sound effects</span><button class="mini blue" id="sfxToggle">Effects on</button></div></div></div>
+<div class="overlay center" id="settingsOverlay"><div class="sheet"><div class="sheet-head"><h2>Settings</h2><button class="close-btn" id="settingsClose">Close</button></div><div class="row-line"><span>Stuck somewhere?</span><button class="mini blue" id="respawnBtn" aria-label="Respawn nearby">📍 Respawn nearby</button></div><div class="row-line"><span>Background music</span><button class="mini blue" id="musicToggle" aria-label="Mute music">Music on</button></div><div class="row-line"><span>Sound effects</span><button class="mini blue" id="sfxToggle">Effects on</button></div></div></div>
 <script>
 (() => {
   const o = document.getElementById('settingsOverlay');
@@ -49507,6 +49535,8 @@ void main() {
   if (t && o) t.onclick = () => o.classList.add('show');
   if (cl && o) cl.onclick = () => o.classList.remove('show');
   if (o) o.onclick = e => { if (e.target === o) o.classList.remove('show'); };
+  const rb = document.getElementById('respawnBtn');
+  if (rb) rb.onclick = () => { if (o) o.classList.remove('show'); window.__cstRespawn292 && window.__cstRespawn292(); };
 })();
 </script>
 <script>
