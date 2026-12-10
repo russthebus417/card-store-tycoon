@@ -65967,7 +65967,6 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
       return;
     }
     if (!q.flags.crown && !q.flags["story:silas"]) { await silasFight(); return; }
-    if (q.flags["story:gods"] && !q.flags["story:dawn"]) { await dawnFight(); return; }
     const today = B.day();
     if (q.rematch.crown === today) {
       await talk("", "The light has faded for today. Crownmorrow will return tomorrow.");
@@ -66496,7 +66495,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
         { h: "Ancients and the Old Powers", p: [
           "<b>Ancients</b> are creatures from before the Wells, turned to stone long ago. As each Well wakes, some fossils crack open along a glowing seam and walk again. Once you hold a sigil they turn up now and then on routes of their types, and in packs. Dr. Penhallow by the Mossgate gate wants to see them.",
           "<b>The Old Powers</b> are six gods sleeping beneath the Wells: Dryanthos, Thalassos, Solenthos, Petranos, Anemos and Erebos. Aurora is the light of their shared dream, and Crownmorrow is that dream given wings: its crown holds one gem for each god. Beat Crownmorrow and they wake. Each Warden can then take you down to face their Well's god, once a day. Your first win earns its card and lights its gem on Crownmorrow's crown.",
-          "With all six gems lit, return to the Aurora shrine for the <b>Seventh Dawn</b>: Crownmorrow, crowned in the light of all six gods."] }
+          "Face all six and every gem lights at once: the <b>Seventh Dawn</b> of the old tablets."] }
       ] }
     ];
   }
@@ -68473,8 +68472,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
   }
   function storySoFar() {
     const q = S();
-    if (q.flags["story:arrive:7"]) return q.flags["story:dawn"] ? ["You faced all six Old Powers and beat Crownmorrow crowned in their light. They know your name now, and they'll answer you again each day."] :
-      q.flags["story:gods"] ? ["All six gems on Crownmorrow's crown are lit. Go to the Aurora shrine: the Seventh Dawn is waiting."] :
+    if (q.flags["story:arrive:7"]) return q.flags["story:gods"] ? ["You faced all six Old Powers, and every gem on Crownmorrow's crown was lit at once: the Seventh Dawn. They know your name now, and they'll answer you again each day."] :
       ["Crownmorrow's dawn woke the six Old Powers sleeping beneath the Wells. You've faced " + godsBeaten() + " of 6. Ask any Warden to take you down to theirs."];
     const at = CHAPTERS.map((ch, i) => i).filter(i => q.flags["story:arrive:" + i]).pop();
     if (at == null) return ["All quiet so far. Win your first sigil in Mossgate, and keep your eyes open."];
@@ -68624,50 +68622,22 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
       await blackout();
     }
   }
-  // After the sixth god: every gem on Crownmorrow's crown is lit. The Seventh Dawn waits at the Aurora shrine.
+  // After the sixth god: every gem on Crownmorrow's crown is lit, and the Seventh Dawn of the old tablets plays out (a scene, no battle).
   async function godsFinale() {
     const q = S();
     q.flags["story:gods"] = true;
+    rankXp(1000, "gods");
+    addCash(1000);
+    const sc = shopCash(1000);
+    grantPacks(RARE_PACK, 3);
     save();
+    sfx("win");
     await talk("", ["That night, six lights rise from the six Wells: emerald, sapphire, ruby, topaz, opal and amethyst.",
       "They cross the sky and meet above the Aurora Summit, and every gem on Crownmorrow's crown is lit at once.",
-      "Go to the Aurora shrine. Crownmorrow is waiting, crowned in all six lights."]);
-  }
-  // The Seventh Dawn: Crownmorrow with all six gems lit, once, at the shrine (shrine() calls this).
-  async function dawnFight() {
-    const q = S();
-    await talk("", ["The shrine pillars blaze in six colours.", "Crownmorrow descends, and behind it the six Old Powers stand in a ring of light: Dryanthos, Thalassos, Solenthos, Petranos, Anemos and Erebos.",
-      "Their light pours into Crownmorrow's crown. This is what the first keepers saw: the six gods dreaming together, and their dream given wings."]);
-    const go = await choose("", "Crownmorrow, crowned in Aurora, is watching you.", [{ label: "Battle Crownmorrow", value: 1 }, { label: "Step back", value: 0 }]);
-    if (!go) return;
-    const crownPrint = W().prints.find(p => p.creatureId === 151 && p.tier === "CR");
-    const card = B.mint(crownPrint, "holo");
-    const lv = clamp(Math.max(75, highestLevel() + 3), 75, MAX_LV);
-    await flash();
-    const foe = makeBattler(card, lv, "foe", { wild: true });
-    foe.maxHp = foe.hp = Math.round(foe.maxHp * 3);
-    foe.stats = { ...foe.stats, maxHp: foe.maxHp, power: Math.round(foe.stats.power * 1.4), defense: Math.round(foe.stats.defense * 1.4) };
-    const res = await battle({ kind: "crown", foes: [foe], area: world.current, intro: "Crownmorrow descends, crowned in all six lights of the Old Powers!" });
-    if (res.outcome === "win") {
-      q.flags["story:dawn"] = true;
-      q.rematch.crown = B.day();
-      rankXp(1000, "dawn");
-      addCash(1000);
-      const sc = shopCash(1000);
-      grantPacks(RARE_PACK, 3);
-      save();
-      sfx("win");
-      await talk("", ["The six gems flare, and for a moment the whole sky turns the colour of Crownmorrow's dawn.",
-        "Every current in the Wilds sings at once, the way Old Maera said they used to before the Long Still.",
-        "The Old Powers bow their heads to you, one by one, and sink back into their Wells. Crownmorrow's light settles into a shining Crown print."]);
-      await wildReward(card, foe);
-      await talk("", ["You also received " + money(1000) + " Wellcoins" + (sc ? " (and " + sc + " sent home to the shop)" : "") + " and 3 Wellspring Rare Packs.",
-        "The Old Powers will still answer you beneath their Wells each day, and Crownmorrow at the shrine."]);
-      await offerOpen([[RARE_PACK, 3]]);
-    } else if (res.outcome === "lose") {
-      await talk("", "The six lights dim. Crownmorrow will wait for you to return.");
-      await blackout();
-    }
+      "For a moment the whole sky turns the colour of Crownmorrow's dawn, and every current in the Wilds sings at once, the way Old Maera said they used to before the Long Still.",
+      "The Seventh Dawn of the old tablets. The Old Powers are awake, and they know your name."]);
+    await talk("", ["You received " + money(1000) + " Wellcoins" + (sc ? " (and " + sc + " sent home to the shop)" : "") + " and 3 Wellspring Rare Packs."]);
+    await offerOpen([[RARE_PACK, 3]]);
   }
 
   // Dr. Ossia Penhallow, fossil scholar, by the Mossgate gate.
@@ -68765,7 +68735,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
       box.append(el("b", "", "Chapter 8: The Old Powers"));
       box.append(el("div", "wq-step" + (done ? "" : " now"), "Crownmorrow's dawn woke the six Old Powers sleeping beneath the Wells. Each Warden can take you down to face theirs (" + godsBeaten() + " / 6)."));
       OLD_POWERS.forEach((g, k) => { const s = el("div", "wq-step", (q.flags["god:" + k] ? "✓ " : "• ") + g.name + " beneath the " + TOWNS[k].family + " Well, " + TOWNS[k].name); if (q.flags["god:" + k]) s.style.color = "#8fd18f"; box.append(s); });
-      if (done) { const dawn = !!q.flags["story:dawn"]; const d = el("div", "wq-step" + (dawn ? "" : " now"), dawn ? "✓ The Seventh Dawn: you beat Crownmorrow crowned in all six lights, and every current in the Wilds sang at once." : "All six gems on Crownmorrow's crown are lit. Go to the Aurora shrine."); if (dawn) d.style.color = "#8fd18f"; box.append(d); }
+      if (done) { const d = el("div", "wq-step", "✓ The Seventh Dawn: every gem on Crownmorrow's crown was lit at once, and every current in the Wilds sang."); d.style.color = "#8fd18f"; box.append(d); }
       h.body.append(box);
     }
   }
