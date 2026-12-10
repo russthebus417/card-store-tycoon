@@ -464,6 +464,11 @@ Code: the "Keeper's Field Guide" block before `keeperMenu` in wilds-quest.
 - **Binder:** price filter (Any, $5+ … $2,000+) and sort (checklist, value high/low, name, most copies) beside All/Owned/Missing (`binderPrice281`, `binderSort281`, by each entry's best copy). Pocket badges (parallels owned, ×copies, parallel tag, missing name) moved to a strip under the card (`.binder-info`) so they don't cover HP, names, numbers or logos.
 - Debug: `window.__cstMakeCard281(playerId, opts)`, `window.__cstPlayers281()`.
 
+### r284 smoothness fixes
+
+- **Light slots (`slots284`, `lightSlots284()` at the top of `cullRender281`):** the scene had 14+ point lights (shop, casino, hall, bar, gate, Wilds town lamps, plus room lights), and three.js lit every pixel with all of them even kilometres away. Now every real point light is moved off the camera's layer (layer 31) and 4 fixed "slot" lights at the scene root copy the nearest ones each frame (position, colour, intensity, distance, decay; ranked by distance minus reach; only lights with intensity > 0 whose parents are all visible). The light count never changes, so shaders never recompile. The light list is rescanned every 0.5 s and whenever the scene's top-level children change, so rooms built on entry light up at once. Groups holding a light can now be culled by `cullRender281` too. Headless frame time: shop 67 → 33 ms, Wilds 50 → 33 ms, casino 67 → 50 ms. Pictures match. `window.__cstLights284(false)` turns it off (debug). Never add a light that must reach farther than the 4 nearest; if a room needs more than 4 lights, raise `slots284.n`.
+- **Shop sign:** `applyUnlocks` (run on every HUD refresh, about twice a second) used to redraw the 2048 × 480 shop sign with glow and re-upload it each time. It now redraws only when the text or the neon style changes (`we.userData.key284`).
+
 ### Title screen (r241)
 
 The three cards on the title screen are random rare cards each time: each slot is a 50/50 pick between a rare sports card (a star or chase player in Gold, Orange, Prism, Red, Black or Superfractor, 40% autographed) and a Wildbound Rare, Super Rare, SIR or Crown print (story prints included). Wildbound slots are filled in once the Wildbound script has loaded (`data-wildbound-title-pick`).
