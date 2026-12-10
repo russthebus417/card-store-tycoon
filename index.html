@@ -672,7 +672,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.10-r283</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.10-r284</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -35557,8 +35557,12 @@ void main() {
       pe.WaxCase2.visible = Ve >= 1, pe.WaxCase3.visible = Ve >= 2;
       if (pe.RegisterCase) pe.RegisterCase.position.set(0, 0, p - 2.55);
       let ue = !!(ae.Sign || ae.Remodel || ae.Ads);
-      we.dispose(), we = zm(localStorage.getItem(window.CSTSlots.signKey()) || "CARD SHOP", ue), Ye.map = we, Ye.emissiveMap = we,
-        Ye.emissiveIntensity = ue ? 1 : .35, shopBulbs.userData.pattern = ue ? "chase" : "pulse", Ye.needsUpdate = !0;
+      // r284: only redraw the 2048-wide sign when its text or style changes (this runs on every HUD refresh).
+      const signKey284 = (localStorage.getItem(window.CSTSlots.signKey()) || "CARD SHOP") + "|" + ue;
+      if (we.userData.key284 !== signKey284) {
+        we.dispose(), we = zm(localStorage.getItem(window.CSTSlots.signKey()) || "CARD SHOP", ue), we.userData.key284 = signKey284,
+          Ye.map = we, Ye.emissiveMap = we, Ye.emissiveIntensity = ue ? 1 : .35, shopBulbs.userData.pattern = ue ? "chase" : "pulse", Ye.needsUpdate = !0;
+      }
 
       function Ce(Bt, Tt, rt, ln, Hi, cn) {
         Tt ? Se[Bt] = {
@@ -36957,7 +36961,7 @@ void main() {
           if (k === ce || k === n || k.isLight) continue;
           let light = false, mesh = false;
           k.traverse(o => { if (o.isLight) light = true; if (o.isMesh || o.isSprite || o.isPoints) mesh = true; });
-          if (!light && mesh && !k.userData.noCull281) list.push(k);
+          if ((!light || slots284.on) && mesh && !k.userData.noCull281) list.push(k);  // r284: lights are slot copies now, so groups with lights can be skipped too
         }
       }
       return list;
@@ -36976,8 +36980,44 @@ void main() {
       });
       return { mnx, mxx, mnz, mxz, t: performance.now() + Math.random() * 600 };
     }
+    // r284: every point light in the scene (shop, casino, hall, bar, Wilds towns...) used to be lit for every pixel,
+    // 14 of them, mostly kilometres away. Now the real lights are kept off the renderer's layer and 4 fixed
+    // "slot" lights copy the nearest ones each frame (a fixed count, so shaders never recompile).
+    const slots284 = { on: true, src: [], at: -1e9, n: 4, slots: null, v: new Q };
+    function lightsOn284(o) { for (let x = o; x; x = x.parent) { if (!x.visible) return false; if (x === e) return true; } return false; }
+    function lightSlots284() {
+      const now = performance.now();
+      if (!slots284.slots) {
+        slots284.slots = [];
+        for (let i = 0; i < slots284.n; i++) { const L = new Qs(16777215, 0, 1, 2); L.userData.slot284 = true; e.add(L); slots284.slots.push(L); }
+      }
+      if (now - slots284.at > 500 || e.children.length !== slots284.kids) {
+        slots284.kids = e.children.length;
+        slots284.at = now; const src = [];
+        e.traverse(o => { if (o.isPointLight && !o.userData.slot284) src.push(o); });
+        slots284.src = src;
+      }
+      const src = slots284.src;
+      if (!slots284.on) { for (const L of src) L.layers.enable(0); for (const L of slots284.slots) L.intensity = 0; return; }
+      const cp = n.getWorldPosition(slots284.v), cand = [];
+      for (const L of src) {
+        L.layers.disable(0); L.layers.enable(31);
+        if (!(L.intensity > 0) || !lightsOn284(L)) continue;
+        const wp = L.getWorldPosition(new Q), d = wp.distanceTo(cp), reach = (L.distance || 40);
+        if (d > reach + 40) continue;
+        cand.push({ L, wp, s: d - reach });
+      }
+      cand.sort((a, b) => a.s - b.s);
+      slots284.slots.forEach((S, i) => {
+        const c = cand[i];
+        if (!c) { S.intensity = 0; return; }
+        S.position.copy(c.wp); S.color.copy(c.L.color); S.intensity = c.L.intensity; S.distance = c.L.distance; S.decay = c.L.decay;
+      });
+    }
+    window.__cstLights284 = on => { if (typeof on === "boolean") slots284.on = on; return { on: slots284.on, real: slots284.src.length, used: slots284.slots ? slots284.slots.filter(S => S.intensity > 0).length : 0 }; };
     function cullRender281(commute) {
       const now = performance.now();
+      try { lightSlots284(); } catch (err) {}
       if (!cull281.on || !e.fog) return s.render(e, n);
       if (now - cull281.at > 3000) { cull281.list = cullList281(); cull281.at = now; }
       const cp = n.getWorldPosition(cull281.v.clone()), P = ce.position;
