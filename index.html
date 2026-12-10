@@ -672,7 +672,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.10-r292</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.10-r293</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -36492,6 +36492,25 @@ void main() {
       return gd.userData.idx === 0 ? { x: -2.0, z: 1.15, fx: 0, fz: 5 } : { x: Math.min(S / 2 - 3.2, 3.2), z: Math.min(p - 4, 8.5), fx: 0, fz: 2 };
     }
     function gHook291() { return window.__cstThief291 || null; }
+    // r293: what a guard can see: close by, or within view range (longer when happy) and roughly in front of them.
+    function canSee293(g, tp, mood, watching, extra) {
+      const dx = tp.x - g.position.x, dz = tp.z - g.position.z, d = Math.hypot(dx, dz);
+      if (d < 2.2) return watching || Math.random() < .07;
+      if (!watching) return false;
+      if (d > (extra || 0) + 6 + 4 * mood) return false;
+      let a = Math.atan2(dx, dz) - g.rotation.y;
+      a = Math.atan2(Math.sin(a), Math.cos(a));
+      return Math.abs(a) < 1.75;
+    }
+    function patrolPoint293(gi, n) {
+      const zMin = 1.6, zMax = Math.max(4, p - 3.6), half = n > 1 ? (zMin + zMax) / 2 : zMax;
+      const lo = n > 1 && gi === 1 ? half - 1 : zMin, hi = n > 1 && gi === 0 ? half + 1 : zMax;
+      for (let k = 0; k < 30; k++) {
+        const x = (Math.random() * 2 - 1) * (S / 2 - 1.6), z = lo + Math.random() * (hi - lo);
+        if (!Ui(x, z)) return { x, z, speed: 1.15, path: null };
+      }
+      return { x: 0, z: 2.5, speed: 1.15, path: null };
+    }
     function moodOf291() { const h = gHook291(); return h ? Math.max(0, Math.min(1, h.mood() / 100)) : .8; }
     function guardArms291(g, pose, t) {
       const [l, r] = g.userData.arms; if (!l) return;
@@ -36572,23 +36591,42 @@ void main() {
         // notice a theft inside, or a runner leaving
         if ((u.st === "post" || u.st === "return") && thief) {
           if (stealing) {
-            const rate = (.15 + .4 * mood) * (cams ? 1.5 : 1) * (watching ? 1 : .07);
+            // r293: guards patrol and only spot what's in front of them and close enough (cameras add a small chance
+            // from anywhere: someone glancing at the monitors)
+            const sees = canSee293(g, thief.m.position, mood, watching);
+            const rate = (sees ? (.5 + .9 * mood) : 0) + (cams && watching ? .08 : 0);
             if (Math.random() < 1 - Math.exp(-rate * dt)) {
               u.st = "run"; u.dist = 0; u.path = null; guardArms291(g, "", 0);
               if (!u.talker) u.talker = { mesh: g, bubble: null }; ft(u.talker, "Hey! Stop right there!", "Security");
               if (thief.ph === "grab") { thief.ph = "flee"; thief.pts = null; }
             }
           } else if (outside) {
-            u.react = (u.react == null ? (watching ? (.4 + 2.4 * (1 - mood)) * (cams ? .7 : 1) : 99) : u.react) - dt;
-            if (!watching && Math.random() < 1 - Math.exp(-.35 * dt)) u.react = Math.min(u.react, .6);
-            if (u.react <= 0) { u.st = "chase"; u.dist = 0; u.react = null; u.path = null; guardArms291(g, "chase", 0); if (!u.talker) u.talker = { mesh: g, bubble: null }; ft(u.talker, "Get back here!", ""); }
+            // r293: only a guard who can see the runner (or the door, with cameras) reacts; others never notice
+            const seesOut = canSee293(g, thief.m.position, mood, watching, 12) || (cams && watching && Math.hypot(g.position.x, g.position.z) < 14);
+            if (u.react == null && seesOut) u.react = (.4 + 2.4 * (1 - mood)) * (cams ? .7 : 1);
+            if (u.react != null) u.react -= dt;
+            if (u.react != null && u.react <= 0) { u.st = "chase"; u.dist = 0; u.react = null; u.path = null; guardArms291(g, "chase", 0); if (!u.talker) u.talker = { mesh: g, bubble: null }; ft(u.talker, "Get back here!", ""); }
           }
         }
+        if (!outside) u.react = null;
         if (!thief && u.st !== "post" && u.st !== "return") { u.st = "return"; u.path = null; guardArms291(g, "", 0); }
         if (u.st === "post") {
-          if (moveTo291(g, post.x, post.z, 1.4, dt)) {
-            g.rotation.y = Math.atan2(post.fx - g.position.x, post.fz - g.position.z) + (u.dist > 0 && u.distKind === "look" ? 2.4 : u.dist > 0 && u.distKind === "chat" ? 1.2 : Math.sin(u.tt * .4 + gi) * .5);
-            guardArms291(g, u.dist > 0 && u.distKind !== "look" ? u.distKind : "", u.tt);
+          // r293: guards wander the shop floor (guard 1 mostly the front half, guard 2 the back), stopping to look
+          // around. Distracted, they stop where they are and look at their phone, chat, yawn or stare the wrong way.
+          if (u.dist > 0) {
+            if (u.distYaw == null) u.distYaw = g.rotation.y + (u.distKind === "look" ? 2.6 : u.distKind === "chat" ? 1.3 : 0);
+            g.rotation.y = u.distYaw;
+            guardArms291(g, u.distKind !== "look" ? u.distKind : "", u.tt);
+          } else {
+            u.distYaw = null;
+            if (u.pause > 0) {
+              u.pause -= dt;
+              g.rotation.y = (u.lookYaw || 0) + Math.sin(u.tt * .9 + gi) * .9;
+              guardArms291(g, "", 0);
+            } else {
+              if (!u.pj) u.pj = patrolPoint293(gi, guards.length);
+              if (staffWalk265(g, u.pj, dt)) { u.pause = 1.5 + Math.random() * 3.5; u.lookYaw = g.rotation.y; u.pj = null; }
+            }
           }
         } else if (u.st === "return") {
           const job = u.rjob || (u.rjob = { x: post.x, z: post.z, speed: 1.6, path: null });
@@ -39825,7 +39863,10 @@ void main() {
       }
       if (l && l.isVIP) {
         vipMark(l, true);
-        Ue(vaultPick ? "A VIP walked in. They want to see the vault." : "A VIP walked in. They will want a word before they buy.")
+        // r293: most VIPs just shop (65%); only some want a word first
+        l.vipQuiet293 = Math.random() < .65;
+        if (l.vipQuiet293) l.vipTalked = true;
+        Ue(vaultPick ? "A VIP walked in. They want to see the vault." : l.vipQuiet293 ? "A VIP walked in. Big spender, no fuss." : "A VIP walked in. They will want a word before they buy.")
       } else if (l && vaultPick) saleChip263("🔐 A big spender wants to see the vault");
       // r271: spread shoppers around the store. Cards on fixtures other customers are already heading to count for less.
       const crowd = le.crowd270 ? le.crowd270() : {}, keyOf = c => (window.__cstSlotOf270 && window.__cstSlotOf270(c.id) || {}).key;
@@ -40745,6 +40786,12 @@ void main() {
       Ue(e || "They walked away."), le.showBubble && le.showBubble(t, "No thanks"), uo(t), Et()
     }
 
+    // r293: 1 for the first week, then down to 0.25 as days pass and the shop expands
+    function popScale293() {
+      const day = If() || 1, ex = w.expansions || 0;
+      return Math.max(.25, Math.min(1, 1 - Math.max(0, day - 7) * .02 - ex * .08));
+    }
+    window.__cstPopScale293 = popScale293;
     function checkoutPlan(npc) {
       const job = npc.payload;
       if (!job?.card || !w.shop.some(card => card.id === job.card.id && !Pf(card))) return null;
@@ -40755,14 +40802,15 @@ void main() {
       const ceiling = sg(job.card, displayed, type);
       customerProfile(npc, type);
       if (npc.isVIP && !npc.vipTalked) return { mode: "vip", asking, type };
-      if (!$e(job.card) && market >= 25 && npc.wallet >= asking * 1.35 && Math.random() < .09) return { mode: "coin", asking, type };
+      const pop = popScale293();   // r293: fewer haggle / trade / coin-flip pop-ups as the shop grows
+      if (!$e(job.card) && market >= 25 && npc.wallet >= asking * 1.35 && Math.random() < .09 * pop) return { mode: "coin", asking, type };
       const tradeScale = market < 10 ? 0 : market < 25 ? .10 : market < 75 ? .55 : market < 250 ? 1 : 1.35;
-      if (!$e(job.card) && npc.tradeCards.length && Math.random() < Math.min(.55, (type.tradeChance || 0) * .85 * tradeScale)) {
+      if (!$e(job.card) && npc.tradeCards.length && Math.random() < Math.min(.55, (type.tradeChance || 0) * .85 * tradeScale) * pop) {
         return { mode: "trade", asking, type };
       }
       const haggleRate = (market < 10 ? 0 : market < 25 ? .04 : market < 75 ? .20 : market < 250 ? .38 : .55) *
         Math.max(.4, 1 - .12 * staffCount()) * haggleMood();
-      if (!$e(job.card) && Math.random() < Math.min(.85, haggleRate) && npc.wallet >= Math.min(asking, market * .75)) {
+      if (!$e(job.card) && Math.random() < Math.min(.85, haggleRate) * pop && npc.wallet >= Math.min(asking, market * .75)) {
         return { mode: "haggle", asking, type };
       }
       const price = npc.wallet >= asking && asking <= ceiling * 1.03 ? asking :
