@@ -672,7 +672,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.10-r294</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.10-r295</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -34714,7 +34714,7 @@ void main() {
 
     function xt(U, H, Y, Z) {
       let V = new Ot;
-      V.position.set(H, 0, Y), V.rotation.y = Z || 0, V.pips = [];
+      V.position.set(H, 0, Y), V.rotation.y = Z || 0, V.pips = [], V.userData.id295 = U;
       let ue = 4.2,
         Ce = 7;
       Qe(ue, 2.55, .08, I, 0, 1.4, .34, V), Qe(ue, .12, .7, I, 0, .9, 0, V), Qe(ue, .12, .7, I, 0, 1.7, 0, V), Qe(ue,
@@ -35608,10 +35608,16 @@ void main() {
       pe.WaxCase2.position.set(S / 2 - 3.4, 0, p - 4.3);    // r290: in from the side shelves
       pe.WaxCase3.position.set(-S / 2 + 3.4, 0, p - 4.3);
       {
-        // r290: back shelves sit right behind the middle ones, or past the stairs / office shelf
-        const z5 = ae.Upstairs ? 19.9 : 12.4, z6 = ae.Office ? 16.5 : 12.4;
-        if (pe.Shelf5) pe.Shelf5.position.set(-S / 2 + .75, 0, Math.min(z5, p - 5));
-        if (pe.Shelf6) pe.Shelf6.position.set(S / 2 - .75, 0, Math.min(z6, p - 5));
+        // r295: the two newest shelves are freestanding islands in the open floor behind the display cases, running
+        // across the shop and facing the back (the camera and the registers), with room to walk all round. They used to
+        // butt onto the wall shelves, stairs and wax cases. With the stairs they stand past the stairs' end.
+        const caseBack295 = caseBack + .6, waxFront295 = p - 4.9;
+        let zi = (caseBack295 + waxFront295) / 2;
+        if (ae.Upstairs) zi = Math.max(zi, 17.5 + 1.9);
+        zi = Math.min(zi, waxFront295 - 1.6);
+        const xi = S / 2 - 5.4;
+        if (pe.Shelf5) pe.Shelf5.position.set(-xi, 0, zi), pe.Shelf5.rotation.y = Math.PI;
+        if (pe.Shelf6) pe.Shelf6.position.set(xi, 0, zi), pe.Shelf6.rotation.y = Math.PI;
       }
       pe.WaxCase2.visible = Ve >= 1, pe.WaxCase3.visible = Ve >= 2;
       if (pe.RegisterCase) pe.RegisterCase.position.set(0, 0, p - 2.55);
@@ -35644,6 +35650,7 @@ void main() {
           cn = rt.position.x,
           qr = rt.position.z,
           Nf = cn < 0;
+        if (Math.abs(Math.cos(rt.rotation.y)) > .7) { Ce(Bt, !0, cn - ln, cn + ln, qr - Hi, qr + Hi); return }   // r295: shelves turned across the shop
         Ce(Bt, !0, cn - Hi, cn + Hi, qr - ln, qr + ln)
       }
 
@@ -35880,6 +35887,7 @@ void main() {
           z: 3.05
         };
       if (V && U === "Vault281") ue = { x: V.position.x + .35, z: p - .9 };   // r281: wait by the vault door
+      else if (V && across295(V)) ue = acrossSpot295(V, V.position.x + (Math.random() - .5) * 2.4);
       else if (V)
         if (String(U).indexOf("Display") === 0 || /^WaxCase/.test(String(U)) || U === "GradedCase" || U === "RegisterCase") ue = {
           x: V.position.x,
@@ -35926,7 +35934,8 @@ void main() {
       let px = V.position.x, pz = V.position.z;
       if (pip) { const v = pip.position.clone(); pip.getWorldPosition(v); px = v.x; pz = v.z; }
       let ue;
-      if (String(key).indexOf("Display") === 0 || /^WaxCase/.test(String(key)) || key === "GradedCase" || key === "RegisterCase") ue = { x: px, z: V.position.z + (V.position.z < 2 ? 1.35 : -1.35) };
+      if (across295(V)) ue = acrossSpot295(V, px);
+      else if (String(key).indexOf("Display") === 0 || /^WaxCase/.test(String(key)) || key === "GradedCase" || key === "RegisterCase") ue = { x: px, z: V.position.z + (V.position.z < 2 ? 1.35 : -1.35) };
       else { const Ce = V.position.x < 0 ? 1.65 : V.position.x > 0 ? -1.65 : 0; ue = { x: V.position.x + Ce, z: pz }; }
       if (Ui(ue.x, ue.z)) return;
       H.path[2] = ue; H.shelf = key; H.slot270 = idx; H.route76 = null;
@@ -35939,9 +35948,13 @@ void main() {
     var restockQ265 = [], stockWaiting274 = null;
     const STAFF_LINES265 = [["Need a hand?", "Ask me anything"], ["Great pick!", "That one's popular"], ["Looking for a set?", "Binders are up front"],
       ["That player's hot", "Prices are climbing"], ["Want it sleeved?", "On the house"], ["New stock today", "Fresh packs in"], ["Good eye!", "Mint corners on that"]];
+    // r295: a shelf turned to run across the shop (the freestanding Shelf5/6) is browsed from its front side.
+    function across295(V) { return V && /^Shelf/.test(V.userData.id295 || "") && Math.abs(Math.cos(V.rotation.y)) > .7; }
+    function acrossSpot295(V, px) { const dz = -Math.cos(V.rotation.y) >= 0 ? 1.35 : -1.35; return { x: px, z: V.position.z + dz }; }
     function staffSpot265(id) {
       const V = pe[id];
       if (!V || !V.visible) return null;
+      if (across295(V)) return { ...acrossSpot295(V, V.position.x + (Math.random() - .5) * 2.4), fx: V.position.x, fz: V.position.z };
       if (String(id).indexOf("Display") === 0 || /^WaxCase/.test(String(id)) || id === "GradedCase" || id === "RegisterCase")
         return { x: V.position.x + (Math.random() - .5) * .6, z: V.position.z + (V.position.z < 2 ? 1.35 : -1.35), fx: V.position.x, fz: V.position.z };
       const o = V.position.x < 0 ? 1.65 : V.position.x > 0 ? -1.65 : 0;
