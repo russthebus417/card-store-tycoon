@@ -672,7 +672,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.10-r288</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.10-r289</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -44831,14 +44831,17 @@ void main() {
       { id: "gym", name: "Home gym", cost: 3000, tier: 3, desc: "Treadmill and weights: you walk 10% faster everywhere." },
       { id: "gradedesk", name: "Home grading desk", cost: 5000, tier: 3, desc: "Sort submissions at home: +5 Grading Mailbox slots." },
       { id: "pool", name: "Pool table", cost: 4000, tier: 4, desc: "Rack 'em up after work." },
-      { id: "garage", name: "Garage", cost: 4000, tier: 4, desc: "A workshop for your car. Unlocks engine tuning and sport tyres." },
+      { id: "carport", name: "Carport", cost: 1500, tier: 2, cars: 1, desc: "A covered spot by the driveway: room for 1 more car." },
+      { id: "garage", name: "Garage", cost: 4000, tier: 4, cars: 1, desc: "A one-car garage beside the house: room for 1 more car." },
       { id: "hottub", name: "Hot tub", cost: 6000, tier: 5, desc: "You come in relaxed: customers wait 5% longer." },
       { id: "gallery", name: "Collector's gallery wall", cost: 8000, tier: 5, space: 60, desc: "+60 personal display spaces in lit frames." },
+      { id: "garage2", name: "Two-bay garage extension", cost: 20000, tier: 6, cars: 2, desc: "Doubles the garage: room for 2 more cars." },
       { id: "trophy", name: "Trophy case", cost: 12000, tier: 6, desc: "Word gets around about your collection: +3% shop traffic." },
       { id: "swimpool", name: "Swimming pool", cost: 60000, tier: 7, desc: "Pool parties for the team: staff mood +5 every morning." },
+      { id: "garage3", name: "Collector car barn", cost: 100000, tier: 8, cars: 3, desc: "A big barn for your car collection: room for 3 more cars." },
       { id: "homevault", name: "Private card vault", cost: 150000, tier: 8, space: 300, desc: "+300 personal display spaces behind a steel door." }
     ];
-    // Car customizing. Looks work on any car; performance parts need the Garage.
+    // Car customizing, done at Gearhead Garage (r289; was the home computer, with performance parts needing a home garage).
     const carMods287 = [
       { id: "paint", name: "Custom paint", cost: 300, kind: "paint", desc: "Pick a new colour." },
       { id: "stripes", name: "Racing stripes", cost: 500, desc: "Two stripes over the hood and roof." },
@@ -44846,10 +44849,10 @@ void main() {
       { id: "tint", name: "Tinted windows", cost: 400, desc: "Dark glass." },
       { id: "spoiler", name: "Rear spoiler", cost: 900, desc: "A wing on the back." },
       { id: "glow", name: "Neon underglow", cost: 1500, kind: "glow", desc: "A glow under the car. Pick its colour." },
-      { id: "tyres", name: "Sport tyres", cost: 2500, garage: true, speed: .05, desc: "+5% driving speed." },
-      { id: "tune1", name: "Engine tune I", cost: 2000, garage: true, speed: .06, desc: "+6% driving speed." },
-      { id: "tune2", name: "Engine tune II", cost: 7000, garage: true, speed: .08, needs: "tune1", desc: "+8% more driving speed." },
-      { id: "tune3", name: "Engine tune III", cost: 20000, garage: true, speed: .1, needs: "tune2", desc: "+10% more driving speed." }
+      { id: "tyres", name: "Sport tyres", cost: 2500, speed: .05, desc: "+5% driving speed." },
+      { id: "tune1", name: "Engine tune I", cost: 2000, speed: .06, desc: "+6% driving speed." },
+      { id: "tune2", name: "Engine tune II", cost: 7000, speed: .08, needs: "tune1", desc: "+8% more driving speed." },
+      { id: "tune3", name: "Engine tune III", cost: 20000, speed: .1, needs: "tune2", desc: "+10% more driving speed." }
     ];
     const carPaints287 = [["Cherry red", "#c63a3a"], ["Midnight blue", "#23345e"], ["Forest green", "#2f6b45"], ["Sunset orange", "#e0762f"], ["Pearl white", "#efefe9"], ["Gloss black", "#1c1d22"], ["Candy purple", "#7b2fd1"], ["Gold flake", "#d8a640"], ["Teal", "#1f8f8a"], ["Hot pink", "#e64f9c"]];
     const glowColors287 = [["Blue", "#3df5ff"], ["Pink", "#ff4fd8"], ["Green", "#6dff7a"], ["Gold", "#ffd45e"], ["Red", "#ff3d5a"]];
@@ -45034,6 +45037,22 @@ void main() {
         for (let i = 0; i < 6; i++) box(house, x, .35 + i * .4, z + 3.02, 3.4, .34, .04, i % 2 ? "#d8d8dc" : "#c4c4ca");
         solid(x, z, 4.5, 6.1); spot("Garage", x, z + 3.8, 1.8);
       }
+      if (homeUp287("carport")) {
+        // over the driveway parking spot (world x -8, z -138 → house-local x 6)
+        const x = 6, z = 13.5;
+        for (const sx of [-1.4, 1.4]) for (const sz of [-2.4, 2.4]) { box(house, x + sx, 1.25, z + sz, .16, 2.5, .16, "#6b6f75"); solid(x + sx, z + sz, .2, .2); }
+        box(house, x, 2.55, z, 3.2, .12, 5.2, "#4a4f57");
+      }
+      if (homeUp287("garage2") || homeUp287("garage3")) {
+        // extra bays west of the garage
+        const bays = (homeUp287("garage2") ? 1 : 0) + (homeUp287("garage3") ? 1 : 0);
+        for (let k = 1; k <= bays; k++) {
+          const x = -W - 2.45 - 4.4 * k, z = -.5, big = k === 2;
+          box(house, x, 1.5, z, 4.4, 3, 6, big ? "#9b6a45" : "#c9c1b2"); box(house, x, 3.05, z, 4.7, .14, 6.3, big ? "#6b2f22" : "#4a4a50");
+          for (let i = 0; i < 6; i++) box(house, x, .35 + i * .4, z + 3.02, 3.4, .34, .04, big ? (i % 2 ? "#b88a5c" : "#a87a4c") : (i % 2 ? "#d8d8dc" : "#c4c4ca"));
+          solid(x, z, 4.5, 6.1);
+        }
+      }
       if (homeUp287("hottub")) {
         const x = -W + 2.5, z = -D - 2.2;
         const tub = new Wt(new Xn(1.1, 1.1, .8, 18), new Gs({ color: "#7a5a3a" })); tub.position.set(x, .4, z); house.add(tub);
@@ -45070,8 +45089,8 @@ void main() {
       return spots;
     }
     // Cars: body style per model plus your custom parts.
-    function buildCar287(car, box) {
-      const a = life82(), c = cars82[a.car] || cars82[0], m = a.mods || {};
+    function buildCar287(car, box, model, mods) {
+      const a = life82(), c = cars82[model ?? a.car] || cars82[0], m = mods || a.mods || {};
       const paint = m.paint || c[3], style = c[5], glass = m.tint ? "#1a1f26" : "#435a6b";
       const wheel = (x, z, r = .33) => {
         const t = new Wt(new Xn(r, r, .28, 14), new Gs({ color: "#24242b" })); t.rotation.z = Math.PI / 2; t.position.set(x, r, z); car.add(t);
@@ -45104,6 +45123,106 @@ void main() {
       if (m.spoiler) { box(car, 0, top - .05 + .3, style === "truck" ? -1.95 : -1.85, 1.7, .08, .4, paint); for (const s of [-.6, .6]) box(car, s, top - .1 + .1, style === "truck" ? -1.95 : -1.85, .08, .35, .1, "#1c1c22"); }
       if (m.glow) { const g = new Wt(new Jn(1.9, .02, 3.6), new Vl({ color: m.glow, transparent: true, opacity: .55 })); g.position.set(0, .04, 0); car.add(g); }
     }
+    // r289: Gearhead Garage, a mechanic shop on the east side of the road (south of the Rally Room), does all
+    // car parts and paint. Bays face the road (west). Building x 11..21, z -139..-129.
+    const MECH289 = { x0: 11, x1: 21, z0: -139, z1: -129, door: { x: 9.6, z: -134 } };
+    function buildMechanic289(root, solids, box) {
+      const { x0, x1, z0, z1 } = MECH289, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, H = 4.2;
+      box(root, cx - 1.5, .05, cz, x1 - x0 + 3, .1, z1 - z0 + 1, "#5a5f63");               // concrete apron
+      for (const [z, dz] of [[z0 + .15, .3], [z1 - .15, .3]]) box(root, cx, H / 2, z, x1 - x0, H, dz, "#c9ccd1");
+      box(root, x1 - .15, H / 2, cz, .3, H, z1 - z0, "#c9ccd1");
+      box(root, cx, H + .1, cz, x1 - x0 + .5, .2, z1 - z0 + .5, "#3c4046");
+      // front (west) wall with two bays: one open with a car on a lift, one with a roll-up door
+      const bayW = 3.6, bayA = cz - 2.3, bayB = cz + 2.3;
+      box(root, x0 + .15, H - .45, cz, .3, .9, z1 - z0, "#c9ccd1");
+      for (const z of [z0 + .35, cz, z1 - .35]) box(root, x0 + .15, (H - .9) / 2, z, .3, H - .9, z === cz ? 1 : .7, "#c9ccd1");
+      for (let i = 0; i < 8; i++) box(root, x0 + .1, .25 + i * .4, bayB, .06, .36, bayW, i % 2 ? "#d9d9de" : "#b9bcc2");
+      box(root, x0 + 1.5, .02 + .06, bayA, 2.8, .04, bayW, "#2f3236");                     // inside floor of the open bay
+      box(root, x1 - .35, (H - .9) / 2, bayA, .05, H - .9, bayW, "#1e2124");
+      for (const s of [-1, 1]) box(root, x0 + 2.3, 1.0, bayA + s * 1.3, .25, 2, .25, "#d8a640");   // lift posts
+      box(root, x0 + 2.3, 1.15, bayA, 2.4, .12, 2.2, "#3a3d42");
+      const lifted = new Ot; lifted.position.set(x0 + 2.3, 1.2, bayA); lifted.rotation.y = Math.PI / 2; lifted.scale.setScalar(.85); root.add(lifted);
+      box(lifted, 0, .65, 0, 1.85, .65, 3.7, "#4d7fb8"); box(lifted, 0, 1.15, -.15, 1.5, .6, 1.85, "#435a6b");
+      // tyre stacks, oil drums, a toolbox and the mechanic
+      for (let i = 0; i < 4; i++) { const t = new Wt(new Xn(.42, .42, .26, 14), new Gs({ color: "#1d1e22" })); t.position.set(x0 - 1.1, .14 + i * .27, z1 - .7); root.add(t); }
+      for (const [dx, col] of [[0, "#c0392b"], [.75, "#2d6be0"]]) { const d = new Wt(new Xn(.32, .32, .95, 12), new Gs({ color: col })); d.position.set(x0 - .9 + dx, .48, z0 + .7); root.add(d); }
+      box(root, x0 + .8, .55, bayA + 1.55, .6, 1.1, .45, "#c0392b");
+      const mech = new Ot; mech.position.set(x0 - .7, 0, cz); mech.rotation.y = -Math.PI / 2; root.add(mech);
+      box(mech, 0, .45, 0, .36, .9, .24, "#2b4a7a"); box(mech, 0, 1.15, 0, .46, .6, .28, "#2b4a7a");
+      const head = new Wt(new ps(.18, 10, 8), new Gs({ color: "#c98d63" })); head.position.y = 1.62; mech.add(head);
+      box(mech, 0, 1.79, .02, .38, .1, .38, "#d8a640");
+      // sign over the bays
+      const tex = signTexture(1024, 200, (g, W, Hh) => {
+        g.fillStyle = "#1c2430"; g.fillRect(0, 0, W, Hh);
+        g.strokeStyle = "#f2b33d"; g.lineWidth = 10; g.strokeRect(8, 8, W - 16, Hh - 16);
+        g.textAlign = "center"; g.textBaseline = "middle";
+        glowText(g, "GEARHEAD GARAGE", W / 2, Hh * .42, "900 92px system-ui, sans-serif", "#ffe39a", "#ff9f1c", 16, W - 80);
+        glowText(g, "PAINT · PARTS · TUNING", W / 2, Hh * .8, "800 34px system-ui, sans-serif", "#9ef0ff", "#3df5ff", 8, W - 120);
+      });
+      signFace(root, 6.6, 1.3, tex, x0 - .02, H + .9, cz, -Math.PI / 2);
+      box(root, x0 + .05, H + .9, cz, .1, 1.45, 6.8, "#1c2430");
+      solids.push([x0, x1, z0, z1]);
+    }
+    function nearMechanic289(p, r = 3.2) { return Math.hypot(p.x - MECH289.door.x, p.z - MECH289.door.z) < r }
+    function mechanic289() {
+      migrate287();
+      const a = life82(), m = a.mods, c = cars82[a.car];
+      const box = customerShell("Gearhead Garage");
+      customerText(box, "Cash " + Pe(w.cash) + " · Working on your " + c[0] + " (speed " + Math.round(carSpeed287() * 10) / 10 + "). To work on another of your cars, drive it here.");
+      const row = (title, sub, btnLabel, fn, disabled, done) => {
+        const r = document.createElement("div");
+        r.style.cssText = "display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:8px 10px;margin:6px 0;border-radius:12px;background:" + (done ? "#2f4a3a" : "#342c46");
+        const t = document.createElement("div");
+        t.innerHTML = "<b></b><div style='opacity:.75;font-size:13px'></div>";
+        t.querySelector("b").textContent = title; t.querySelector("div").textContent = sub;
+        r.append(t);
+        if (btnLabel) { const b = document.createElement("button"); b.className = "mini" + (disabled ? "" : " gold"); b.textContent = btnLabel; b.disabled = !!disabled; b.onclick = fn; r.append(b); }
+        box.append(r);
+      };
+      const redo = () => { df(); if (lifeWorld84) buildLife84(); le.scene.userData.carSpeed88 = carSpeed287(); Et(); mechanic289() };
+      const buy = (cost, fn) => () => { if (cost > 0 && !xs(cost)) { Ue("Not enough cash"); return } fn(); window.cstAudio && window.cstAudio.effect && window.cstAudio.effect("car"); redo() };
+      carMods287.forEach(x => {
+        const owned = !!m[x.id], needPrev = x.needs && !m[x.needs];
+        if (x.kind === "paint" || x.kind === "glow") {
+          const list = x.kind === "paint" ? carPaints287 : glowColors287;
+          row(x.name, x.desc + (owned ? " · Now: " + ((list.find(p => p[1] === m[x.id]) || [""])[0]) : "") + " · " + Pe(x.cost), owned && x.kind === "glow" ? "Remove" : "", () => { delete m[x.id]; redo() }, false, owned);
+          const grid = document.createElement("div");
+          grid.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;margin:-2px 0 8px 10px";
+          list.forEach(([name, col]) => {
+            const b = document.createElement("button");
+            b.title = name;
+            b.style.cssText = "width:34px;height:34px;border-radius:50%;border:3px solid " + (m[x.id] === col ? "#ffd45e" : "#ffffff33") + ";background:" + col;
+            b.onclick = buy(x.cost, () => { m[x.id] = col; Ue(x.name + ": " + name + " · " + Pe(x.cost)) });
+            grid.append(b);
+          });
+          box.append(grid);
+          return;
+        }
+        const sub = x.desc + (needPrev ? " · Needs " + carMods287.find(y => y.id === x.needs).name : "");
+        if (owned) row(x.name, sub, x.speed ? "" : "Remove", () => { delete m[x.id]; redo() }, false, true);
+        else row(x.name, sub, (needPrev ? "🔒 " : "Buy · ") + Pe(x.cost), buy(x.cost, () => { m[x.id] = true; Ue("Fitted: " + x.name) }), needPrev || w.cash < x.cost);
+      });
+      customerButton(box, "Done", closeCustomer);
+    }
+    // r289: you can own several cars. The driveway holds one; a carport and garages add room.
+    function carCap289() { return 1 + homeUps287.reduce((n, u) => n + (u.cars && homeUp287(u.id) ? u.cars : 0), 0) }
+    function syncCar289() {
+      const a = life82();
+      if (!Array.isArray(a.fleet) || !a.fleet.length) a.fleet = [{ m: a.car | 0, mods: a.mods && typeof a.mods === "object" ? a.mods : {} }];
+      a.fleet = a.fleet.filter(f => f && cars82[f.m]);
+      if (!a.fleet.length) a.fleet = [{ m: 0, mods: {} }];
+      a.fleet.forEach(f => { if (!f.mods || typeof f.mods !== "object") f.mods = {}; });
+      a.active = Math.max(0, Math.min(a.fleet.length - 1, a.active | 0));
+      a.car = a.fleet[a.active].m;
+      a.mods = a.fleet[a.active].mods;
+    }
+    // Spare cars park in a row in the front yard, west of the front walk.
+    function spareSpots289(depth) {
+      const a = life82(), out = [];
+      let k = 0;
+      a.fleet.forEach((f, i) => { if (i !== a.active) out.push({ i, x: -18 - 2.8 * k++, z: -150 + depth / 2 + 5.5 }); });
+      return out;
+    }
     function homeUp287(id) { const a = life82(); return !!(a.ups && a.ups[id]) }
     function homeSpaces287() { const a = life82(); return homes82[a.home][2] + homeUps287.reduce((n, u) => n + (u.space && homeUp287(u.id) ? u.space : 0), 0) }
     function homeTraffic287() { const a = w.life82; if (!a) return 0; return (homes82[a.home] || homes82[0])[7] + (a.ups && a.ups.trophy ? .03 : 0) }
@@ -45135,6 +45254,7 @@ void main() {
       }
       if (a && (!a.ups || typeof a.ups !== "object")) a.ups = {};
       if (a && (!a.mods || typeof a.mods !== "object")) a.mods = {};
+      if (a) syncCar289();
       return moved;
     }
     function life82() {
@@ -45208,6 +45328,7 @@ void main() {
           }
         })
       }
+      syncCar289();
       let root = new Ot,
         house = new Ot,
         car = new Ot,
@@ -45745,6 +45866,13 @@ void main() {
       });
       buildCar287(car, box);
       const spots287 = homeFurniture287(house, solids, width, depth, wh, hz, box);
+      buildMechanic289(root, solids, box);
+      const spares289 = spareSpots289(depth).map(sp => {
+        const g = new Ot; g.position.set(sp.x, 0, sp.z); root.add(g);
+        buildCar287(g, box, a.fleet[sp.i].m, a.fleet[sp.i].mods);
+        solids.push([sp.x - 1.0, sp.x + 1.0, sp.z - 1.9, sp.z + 1.9]);
+        return { ...sp, label: "Drive your " + cars82[a.fleet[sp.i].m][0] };
+      });
       car.position.copy(park);
       car.rotation.y = old ? old.car.rotation.y : 0;
       lifeWorld84 = {
@@ -45760,7 +45888,8 @@ void main() {
         deskZ: deskZ + hz,
         booksX: booksX - 14,
         booksZ: booksZ + hz,
-        spots287
+        spots287,
+        spares289
       };
       le.scene.userData.lifeCollision84 = (x, z) => solids.some(r => x + .38 > r[0] && x - .38 < r[1] && z + .38 >
         r[2] && z - .38 < r[3]) || (!driving84 && parkedCarCollision(car, x, z));
@@ -45810,12 +45939,14 @@ void main() {
       if (sbLabel !== null) return sbLabel;
       const upLabel = window.Upstairs ? window.Upstairs.label(p) : null;
       if (upLabel !== null) return upLabel;
+      if (nearMechanic289(p, driving84 ? 4 : 2.6)) return "Gearhead Garage";
       if (driving84 && Math.hypot(p.x + 22, p.z + 76) < 4) return "Park at casino";
       if (driving84 && Math.hypot(p.x - 3.2, p.z + 52) < 5.5) return "Park at convention";
       if (driving84) return p.x > 5.5 && Math.hypot(p.x - 8, p.z + 8) < 2.5 ? "Park at store" : p.x < -5.5 && Math
         .hypot(p.x + 8, p.z + 138) < 2.5 ? "Park at home" : "Exit car";
       if (le.nearWildboundTable(p.x,p.z)) return "Wildbound battle table";
       if (Math.hypot(p.x - l.car.position.x, p.z - l.car.position.z) < 3) return "Enter car";
+      for (const sp of l.spares289 || []) if (Math.hypot(p.x - sp.x, p.z - sp.z) < 2.8) return sp.label;
       if (p.x < -13 && p.x > -31 && p.z < -82 && p.z > -100) {
         if (Math.hypot(p.x + 16, p.z + 85) < 3) return "Casino rewards desk";
         for (let j = 0; j < 4; j++)
@@ -46515,6 +46646,17 @@ void main() {
         return true
       }
       if (homeAction287(label)) return true;
+      if (label === "Gearhead Garage") { mechanic289(); return true }
+      if (label.startsWith("Drive your ")) {
+        const sp = (l.spares289 || []).find(x => x.label === label);
+        if (!sp) return false;
+        const a = life82(), old = cars82[a.car][0];
+        if (Math.hypot(l.car.position.x + 14, l.car.position.z + 140) > 28) { Ue("Bring your " + old + " home first, then swap cars."); return true }
+        a.active = sp.i; syncCar289(); df();
+        buildLife84();   // the new car takes the old one's parking spot; the old one joins the row
+        Ue("Swapped: your " + cars82[a.car][0] + " is parked where your " + old + " was. Tap Enter car to drive it.");
+        return true
+      }
       if (label === "Personal collection") {
         collection82();
         return true
@@ -48104,8 +48246,9 @@ void main() {
       let a = life82(),
         box = customerShell("Home computer");
       const tabs = document.createElement("div");
-      tabs.style.cssText = "display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-bottom:8px";
-      [["homes", "🏠 Homes"], ["ups", "🛋️ Home upgrades"], ["cars", "🚗 Cars"], ["mods", "🔧 Customize"]].forEach(([id, label]) => {
+      tabs.style.cssText = "display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px";
+      if (computerTab287 === "mods") computerTab287 = "cars";
+      [["homes", "🏠 Homes"], ["ups", "🛋️ Upgrades"], ["cars", "🚗 Cars"]].forEach(([id, label]) => {
         const b = document.createElement("button");
         b.className = "mini" + (computerTab287 === id ? " gold" : "");
         b.style.cssText = "min-height:40px;font-size:13px";
@@ -48158,46 +48301,39 @@ void main() {
           if (owned) row(u.name, sub, "", null, true, true);
           else row(u.name, sub, fits ? "Buy · " + Pe(u.cost) : "🔒 " + Pe(u.cost), buy(u.cost, () => { a.ups[u.id] = true; Ue("Installed: " + u.name) }), !fits || w.cash < u.cost);
         });
-      } else if (computerTab287 === "cars") {
-        customerText(box, "Auto marketplace · Your " + cars82[a.car][0] + " trades in for " + Pe(cars82[a.car][2]) + ". Custom parts move to your new car.");
-        cars82.forEach((c, i) => {
-          const cost = c[1] - cars82[a.car][2];
-          const sub = "Top speed " + Math.round(c[4] * 10) / 10 + " · " + c[5];
-          if (i === a.car) row(c[0] + " (yours)", sub, "", null, true, true);
-          else row(c[0], sub, cost < 0 ? "Sell · get " + Pe(-cost) : "Pay " + Pe(cost), () => {
-            if (cost > 0 && !xs(cost)) { Ue("Not enough cash"); return }
-            if (cost < 0) Is(-cost);
-            a.car = i;
-            df();
-            if (lifeWorld84) buildLife84();
-            if (driving84) le.scene.userData.carSpeed88 = carSpeed287();
-            Et();
-            computer82();
-          }, cost > 0 && w.cash < cost);
-        });
       } else {
-        const m = a.mods;
-        customerText(box, "Customize your " + cars82[a.car][0] + ". Driving speed now " + Math.round(carSpeed287() * 10) / 10 + "." + (homeUp287("garage") ? "" : " Performance parts need a Garage (home upgrade)."));
-        carMods287.forEach(x => {
-          const owned = !!m[x.id], needGarage = x.garage && !homeUp287("garage"), needPrev = x.needs && !m[x.needs];
-          if (x.kind === "paint" || x.kind === "glow") {
-            const list = x.kind === "paint" ? carPaints287 : glowColors287;
-            row(x.name, x.desc + (owned ? " · Now: " + ((list.find(p => p[1] === m[x.id]) || [""])[0]) : ""), owned && x.kind === "glow" ? "Remove" : "", () => { delete m[x.id]; df(); if (lifeWorld84) buildLife84(); computer82() }, false, owned);
-            const grid = document.createElement("div");
-            grid.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;margin:-2px 0 8px 10px";
-            list.forEach(([name, col]) => {
-              const b = document.createElement("button");
-              b.title = name;
-              b.style.cssText = "width:34px;height:34px;border-radius:50%;border:3px solid " + (m[x.id] === col ? "#ffd45e" : "#ffffff33") + ";background:" + col;
-              b.onclick = buy(x.cost, () => { m[x.id] = col; Ue(x.name + ": " + name + " · " + Pe(x.cost)) });
-              grid.append(b);
+        // r289: your cars (as many as your driveway, carport and garages hold) and the dealership.
+        const cap = carCap289(), n = a.fleet.length;
+        const parts = f => carMods287.filter(x => f.mods[x.id]).length;
+        customerText(box, "Your cars · " + n + " / " + cap + " spaces (the driveway holds 1; a carport and garages add more). Paint and parts are done at Gearhead Garage, on the east side of the road south of the Rally Room.");
+        a.fleet.forEach((f, i) => {
+          const c = cars82[f.m], active = i === a.active;
+          const sub = "Top speed " + Math.round(c[4] * 10) / 10 + " · " + parts(f) + " custom parts" + (active ? " · the one you drive" : " · parked in the front yard") + " · sells for " + Pe(c[2]);
+          if (active) row(c[0], sub, n > 1 ? "" : "", null, true, true);
+          else {
+            row(c[0], sub, "Sell · " + Pe(c[2]), () => {
+              const j = a.fleet.indexOf(f); if (j < 0) return;
+              a.fleet.splice(j, 1); if (a.active > j) a.active--; syncCar289(); Is(c[2]); df(); if (lifeWorld84) buildLife84(); Et(); Ue("Sold your " + c[0] + " for " + Pe(c[2])); computer82();
             });
-            box.append(grid);
-            return;
           }
-          const sub = x.desc + (needGarage ? " · Needs a Garage" : needPrev ? " · Needs " + carMods287.find(y => y.id === x.needs).name : "");
-          if (owned) row(x.name, sub, x.speed ? "" : "Remove", () => { delete m[x.id]; df(); if (lifeWorld84) buildLife84(); computer82() }, false, true);
-          else row(x.name, sub, (needGarage || needPrev ? "🔒 " : "Buy · ") + Pe(x.cost), buy(x.cost, () => { m[x.id] = true; Ue("Fitted: " + x.name); if (driving84) le.scene.userData.carSpeed88 = carSpeed287() }), needGarage || needPrev || w.cash < x.cost);
+        });
+        customerText(box, n < cap ? "Dealership · you have room for " + (cap - n) + " more car" + (cap - n > 1 ? "s" : "") + "." : "Dealership · no room for another car, so a new one trades in the car you drive (" + Pe(cars82[a.car][2]) + "). Custom parts move to the new car.");
+        cars82.forEach((c, i) => {
+          const sub = "Top speed " + Math.round(c[4] * 10) / 10 + " · " + c[5];
+          if (n < cap) row(c[0], sub, "Buy · " + Pe(c[1]), () => {
+            if (c[1] > 0 && !xs(c[1])) { Ue("Not enough cash"); return }
+            a.fleet.push({ m: i, mods: {} }); df(); if (lifeWorld84) buildLife84(); Et(); Ue("Your new " + c[0] + " is parked in the front yard."); computer82();
+          }, w.cash < c[1]);
+          else {
+            if (i === a.car) return;
+            const cost = c[1] - cars82[a.car][2];
+            row(c[0], sub, cost < 0 ? "Trade · get " + Pe(-cost) : "Trade · pay " + Pe(cost), () => {
+              if (cost > 0 && !xs(cost)) { Ue("Not enough cash"); return }
+              if (cost < 0) Is(-cost);
+              a.fleet[a.active].m = i; syncCar289();
+              df(); if (lifeWorld84) buildLife84(); if (driving84) le.scene.userData.carSpeed88 = carSpeed287(); Et(); computer82();
+            }, cost > 0 && w.cash < cost);
+          }
         });
       }
       customerButton(box, "Back home", backHome84)
@@ -48224,7 +48360,7 @@ void main() {
         Ue(["You sink the 8-ball. Clean game!", "Scratch on the break. Again!", "A three-ball run, then a miss.", "Bank shot off two rails. Nice."][Math.floor(Math.random() * 4)]);
         return true
       }
-      if (label === "Garage") { computer82("mods"); return true }
+      if (label === "Garage") { computer82("cars"); return true }
       if (label === "Relax in the hot tub") { Ue("Ahh. Warm bubbles and quiet. You feel ready for tomorrow."); return true }
       if (label === "Take a swim") { Ue("A few laps in the pool. Refreshing!"); return true }
       if (label === "Private card vault") { collection82(); return true }
