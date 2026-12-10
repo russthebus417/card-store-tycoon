@@ -672,7 +672,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.10-r285</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.10-r288</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -36225,6 +36225,13 @@ void main() {
       const signMat = We("vaultSign281", "#ffffff");
       signMat.map = new zs(cv); signMat.needsUpdate = true;
       Qe(1.3, .3, .03, signMat, 0, 2.72, -.25, g);
+      // r287: level looks. Vault I is a plain safe room; Vault III adds gold trim and lamps.
+      g.userData.sign287 = { cv, x, mat: signMat, lv: -1 };
+      const gold = new Ot, goldM = We("vaultGold287", "#e2b54a");
+      Qe(.08, 2.65, .08, goldM, -.9, 1.32, -.18, gold); Qe(.08, 2.65, .08, goldM, .9, 1.32, -.18, gold);
+      Qe(1.88, .08, .08, goldM, 0, 2.62, -.18, gold);
+      for (const sx of [-1.25, 1.25]) { Qe(.12, .3, .12, goldM, sx, 2.1, -.2, gold); Qe(.16, .16, .16, We("vaultLamp287", "#fff1b8"), sx, 2.32, -.2, gold); }
+      g.add(gold); g.userData.gold287 = gold;
       const room = new Ot;
       g.add(room);
       vaultOuter281 = room;
@@ -36250,6 +36257,17 @@ void main() {
       vault281.visible = !!ae.Vault;
       if (!ae.Vault) { delete Se.vault281; return; }
       vault281.position.set(VAULT_X281, 0, p);
+      const vlv = ae.Vault3 ? 3 : ae.Vault2 ? 2 : 1, sg = vault281.userData.sign287;
+      if (sg && sg.lv !== vlv) {
+        sg.lv = vlv;
+        const x = sg.x;
+        x.fillStyle = vlv === 3 ? "#2a1f0c" : "#1d2129"; x.fillRect(0, 0, 256, 64);
+        x.fillStyle = "#e7c36a"; x.textAlign = "center"; x.textBaseline = "middle";
+        x.font = "bold " + (vlv === 3 ? 26 : 30) + "px system-ui, sans-serif"; x.fillText(["", "SAFE ROOM", "VAULT", "GRAND VAULT"][vlv], 128, 22);
+        x.font = "bold 16px system-ui, sans-serif"; x.fillText("STAFF ONLY", 128, 50);
+        sg.mat.map.needsUpdate = true;
+        vault281.userData.gold287.visible = vlv === 3;
+      }
       vaultOuter281.visible = !(ce.position.z > -.3 && ce.position.z < p + .3 && Math.abs(ce.position.x) < S / 2 + .3);
       Se.vault281 = { id: "vault281", minX: VAULT_X281 - 1.6, maxX: VAULT_X281 + 1.6, minZ: p + .2, maxZ: p + 2.9 };
       const open = staffModels.some(m => { const j = m.userData.job; return m.visible && j && j.kind === "vault" && (j.inside || (j.arrived && (j.greet || 0) > .5) || (j.t < .8 && j.inside)); });
@@ -36611,7 +36629,7 @@ void main() {
           Y = Te.x * Qi.z + Te.z * Oi.z,
           Z = Math.hypot(H, Y);
         Z > 1 && (H /= Z, Y /= Z);
-        let V = e.userData.driving84 ? (e.userData.carSpeed88 || 8.4) : 4.2 * (e.userData.walkMult281 || 1),
+        let V = e.userData.driving84 ? (e.userData.carSpeed88 || 8.4) : 4.2 * (e.userData.walkMult281 || 1) * (e.userData.walkHome287 || 1),
           ue = ce.position.x + H * V * U,
           Ce = ce.position.z + Y * V * U;
         const driving = !!e.userData.driving84;
@@ -37949,6 +37967,7 @@ void main() {
       if (t.where230 && typeof t.where230 === "object" && !Array.isArray(t.where230)) e.where230 = t.where230;
       if (t.upstairs236 && typeof t.upstairs236 === "object" && !Array.isArray(t.upstairs236)) e.upstairs236 = t.upstairs236;
       if (t.loft237 && typeof t.loft237 === "object" && !Array.isArray(t.loft237)) e.loft237 = t.loft237;
+      if (t.lv287) e.lv287 = 1;
       if (t.slots270 && typeof t.slots270 === "object" && !Array.isArray(t.slots270)) e.slots270 = t.slots270;
       if (t.records238 && typeof t.records238 === "object" && !Array.isArray(t.records238)) e.records238 = t.records238;
       if (t.convPay238 && typeof t.convPay238 === "object" && Array.isArray(t.convPay238.paid)) e.convPay238 = t.convPay238;
@@ -38095,7 +38114,7 @@ void main() {
           le.player.rotation.y = 0;
         } else if (r.driving && lifeWorld84) {
           driving84 = true;
-          le.scene.userData.carSpeed88 = [8.4, 11, 16, 21][life82().car] || 8.4;
+          le.scene.userData.carSpeed88 = carSpeed287();
           le.scene.userData.driving84 = true;
           le.player.visible = false;
           le.placePlayer(lifeWorld84.car.position.x, lifeWorld84.car.position.z);
@@ -38290,7 +38309,7 @@ void main() {
       t += (nt("LoyaltyProgram") ? .12 : 0) + (nt("MarketTV") ? .1 : 0) + comfort236() * .3;
       t += nt("VisualExterior2") ? .45 : nt("VisualExterior") ? .2 : 0;
       t += decorBonus76() + .025 * (w.expansions || 0) + .015 * Object.values(w.unlocks || {}).filter(Boolean)
-        .length + .03 * (w.life82?.home || 0);
+        .length + homeTraffic287();
       let e = Ao("traffic"),
         i = po(),
         n = B.customerBasePerMin * 1.08 * (1 + t) * e * (1 + .05 * i);
@@ -38336,17 +38355,18 @@ void main() {
 
     // r281: the card vault holds the most valuable singles in shop stock (worth $50+). They're off the shop floor, so
     // es() leaves them out; a staff member shows them to one customer at a time (world: the "Vault281" fixture).
-    const VAULT_SLOTS281 = 8;
+    const VAULT_SLOTS281 = 8;   // r287: now by level, see vaultSlots287()
+    function vaultSlots287() { return [0, 4, 8, 16][vaultLevel287()] }
     let vaultCache281 = null;
     function vaultCards281() {
       if (!nt("Vault") || !Array.isArray(w.shop)) return [];
       const now = performance.now();
-      if (vaultCache281 && now - vaultCache281.t < 800 && vaultCache281.n === w.shop.length) return vaultCache281.list;
+      if (vaultCache281 && now - vaultCache281.t < 800 && vaultCache281.n === w.shop.length && vaultCache281.k === vaultSlots287()) return vaultCache281.list;
       const held = window.__cstHeld270 || new Map();
       const list = w.shop.filter(c => c && !$e(c) && !c.heldBack && !Pf(c) && !held.has(c.id) && wt(c) >= 50)
-        .map(c => [c, wt(c)]).sort((a, b) => b[1] - a[1]).slice(0, VAULT_SLOTS281).map(x => x[0]);
+        .map(c => [c, wt(c)]).sort((a, b) => b[1] - a[1]).slice(0, vaultSlots287()).map(x => x[0]);
       list.forEach(c => { if (c.unstocked268) delete c.unstocked268; });
-      vaultCache281 = { t: now, n: w.shop.length, list, ids: new Set(list.map(c => c.id)) };
+      vaultCache281 = { t: now, n: w.shop.length, k: vaultSlots287(), list, ids: new Set(list.map(c => c.id)) };
       return list;
     }
     function vaultIds281() { vaultCards281(); return vaultCache281 && nt("Vault") ? vaultCache281.ids : new Set() }
@@ -39247,7 +39267,7 @@ void main() {
     }
 
     function patienceUpgrades() {
-      return (1 + ((nt("Staff2") ? .12 : 0) + (nt("Staff4") ? .18 : 0)) * staffEfficiency() + (nt("VisualLighting") ? .08 : 0) + (nt("Climate") ? .15 : 0) + (nt("RecordPlayer") && window.__cstRecordOn ? .05 : 0)) * (1 + comfort236() * .4);
+      return (1 + (w.life82?.ups?.hottub ? .05 : 0) + ((nt("Staff2") ? .12 : 0) + (nt("Staff4") ? .18 : 0)) * staffEfficiency() + (nt("VisualLighting") ? .08 : 0) + (nt("Climate") ? .15 : 0) + (nt("RecordPlayer") && window.__cstRecordOn ? .05 : 0)) * (1 + comfort236() * .4);
     }
 
     function rollLinePatience(type) {
@@ -39295,11 +39315,11 @@ void main() {
       }
       // r281: VIPs (3%) and high rollers (6%) come in with deep pockets and look at the valuable cards: the vault
       // (one visitor at a time, shown by staff), else the priciest cards on display.
-      const vip = !!window.__cstVipNext || Math.random() < .03, rich = !vip && Math.random() < .06;
+      const vLv287 = vaultLevel287(), vip = !!window.__cstVipNext || Math.random() < (vLv287 >= 3 ? .045 : .03), rich = !vip && Math.random() < (vLv287 >= 3 ? .09 : .06);
       let vaultPick = null;
       if (vip || rich) {
         const vl = vaultCards281(), busy = (le.crowd270 ? le.crowd270() : {}).Vault281;
-        if (vl.length && !busy && Math.random() < (vip ? .7 : .45)) {
+        if (vl.length && !busy && (nt("Staff2") || nt("Staff4") || nt("Staff5") || nt("Staff6")) && Math.random() < (vip ? .7 : .45) + (vLv287 >= 2 ? .1 : 0)) {
           vaultPick = vip ? vl[0] : vl[Math.floor(Math.random() * vl.length)];
           a = "Vault281", r = [vaultPick];
         } else {
@@ -41012,6 +41032,7 @@ void main() {
     }
 
     function Et() {
+      if (le && le.scene) le.scene.userData.walkHome287 = w.life82?.ups?.gym ? 1.1 : 1;
       z("cash").textContent = Pe(w.cash), z("cash") && z("cash").classList.toggle("neg", w.cash < 0), Rf(), z(
         "rentLine") && (z("rentLine").textContent = xf());
       let t = w.packs,
@@ -41887,24 +41908,31 @@ void main() {
     // Upstairs upgrades add comfort points. Comfort (0-1) makes customers pay a little more, wait longer,
     // bring bigger budgets and visit more often, and lifts the shop's mood. The snack bar, arcade and claw
     // machine also take a little money per sale each day.
+    // r287: the loft comes in three levels. Loft I is cheap and opens the fun upgrades (also cheaper now);
+    // Loft II (renovation) and Loft III (penthouse finish) are the late-game steps the bigger upgrades need.
     const upstairsUpgrades236 = [
-      { id: "Upstairs", name: "Upstairs loft", cost: 12000, comfort: 1, desc: "Opens the second floor: the shop grows deeper, with a staircase inside along the left wall up to a big loft to fill." },
-      { id: "LoftDisplays", name: "Loft display cases", cost: 6000, comfort: 1, requires: "Upstairs", desc: "Glass cases, pack shelves and a loft register. Customers upstairs buy your extra stock (cards not on display downstairs), about 8 a day." },
-      { id: "LoftDisplays2", name: "Loft showroom II", cost: 20000, comfort: 2, requires: "LoftDisplays", desc: "More cases and a staffed register. Loft sales double to about 16 a day." },
-      { id: "LoungeSeating", name: "Lounge seating", cost: 2500, comfort: 2, requires: "Upstairs", desc: "Comfy couches and a rug. Customers wait longer in line." },
-      { id: "Jukebox", name: "Jukebox", cost: 1800, comfort: 1, requires: "Upstairs", desc: "Classic tunes in the loft." },
-      { id: "ClawMachine", name: "Prize claw machine", cost: 3200, comfort: 1, takings: .4, requires: "Upstairs", desc: "Takes about $0.40 per sale each day. Try it yourself for $2." },
-      { id: "KidsCorner", name: "Kids' corner", cost: 3500, comfort: 2, requires: "Upstairs", desc: "Play mat and blocks so families stay longer." },
-      { id: "PlayTables", name: "Card play tables", cost: 4000, comfort: 2, requires: "Upstairs", desc: "Two tables for pick-up games. Regulars hang around." },
-      { id: "SnackBar", name: "Snack bar", cost: 5000, comfort: 3, takings: 1.2, requires: "Upstairs", desc: "Snacks and drinks. Takes about $1.20 per sale each day · $10 per day" },
-      { id: "ArcadeCorner", name: "Arcade corner", cost: 6500, comfort: 3, takings: .8, requires: "Upstairs", desc: "Three arcade cabinets. Takes about $0.80 per sale each day · $6 per day" },
-      { id: "RooftopSign", name: "Rooftop neon sign", cost: 9000, comfort: 1, requires: "Upstairs", desc: "A glowing sign on the loft roof. More passers-by come in · $3 per day" },
-      { id: "LoungeSeating2", name: "Collector lounge II", cost: 14000, comfort: 3, requires: "LoungeSeating", desc: "Armchairs, plants and lamps." },
-      { id: "SnackBar2", name: "Café counter II", cost: 18000, comfort: 3, takings: 1.6, requires: "SnackBar", desc: "Espresso, pastries and café tables. Takes $1.60 more per sale · $18 per day" },
-      { id: "ArcadeCorner2", name: "Grand arcade II", cost: 24000, comfort: 3, takings: 1.2, requires: "ArcadeCorner", desc: "Six cabinets and a neon floor. Takes $1.20 more per sale · $12 per day" },
-      { id: "EventStage", name: "Event stage", cost: 40000, comfort: 4, requires: "PlayTables", desc: "A stage for tournament nights. Big crowds and happier regulars · $30 per day" },
-      { id: "VIPLounge", name: "VIP collector suite", cost: 75000, comfort: 5, requires: "LoungeSeating2", desc: "Leather chairs and a gold display case for big spenders · $40 per day" }
+      { id: "Upstairs", name: "Loft I: upstairs loft", cost: 5000, comfort: 1, desc: "Opens the second floor: the shop grows deeper, with a staircase inside along the left wall up to a plain plank loft to fill." },
+      { id: "Jukebox", name: "Jukebox", cost: 800, comfort: 1, requires: "Upstairs", desc: "Classic tunes in the loft." },
+      { id: "LoungeSeating", name: "Lounge seating", cost: 1200, comfort: 2, requires: "Upstairs", desc: "Comfy couches and a rug. Customers wait longer in line." },
+      { id: "ClawMachine", name: "Prize claw machine", cost: 1500, comfort: 1, takings: .4, requires: "Upstairs", desc: "Takes about $0.40 per sale each day. Try it yourself for $2." },
+      { id: "KidsCorner", name: "Kids' corner", cost: 1800, comfort: 2, requires: "Upstairs", desc: "Play mat and blocks so families stay longer." },
+      { id: "PlayTables", name: "Card play tables", cost: 2000, comfort: 2, requires: "Upstairs", desc: "Two tables for pick-up games. Regulars hang around." },
+      { id: "SnackBar", name: "Snack bar", cost: 2800, comfort: 3, takings: 1.2, requires: "Upstairs", desc: "Snacks and drinks. Takes about $1.20 per sale each day · $10 per day" },
+      { id: "ArcadeCorner", name: "Arcade corner", cost: 3500, comfort: 3, takings: .8, requires: "Upstairs", desc: "Three arcade cabinets. Takes about $0.80 per sale each day · $6 per day" },
+      { id: "LoftDisplays", name: "Loft display cases", cost: 4000, comfort: 1, requires: "Upstairs", desc: "Glass cases, pack shelves and a loft register. Customers upstairs buy your extra stock (cards not on display downstairs), about 8 a day." },
+      { id: "RooftopSign", name: "Rooftop neon sign", cost: 4500, comfort: 1, requires: "Upstairs", desc: "A glowing sign on the loft roof. More passers-by come in · $3 per day" },
+      { id: "LoftReno", name: "Loft II: renovation", cost: 15000, comfort: 2, requires: "Upstairs", desc: "Hardwood floors, wood panelling, pendant lights and plants. Needed for the II upgrades." },
+      { id: "LoftDisplays2", name: "Loft showroom II", cost: 14000, comfort: 2, requires: ["LoftDisplays", "LoftReno"], desc: "More cases and a staffed register. Loft sales double to about 16 a day." },
+      { id: "LoungeSeating2", name: "Collector lounge II", cost: 9000, comfort: 3, requires: ["LoungeSeating", "LoftReno"], desc: "Armchairs, plants and lamps." },
+      { id: "SnackBar2", name: "Café counter II", cost: 11000, comfort: 3, takings: 1.6, requires: ["SnackBar", "LoftReno"], desc: "Espresso, pastries and café tables. Takes $1.60 more per sale · $18 per day" },
+      { id: "ArcadeCorner2", name: "Grand arcade II", cost: 14000, comfort: 3, takings: 1.2, requires: ["ArcadeCorner", "LoftReno"], desc: "Six cabinets and a neon floor. Takes $1.20 more per sale · $12 per day" },
+      { id: "LoftPenthouse", name: "Loft III: penthouse finish", cost: 40000, comfort: 3, requires: "LoftReno", desc: "A marble floor, gold trim, big arched windows and chandeliers. Needed for the event stage and the VIP suite." },
+      { id: "EventStage", name: "Event stage", cost: 28000, comfort: 4, requires: ["PlayTables", "LoftPenthouse"], desc: "A stage for tournament nights. Big crowds and happier regulars · $30 per day" },
+      { id: "VIPLounge", name: "VIP collector suite", cost: 50000, comfort: 5, requires: ["LoungeSeating2", "LoftPenthouse"], desc: "Leather chairs and a gold display case for big spenders · $40 per day" }
     ];
+    // r287: an upgrade's "requires" can be one id or a list of ids.
+    function reqOk287(r) { return !r || (Array.isArray(r) ? r.every(id => nt(id)) : nt(r)) }
+    function reqMissing287(r) { return (Array.isArray(r) ? r : [r]).filter(id => id && !nt(id)) }
     const comfortMax236 = upstairsUpgrades236.reduce((n, u) => n + u.comfort, 0);
     function comfortPoints236() {
       return upstairsUpgrades236.reduce((n, u) => n + (w.unlocks && w.unlocks[u.id] ? u.comfort : 0), 0)
@@ -41952,12 +41980,18 @@ void main() {
     businessUpgrades.push(...upstairsUpgrades236);
     // r281: the card vault. A locked room off the back wall that holds the shop's most valuable singles. Cards in it
     // can't be stolen in a robbery; a staff member takes one customer back at a time to see them.
-    businessUpgrades.push({ id: "Vault", name: "Card vault", cost: 18000, requires: "Staff2",
-      desc: "A locked room for your " + 8 + " most valuable cards. Robbers can't touch it; staff take big spenders back one at a time · $8 per day" });
+    // r287: three vault levels. Vault I is cheap and needs no staff (it keeps cards safe; showings need floor staff).
+    businessUpgrades.push({ id: "Vault", name: "Vault I: card safe room", cost: 3500,
+      desc: "A small locked room off the back wall for your 4 most valuable cards ($50+). Robbers can't touch it. With floor staff, big spenders get shown in one at a time · $3 per day" },
+      { id: "Vault2", name: "Vault II: strongroom", cost: 10000, requires: "Vault",
+      desc: "A steel strongroom for your 8 most valuable cards, and big spenders ask to see it more often · $6 per day" },
+      { id: "Vault3", name: "Vault III: grand vault", cost: 28000, requires: ["Vault2", "Staff2"],
+      desc: "A gold-trimmed grand vault for your 16 most valuable cards. More VIPs and high rollers visit the shop · $12 per day" });
+    function vaultLevel287() { return nt("Vault3") ? 3 : nt("Vault2") ? 2 : nt("Vault") ? 1 : 0 }
 
     // ── Running costs, staff mood and log-in rewards (r219) ─────────────────
     const upkeep219 = { Sign: 2, Ads: 12, AdSocial: 25, AdRegional: 55, Booth: 90, LoyaltyProgram: 8, Climate: 4,
-      SnackBar: 10, SnackBar2: 18, ArcadeCorner: 6, ArcadeCorner2: 12, RooftopSign: 3, EventStage: 30, VIPLounge: 40, Vault: 8 };
+      SnackBar: 10, SnackBar2: 18, ArcadeCorner: 6, ArcadeCorner2: 12, RooftopSign: 3, EventStage: 30, VIPLounge: 40, Vault: 3, Vault2: 3, Vault3: 6 };
     const adIds219 = ["Sign", "Ads", "AdSocial", "AdRegional", "Booth"];
     const wages219 = { Staff1: 12, Staff2: 22, Staff3: 28, Staff4: 26, Staff5: 18, Staff6: 18 };
     function biz() {
@@ -42238,7 +42272,7 @@ void main() {
       (B.stockroom || []).concat(B.security || []).forEach(n => add("Storage & security", n));
       visualUpgrades.forEach(n => add(/Exterior/.test(n.id) ? "Building & expansion" : /Displays|Lighting/.test(n
         .id) ? "Displays & lighting" : "Interior & decor", n));
-      businessUpgrades.forEach(n => add(upstairsUpgrades236.includes(n) ? "Upstairs" : n.id === "Vault" ? "Storage & security" : n.id.startsWith("Staff") || n.id === "BreakRoom" ? "Employees" : ["Register2", "WildboundTable", "Sleeves", "Climate", "MarketTV", "RecordPlayer", "GradeRush"].includes(n.id) ? "Equipment" : "Advertising", n));
+      businessUpgrades.forEach(n => add(upstairsUpgrades236.includes(n) ? "Upstairs" : /^Vault/.test(n.id) ? "Storage & security" : n.id.startsWith("Staff") || n.id === "BreakRoom" ? "Employees" : ["Register2", "WildboundTable", "Sleeves", "Climate", "MarketTV", "RecordPlayer", "GradeRush"].includes(n.id) ? "Equipment" : "Advertising", n));
       const ownedOf = n => n.id !== "Expansion" && (nt(n.id) || du(n.id));
       const nameOf = id => (businessUpgrades.concat(B.upgrades, visualUpgrades, B.stockroom || [], B.security || []).find(u => u.id === id) || {}).name || id;
       const costs = dailyCosts(), costTotal = costs.reduce((sum, row) => sum + row.amt, 0);
@@ -42269,20 +42303,20 @@ void main() {
         const c = comfort236();
         t += '<div class="mgmt-mood"><div><strong>Customer happiness · ' + Math.round(c * 100) + '%</strong><div class="mood-bar"><i style="width:' + Math.round(c * 100) + '%;background:' + (c >= .6 ? '#3ddc97' : c >= .3 ? '#f2c14e' : '#ff9ad5') +
           '"></i></div><div class="muted">Right now customers pay +' + Math.round(c * 12) + '%, wait ' + Math.round(c * 40) + '% longer, bring ' + Math.round(c * 15) + '% bigger budgets and come ' + Math.round(c * 30) + '% more often. Comfort ' + comfortPoints236() + ' / ' + comfortMax236 + '.' +
-          (nt("Upstairs") ? ' Walk up the outdoor stairs on the right side of the shop to visit the loft.' : '') + '</div></div></div>'
+          (nt("Upstairs") ? ' Take the staircase along the left wall of the shop to visit the loft (Loft ' + (nt("LoftPenthouse") ? 'III' : nt("LoftReno") ? 'II' : 'I') + ').' : '') + '</div></div></div>'
       }
       if (managementTab === "Advertising") t += '<p class="hint">Ads cost a little each day. Pause a campaign to stop its cost and its traffic.</p>';
       const list = groups[managementTab].slice().sort((a, b) => (ownedOf(a) - ownedOf(b)) || a.cost - b.cost);
       t += '<div class="mgmt-grid">';
       list.forEach(n => {
         const owned = ownedOf(n),
-          locked = !owned && n.requires && !nt(n.requires),
+          locked = !owned && n.requires && !reqOk287(n.requires),
           available = !owned && !locked && w.cash >= n.cost,
           upkeep = upkeep219[n.id] || wages219[n.id] || 0;
         let action;
         if (owned && adIds219.includes(n.id)) action = '<button class="mini ' + (biz().adsPaused[n.id] ? 'gold' : '') + '" data-adtoggle="' + n.id + '">' + (biz().adsPaused[n.id] ? 'Resume' : 'Pause') + '</button>';
         else if (owned) action = '<span class="mgmt-owned">✓ Owned</span>';
-        else if (locked) action = '<span class="muted">Needs ' + nameOf(n.requires) + '</span>';
+        else if (locked) action = '<span class="muted">Needs ' + reqMissing287(n.requires).map(nameOf).join(" + ") + '</span>';
         else action = '<button class="mini gold" data-upgrade="' + n.id + '" ' + (available ? '' : 'disabled') + '>' + (available ? 'Buy · ' + Pe(n.cost) : 'Need ' + Pe(n.cost - w.cash) + ' more') + '</button>';
         t += '<div class="mgmt-tile' + (owned ? ' owned' : '') + (locked ? ' locked' : '') + (owned && biz().adsPaused[n.id] ? ' paused' : '') + '"><strong>' + n.name + '</strong><div class="muted">' + n.desc + '</div><div class="mgmt-foot"><span class="mgmt-price">' +
           (owned ? '' : Pe(n.cost)) + (upkeep ? ' <em>' + Pe(upkeep) + '/day</em>' : '') + '</span>' + action + '</div></div>'
@@ -43140,7 +43174,7 @@ void main() {
     function I1(t) {
       let business = businessUpgrades.find(v => v.id === t);
       if (business) {
-        if (nt(t) || (business.requires && !nt(business.requires)) || !xs(business.cost)) return;
+        if (nt(t) || (business.requires && !reqOk287(business.requires)) || !xs(business.cost)) return;
         w.unlocks[t] = true;
         if (t === "Upstairs") le.applyUnlocks(w.unlocks, w.expansions || 0);
         Et();
@@ -43236,7 +43270,7 @@ void main() {
     }
 
     // r275: grading runs through the mailbox. Mailbox Express (GradePro) and Mailbox Priority (GradeRush) upgrade it.
-    function gradeSlots275() { return nt("GradeRush") ? 30 : nt("GradePro") ? B.gradeSlotsPro : B.gradeSlots }
+    function gradeSlots275() { return (nt("GradeRush") ? 30 : nt("GradePro") ? B.gradeSlotsPro : B.gradeSlots) + (w.life82?.ups?.gradedesk ? 5 : 0) }
     function gradeSpeed275() { return nt("GradeRush") ? .25 : nt("GradePro") ? .5 : 1 }
     function Df() {
       return !!(nt("GradeStation") || nt("GradePro"))
@@ -44762,25 +44796,354 @@ void main() {
         drive83(true)
       }), ct(z("eodOverlay"), !0), Rf(), le.setTimeOfDay && le.setTimeOfDay(1, !0), Rt()
     }
+    // r287: nine homes of different sizes and builds (was four), more cars, home upgrades and car customizing.
+    // homes82 entry: [name, price, display spaces, wall colour, width, depth, style, traffic bonus]
     const homes82 = [
-        ["Starter apartment", 0, 12, "#7b6759"],
-        ["Townhouse", 18000, 36, "#557c88"],
-        ["Luxury home", 125000, 100, "#c1a16c"],
-        ["Collector mansion", 750000, 300, "#b59cba"]
+        ["Starter apartment", 0, 12, "#7b6759", 8, 9, "apartment", 0],
+        ["Garden cottage", 2500, 18, "#d9c9a3", 9, 9, "cottage", .01],
+        ["Brick bungalow", 5000, 24, "#a5583f", 11, 9, "bungalow", .02],
+        ["Townhouse", 9000, 36, "#557c88", 10, 11, "townhouse", .03],
+        ["Craftsman house", 16000, 54, "#6f8a5b", 12, 12, "craftsman", .045],
+        ["Modern villa", 28000, 80, "#e9e6df", 14, 12, "modern", .06],
+        ["Luxury home", 55000, 100, "#c1a16c", 14, 14, "luxury", .07],
+        ["Lakeside lodge", 300000, 180, "#8a5a36", 15, 14, "lodge", .08],
+        ["Collector mansion", 750000, 300, "#b59cba", 16, 16, "mansion", .09]
       ],
+      // [name, price, trade-in, colour, speed, body style]
       cars82 = [
-        ["Rusty clunker", 0, 350, "#8c593c"],
-        ["Used sedan", 4500, 3200, "#647a9b"],
-        ["Sports coupe", 35000, 26000, "#c64747"],
-        ["Supercar", 250000, 185000, "#e9b84b"]
+        ["Rusty clunker", 0, 350, "#8c593c", 8.4, "sedan"],
+        ["Used sedan", 2500, 1800, "#647a9b", 11, "sedan"],
+        ["Pickup truck", 6000, 4200, "#3f6b4a", 12.5, "truck"],
+        ["Sports coupe", 15000, 10500, "#c64747", 16, "coupe"],
+        ["Electric GT", 35000, 24500, "#2f3e5c", 18.5, "coupe"],
+        ["Supercar", 250000, 185000, "#e9b84b", 21, "super"],
+        ["Hypercar", 900000, 660000, "#7b2fd1", 24, "super"]
       ];
-
+    // Home upgrades, bought on the home computer. "tier" is the smallest home with room for it; every later
+    // home has room too, and owned upgrades move with you.
+    const homeUps287 = [
+      { id: "shelves", name: "Wall card shelves", cost: 400, tier: 0, space: 12, desc: "+12 personal display spaces." },
+      { id: "coffee", name: "Coffee machine", cost: 250, tier: 0, desc: "You bring coffee in: staff mood +3 every morning." },
+      { id: "tv", name: "Big-screen TV and couch", cost: 1200, tier: 1, desc: "Watch today's games from the couch." },
+      { id: "cabinet", name: "Glass display cabinet", cost: 2500, tier: 2, space: 24, desc: "+24 personal display spaces." },
+      { id: "arcade", name: "Arcade cabinet", cost: 1500, tier: 2, desc: "Your own arcade machine. Chase a high score." },
+      { id: "records", name: "Home record player", cost: 700, tier: 2, desc: "Plays the records you own from Russ Records while you're home." },
+      { id: "gym", name: "Home gym", cost: 3000, tier: 3, desc: "Treadmill and weights: you walk 10% faster everywhere." },
+      { id: "gradedesk", name: "Home grading desk", cost: 5000, tier: 3, desc: "Sort submissions at home: +5 Grading Mailbox slots." },
+      { id: "pool", name: "Pool table", cost: 4000, tier: 4, desc: "Rack 'em up after work." },
+      { id: "garage", name: "Garage", cost: 4000, tier: 4, desc: "A workshop for your car. Unlocks engine tuning and sport tyres." },
+      { id: "hottub", name: "Hot tub", cost: 6000, tier: 5, desc: "You come in relaxed: customers wait 5% longer." },
+      { id: "gallery", name: "Collector's gallery wall", cost: 8000, tier: 5, space: 60, desc: "+60 personal display spaces in lit frames." },
+      { id: "trophy", name: "Trophy case", cost: 12000, tier: 6, desc: "Word gets around about your collection: +3% shop traffic." },
+      { id: "swimpool", name: "Swimming pool", cost: 60000, tier: 7, desc: "Pool parties for the team: staff mood +5 every morning." },
+      { id: "homevault", name: "Private card vault", cost: 150000, tier: 8, space: 300, desc: "+300 personal display spaces behind a steel door." }
+    ];
+    // Car customizing. Looks work on any car; performance parts need the Garage.
+    const carMods287 = [
+      { id: "paint", name: "Custom paint", cost: 300, kind: "paint", desc: "Pick a new colour." },
+      { id: "stripes", name: "Racing stripes", cost: 500, desc: "Two stripes over the hood and roof." },
+      { id: "rims", name: "Chrome rims", cost: 600, desc: "Shiny wheels." },
+      { id: "tint", name: "Tinted windows", cost: 400, desc: "Dark glass." },
+      { id: "spoiler", name: "Rear spoiler", cost: 900, desc: "A wing on the back." },
+      { id: "glow", name: "Neon underglow", cost: 1500, kind: "glow", desc: "A glow under the car. Pick its colour." },
+      { id: "tyres", name: "Sport tyres", cost: 2500, garage: true, speed: .05, desc: "+5% driving speed." },
+      { id: "tune1", name: "Engine tune I", cost: 2000, garage: true, speed: .06, desc: "+6% driving speed." },
+      { id: "tune2", name: "Engine tune II", cost: 7000, garage: true, speed: .08, needs: "tune1", desc: "+8% more driving speed." },
+      { id: "tune3", name: "Engine tune III", cost: 20000, garage: true, speed: .1, needs: "tune2", desc: "+10% more driving speed." }
+    ];
+    const carPaints287 = [["Cherry red", "#c63a3a"], ["Midnight blue", "#23345e"], ["Forest green", "#2f6b45"], ["Sunset orange", "#e0762f"], ["Pearl white", "#efefe9"], ["Gloss black", "#1c1d22"], ["Candy purple", "#7b2fd1"], ["Gold flake", "#d8a640"], ["Teal", "#1f8f8a"], ["Hot pink", "#e64f9c"]];
+    const glowColors287 = [["Blue", "#3df5ff"], ["Pink", "#ff4fd8"], ["Green", "#6dff7a"], ["Gold", "#ffd45e"], ["Red", "#ff3d5a"]];
+    // r287: how each home is built. wh = wall height; roof "flat" or "gable" (rise = roof height).
+    const HOME_STYLE287 = {
+      apartment: { wh: 3.3, roof: "flat", roofCol: "#3b3b40", floor: "#9c8a74", rug: "#6b4f4f", door: "#4b3a30", trim: "#5a4a40" },
+      cottage: { wh: 3.0, roof: "gable", rise: 2.2, roofCol: "#7a3b2a", floor: "#b38d68", rug: "#7a8f5a", door: "#3f6b4a", trim: "#f2efe6", chimney: true, flowers: true },
+      bungalow: { wh: 3.0, roof: "gable", rise: 1.0, roofCol: "#3d3a38", floor: "#a77d58", rug: "#8a4b3a", door: "#2d4a5c", trim: "#efe6d6", wide: true },
+      townhouse: { wh: 4.4, roof: "gable", rise: 1.4, roofCol: "#2f3338", floor: "#b38d68", rug: "#3d5a6b", door: "#7a2c2c", trim: "#efefea", upper: true },
+      craftsman: { wh: 3.3, roof: "gable", rise: 1.6, roofCol: "#4a3b30", floor: "#9a6b46", rug: "#7a5a3a", door: "#6b3f22", trim: "#e8dcc0", porch: true, chimney: true },
+      modern: { wh: 3.6, roof: "flat", roofCol: "#d8d6d0", floor: "#d9d4ca", rug: "#3a3f47", door: "#2b2d31", trim: "#2b2d31", glass: true },
+      luxury: { wh: 3.6, roof: "gable", rise: 1.6, roofCol: "#51484a", floor: "#c8b08a", rug: "#6b2a3a", door: "#3a2418", trim: "#f5efe0", porch: true, columns: true },
+      lodge: { wh: 3.6, roof: "gable", rise: 2.6, roofCol: "#3b4a3a", floor: "#8a6440", rug: "#8a3a2a", door: "#4a2e18", trim: "#5a3a22", logs: true, chimney: true, porch: true },
+      mansion: { wh: 4.4, roof: "gable", rise: 1.8, roofCol: "#433a4a", floor: "#d6c4a6", rug: "#4a2a5a", door: "#2a1a12", trim: "#f2ead8", towers: true, columns: true, porch: true, upper: true }
+    };
+    function houseExterior287(house, roof, cut, solids, h, hs, width, depth, wh, hz, box) {
+      // roof
+      if (hs.roof === "flat") {
+        box(roof, 0, wh + .1, 0, width + .3, .2, depth + .3, hs.roofCol);
+        for (const s of [-1, 1]) {
+          box(roof, s * (width / 2 + .1), wh + .4, 0, .2, .4, depth + .3, hs.trim);
+          box(roof, 0, wh + .4, s * (depth / 2 + .1), width + .3, .4, .2, hs.trim);
+        }
+        if (h[6] === "apartment") { box(roof, width / 4, wh + .55, -depth / 4, 1.4, .7, 1.2, "#8a8d93"); box(roof, -width / 5, wh + .45, depth / 5, .8, .5, .8, "#7a7d83"); }
+      } else {
+        const rise = hs.rise, half = width / 2 + .35, angle = Math.atan2(rise, half), slope = Math.hypot(half, rise);
+        for (const sgn of [-1, 1]) {
+          const panel = box(roof, sgn * half / 2, wh + .08 + rise / 2, 0, slope, .22, depth + .7, hs.roofCol);
+          panel.rotation.z = -sgn * angle;
+        }
+        box(roof, 0, wh + rise + .12, 0, .3, .14, depth + .74, hs.trim);
+        for (const [sd, z] of [["north", -depth / 2], ["south", depth / 2]]) {
+          const [group] = cut.walls[sd];
+          const steps = 18;
+          for (let j = 0; j < steps; j++) {
+            const y = (j + .5) * rise / steps;
+            box(group, 0, wh + y, z, width * (1 - y / rise), rise / steps + .005, .2, h[3]);
+          }
+        }
+      }
+      if (hs.chimney) box(roof, width / 4, wh + (hs.rise || 0) * .6 + .7, -depth / 5, .8, (hs.rise || 0) + 1.6, .8, hs.logs ? "#6b6b6b" : "#8a4a3a");
+      cut.roofPieces = roof.children;
+      // windows on the outside faces of the walls
+      const glass = hs.glass ? "#9fd0e6" : "#cfe6ef";
+      const win = (sd, x, z, along, ww, wy, hh) => {
+        const [group] = cut.walls[sd];
+        const n = sd === "north" ? -1 : sd === "south" ? 1 : sd === "west" ? -1 : 1;
+        if (along === "x") {
+          box(group, x, wy, z + n * .13, ww, hh, .04, glass);
+          box(group, x, wy - hh / 2 - .06, z + n * .15, ww + .2, .1, .08, hs.trim);
+          if (!hs.glass) box(group, x, wy, z + n * .16, .06, hh, .03, hs.trim);
+          if (hs.flowers && sd === "south") for (let i = 0; i < 4; i++) box(group, x - ww / 2 + .2 + i * (ww - .4) / 3, wy - hh / 2 - .02, z + n * .3, .2, .16, .16, ["#e74c3c", "#f1c40f", "#ff7fc8", "#9b59b6"][i]);
+        } else {
+          box(group, x + n * .13, wy, z, .04, hh, ww, glass);
+          box(group, x + n * .15, wy - hh / 2 - .06, z, .08, .1, ww + .2, hs.trim);
+          if (!hs.glass) box(group, x + n * .16, wy, z, .03, hh, .06, hs.trim);
+        }
+      };
+      const rows = hs.upper ? [1.5, wh - 1.05] : [hs.glass ? 1.55 : 1.65];
+      const hh = hs.glass ? 2.2 : 1.1, ww = hs.glass ? Math.min(3.2, width / 3) : 1.3;
+      for (const wy of rows) {
+        for (const fx of hs.glass ? [0] : [-.25, .25]) win("north", fx * width, -depth / 2, "x", hs.glass ? width * .6 : ww, wy, hh);
+        for (const sd of ["west", "east"]) for (const fz of depth >= 12 ? [-.28, .05, .32] : [-.22, .22]) win(sd, (sd === "west" ? -1 : 1) * width / 2, fz * depth, "z", hs.glass ? Math.min(3, depth / 4) : ww, wy, hh);
+        if (side287(width) >= 1.7) for (const sgn of [-1, 1]) win("south", sgn * (width + 2.4) / 4, depth / 2, "x", Math.min(ww, side287(width) - .5), wy, hh);
+      }
+      if (hs.upper) for (const sd of ["north", "south", "west", "east"]) {
+        const [group] = cut.walls[sd], n = sd === "north" || sd === "west" ? -1 : 1;
+        if (sd === "north" || sd === "south") box(group, 0, 2.55, n * (depth / 2 + .13), width + .1, .14, .06, hs.trim);
+        else box(group, n * (width / 2 + .13), 2.55, 0, .06, .14, depth + .1, hs.trim);
+      }
+      if (hs.logs) for (const sd of ["north", "south", "west", "east"]) {
+        const [group] = cut.walls[sd], n = sd === "north" || sd === "west" ? -1 : 1;
+        for (let y = .35; y < wh; y += .4) {
+          if (sd === "north") box(group, 0, y, n * (depth / 2 + .12), width + .2, .07, .05, "#5a3a22");
+          else if (sd === "south") for (const sgn of [-1, 1]) box(group, sgn * (width + 2.4) / 4, y, depth / 2 + .12, side287(width), .07, .05, "#5a3a22");
+          else box(group, n * (width / 2 + .12), y, 0, .05, .07, depth + .2, "#5a3a22");
+        }
+      }
+      // corner trim
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+        const [group] = cut.walls[sz > 0 ? "south" : "north"];
+        box(group, sx * (width / 2 + .02), wh / 2, sz * (depth / 2 + .02), .28, wh, .28, hs.trim);
+      }
+      // front porch (floor in the house group, posts and porch roof on the front wall group)
+      const [front] = cut.walls.south;
+      if (hs.porch) {
+        const pw = Math.min(width - 1, hs.columns ? 7 : 6), pd = 1.9, pz = depth / 2 + pd / 2;
+        box(house, 0, .06, pz, pw, .12, pd, hs.logs ? "#7a5233" : "#b9ad9a");
+        for (const sgn of [-1, 1]) {
+          const px = sgn * (pw / 2 - .25), pzz = depth / 2 + pd - .25;
+          if (hs.columns) { const col = new Wt(new Xn(.2, .24, wh - .2, 12), new Gs({ color: "#f5f1e6" })); col.position.set(px, (wh - .2) / 2 + .12, pzz); front.add(col); }
+          else box(front, px, (wh - .3) / 2 + .12, pzz, .22, wh - .3, .22, hs.logs ? "#5a3a22" : hs.trim);
+          solids.push([px - 14 - .25, px - 14 + .25, pzz + hz - .25, pzz + hz + .25]);
+        }
+        const pr = box(front, 0, wh - .05, pz, pw + .4, .16, pd + .3, hs.roofCol);
+        pr.rotation.x = .12;
+        if (hs.columns) box(front, 0, wh + .35, depth / 2 + pd, pw * .5, .7, .12, hs.trim);
+      }
+      // mansion towers
+      if (hs.towers) for (const sgn of [-1, 1]) {
+        const [group] = cut.walls.south;
+        // towers stand just in front of the front corners, so they never reach the sidewalk
+        const tx = sgn * (width / 2 - 1.0), tz = depth / 2 + 1.05;
+        const tw = new Wt(new Xn(1.0, 1.0, wh + 1.6, 16), new Gs({ color: h[3] })); tw.position.set(tx, (wh + 1.6) / 2, tz); group.add(tw);
+        const cone = new Wt(new Ga(1.25, 2.2, 16), new Gs({ color: hs.roofCol })); cone.position.set(tx, wh + 1.6 + 1.1, tz); group.add(cone);
+        for (const yy of [1.6, wh]) box(group, tx, yy, tz + .98, .5, .9, .05, glass);
+        solids.push([tx - 14 - 1.0, tx - 14 + 1.0, tz + hz - 1.0, tz + hz + 1.0]);
+      }
+    }
+    function side287(width) { return (width - 2.4) / 2 }
+    // Home upgrades placed in the house. Positions are measured from the walls so they fit every home that
+    // has room for them. Returns the spots you can use, in world coordinates.
+    function homeFurniture287(house, solids, width, depth, wh, hz, box) {
+      const W = width / 2, D = depth / 2, spots = [];
+      const solid = (x, z, dx, dz) => solids.push([x - 14 - dx / 2, x - 14 + dx / 2, z + hz - dz / 2, z + hz + dz / 2]);
+      const spot = (label, x, z, r = 1.6) => spots.push({ label, x: x - 14, z: z + hz, r });
+      const cardCols = ["#e74c3c", "#3498db", "#f1c40f", "#2ecc71", "#9b59b6", "#e67e22"];
+      if (homeUp287("shelves")) {
+        const x = -W + .3, z = .6;
+        box(house, x, 1.0, z, .35, 1.9, 2, "#6b4a33");
+        for (let r = 0; r < 3; r++) { box(house, x + .05, .45 + r * .55, z, .34, .04, 1.9, "#8a6446"); for (let k = 0; k < 5; k++) box(house, x + .19, .64 + r * .55, z - .76 + k * .38, .02, .32, .24, cardCols[(k + r) % 6]); }
+        solid(x, z, .45, 2.1);
+      }
+      if (homeUp287("coffee")) {
+        const x = -W + .45, z = D - 1.05;
+        box(house, x, .45, z, .6, .9, 1.0, "#d9d2c5"); box(house, x, .92, z, .64, .05, 1.04, "#3a3a3f");
+        box(house, x - .05, 1.15, z - .2, .36, .42, .3, "#22252b"); box(house, x + .05, 1.0, z + .25, .1, .12, .1, "#f4f1ea");
+        solid(x, z, .7, 1.1); spot("Make coffee", x + .7, z, 1.1);
+      }
+      if (homeUp287("tv")) {
+        const tx = W - .14, z = .3;
+        box(house, W - .4, .3, z, .45, .5, 1.9, "#2a2a30"); box(house, tx, 1.45, z, .07, .95, 1.7, "#111216"); box(house, tx - .04, 1.45, z, .01, .82, 1.55, "#3d6f9e");
+        const cx = W - 2.6;
+        box(house, cx, .35, z, .9, .45, 2.1, "#5a6b8a"); box(house, cx - .35, .7, z, .2, .7, 2.1, "#4d5d7a");
+        for (const s of [-1, 1]) box(house, cx, .55, z + s * 1.0, .9, .55, .18, "#4d5d7a");
+        solid(W - .4, z, .5, 2); solid(cx, z, 1, 2.2); spot("Watch TV", cx + .9, z, 1.3);
+      }
+      if (homeUp287("cabinet")) {
+        const x = Math.min(2.5, W - 2.4), z = D - .45;
+        box(house, x, 1.0, z, 1.8, 2.0, .5, "#3b2a22");
+        const g = new Wt(new Jn(1.62, 1.7, .05), new Gs({ color: "#cfefff", transparent: true, opacity: .35 })); g.position.set(x, 1.05, z - .27); house.add(g);
+        for (let r = 0; r < 3; r++) for (let k = 0; k < 4; k++) box(house, x - .6 + k * .4, .5 + r * .55, z - .15, .26, .36, .02, cardCols[(k * 2 + r) % 6]);
+        solid(x, z, 1.9, .6);
+      }
+      if (homeUp287("arcade")) {
+        const x = -W + .55, z = -D + 3.3;
+        box(house, x, .9, z, .75, 1.8, .8, "#2b1d48"); box(house, x + .38, 1.25, z, .02, .5, .6, "#3df5ff"); box(house, x + .4, .95, z, .2, .08, .6, "#ff4fd8");
+        box(house, x, 1.75, z, .78, .2, .82, "#ffd45e");
+        solid(x, z, .85, .9); spot("Play arcade", x + .9, z, 1.2);
+      }
+      if (homeUp287("records")) {
+        const x = -W + 3.1, z = -D + .45;
+        box(house, x, .35, z, .8, .7, .5, "#5a3a26"); box(house, x, .73, z, .5, .06, .4, "#1c1c22");
+        const plat = new Wt(new Xn(.17, .17, .02, 16), new Gs({ color: "#111" })); plat.position.set(x - .05, .77, z); house.add(plat);
+        solid(x, z, .85, .6); spot("Home record player", x, z + .8, 1.2);
+      }
+      if (homeUp287("gym")) {
+        const x = -W + 2.0, z = D - 1.7;
+        box(house, x, .18, z, .8, .14, 1.8, "#2a2a2e"); box(house, x, .25, z, .6, .02, 1.6, "#444");
+        for (const s of [-1, 1]) box(house, x + s * .38, .7, z - .7, .05, 1.0, .05, "#888"); box(house, x, 1.2, z - .7, .8, .08, .2, "#2a2a2e");
+        const bz = D - 3.3;
+        box(house, x, .3, bz, .45, .1, 1.2, "#7a1f2a"); for (const s of [-1, 1]) box(house, x, .15, bz + s * .45, .1, .3, .1, "#555");
+        solid(x, z, .9, 1.9); solid(x, bz, .55, 1.3);
+      }
+      if (homeUp287("gradedesk")) {
+        const x = W - .5, z = -D + 3.0;
+        box(house, x, .75, z, .8, .08, 1.4, "#c9c3b5"); for (const s of [-1, 1]) box(house, x, .37, z + s * .6, .7, .74, .06, "#8a8a90");
+        box(house, x, .85, z - .3, .3, .12, .35, "#1d2b4a"); box(house, x - .05, .82, z + .3, .3, .02, .4, "#fff");
+        const lamp = box(house, x + .2, 1.15, z + .5, .06, .7, .06, "#333"); lamp.rotation.z = .3;
+        solid(x, z, .85, 1.5); spot("Grading desk", x - .9, z, 1.2);
+      }
+      if (homeUp287("pool")) {
+        const x = -W + 3.5, z = .3;
+        box(house, x, .72, z, 1.4, .14, 2.4, "#5a3a22"); box(house, x, .8, z, 1.2, .02, 2.2, "#1f7a4a");
+        for (const sx of [-.6, .6]) for (const sz of [-1.1, 1.1]) box(house, x + sx, .35, z + sz, .14, .7, .14, "#4a2e18");
+        [["#fff", 0, .6], ["#e74c3c", .2, -.5], ["#f1c40f", -.15, -.6], ["#2d6be0", 0, -.75]].forEach(([c, dx, dz]) => { const b = new Wt(new ps(.05, 8, 6), new Gs({ color: c })); b.position.set(x + dx, .85, z + dz); house.add(b); });
+        solid(x, z, 1.5, 2.5); spot("Play pool", x + 1.1, z, 1.4);
+      }
+      if (homeUp287("garage")) {
+        const x = -W - 2.45, z = -.5;
+        box(house, x, 1.5, z, 4.4, 3, 6, "#c9c1b2"); box(house, x, 3.05, z, 4.7, .14, 6.3, "#4a4a50");
+        for (let i = 0; i < 6; i++) box(house, x, .35 + i * .4, z + 3.02, 3.4, .34, .04, i % 2 ? "#d8d8dc" : "#c4c4ca");
+        solid(x, z, 4.5, 6.1); spot("Garage", x, z + 3.8, 1.8);
+      }
+      if (homeUp287("hottub")) {
+        const x = -W + 2.5, z = -D - 2.2;
+        const tub = new Wt(new Xn(1.1, 1.1, .8, 18), new Gs({ color: "#7a5a3a" })); tub.position.set(x, .4, z); house.add(tub);
+        const water = new Wt(new Xn(.95, .95, .02, 18), new Vl({ color: "#58d6e8" })); water.position.set(x, .82, z); house.add(water);
+        solid(x, z, 2.2, 2.2); spot("Relax in the hot tub", x, z + 1.6, 1.3);
+      }
+      if (homeUp287("gallery")) {
+        const n = Math.max(3, Math.floor((depth - 5) / 1.4));
+        for (let i = 0; i < n; i++) {
+          const z = -D + 3 + i * ((depth - 5) / Math.max(1, n - 1));
+          box(house, -W + .13, 2.3, z, .04, .9, .7, "#c9a14a"); box(house, -W + .155, 2.3, z, .02, .72, .52, cardCols[i % 6]);
+        }
+        for (let i = 0; i < 3; i++) box(house, -W + .25, wh - .25, -D + 3 + i * (depth - 5) / 2, .2, .06, .4, "#fff4cc");
+      }
+      if (homeUp287("trophy")) {
+        const x = W - .3, z = D - 4.2;
+        box(house, x, .95, z, .45, 1.9, 1.8, "#3a2418"); const g = new Wt(new Jn(.02, 1.5, 1.6), new Gs({ color: "#cfefff", transparent: true, opacity: .3 })); g.position.set(x - .24, 1.05, z); house.add(g);
+        for (let r = 0; r < 3; r++) for (let k = 0; k < 3; k++) { const c = new Wt(new Xn(.07, .04, .22, 8), new Gs({ color: r === 2 ? "#c0c0c8" : "#e2b54a" })); c.position.set(x - .05, .55 + r * .52, z - .5 + k * .5); house.add(c); }
+        solid(x, z, .55, 1.9);
+      }
+      if (homeUp287("swimpool")) {
+        const x = 1.6, z = -D - 3.0;
+        box(house, x, .06, z, 6.4, .12, 3.8, "#d8d2c4");
+        const water = new Wt(new Jn(5.8, .04, 3.2), new Vl({ color: "#3fb6e0" })); water.position.set(x, .13, z); house.add(water);
+        box(house, x + 2.6, .7, z - 1.3, .08, 1.2, .08, "#c9c9cf");
+        solid(x, z, 6, 3.4); spot("Take a swim", x, z + 2.2, 1.6);
+      }
+      if (homeUp287("homevault")) {
+        const x = Math.min(3.6, W - 3.4), z = -D + .13;
+        box(house, x, 1.2, z, 1.5, 2.3, .06, "#5d6168"); box(house, x, 1.2, z + .04, 1.2, 2.0, .04, "#2a2d33");
+        const wheel = new Wt(new Xn(.3, .3, .05, 16), new Gs({ color: "#c9ced6" })); wheel.rotation.x = Math.PI / 2; wheel.position.set(x, 1.25, z + .08); house.add(wheel);
+        spot("Private card vault", x, z + .9, 1.3);
+      }
+      return spots;
+    }
+    // Cars: body style per model plus your custom parts.
+    function buildCar287(car, box) {
+      const a = life82(), c = cars82[a.car] || cars82[0], m = a.mods || {};
+      const paint = m.paint || c[3], style = c[5], glass = m.tint ? "#1a1f26" : "#435a6b";
+      const wheel = (x, z, r = .33) => {
+        const t = new Wt(new Xn(r, r, .28, 14), new Gs({ color: "#24242b" })); t.rotation.z = Math.PI / 2; t.position.set(x, r, z); car.add(t);
+        if (m.rims) { const h = new Wt(new Xn(r * .6, r * .6, .3, 12), new Gs({ color: "#d9dde3" })); h.rotation.z = Math.PI / 2; h.position.set(x, r, z); car.add(h); }
+      };
+      let top = 1.47;
+      if (style === "truck") {
+        box(car, 0, .7, 0, 1.95, .7, 4.0, paint);
+        box(car, 0, 1.35, .55, 1.7, .65, 1.4, glass); box(car, 0, 1.68, .55, 1.72, .06, 1.42, paint);
+        box(car, 0, 1.12, -1.25, 1.9, .14, 1.4, "#2a2a2e"); for (const s of [-1, 1]) box(car, s * .9, 1.2, -1.25, .1, .3, 1.4, paint);
+        for (const x of [-.95, .95]) for (const z of [-1.3, 1.3]) wheel(x, z, .38);
+        top = 1.71;
+      } else if (style === "coupe") {
+        box(car, 0, .58, 0, 1.9, .5, 3.9, paint);
+        box(car, 0, 1.0, -.25, 1.45, .48, 1.6, glass); box(car, 0, 1.26, -.25, 1.47, .05, 1.5, paint);
+        for (const x of [-.95, .95]) for (const z of [-1.25, 1.25]) wheel(x, z, .31);
+        top = 1.29;
+      } else if (style === "super") {
+        box(car, 0, .48, 0, 2.05, .4, 4.1, paint); box(car, 0, .6, 1.45, 1.9, .2, 1.0, paint);
+        box(car, 0, .85, -.35, 1.4, .36, 1.5, glass); box(car, 0, 1.04, -.35, 1.42, .04, 1.4, paint);
+        for (const s of [-1, 1]) box(car, s * 1.0, .55, -.6, .1, .3, 1.0, "#1c1c22");
+        for (const x of [-1.0, 1.0]) for (const z of [-1.35, 1.35]) wheel(x, z, .3);
+        top = 1.07;
+      } else {
+        box(car, 0, .65, 0, 1.85, .65, 3.7, paint);
+        box(car, 0, 1.15, -.15, 1.5, .65, 1.85, glass);
+        for (const x of [-.94, .94]) for (const z of [-1.2, 1.2]) wheel(x, z, .34);
+      }
+      if (m.stripes) for (const s of [-.22, .22]) box(car, s, top - .02, 0, .16, .03, style === "truck" ? 1.6 : 3.6, m.paint === "#efefe9" || c[3] === "#efefe9" ? "#1c1d22" : "#f4f1ea");
+      if (m.spoiler) { box(car, 0, top - .05 + .3, style === "truck" ? -1.95 : -1.85, 1.7, .08, .4, paint); for (const s of [-.6, .6]) box(car, s, top - .1 + .1, style === "truck" ? -1.95 : -1.85, .08, .35, .1, "#1c1c22"); }
+      if (m.glow) { const g = new Wt(new Jn(1.9, .02, 3.6), new Vl({ color: m.glow, transparent: true, opacity: .55 })); g.position.set(0, .04, 0); car.add(g); }
+    }
+    function homeUp287(id) { const a = life82(); return !!(a.ups && a.ups[id]) }
+    function homeSpaces287() { const a = life82(); return homes82[a.home][2] + homeUps287.reduce((n, u) => n + (u.space && homeUp287(u.id) ? u.space : 0), 0) }
+    function homeTraffic287() { const a = w.life82; if (!a) return 0; return (homes82[a.home] || homes82[0])[7] + (a.ups && a.ups.trophy ? .03 : 0) }
+    function carSpeed287() {
+      const a = life82(), m = a.mods || {};
+      return (cars82[a.car] || cars82[0])[4] * (1 + carMods287.reduce((n, x) => n + (x.speed && m[x.id] ? x.speed : 0), 0));
+    }
+    function homeMorning287() {
+      const n = (homeUp287("coffee") ? 3 : 0) + (homeUp287("swimpool") ? 5 : 0);
+      if (n && typeof biz === "function" && staffCount()) { const b = biz(); b.mood = Math.min(100, b.mood + n); }
+    }
+    // Old saves: map the four old homes and cars onto the new lists, and give owners of the old levels the
+    // upgrades they already paid for (the old $18k vault is Vault II; loft II/III items come with the renovation).
+    function migrate287() {
+      const a = w.life82;
+      let moved = false;
+      if (a && !a.v287) {
+        moved = true;
+        a.home = [0, 3, 6, 8][a.home | 0] ?? 0;
+        a.car = [0, 1, 3, 5][a.car | 0] ?? 0;
+        a.v287 = 1;
+      }
+      const u = w.unlocks || {};
+      if (!w.lv287) {
+        w.lv287 = 1;
+        if (u.Vault) u.Vault2 = true;
+        if (u.LoungeSeating2 || u.SnackBar2 || u.ArcadeCorner2 || u.LoftDisplays2 || u.EventStage || u.VIPLounge) u.LoftReno = true;
+        if (u.EventStage || u.VIPLounge) u.LoftPenthouse = true;
+      }
+      if (a && (!a.ups || typeof a.ups !== "object")) a.ups = {};
+      if (a && (!a.mods || typeof a.mods !== "object")) a.mods = {};
+      return moved;
+    }
     function life82() {
       return w.life82 || (w.life82 = {
         home: 0,
         car: 0,
         cards: [],
-        morning: 0
+        morning: 0,
+        v287: 1
       })
     }
 
@@ -44849,9 +45212,11 @@ void main() {
         house = new Ot,
         car = new Ot,
         solids = [],
-        h = homes82[a.home],
-        width = 8 + a.home * 2,
-        depth = 9 + a.home * 2,
+        h = homes82[a.home] || homes82[0],
+        width = h[4],
+        depth = h[5],
+        hs = HOME_STYLE287[h[6]] || HOME_STYLE287.apartment,
+        wh = hs.wh,
         hz = -150;
       le.scene.add(root);
       root.add(house, car);
@@ -44872,7 +45237,7 @@ void main() {
 
       function wall(side, x, z, dx, dz) {
         const [group, pieces] = homeCutaway.walls[side];
-        pieces.push(box(group, x, 1.65, z, dx, 3.3, dz, h[3]));
+        pieces.push(box(group, x, wh / 2, z, dx, wh, dz, h[3]));
         solids.push([x - 14 - dx / 2, x - 14 + dx / 2, z + hz - dz / 2, z + hz + dz / 2])
       }
       box(root, -3, -.153, -77, 94, .28, 185, "#56874c");
@@ -45326,36 +45691,22 @@ void main() {
         solids.push([x - .7, x + .7, z - 1.07, z + 1.07]);
       }
       root.userData.hall = { vendors: hallVendors, battles: hallBattles, graders: hallGraders, bounds: hallCutaway.bounds };
-      box(house, 0, .12, 0, width, .24, depth, "#b38d68");
+      box(house, 0, .12, 0, width, .24, depth, hs.floor);
+      box(house, 0, .245, .4, Math.min(4, width - 4), .01, Math.min(3, depth - 5), hs.rug);
       wall("north", 0, -depth / 2, width, .22);
       wall("west", -width / 2, 0, .22, depth);
       wall("east", width / 2, 0, .22, depth);
       const side = (width - 2.4) / 2;
       wall("south", -(width + 2.4) / 4, depth / 2, side, .22);
       wall("south", (width + 2.4) / 4, depth / 2, side, .22);
-      let rise = 1.35,
-        half = width / 2 + .35,
-        angle = Math.atan2(rise, half),
-        slope = Math.hypot(half, rise);
-      for (let sign of [-1, 1]) {
-        let panel = box(homeRoof, sign * half / 2, 3.38 + rise / 2, 0, slope, .22, depth + .7, "#51484a");
-        panel.rotation.z = -sign * angle
-      }
-      homeCutaway.roofPieces = homeRoof.children;
-      for (const [side, z] of [["north", -depth / 2], ["south", depth / 2]]) {
-        const [group] = homeCutaway.walls[side];
-        for (let j = 0; j < 18; j++) {
-          const y = (j + .5) * rise / 18;
-          box(group, 0, 3.3 + y, z, width * (1 - y / rise), rise / 18 + .005, .20, h[3]);
-        }
-      }
+      houseExterior287(house, homeRoof, homeCutaway, solids, h, hs, width, depth, wh, hz, box);
       const [homeFront, homeFrontPieces] = homeCutaway.walls.south;
       const door = new Ot;
       homeFront.add(door);
       door.position.set(-1.16, 0, depth / 2);
-      homeFrontPieces.push(box(door, 1.16, 1.22, 0, 2.28, 2.44, .14, "#69452d"));
+      homeFrontPieces.push(box(door, 1.16, 1.22, 0, 2.28, 2.44, .14, hs.door));
       box(door, 2.05, 1.12, .12, .12, .12, .12, "#d6b15b");
-      homeFrontPieces.push(box(homeFront, 0, 2.85, depth / 2, 2.4, .8, .22, h[3]));
+      homeFrontPieces.push(box(homeFront, 0, (2.44 + wh) / 2, depth / 2, 2.4, wh - 2.44, .22, h[3]));
       box(house, -width / 2 + 1.4, .48, -depth / 2 + 1.5, 2.2, .75, 2.5, "#575b78");
       box(house, -width / 2 + 1.4, .98, -depth / 2 + .85, 2, .25, .65, "#eee5db");
       solids.push([-14 - width / 2 + .3, -14 - width / 2 + 2.5, hz - depth / 2 + .25, hz - depth / 2 + 2.75]);
@@ -45392,10 +45743,8 @@ void main() {
         m.material.map = tex;
         m.material.needsUpdate = true
       });
-      box(car, 0, .65, 0, 1.85, .65, 3.7, cars82[a.car][3]);
-      box(car, 0, 1.15, -.15, 1.5, .65, 1.85, "#435a6b");
-      for (let x of [-.94, .94])
-        for (let z of [-1.2, 1.2]) box(car, x, .35, z, .28, .65, .65, "#24242b");
+      buildCar287(car, box);
+      const spots287 = homeFurniture287(house, solids, width, depth, wh, hz, box);
       car.position.copy(park);
       car.rotation.y = old ? old.car.rotation.y : 0;
       lifeWorld84 = {
@@ -45410,7 +45759,8 @@ void main() {
         deskX: deskX - 14,
         deskZ: deskZ + hz,
         booksX: booksX - 14,
-        booksZ: booksZ + hz
+        booksZ: booksZ + hz,
+        spots287
       };
       le.scene.userData.lifeCollision84 = (x, z) => solids.some(r => x + .38 > r[0] && x - .38 < r[1] && z + .38 >
         r[2] && z - .38 < r[3]) || (!driving84 && parkedCarCollision(car, x, z));
@@ -45487,6 +45837,7 @@ void main() {
       if (Math.hypot(p.x - 7, p.z + 52) < 3.4 && p.x < 8.2) return "Convention hall";
       if (Math.hypot(p.x + 14 + l.width / 2 - 1.4, p.z + 150 + l.depth / 2 - 1.5) < 2.1) return "Sleep · End day";
       if (Math.hypot(p.x - l.deskX, p.z - l.deskZ) < 2.5) return "Home computer";
+      for (const sp of l.spots287 || []) if (Math.hypot(p.x - sp.x, p.z - sp.z) < sp.r) return sp.label;
       if (Math.hypot(p.x - l.booksX,p.z - l.booksZ) < 1.8) return "Read books";
       if (Math.hypot(p.x + 14, p.z + 150 + l.depth / 2 - .8) < 2.8) return "Personal collection";
       return "";
@@ -46163,6 +46514,7 @@ void main() {
         computer82();
         return true
       }
+      if (homeAction287(label)) return true;
       if (label === "Personal collection") {
         collection82();
         return true
@@ -46171,7 +46523,7 @@ void main() {
         window.cstAudio && window.cstAudio.effect("car");
         commute84 = true;
         driving84 = true;
-        le.scene.userData.carSpeed88 = [8.4, 11, 16, 21][life82().car] || 8.4;
+        le.scene.userData.carSpeed88 = carSpeed287();
         le.scene.userData.driving84 = true;
         le.player.visible = false;
         le.placePlayer(l.car.position.x, l.car.position.z);
@@ -47744,40 +48096,148 @@ void main() {
       }
     }
 
-    function computer82() {
+    // r287: the home computer has four pages: homes, home upgrades, cars and car customizing.
+    let computerTab287 = "homes";
+    function computer82(tab) {
+      if (tab) computerTab287 = tab;
+      migrate287();
       let a = life82(),
         box = customerShell("Home computer");
-      customerText(box, "Property listings · Cash " + Pe(w.cash));
-      homes82.forEach((h, i) => {
-        if (i > a.home) customerButton(box, h[0] + " · " + Pe(h[1]) + " · +" + (i * 3) +
-          "% base shop traffic", () => {
-            if (!xs(h[1])) {
-              Ue("Not enough cash");
-              return
-            }
-            a.home = i;
-            df();
-            computer82()
-          })
+      const tabs = document.createElement("div");
+      tabs.style.cssText = "display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-bottom:8px";
+      [["homes", "🏠 Homes"], ["ups", "🛋️ Home upgrades"], ["cars", "🚗 Cars"], ["mods", "🔧 Customize"]].forEach(([id, label]) => {
+        const b = document.createElement("button");
+        b.className = "mini" + (computerTab287 === id ? " gold" : "");
+        b.style.cssText = "min-height:40px;font-size:13px";
+        b.textContent = label;
+        b.onclick = () => computer82(id);
+        tabs.append(b);
       });
-      customerText(box, "Auto marketplace · Current car trade-in " + Pe(cars82[a.car][2]));
-      cars82.forEach((c, i) => {
-        if (i !== a.car) {
-          let cost = c[1] - cars82[a.car][2];
-          customerButton(box, c[0] + " · " + (cost < 0 ? "Receive " + Pe(-cost) : "Pay " + Pe(cost)), () => {
-            if (cost > 0 && !xs(cost)) {
-              Ue("Not enough cash");
-              return
-            }
+      box.append(tabs);
+      customerText(box, "Cash " + Pe(w.cash));
+      const row = (title, sub, btnLabel, fn, disabled, done) => {
+        const r = document.createElement("div");
+        r.style.cssText = "display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:8px 10px;margin:6px 0;border-radius:12px;background:" + (done ? "#2f4a3a" : "#342c46");
+        const t = document.createElement("div");
+        t.innerHTML = "<b></b><div style='opacity:.75;font-size:13px'></div>";
+        t.querySelector("b").textContent = title;
+        t.querySelector("div").textContent = sub;
+        r.append(t);
+        if (btnLabel) {
+          const b = document.createElement("button");
+          b.className = "mini" + (disabled ? "" : " gold");
+          b.textContent = btnLabel;
+          b.disabled = !!disabled;
+          b.onclick = fn;
+          r.append(b);
+        }
+        box.append(r);
+      };
+      const buy = (cost, fn) => () => {
+        if (cost > 0 && !xs(cost)) { Ue("Not enough cash"); return }
+        fn();
+        df();
+        if (lifeWorld84) buildLife84();
+        Et();
+        computer82();
+      };
+      if (computerTab287 === "homes") {
+        customerText(box, "Property listings. Moving up keeps every home upgrade you own; bigger homes have room for more.");
+        homes82.forEach((h, i) => {
+          const rooms = homeUps287.filter(u => u.tier === i).map(u => u.name);
+          const sub = h[4] + " × " + h[5] + " m · " + h[2] + " display spaces · +" + Math.round(h[7] * 100) + "% shop traffic" + (rooms.length ? " · Room for: " + rooms.join(", ") : "");
+          if (i === a.home) row(h[0] + " (your home)", sub, "", null, true, true);
+          else if (i < a.home) row(h[0], sub, "", null, true);
+          else row(h[0], sub, "Buy · " + Pe(h[1]), buy(h[1], () => { a.home = i; Ue("Welcome to your " + h[0].toLowerCase() + "!") }), w.cash < h[1]);
+        });
+      } else if (computerTab287 === "ups") {
+        customerText(box, "Home upgrades. Each one needs a home with room for it; every later home has room too.");
+        homeUps287.forEach(u => {
+          const owned = homeUp287(u.id), fits = a.home >= u.tier;
+          const sub = u.desc + (fits ? "" : " · Needs a bigger home: " + homes82[u.tier][0] + " or up");
+          if (owned) row(u.name, sub, "", null, true, true);
+          else row(u.name, sub, fits ? "Buy · " + Pe(u.cost) : "🔒 " + Pe(u.cost), buy(u.cost, () => { a.ups[u.id] = true; Ue("Installed: " + u.name) }), !fits || w.cash < u.cost);
+        });
+      } else if (computerTab287 === "cars") {
+        customerText(box, "Auto marketplace · Your " + cars82[a.car][0] + " trades in for " + Pe(cars82[a.car][2]) + ". Custom parts move to your new car.");
+        cars82.forEach((c, i) => {
+          const cost = c[1] - cars82[a.car][2];
+          const sub = "Top speed " + Math.round(c[4] * 10) / 10 + " · " + c[5];
+          if (i === a.car) row(c[0] + " (yours)", sub, "", null, true, true);
+          else row(c[0], sub, cost < 0 ? "Sell · get " + Pe(-cost) : "Pay " + Pe(cost), () => {
+            if (cost > 0 && !xs(cost)) { Ue("Not enough cash"); return }
             if (cost < 0) Is(-cost);
             a.car = i;
             df();
-            computer82()
-          })
-        }
-      });
+            if (lifeWorld84) buildLife84();
+            if (driving84) le.scene.userData.carSpeed88 = carSpeed287();
+            Et();
+            computer82();
+          }, cost > 0 && w.cash < cost);
+        });
+      } else {
+        const m = a.mods;
+        customerText(box, "Customize your " + cars82[a.car][0] + ". Driving speed now " + Math.round(carSpeed287() * 10) / 10 + "." + (homeUp287("garage") ? "" : " Performance parts need a Garage (home upgrade)."));
+        carMods287.forEach(x => {
+          const owned = !!m[x.id], needGarage = x.garage && !homeUp287("garage"), needPrev = x.needs && !m[x.needs];
+          if (x.kind === "paint" || x.kind === "glow") {
+            const list = x.kind === "paint" ? carPaints287 : glowColors287;
+            row(x.name, x.desc + (owned ? " · Now: " + ((list.find(p => p[1] === m[x.id]) || [""])[0]) : ""), owned && x.kind === "glow" ? "Remove" : "", () => { delete m[x.id]; df(); if (lifeWorld84) buildLife84(); computer82() }, false, owned);
+            const grid = document.createElement("div");
+            grid.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;margin:-2px 0 8px 10px";
+            list.forEach(([name, col]) => {
+              const b = document.createElement("button");
+              b.title = name;
+              b.style.cssText = "width:34px;height:34px;border-radius:50%;border:3px solid " + (m[x.id] === col ? "#ffd45e" : "#ffffff33") + ";background:" + col;
+              b.onclick = buy(x.cost, () => { m[x.id] = col; Ue(x.name + ": " + name + " · " + Pe(x.cost)) });
+              grid.append(b);
+            });
+            box.append(grid);
+            return;
+          }
+          const sub = x.desc + (needGarage ? " · Needs a Garage" : needPrev ? " · Needs " + carMods287.find(y => y.id === x.needs).name : "");
+          if (owned) row(x.name, sub, x.speed ? "" : "Remove", () => { delete m[x.id]; df(); if (lifeWorld84) buildLife84(); computer82() }, false, true);
+          else row(x.name, sub, (needGarage || needPrev ? "🔒 " : "Buy · ") + Pe(x.cost), buy(x.cost, () => { m[x.id] = true; Ue("Fitted: " + x.name); if (driving84) le.scene.userData.carSpeed88 = carSpeed287() }), needGarage || needPrev || w.cash < x.cost);
+        });
+      }
       customerButton(box, "Back home", backHome84)
     }
+    function homeAction287(label) {
+      if (label === "Make coffee") { Ue(["Fresh coffee. The day looks better already.", "You fill a travel mug for the shop.", "Espresso, extra strong."][Math.floor(Math.random() * 3)]); return true }
+      if (label === "Watch TV") {
+        if (window.Sportsbook?.debug?.watch) window.Sportsbook.debug.watch();
+        else Ue("Nothing on right now.");
+        return true
+      }
+      if (label === "Play arcade") {
+        const best = life82().arcade || 0, score = Math.round(500 + Math.random() * 9500);
+        if (score > best) { life82().arcade = score; df(); Ue("🕹️ New high score: " + score.toLocaleString() + "!") }
+        else Ue("🕹️ " + score.toLocaleString() + " points. Your best is " + best.toLocaleString() + ".");
+        return true
+      }
+      if (label === "Home record player") {
+        if (window.RussRecords?.debug?.openPlayer) window.RussRecords.debug.openPlayer();
+        return true
+      }
+      if (label === "Grading desk") { Ue("Your Grading Mailbox has " + gradeSlots275() + " slots with the home desk."); return true }
+      if (label === "Play pool") {
+        Ue(["You sink the 8-ball. Clean game!", "Scratch on the break. Again!", "A three-ball run, then a miss.", "Bank shot off two rails. Nice."][Math.floor(Math.random() * 4)]);
+        return true
+      }
+      if (label === "Garage") { computer82("mods"); return true }
+      if (label === "Relax in the hot tub") { Ue("Ahh. Warm bubbles and quiet. You feel ready for tomorrow."); return true }
+      if (label === "Take a swim") { Ue("A few laps in the pool. Refreshing!"); return true }
+      if (label === "Private card vault") { collection82(); return true }
+      return false
+    }
+    window.__cstHome287 = () => ({ home: life82().home, homeName: homes82[life82().home][0], car: life82().car, ups: Object.keys(life82().ups || {}), mods: life82().mods, spaces: homeSpaces287(), speed: carSpeed287(), spots: (lifeWorld84?.spots287 || []).map(s => s.label) });
+    window.__cstLife287 = { build: () => buildLife84(), morning: () => morning82(), computer: t => computer82(t), life: () => life82(), migrate: () => migrate287(), label: () => lifeLabel84(), act: l => homeAction287(l) };
+    window.__cstInHome287 = () => {
+      const l = lifeWorld84;
+      if (!l || !homeUp287("records") || driving84) return false;
+      const p = le.player.position;
+      return Math.abs(p.x + 14) < l.width / 2 && Math.abs(p.z + 150) < l.depth / 2;
+    };
 
     function inspectHome86(c) {
       let panel = customerShell("Inspect personal card"),
@@ -47799,7 +48259,7 @@ void main() {
     function collection82() {
       let a = life82(),
         box = customerShell("Personal collection");
-      customerText(box, a.cards.length + " / " + homes82[a.home][2] +
+      customerText(box, a.cards.length + " / " + homeSpaces287() +
         " display spaces · Cards here cannot be sold by shop customers.");
       let grid = document.createElement("div");
       grid.style.cssText = "display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px";
@@ -47845,7 +48305,7 @@ void main() {
       box.append(select);
       let b = customerButton(box, "Move binder card home", () => {
         let c = available[Number(select.value)];
-        if (!c || a.cards.length >= homes82[a.home][2]) return;
+        if (!c || a.cards.length >= homeSpaces287()) return;
         let i = w.collection.indexOf(c);
         if (i < 0) return;
         w.collection.splice(i, 1);
@@ -47857,7 +48317,7 @@ void main() {
         }
         collection82()
       });
-      b.disabled = !available.length || a.cards.length >= homes82[a.home][2];
+      b.disabled = !available.length || a.cards.length >= homeSpaces287();
       customerButton(box, "Back home", backHome84)
     }
 
@@ -47876,6 +48336,7 @@ void main() {
         }, ct(z("eodOverlay"), !1), Sf(2), Ue("Day " + If() + " is open."), Et(), le.setTimeOfDay && le
         .setTimeOfDay(0, !1), Rt();
       if (staffCount() && staffMood() < 35) setTimeout(() => Ue("Your staff are " + staffMoodLabel().toLowerCase() + ". A bonus in Upgrades › Employees will help."), 2500);
+      homeMorning287();
       morning82()
     }
     var ig = performance.now();
@@ -48046,6 +48507,7 @@ void main() {
       let finish = () => {
         titleActive = false;
         root.remove();
+        if (migrate287() && lifeWorld84) buildLife84();
         refreshWildboundLabels233();
         const resumed = restoreWhere230();
         Et();
@@ -52375,16 +52837,43 @@ void main() {
     st.cases = [];
     const g = new T.Group(), x0 = X0, z0 = Z0, H = 3.6;
     // floor (plank lines), walls (front open so the camera can look in), baseboards, windows
-    box(g, x0, -.05, z0, W2 * 2, .1, D2 * 2, "#8a6646");
-    for (let k = -D2 + 1; k < D2; k++) box(g, x0, .004, z0 + k, W2 * 2, .01, .04, "#6e5034");
+    // r287: three loft levels. I = plain planks, II = renovated (hardwood, panelling, pendant lights, plants),
+    // III = penthouse (marble floor, gold trim, arched windows, chandeliers).
+    const lv = has("LoftPenthouse") ? 3 : has("LoftReno") ? 2 : 1;
+    const P = [null, { floor: "#8a6646", line: "#6e5034", back: "#e6dccb", side: "#ded3c0", trim: "#5b3f2b" },
+      { floor: "#5e3b24", line: "#4a2d1a", back: "#cfe0d4", side: "#c6d8cb", trim: "#3d2617" },
+      { floor: "#ece6dc", line: "#cfc6b8", back: "#2c3d4f", side: "#273647", trim: "#c9a14a" }][lv];
+    box(g, x0, -.05, z0, W2 * 2, .1, D2 * 2, P.floor);
+    if (lv === 3) {
+      for (let i = -W2 + 1; i < W2; i += 2) for (let k = -D2 + 1; k < D2; k += 2) if (((i + k) / 2 & 1) === 0) box(g, x0 + i, .004, z0 + k, 2, .01, 2, "#bdb3a4");
+    } else for (let k = -D2 + 1; k < D2; k++) box(g, x0, .004, z0 + k, W2 * 2, .01, .04, P.line);
     box(g, x0, -.4, z0 + 10, 70, .1, 60, "#17110d");
-    box(g, x0, .15, z0 + D2 + .05, W2 * 2, .3, .12, "#5b3f2b");
-    box(g, x0, H / 2, z0 - D2, W2 * 2, H, .2, "#e6dccb");
-    for (const s of [-1, 1]) box(g, x0 + s * W2, H / 2, z0, .2, H, D2 * 2, "#ded3c0");
-    box(g, x0, .2, z0 - D2 + .13, W2 * 2, .4, .06, "#5b3f2b");
-    for (const s of [-1, 1]) box(g, x0 + s * (W2 - .13), .2, z0, .06, .4, D2 * 2, "#5b3f2b");
-    box(g, x0, H - .15, z0 - D2 + .14, W2 * 2, .12, .06, "#5b3f2b");
-    for (const wx of [-8.6, 8.6]) { box(g, x0 + wx, 2.25, z0 - D2 + .12, 1.6, 1.1, .05, "#bfe3ff", true); box(g, x0 + wx, 2.25, z0 - D2 + .14, 1.7, .08, .06, "#5b3f2b"); }
+    box(g, x0, .15, z0 + D2 + .05, W2 * 2, .3, .12, P.trim);
+    box(g, x0, H / 2, z0 - D2, W2 * 2, H, .2, P.back);
+    for (const s of [-1, 1]) box(g, x0 + s * W2, H / 2, z0, .2, H, D2 * 2, P.side);
+    if (lv === 2) {
+      // wood panelling on the lower walls, pendant lamps and potted plants in the back corners
+      box(g, x0, .6, z0 - D2 + .12, W2 * 2, 1.2, .04, "#7a5236");
+      for (const s of [-1, 1]) box(g, x0 + s * (W2 - .12), .6, z0, .04, 1.2, D2 * 2, "#7a5236");
+      for (const px of [-6, -2, 2, 6]) { box(g, x0 + px, H - .5, z0 - 1, .03, 1, .03, "#222"); const sh = new T.Mesh(new T.ConeGeometry(.3, .3, 10, 1, true), mat("#2f5b45")); sh.position.set(x0 + px, H - 1.1, z0 - 1); g.add(sh); box(g, x0 + px, H - 1.2, z0 - 1, .14, .1, .14, "#fff2c2", true); }
+      for (const [px, pz] of [[-W2 + .7, -D2 + .7], [W2 - .7, -D2 + .7]]) { cyl(g, x0 + px, .3, z0 + pz, .28, .6, "#b5653a"); const leaf = new T.Mesh(new T.SphereGeometry(.5, 8, 6), mat("#3f8a4c")); leaf.position.set(x0 + px, 1.05, z0 + pz); g.add(leaf); }
+    }
+    if (lv === 3) {
+      // gold trim, arched windows on the back wall and two chandeliers
+      box(g, x0, 1.0, z0 - D2 + .12, W2 * 2, .06, .05, P.trim);
+      box(g, x0, H - .1, z0 - D2 + .12, W2 * 2, .12, .06, P.trim);
+      for (const s of [-1, 1]) { box(g, x0 + s * (W2 - .12), 1.0, z0, .05, .06, D2 * 2, P.trim); box(g, x0 + s * (W2 - .12), H - .1, z0, .06, .12, D2 * 2, P.trim); }
+      for (const wx of [-8.6, 8.6]) { box(g, x0 + wx, 2.1, z0 - D2 + .11, 1.3, 1.6, .05, "#cfe8ff", true); const arch = new T.Mesh(new T.CylinderGeometry(.65, .65, .05, 14, 1, false, 0, Math.PI), mat("#cfe8ff", true)); arch.rotation.x = Math.PI / 2; arch.rotation.y = Math.PI / 2; arch.position.set(x0 + wx, 2.9, z0 - D2 + .12); g.add(arch); box(g, x0 + wx, 1.27, z0 - D2 + .15, 1.5, .08, .08, P.trim); }
+      for (const cx of [-4.5, 4.5]) {
+        box(g, x0 + cx, H - .35, z0 - .5, .03, .7, .03, P.trim);
+        const ring = new T.Mesh(new T.CylinderGeometry(.55, .55, .08, 18, 1, true), mat(P.trim)); ring.position.set(x0 + cx, H - .75, z0 - .5); g.add(ring);
+        for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; box(g, x0 + cx + Math.cos(a) * .55, H - .66, z0 - .5 + Math.sin(a) * .55, .07, .14, .07, "#fff6d0", true); }
+      }
+    }
+    box(g, x0, .2, z0 - D2 + .13, W2 * 2, .4, .06, P.trim);
+    for (const s of [-1, 1]) box(g, x0 + s * (W2 - .13), .2, z0, .06, .4, D2 * 2, P.trim);
+    box(g, x0, H - .15, z0 - D2 + .14, W2 * 2, .12, .06, P.trim);
+    for (const wx of [-8.6, 8.6]) { box(g, x0 + wx, 2.25, z0 - D2 + .12, 1.6, 1.1, .05, "#bfe3ff", true); box(g, x0 + wx, 2.25, z0 - D2 + .14, 1.7, .08, .06, P.trim); }
     // string lights along the back wall
     for (let i = 0; i < 22; i++) { const b = new T.Mesh(new T.SphereGeometry(.06, 6, 4), mat(["#ffd98a", "#ff9ad5", "#9ef0ff"][i % 3], true)); b.position.set(x0 - W2 + .5 + i, H - .35 - Math.abs(Math.sin(i * 1.2)) * .12, z0 - D2 + .2); g.add(b); }
     // stairwell down, front left: an opening with steps going down, a railing, and a sign
@@ -53378,12 +53867,13 @@ void main() {
     const m = M(), mus = music();
     let want = null, vol = .3, shop = false;
     if (st.inside) want = st.preview || st.storeTrack;
-    else if (has("RecordPlayer") && (m.current || m.shuffle) && m.owned.length) {
+    else if ((m.current || m.shuffle) && m.owned.length) {
       const loft = window.Upstairs && window.Upstairs.inside && window.Upstairs.inside();
-      if (inShop() || loft) {
+      const home = window.__cstInHome287 && window.__cstInHome287();   // r287: home record player
+      if ((has("RecordPlayer") && (inShop() || loft)) || home) {
         if (m.shuffle && (!st.shopTrack || now - st.trackAt > 150000 || !m.owned.includes(st.shopTrack))) pickShuffle();
         if (!m.shuffle) st.shopTrack = m.owned.includes(m.current) ? m.current : null;
-        want = st.shopTrack; shop = true; vol = loft ? .14 : .28;
+        want = st.shopTrack; shop = !home; vol = loft ? .14 : home ? .24 : .28;
       }
     }
     const playing = mus && mus.record ? mus.record(want, vol) : false;
@@ -56827,7 +57317,7 @@ void main() {
     grand: { name: "Grand Tonic", price: 10, desc: "Restores 120 HP.", heal: 120, sigils: 2 },
     ether: { name: "Ether Drop", price: 12, desc: "Refills every move's uses for one creature.", ether: true, sigils: 3 },
     flask: { name: "Wellwater Flask", price: 25, desc: "Fully restores HP and cures everything.", heal: 9999, cure: true, sigils: 4 },
-    charm: { name: "Binding Charm", price: 90, desc: "If your whole team faints, the charm breaks instead of a team card being lost.", sigils: 1, passive: true },
+    charm: { name: "Binding Charm", price: 90, desc: "If your whole team faints, the charm breaks instead of you losing Wellcoins and shop cash.", sigils: 1, passive: true },
     rod: { name: "Keeper's Rod", price: 35, desc: "Lets you fish from any dock in the Wilds.", sigils: 0, passive: true, keyItem: true },
     // Found in the Wilds, not sold.
     sunberry: { name: "Sunberry", desc: "A sweet wild berry. Restores 30 HP.", heal: 30, noShop: true, sell: .5 },
@@ -64930,7 +65420,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
   function itemNotes(key, b) {
     const item = ITEMS[key], n = [];
     if (item.field) n.push("Use it from Keeper › Bag while exploring. It can't be used in a battle.");
-    else if (item.passive) n.push(item.keyItem ? "Key item: it works just by being in your bag." : key === "charm" ? "Works on its own: it's used up the first time it saves a team card." : "You can't use it on a creature.");
+    else if (item.passive) n.push(item.keyItem ? "Key item: it works just by being in your bag." : key === "charm" ? "Works on its own: it's used up the first time it saves your money after a team wipe." : "You can't use it on a creature.");
     else n.push("Use it in battle (it takes your turn, and the foe still gets to move) or from Keeper › Bag between battles.");
     if (item.cure) n.push("Cures Burn, Poison, Confusion, Hex, Root and Sleep.");
     if (item.revive) n.push("Only works on a fainted creature.");
@@ -65755,30 +66245,29 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     const q = S();
     await fade(() => { dropInterior(); const s = healSpot(q.lastHeal); placeAt(s.x, s.z, s.yaw); });
   }
-  // After the first sigil, a full team wipe costs one random team card (never the partner).
-  // A Binding Charm breaks instead. The Rift never takes cards.
+  // r286: after the first sigil, a full team wipe costs money instead of a card (owner's call): 10% of your Wellcoins
+  // and 5% of your shop cash (at most $5,000). A Binding Charm breaks instead. The Rift never takes anything.
+  const WIPE_COINS = .10, WIPE_CASH = .05, WIPE_CASH_MAX = 5000;
   async function teamLoss(opts) {
     const q = S();
     if (opts.safe || q.sigils.length < 1) return;
-    const at = partyCards().filter(c => c.id !== q.partner);
-    if (!at.length) return;
+    const coins = Math.floor(Math.max(0, q.coins || 0) * WIPE_COINS);
+    const cash = Math.min(WIPE_CASH_MAX, Math.floor(Math.max(0, B.w.cash || 0) * WIPE_CASH * 100) / 100);
+    if (!coins && !cash) return;
     if (q.items.charm > 0) {
       q.items.charm--;
       save();
-      await talk("", ["Your Binding Charm cracks and crumbles…", "It held your team together. No card was lost."]);
+      await talk("", ["Your Binding Charm cracks and crumbles…", "It kept your purse safe. Nothing was lost."]);
       return;
     }
-    const lostCard = at[Math.floor(Math.random() * at.length)];
-    const name = W().dna(lostCard)?.name || "A creature";
-    const i = B.w.collection.indexOf(lostCard);
-    if (i >= 0) B.w.collection.splice(i, 1);
-    q.party = q.party.filter(id => id !== lostCard.id);
-    delete q.mons[lostCard.id];
-    q.lost.push({ name, day: B.day() });
+    q.coins = Math.max(0, (q.coins || 0) - coins);
+    if (cash > 0) B.spend(cash);
+    q.lost.push({ coins, cash, day: B.day() });
     if (q.lost.length > 30) q.lost.shift();
     save();
     B.hud();
-    await talk("", [name + "'s echo slipped away into the Wilds while the team was down…", "Its card is gone for good. A Binding Charm from the Keeper Mart prevents this. Your partner can never be lost."]);
+    await talk("", ["In the scramble back to the Wellspring, your purse spilled…",
+      "You dropped " + money(coins) + (cash > 0 ? " and " + cashStr(cash) + " of shop cash" : "") + ". A Binding Charm from the Keeper Mart prevents this."]);
   }
   function scavenge(party) {
     if (party.some(b => b.hp > 0 && b.trait === "scavenger") && Math.random() < .35) {
@@ -66070,7 +66559,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
         lines.push("You received the " + SIGILS[idx] + "!", "You also got " + money(cash) + " Wellcoins" + (sc ? " (and " + sc + " sent home to the shop)" : "") + " and 3 Wildbound Boosters" + (rare ? "… and a Wellspring Rare Pack!" : "."),
           "Your creatures can now grow to Lv " + levelCap() + ".",
           WARDEN_STORY[idx],
-          ...(q.sigils.length === 1 ? ["A word of warning, keeper: from now on, if your whole team faints, one team card may slip away for good. Your partner is always safe, and a Binding Charm protects the rest."] : []),
+          ...(q.sigils.length === 1 ? ["A word of warning, keeper: from now on, if your whole team faints, you'll drop some of your money: a tenth of your Wellcoins and a little of your shop cash. A Binding Charm keeps it safe."] : []),
           idx < 5 ? "The way south is open. The " + TOWNS[idx + 1].family + " Well waits in " + TOWNS[idx + 1].name + "." :
             "That's all six sigils. The Aurora Summit is open, south past the Lantern Marsh and the Mirrorfen.");
       } else {
@@ -66196,7 +66685,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
         "A few creatures only show themselves at night, in the rain or in the mist. Check Keeper › Map for today's forecast."]);
       else if (topic === "rules") await talk(npc.name, ["A day pass opens the gate until your shop closes. It costs more as you earn sigils.",
         "Sigils raise how far your creatures can grow: Lv 14 to start, 8 more per sigil. Stronger creatures fight at the cap.",
-        "Every wild creature you beat becomes a card, with no daily limit. After your first sigil, a full team wipe costs one team card. Your partner is always safe, and a Binding Charm protects the rest.",
+        "Every wild creature you beat becomes a card, with no daily limit. After your first sigil, a full team wipe costs 10% of your Wellcoins and 5% of your shop cash (at most $5,000). A Binding Charm keeps it safe.",
         "Nothing is ever lost in the Rift."]);
       return;
     }
@@ -66558,7 +67047,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
           "Creatures level up from battles; benched team members share a quarter of the XP.",
           "Your level cap is <b>Lv " + cap + "</b> right now: 14 + 8 per sigil, up to 60, and up to 100 through the Warden circuit after Crownmorrow. Creatures above the cap fight at the cap and earn no XP.",
           "At certain levels a creature offers to learn a new move. The Move Tutor in any Training Hall can teach back forgotten ones.",
-          "If your whole team faints you wake at the last Wellspring you rested at. After your first sigil, a full wipe also loses one random team card (never your partner) unless you carry a Binding Charm."] }
+          "If your whole team faints you wake at the last Wellspring you rested at. After your first sigil, a full wipe also costs 10% of your Wellcoins and 5% of your shop cash (at most $5,000) unless you carry a Binding Charm. Your cards are never lost."] }
       ] },
       { id: "catch", icon: "🌿", title: "Catching creatures", sub: "Earn cards from wild battles", pages: [
         { h: "Echoes become cards", p: [
@@ -67410,8 +67899,9 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     const perks = Object.entries(RANK_PERKS).map(([lv, t]) => (rankLv() >= +lv ? "✓ " : "Rank " + lv + ": ") + t);
     h.body.append(el("p", "wq-muted", "Rank perks: " + perks.join(" · ") + "."));
     h.body.append(el("p", "wq-muted", "Level cap: Lv " + levelCap() + (levelCap() >= MAX_LV ? " (max)" : q.flags.crown ? " · rises with each Warden circuit win" : " · rises 8 levels with each sigil") + ". Creatures above it fight at the cap."));
-    if (q.sigils.length >= 1) h.body.append(el("p", "wq-muted", "Team wipes: one random team card is lost (never your partner" + (cardById(q.partner) ? ", " + W().dna(cardById(q.partner)).name : "") + "). Binding Charms carried: " + (q.items.charm || 0) + ". The Rift never takes cards."));
-    if (q.lost.length) h.body.append(el("p", "wq-muted", "Lost to the Wilds: " + q.lost.slice(-6).map(x => x.name).join(", ") + "."));
+    if (q.sigils.length >= 1) h.body.append(el("p", "wq-muted", "Team wipes: you drop 10% of your Wellcoins and 5% of your shop cash (at most $5,000). Binding Charms carried: " + (q.items.charm || 0) + ". The Rift never takes anything."));
+    const lostNames = q.lost.filter(x => x.name);
+    if (lostNames.length) h.body.append(el("p", "wq-muted", "Lost to the Wilds before r286: " + lostNames.slice(-6).map(x => x.name).join(", ") + "."));
     h.body.append(el("p", "wq-muted", "Reward packs can be opened on the spot, or later from Buy packs → Wildbound. Wellspring Rare Packs always hold a Super Rare or better."));
     h.body.append(el("p", "wq-muted", "Towns visited: " + TOWNS.filter(t => q.visited.includes(t.key)).map(t => t.name).join(", ")));
   }
