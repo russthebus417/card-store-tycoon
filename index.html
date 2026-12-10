@@ -47988,7 +47988,7 @@ void main() {
       const rareWildbound = () => {
         const W = window.Wildbound;
         if (!W || !W.prints) return null;
-        const list = W.prints.concat(W.readyStoryPrints ? W.readyStoryPrints() : [])
+        const list = (W.availablePrints || W.prints).concat(W.readyStoryPrints ? W.readyStoryPrints() : [])
           .filter(x => ["R", "SR", "SIR", "CR"].includes(x.tier) && !usedCreatures.has(x.creatureId) && W.printsById?.[x.id]);
         if (!list.length) return null;
         const pr = list[Math.floor(Math.random() * list.length)];
@@ -49472,7 +49472,8 @@ void main() {
   // Story prints with art, plus the released god and ancient prints (r282). Slot 4 of the Rare Pack filters to story.
   const readyStoryPrints = () => storyPrints.filter(print => storyAvailable(print.creatureId)).concat(readyMythPrints());
   // Every print of a creature, story, god and ancient prints included.
-  const printsFor = creatureId => [...prints, ...storyPrints, ...mythPrints].filter(print => print.creatureId === creatureId);
+  // r285: SIRs whose art isn't made yet (no fullArtShift: WB-170/172/174) are skipped, so the Wilds can't hand one out.
+  const printsFor = creatureId => [...prints, ...storyPrints, ...mythPrints].filter(print => print.creatureId === creatureId && (print.tier !== "SIR" || print.fullArtShift));
   const availablePrints = prints.filter(print => print.tier !== "SIR" || print.fullArtShift);
   const pools = Object.fromEntries(Object.keys(rarity).map(tier => [tier, availablePrints.filter(print => print.tier === tier)]));
   const printsById = Object.freeze(Object.fromEntries([...prints, ...supportPrints, ...storyPrints, ...mythPrints].map(print => [print.id, print])));
@@ -52140,7 +52141,9 @@ void main() {
     const typeRow = card.secondaryFamily ? typePill(card.family, 18, footerY + 4, ground) +
       typePill(card.secondaryFamily, 18 + Math.max(44, 16 + card.family.length * 6.4) + 4, footerY + 4, secondGround) :
       typePill(card.family, 18, footerY + 4, ground);
-    const artwork = supportArt[print.number] || illustratedPrints[print.number] || "";
+    // r285: a print with no art of its own (an unreleased SIR in an old save) borrows its creature's regular card art.
+    const artwork = supportArt[print.number] || illustratedPrints[print.number] ||
+      (print.creatureId && illustratedPrints[(prints.find(p => p.creatureId === print.creatureId && illustratedPrints[p.number]) || {}).number]) || "";
     const scale = 1 + 2.15 * (print.fullArtShift || 0);
     const fullArtwork = fullArt ? `<g clip-path="url(#fullArt)" style="isolation:isolate">
       <image x="${150 * (1 - scale)}" y="${210 * (1 - scale) + 420 * print.fullArtShift}"
