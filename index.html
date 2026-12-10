@@ -36135,7 +36135,7 @@ void main() {
             if (plan) for (const st of plan.stops || [plan]) { const sp = staffSpot265(st.key); if (sp) stops.push({ ...st, sp }); else window.__cstStockDrop274(st.ids, st.key); }
             if (!stops.length) {
               staffBox268(m, false); staffArms265(m, "", 0, k);
-              if (job.inRoom290) Object.assign(job, { stage: 1, x: BACKDOOR_X275, z: p - .7, arrived: false, path: null, t: 0, ids: [], stops: [], key: null, carry: false, inRoom290: false, exit290: [{ x: BACKDOOR_X275, z: p + .45 }, { x: BACKDOOR_X275, z: p - .7 }] });
+              if (job.inRoom290) Object.assign(job, { stage: 1, x: BACKDOOR_X275, z: p - .7, arrived: false, path: null, t: 0, ids: [], stops: [], key: null, carry: false, inRoom290: false, exit290: [{ x: BACKDOOR_X275, z: m.position.z }, { x: BACKDOOR_X275, z: p + .45 }, { x: BACKDOOR_X275, z: p - .7 }] });
               else m.userData.job = null;
               return;
             }
@@ -36144,7 +36144,7 @@ void main() {
             while (stops.length) { let bi = 0, bd = 1e9; stops.forEach((st, i) => { const d = Math.hypot(st.sp.x - at.x, st.sp.z - at.z); if (d < bd) { bd = d; bi = i; } }); const st = stops.splice(bi, 1)[0]; order.push(st); at = st.sp; }
             const first = order.shift();
             Object.assign(job, first.sp, { stage: 1, arrived: false, path: null, stuck: 0, t: .25, carry: true, ids: first.ids.slice(), key: first.key, stops: order });
-            if (job.inRoom290) { job.exit290 = [{ x: BACKDOOR_X275, z: p + .45 }, { x: BACKDOOR_X275, z: p - .7 }]; job.inRoom290 = false; }
+            if (job.inRoom290) { job.exit290 = [{ x: BACKDOOR_X275, z: m.position.z }, { x: BACKDOOR_X275, z: p + .45 }, { x: BACKDOOR_X275, z: p - .7 }]; job.inRoom290 = false; }
             staffBox268(m, true);
             return;
           }
@@ -36212,7 +36212,7 @@ void main() {
       const room = new Ot;
       g.add(room);
       backRoomOuter275 = room;
-      const RW = 5, RD = 3.6, rz = .2 + RD / 2;
+      const RW = 5.4, RD = 4.2, rz = .2 + RD / 2;   // r290b: roomier so staff walk in easily
       Qe(RW, .12, RD, We("backRoomFloor275", "#5b5650"), 0, .06, rz, room);
       const walls = [
         Qe(.16, 2.9, RD, wall, -RW / 2, 1.45, rz, room),
@@ -36245,21 +36245,21 @@ void main() {
       };
       unit(-RW / 2 + .4, rz + .1, RD - .9, false);
       unit(RW / 2 - .4, rz + .1, RD - .9, false);
-      // along the back (the side the in-store camera looks over): low pallets of boxes, not a tall shelf
-      Qe(RW - 2.0, .12, .8, We("backRoomPallet290", "#9b7a4e"), 0, .14, .2 + RD - .5, room);
-      for (let i = 0; i < 5; i++) for (let l = 0; l < 1 + (i % 2); l++) Qe(.5, .32, .5, boxM[(i + l) % 4], -1.1 + i * .55, .36 + l * .33, .2 + RD - .5, room);
-      // a sorting table with an open box and loose packs
-      Qe(1.0, .06, .55, shelf, -.55, .82, 1.15, room);
-      for (const sx of [-1, 1]) for (const sz of [-1, 1]) Qe(.05, .8, .05, post, -.55 + sx * .45, .4, 1.15 + sz * .23, room);
-      Qe(.42, .26, .34, boxM[0], -.75, .98, 1.15, room);
-      for (let i = 0; i < 4; i++) Qe(.12, .02, .17, We("stockPack290" + i, ["#d9534f", "#4a7bd0", "#e2b54a", "#3fae6a"][i]), -.35 + i * .07, .86, 1.05 + (i % 2) * .12, room);
-      for (let k = 0; k < 3; k++) Qe(.5, .36, .44, boxM[k], .75 + (k % 2) * .1, .24 + (k === 2 ? .36 : 0), 1.1 + (k === 1 ? .5 : 0), room);
+      // along the back (the side the in-store camera looks over): low pallets of boxes on the right, a sorting table on
+      // the left. The middle of the room stays clear as a walkway from the door.
+      const bz = .2 + RD - .5;
+      Qe(1.7, .12, .8, We("backRoomPallet290", "#9b7a4e"), .85, .14, bz, room);
+      for (let i = 0; i < 3; i++) for (let l = 0; l < 1 + (i % 2); l++) Qe(.5, .32, .5, boxM[(i + l) % 4], .3 + i * .55, .36 + l * .33, bz, room);
+      Qe(1.1, .06, .55, shelf, -.9, .82, bz, room);
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) Qe(.05, .8, .05, post, -.9 + sx * .5, .4, bz + sz * .23, room);
+      Qe(.42, .26, .34, boxM[0], -1.15, .98, bz, room);
+      for (let i = 0; i < 4; i++) Qe(.12, .02, .17, We("stockPack290" + i, ["#d9534f", "#4a7bd0", "#e2b54a", "#3fae6a"][i]), -.7 + i * .07, .86, bz - .06 + (i % 2) * .12, room);
       g.userData.walls290 = walls; g.userData.roof290 = roof;
       // where staff stand to dig through the boxes (room-local x, z, facing x, z)
       g.userData.spots290 = [
-        { x: -1.45, z: 1.5, fx: -RW / 2, fz: 1.5 }, { x: -1.45, z: 2.6, fx: -RW / 2, fz: 2.6 },
-        { x: 1.45, z: 1.5, fx: RW / 2, fz: 1.5 }, { x: 1.45, z: 2.6, fx: RW / 2, fz: 2.6 },
-        { x: -.5, z: 2.75, fx: -.5, fz: RD }, { x: .5, z: 2.75, fx: .5, fz: RD }, { x: -.55, z: 1.6, fx: -.55, fz: 1.15 }
+        { x: -1.3, z: 1.5, fx: -RW / 2, fz: 1.5 }, { x: -1.3, z: 2.7, fx: -RW / 2, fz: 2.7 },
+        { x: 1.3, z: 1.5, fx: RW / 2, fz: 1.5 }, { x: 1.3, z: 2.7, fx: RW / 2, fz: 2.7 },
+        { x: .7, z: 3.0, fx: .7, fz: RD }, { x: -.9, z: 3.0, fx: -.9, fz: RD }
       ];
       backRoom275 = g;
       backDoor275 = pivot;
@@ -36281,7 +36281,7 @@ void main() {
       if (!backRoom275) return;
       backRoom275.position.set(BACKDOOR_X275, 0, p);
       backRoomsSee290(backRoom275);
-      Se.backRoom275 = { id: "backRoom275", minX: BACKDOOR_X275 - 2.6, maxX: BACKDOOR_X275 + 2.6, minZ: p + .2, maxZ: p + 3.9 };
+      Se.backRoom275 = { id: "backRoom275", minX: BACKDOOR_X275 - 2.8, maxX: BACKDOOR_X275 + 2.8, minZ: p + .2, maxZ: p + 4.5 };
       const near = roam.some(m => { const j = m.userData.job; return j && j.kind === "fetch" && (j.stage === 0 || j.exit290) && Math.hypot(m.position.x - BACKDOOR_X275, m.position.z - p) < 1.9; });
       const want = near ? -1.45 : 0;
       backDoor275.rotation.y += (want - backDoor275.rotation.y) * Math.min(1, dt * 6);
@@ -36328,7 +36328,7 @@ void main() {
       const room = new Ot;
       g.add(room);
       vaultOuter281 = room;
-      const wall = We("vaultWall281", "#5d6168"), VW = 4.6, VD = 3.4, vz = .2 + VD / 2;
+      const wall = We("vaultWall281", "#5d6168"), VW = 5.2, VD = 4.0, vz = .2 + VD / 2;   // r290b: roomier
       Qe(VW, .12, VD, We("vaultFloor281", "#3f4247"), 0, .06, vz, room);
       Qe(VW - .6, .02, VD - .7, We("vaultRug290", "#5a1e2a"), 0, .13, vz + .1, room);
       const vwalls = [
@@ -36341,7 +36341,7 @@ void main() {
       vwalls.slice(0, 2).forEach((wl, wi) => {
         const sx = wi ? -.11 : .11;
         for (let r = 0; r < 3; r++) for (let c2 = 0; c2 < 6; c2++) {
-          const bz = -1.25 + c2 * .5, by = 1.45 + r * .36 - 1.45;
+          const bz = -1.4 + c2 * .56, by = 1.45 + r * .36 - 1.45;
           Qe(.04, .3, .44, sdb, sx, by, bz, wl);
           Qe(.03, .05, .05, knob, sx * 1.3, by, bz + .14, wl);
         }
@@ -36369,13 +36369,13 @@ void main() {
           pips.push(pip);
         }
       };
-      vcase(-1.35, 1.25, Math.PI / 2 + .0001);     // left wall, facing the middle
-      vcase(1.35, 1.25, -Math.PI / 2);             // right wall
-      vcase(-.8, 2.75, Math.PI);                   // back, facing the door
-      vcase(.8, 2.75, Math.PI);
+      vcase(-1.9, 1.45, Math.PI / 2 + .0001);     // left wall, facing the middle
+      vcase(1.9, 1.45, -Math.PI / 2);             // right wall
+      vcase(-.85, 3.55, Math.PI);                 // back, facing the door
+      vcase(.85, 3.55, Math.PI);
       g.pips = pips;
       g.userData.walls290 = vwalls; g.userData.roof290 = vroof;
-      g.userData.spots290 = [{ x: -.45, z: 1.35, fx: -1.35, fz: 1.25 }, { x: .2, z: 2.0, fx: .8, fz: 2.75 }];
+      g.userData.spots290 = [{ x: -.85, z: 1.6, fx: -1.9, fz: 1.45 }, { x: .4, z: 2.75, fx: .85, fz: 3.55 }];
       g.visible = false;
       vault281 = g; vaultDoor281 = pivot;
       pe.Vault281 = g;
@@ -36404,7 +36404,7 @@ void main() {
         vault281.userData.gold287.visible = vlv === 3;
       }
       backRoomsSee290(vault281);
-      Se.vault281 = { id: "vault281", minX: VAULT_X281 - 2.4, maxX: VAULT_X281 + 2.4, minZ: p + .2, maxZ: p + 3.7 };
+      Se.vault281 = { id: "vault281", minX: VAULT_X281 - 2.7, maxX: VAULT_X281 + 2.7, minZ: p + .2, maxZ: p + 4.3 };
       const open = staffModels.some(m => { const j = m.userData.job; return m.visible && j && j.kind === "vault" && (j.inside || (j.arrived && (j.greet || 0) > .5) || (j.t < .8 && j.inside)); });
       vaultDoor281.rotation.y += ((open ? -1.5 : 0) - vaultDoor281.rotation.y) * Math.min(1, dt * 5);
     }
@@ -36433,7 +36433,7 @@ void main() {
         for (let i = 0; i < spots.length && busy.includes(si); i++) si = (si + 1) % spots.length;
         job.spot290 = si; job.rph = 1; job.inRoom290 = true;
         const sp = spots[si];
-        job.rPts = [{ x: bx, z: p - .3 }, { x: bx, z: p + .55 }, { x: bx + sp.x, z: p + sp.z }];
+        job.rPts = [{ x: bx, z: p - .3 }, { x: bx, z: p + .55 }, { x: bx, z: p + sp.z }, { x: bx + sp.x, z: p + sp.z }];
         const stocker = STOCKERS274.includes(m.userData.staffIdx);
         job.rt = (stocker ? 1.3 : 1.8) + Math.random() * 1.1;
       }
