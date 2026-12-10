@@ -49900,7 +49900,7 @@ void main() {
     crack: "Lowers the foe's Defense",
     daze: "Confuses the foe for 2–4 turns: 1 in 3 chance it hurts itself instead",
     hex: "Hexes the foe for 4 turns: its moves cost an extra use and its healing is halved",
-    heal: "Restores a third of max HP (less each time in the same battle)",
+    heal: "Restores HP",
     guard: "Raises the user's Defense",
     boost: "Raises the user's Power",
     quick: "Always strikes first",
@@ -49932,7 +49932,7 @@ void main() {
       ["Kindle", 0, 100, 10, "boost"], ["Cinderfall", 100, 85, 5, "recoil"], ["Spark Dart", 35, 100, 15, "quick"],
       ["Kiln Breath", 60, 95, 10, "burn", 20]],
     Tide: [["Splash Jab", 45, 100, 20, ""], ["Brine Spray", 40, 100, 15, "soak", 60], ["Riptide", 70, 95, 10, "crit"],
-      ["Tidal Rest", 0, 100, 5, "heal"], ["Undertow Crash", 95, 80, 5, ""], ["Current Slip", 35, 100, 15, "quick"],
+      ["Tidal Rest", 0, 100, 6, "heal"], ["Undertow Crash", 95, 80, 5, ""], ["Current Slip", 35, 100, 15, "quick"],
       ["Mist Shell", 0, 100, 8, "veil"]],
     Stone: [["Pebble Barrage", 18, 90, 15, "multi"], ["Shale Crush", 40, 100, 15, "crack", 60], ["Boulder Ram", 70, 90, 10, "flinch", 30],
       ["Bedrock", 0, 100, 10, "guard"], ["Landslide", 100, 85, 5, "recoil"], ["Grit Up", 0, 100, 10, "boost"],
@@ -49944,12 +49944,29 @@ void main() {
       ["Moonsip", 50, 100, 10, "drain"], ["Eclipse Fall", 95, 80, 5, ""], ["Dread Howl", 0, 100, 10, "weaken", 100],
       ["Gloom Pulse", 60, 95, 10, "hex", 25]],
     Aurora: [["Prism Beam", 80, 100, 10, ""], ["Aurora Veil", 0, 100, 8, "guard"], ["Crown Radiance", 100, 85, 5, ""],
-      ["Dawnlight", 0, 100, 3, "heal"]],
+      ["Dawnlight", 0, 100, 2, "heal"]],
     Wild: [["Feral Swipe", 40, 100, 25, ""], ["Wild Rush", 70, 95, 10, "recoil"], ["Dash Strike", 35, 100, 15, "quick"],
-      ["Sharp Howl", 0, 100, 10, "boost"], ["Lull Song", 0, 75, 8, "sleep", 100], ["Catch Breath", 0, 100, 4, "heal"]]
+      ["Sharp Howl", 0, 100, 10, "boost"], ["Lull Song", 0, 75, 8, "sleep", 100], ["Catch Breath", 0, 100, 5, "heal", 50]]
   });
-  function wildsMoveDesc(effect, chance, power) {
+  // r282: heal moves each have their own style (owner: not every heal should fade during a fight).
+  // pct = share of max HP restored; fade = each later use in the same battle gives this share of the last
+  // (only Pollen Mend fades); a heal's chance% (6th pool field) is the odds it works at all.
+  const wildsHealStyles = Object.freeze({
+    "Pollen Mend": { pct: .33, fade: 2 / 3 },
+    "Tidal Rest": { pct: .25 },
+    "Catch Breath": { pct: .5 },
+    "Dawnlight": { pct: .6 },
+    "Verdant Renewal": { pct: .5 },
+    "Moon Tide": { pct: .6 }
+  });
+  const wildsHealStyle = name => wildsHealStyles[name] || { pct: .33, fade: 2 / 3 };
+  function wildsMoveDesc(effect, chance, power, name) {
     if (!effect) return "";
+    if (effect === "heal") {
+      const h = wildsHealStyle(name), share = h.pct >= .6 ? Math.round(h.pct * 100) + "%" : h.pct >= .5 ? "half" : h.pct >= .33 ? "a third" : "a quarter";
+      return (chance && chance < 100 ? chance + "% chance to work: restores " : "Restores ") + share + " of max HP" +
+        (h.fade ? " (less each time in the same battle)" : " (the same every time)");
+    }
     const text = wildsEffects[effect] || "";
     return chance && chance < 100 && power ? chance + "% chance: " + text.charAt(0).toLowerCase() + text.slice(1) : text;
   }
@@ -50036,11 +50053,11 @@ void main() {
   // main type's list, plus its secondary type's (or Neutral) attacks 8 levels later.
   const wildsLevelMoves = Object.freeze({
     Grove: [[12, "Thorn Whip", 60, 100, 15, ""], [20, "Leech Bloom", 70, 100, 10, "drain"], [30, "Canopy Crash", 85, 95, 10, "flinch", 20],
-      [42, "Verdant Renewal", 0, 100, 4, "heal"], [55, "Worldroot Fury", 120, 85, 5, "root", 50]],
+      [42, "Verdant Renewal", 0, 100, 3, "heal"], [55, "Worldroot Fury", 120, 85, 5, "root", 50]],
     Ember: [[12, "Blaze Kick", 60, 100, 15, "burn", 10], [20, "Magma Bite", 75, 95, 10, "burn", 30], [30, "Forge Fist", 85, 95, 10, "crit"],
       [42, "Stoke the Fire", 0, 100, 8, "boost"], [55, "Caldera Blast", 125, 85, 5, "recoil"]],
     Tide: [[12, "Wave Crash", 60, 100, 15, ""], [20, "Undertow Grip", 70, 100, 10, "soak", 30], [30, "Maelstrom", 85, 90, 10, "root", 30],
-      [42, "Moon Tide", 0, 100, 4, "heal"], [55, "Leviathan Surge", 120, 85, 5, ""]],
+      [42, "Moon Tide", 0, 100, 3, "heal", 70], [55, "Leviathan Surge", 120, 85, 5, ""]],
     Stone: [[12, "Rock Toss", 60, 95, 15, "crack", 20], [20, "Gravel Storm", 25, 95, 10, "multi"], [30, "Tremor", 85, 95, 10, "flinch", 20],
       [42, "Ironhide", 0, 100, 8, "guard"], [55, "Mountain Fall", 125, 85, 5, "recoil"]],
     Gale: [[12, "Wing Slash", 60, 100, 15, "crit"], [20, "Twister", 70, 95, 10, "daze", 30], [30, "Sky Dive", 90, 90, 10, ""],
@@ -50069,7 +50086,7 @@ void main() {
     if (!opts) return null;
     const [name, power, accuracy, uses, effect] = opts[(card.id * 7 + might) % opts.length];
     return Object.freeze({ lv: 8 + card.id % 5, name, family: card.family, power, accuracy, uses, effect, chance: 100,
-      desc: wildsMoveDesc(effect, 100, power), learned: true, signature: true });
+      desc: wildsMoveDesc(effect, 100, power, name), learned: true, signature: true });
   }
   const levelMoveCache = new Map();
   function levelMoves(creatureId) {
@@ -50079,7 +50096,7 @@ void main() {
     const mk = (family, entry, add) => {
       const [lv, name, power, accuracy, uses, effect, chance] = entry;
       const odds = chance || (["burn", "soak", "crack", "daze", "hex", "root", "weaken", "flinch", "sleep"].includes(effect) ? 30 : 100);
-      return Object.freeze({ lv: lv + add, name, family, power, accuracy, uses, effect, chance: odds, desc: wildsMoveDesc(effect, odds, power), learned: true });
+      return Object.freeze({ lv: lv + add, name, family, power, accuracy, uses, effect, chance: odds, desc: wildsMoveDesc(effect, odds, power, name), learned: true });
     };
     const list = (wildsLevelMoves[card.family] || []).map(e => mk(card.family, e, 0));
     const sec = card.secondaryFamily && wildsLevelMoves[card.secondaryFamily] ? card.secondaryFamily : "Neutral";
@@ -50124,7 +50141,7 @@ void main() {
       const [name, power, accuracy, uses, effect, chance] = move;
       const odds = chance || (["burn", "soak", "crack", "daze", "hex", "root", "weaken", "flinch", "sleep"].includes(effect) ? 30 : 100);
       return Object.freeze({ name, family: family === "Wild" ? "Neutral" : family, power, accuracy, uses, effect, chance: odds,
-        desc: wildsMoveDesc(effect, odds, power) });
+        desc: wildsMoveDesc(effect, odds, power, name) });
     };
     const moves = [take(card.family), take(card.family), take(card.secondaryFamily || "Wild")];
     const wildPools = Object.keys(wildsMovePools).filter(family => family !== "Aurora");
@@ -50337,7 +50354,7 @@ void main() {
     Volaskink: "A small ancient lizard that glides on warm air from the caldera, flaps of skin spread like wings.",
     Crownmorrow: "The only creature of the seventh light: the dream of the six Old Powers, given wings. Its crown holds one gem for each god, and it rides Aurora between the wells when all six are in balance."
   });
-  window.Wildbound = { mythSetNo, ancientBadgeArt, ancientCrackArt, mightOf: id => creatureMight[id - 1] || roster[id - 1]?.might || 2, mythPrints, readyMythPrints, mythHold, levelMoves, wildsLevelMoves, storyPrints, storyAvailable, readyStoryPrints, printsFor, storyArtReady, fieldNotes, dna, dnaStats, DNA_MAX, wildsTraits, wildsMovePools, wildsEffects, variationBoost, wildsBaseStats, roster, rarity, prints, availablePrints, supportPrints, printsById, packPrice, rawPrice, hitOdds, openPack, createBattle, takeTurn, practiceTurn, livingBenchSlots, supportLimit, validSupportLoadout, moveEffects, typeMultiplier, matchTone, matchPhrase };
+  window.Wildbound = { wildsHealStyle, mythSetNo, ancientBadgeArt, ancientCrackArt, mightOf: id => creatureMight[id - 1] || roster[id - 1]?.might || 2, mythPrints, readyMythPrints, mythHold, levelMoves, wildsLevelMoves, storyPrints, storyAvailable, readyStoryPrints, printsFor, storyArtReady, fieldNotes, dna, dnaStats, DNA_MAX, wildsTraits, wildsMovePools, wildsEffects, variationBoost, wildsBaseStats, roster, rarity, prints, availablePrints, supportPrints, printsById, packPrice, rawPrice, hitOdds, openPack, createBattle, takeTurn, practiceTurn, livingBenchSlots, supportLimit, validSupportLoadout, moveEffects, typeMultiplier, matchTone, matchPhrase };
 })();
 </script>
 <script id="wildbound-ui">
@@ -64333,10 +64350,18 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
         await ui.statusFx(a, d, mv);
         if (mv.effect === "heal") {
           if (a.hp >= a.maxHp) return say("But " + who(a) + " is already at full HP!");
-          // r281: heals 33% of max HP, and each later heal in the same battle gives two thirds of the last one
-          const tired = Math.pow(2 / 3, a.healUses || 0);
-          a.healUses = (a.healUses || 0) + 1;
-          const amount = Math.max(1, Math.round(a.maxHp * .33 * tired * (a.hex > 0 ? .5 : 1)));
+          // r282: each heal move has its own style (W().wildsHealStyle): how much it restores, whether it fades
+          // with each use in the battle (only Pollen Mend), and for some a chance to fail.
+          const hs = W().wildsHealStyle(mv.name);
+          if (mv.chance && mv.chance < 100 && Math.random() * 100 >= mv.chance) {
+            ui.refresh();
+            return say("But " + who(a) + " couldn't pull itself together. The heal failed!");
+          }
+          a.healUses = a.healUses || {};
+          const used = a.healUses[mv.name] || 0;
+          const tired = hs.fade ? Math.pow(hs.fade, used) : 1;
+          a.healUses[mv.name] = used + 1;
+          const amount = Math.max(1, Math.round(a.maxHp * hs.pct * tired * (a.hex > 0 ? .5 : 1)));
           const before = a.hp;
           a.hp = Math.min(a.maxHp, a.hp + amount);
           ui.fx(a, "heal");
