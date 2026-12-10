@@ -672,7 +672,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.10-r287</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.10-r288</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -44800,22 +44800,22 @@ void main() {
     // homes82 entry: [name, price, display spaces, wall colour, width, depth, style, traffic bonus]
     const homes82 = [
         ["Starter apartment", 0, 12, "#7b6759", 8, 9, "apartment", 0],
-        ["Garden cottage", 4000, 18, "#d9c9a3", 9, 9, "cottage", .01],
-        ["Brick bungalow", 9000, 24, "#a5583f", 11, 9, "bungalow", .02],
-        ["Townhouse", 18000, 36, "#557c88", 10, 11, "townhouse", .03],
-        ["Craftsman house", 40000, 54, "#6f8a5b", 12, 12, "craftsman", .045],
-        ["Modern villa", 85000, 80, "#e9e6df", 14, 12, "modern", .06],
-        ["Luxury home", 125000, 100, "#c1a16c", 14, 14, "luxury", .07],
+        ["Garden cottage", 2500, 18, "#d9c9a3", 9, 9, "cottage", .01],
+        ["Brick bungalow", 5000, 24, "#a5583f", 11, 9, "bungalow", .02],
+        ["Townhouse", 9000, 36, "#557c88", 10, 11, "townhouse", .03],
+        ["Craftsman house", 16000, 54, "#6f8a5b", 12, 12, "craftsman", .045],
+        ["Modern villa", 28000, 80, "#e9e6df", 14, 12, "modern", .06],
+        ["Luxury home", 55000, 100, "#c1a16c", 14, 14, "luxury", .07],
         ["Lakeside lodge", 300000, 180, "#8a5a36", 15, 14, "lodge", .08],
         ["Collector mansion", 750000, 300, "#b59cba", 16, 16, "mansion", .09]
       ],
       // [name, price, trade-in, colour, speed, body style]
       cars82 = [
         ["Rusty clunker", 0, 350, "#8c593c", 8.4, "sedan"],
-        ["Used sedan", 4500, 3200, "#647a9b", 11, "sedan"],
-        ["Pickup truck", 12000, 8500, "#3f6b4a", 12.5, "truck"],
-        ["Sports coupe", 35000, 26000, "#c64747", 16, "coupe"],
-        ["Electric GT", 90000, 66000, "#2f3e5c", 18.5, "coupe"],
+        ["Used sedan", 2500, 1800, "#647a9b", 11, "sedan"],
+        ["Pickup truck", 6000, 4200, "#3f6b4a", 12.5, "truck"],
+        ["Sports coupe", 15000, 10500, "#c64747", 16, "coupe"],
+        ["Electric GT", 35000, 24500, "#2f3e5c", 18.5, "coupe"],
         ["Supercar", 250000, 185000, "#e9b84b", 21, "super"],
         ["Hypercar", 900000, 660000, "#7b2fd1", 24, "super"]
       ];
@@ -44831,10 +44831,10 @@ void main() {
       { id: "gym", name: "Home gym", cost: 3000, tier: 3, desc: "Treadmill and weights: you walk 10% faster everywhere." },
       { id: "gradedesk", name: "Home grading desk", cost: 5000, tier: 3, desc: "Sort submissions at home: +5 Grading Mailbox slots." },
       { id: "pool", name: "Pool table", cost: 4000, tier: 4, desc: "Rack 'em up after work." },
-      { id: "garage", name: "Garage", cost: 8000, tier: 4, desc: "A workshop for your car. Unlocks engine tuning and sport tyres." },
-      { id: "hottub", name: "Hot tub", cost: 12000, tier: 5, desc: "You come in relaxed: customers wait 5% longer." },
-      { id: "gallery", name: "Collector's gallery wall", cost: 15000, tier: 5, space: 60, desc: "+60 personal display spaces in lit frames." },
-      { id: "trophy", name: "Trophy case", cost: 25000, tier: 6, desc: "Word gets around about your collection: +3% shop traffic." },
+      { id: "garage", name: "Garage", cost: 4000, tier: 4, desc: "A workshop for your car. Unlocks engine tuning and sport tyres." },
+      { id: "hottub", name: "Hot tub", cost: 6000, tier: 5, desc: "You come in relaxed: customers wait 5% longer." },
+      { id: "gallery", name: "Collector's gallery wall", cost: 8000, tier: 5, space: 60, desc: "+60 personal display spaces in lit frames." },
+      { id: "trophy", name: "Trophy case", cost: 12000, tier: 6, desc: "Word gets around about your collection: +3% shop traffic." },
       { id: "swimpool", name: "Swimming pool", cost: 60000, tier: 7, desc: "Pool parties for the team: staff mood +5 every morning." },
       { id: "homevault", name: "Private card vault", cost: 150000, tier: 8, space: 300, desc: "+300 personal display spaces behind a steel door." }
     ];
@@ -44846,10 +44846,10 @@ void main() {
       { id: "tint", name: "Tinted windows", cost: 400, desc: "Dark glass." },
       { id: "spoiler", name: "Rear spoiler", cost: 900, desc: "A wing on the back." },
       { id: "glow", name: "Neon underglow", cost: 1500, kind: "glow", desc: "A glow under the car. Pick its colour." },
-      { id: "tyres", name: "Sport tyres", cost: 5000, garage: true, speed: .05, desc: "+5% driving speed." },
-      { id: "tune1", name: "Engine tune I", cost: 3000, garage: true, speed: .06, desc: "+6% driving speed." },
-      { id: "tune2", name: "Engine tune II", cost: 12000, garage: true, speed: .08, needs: "tune1", desc: "+8% more driving speed." },
-      { id: "tune3", name: "Engine tune III", cost: 40000, garage: true, speed: .1, needs: "tune2", desc: "+10% more driving speed." }
+      { id: "tyres", name: "Sport tyres", cost: 2500, garage: true, speed: .05, desc: "+5% driving speed." },
+      { id: "tune1", name: "Engine tune I", cost: 2000, garage: true, speed: .06, desc: "+6% driving speed." },
+      { id: "tune2", name: "Engine tune II", cost: 7000, garage: true, speed: .08, needs: "tune1", desc: "+8% more driving speed." },
+      { id: "tune3", name: "Engine tune III", cost: 20000, garage: true, speed: .1, needs: "tune2", desc: "+10% more driving speed." }
     ];
     const carPaints287 = [["Cherry red", "#c63a3a"], ["Midnight blue", "#23345e"], ["Forest green", "#2f6b45"], ["Sunset orange", "#e0762f"], ["Pearl white", "#efefe9"], ["Gloss black", "#1c1d22"], ["Candy purple", "#7b2fd1"], ["Gold flake", "#d8a640"], ["Teal", "#1f8f8a"], ["Hot pink", "#e64f9c"]];
     const glowColors287 = [["Blue", "#3df5ff"], ["Pink", "#ff4fd8"], ["Green", "#6dff7a"], ["Gold", "#ffd45e"], ["Red", "#ff3d5a"]];
