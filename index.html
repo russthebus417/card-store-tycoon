@@ -672,7 +672,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.10-r290</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.10-r291</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -36026,6 +36026,7 @@ void main() {
       const roam = ROAMERS265.map(i => staffModels[i]).filter(m => m && m.visible);
       backRoomFrame275(dt, roam);
       vaultFrame281(dt);
+      try { thiefFrame291(dt); } catch (err) { console.warn(err); }
       if (!roam.length) { restockQ265.length = 0; return; }
       // r276: rebuild stock reservations from live jobs, and give up on any job that has run far too long.
       stockSync276 -= dt;
@@ -36408,6 +36409,279 @@ void main() {
       const open = staffModels.some(m => { const j = m.userData.job; return m.visible && j && j.kind === "vault" && (j.inside || (j.arrived && (j.greet || 0) > .5) || (j.t < .8 && j.inside)); });
       vaultDoor281.rotation.y += ((open ? -1.5 : 0) - vaultDoor281.rotation.y) * Math.min(1, dt * 5);
     }
+    // ── r291: shoplifters and security guards ─────────────────────────────────
+    // A thief (striped shirt, beanie, eye mask) walks in, eyes up a case or shelf, grabs 1–5 cards (often the priciest)
+    // and runs out the door for the tree line. Hired guards watch the floor from their posts but get distracted (phone,
+    // chatting, yawning), more so when staff mood is low. A guard who spots a theft runs over and tazes the thief; one
+    // who sees a runner leave chases them outside and takes shots. Catching them brings the cards back. The main script
+    // decides which cards are taken and what happens after (window.__cstThief291).
+    const thieves291 = [], guards291 = [], fx291 = [];
+    let thiefClock291 = 0, thiefGap291 = 40;
+    const lineMat291 = { zap: new Vl({ color: "#fff35a" }), shot: new Vl({ color: "#ffd27a" }) };
+    function beam291(a, b, kind, life) {
+      const len = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) || .01;
+      const m = new Wt(new Jn(kind === "zap" ? .035 : .025, kind === "zap" ? .035 : .025, len), lineMat291[kind]);
+      m.position.set((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
+      m.lookAt(b.x, b.y, b.z);
+      e.add(m);
+      fx291.push({ m, life, kind, a, b });
+      if (kind === "shot") { const fl = new Wt(new ps(.12, 6, 4), lineMat291.shot); fl.position.set(a.x, a.y, a.z); e.add(fl); fx291.push({ m: fl, life: .08 }); }
+    }
+    function fxFrame291(dt) {
+      for (let i = fx291.length - 1; i >= 0; i--) {
+        const f = fx291[i];
+        f.life -= dt;
+        if (f.kind === "zap") { f.m.visible = Math.random() < .7; f.m.position.x += (Math.random() - .5) * .04; f.m.position.y += (Math.random() - .5) * .04; }
+        if (f.life <= 0) { e.remove(f.m); f.m.geometry.dispose(); fx291.splice(i, 1); }
+      }
+    }
+    function makeThief291() {
+      const g = new Ot, arms = [], legs = [], k = "thief291";
+      Qe(.48, .72, .34, We("thiefShirt291", "#f2f2ee"), 0, 1.05, 0, g);
+      for (const y of [.78, .96, 1.14, 1.32]) Qe(.49, .08, .35, We("thiefStripe291", "#17171b"), 0, y, 0, g);
+      Qe(.36, .36, .34, We("thiefSkin291", "#c99a74"), 0, 1.58, 0, g);
+      dressCharacter(g, k, "#f2f2ee", "#c99a74", 1, arms, legs);
+      We(k + "pants", "#29364b").color.set("#141418");
+      We(k + "top", "#f2f2ee").color.set("#17171b");
+      Qe(.38, .1, .36, We("thiefMask291", "#0d0d10"), 0, 1.68, .005, g);           // eye mask over the eyes
+      for (const s of [-1, 1]) Qe(.09, .06, .02, We("thiefEyes291", "#f4f1e6"), s * .085, 1.68, .185, g);
+      Qe(.4, .2, .4, We("thiefBeanie291", "#1d1d22"), 0, 1.86, 0, g);               // beanie
+      Qe(.42, .06, .42, We("thiefBeanieRim291", "#2c2c33"), 0, 1.77, 0, g);
+      const sack = new Ot;
+      const bag = new Wt(new ps(.26, 8, 6), We("thiefSack291", "#8a6a3e")); bag.scale.set(1, 1.15, .9); sack.add(bag);
+      Qe(.08, .12, .08, We("thiefSackTie291", "#5b4426"), 0, .3, 0, sack);
+      const cv = document.createElement("canvas"); cv.width = cv.height = 64;
+      const x = cv.getContext("2d"); x.fillStyle = "#8a6a3e"; x.fillRect(0, 0, 64, 64); x.fillStyle = "#f4e7c8"; x.font = "bold 48px system-ui"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("$", 32, 34);
+      const lm = new Vl({ map: new zs(cv) }); const lab = new Wt(new Va(.22, .22), lm); lab.position.set(0, 0, -.235); lab.rotation.y = Math.PI; sack.add(lab);
+      sack.position.set(.05, 1.45, -.32); sack.visible = false; g.add(sack);
+      g.userData.sack = sack;
+      worldRig(g, arms, legs, .85, () => !g.userData.pose);
+      g.userData.arms = arms;
+      g.visible = false; c.add(g);
+      return g;
+    }
+    function makeGuard291(i) {
+      const g = new Ot, arms = [], legs = [], k = "guard291" + i, shirt = "#1f2a44", skin = ["#8d5c3f", "#e0b48e"][i];
+      Qe(.5, .72, .36, We("guardShirt291", shirt), 0, 1.05, 0, g);
+      Qe(.36, .36, .34, We("guardSkin291" + i, skin), 0, 1.58, 0, g);
+      dressCharacter(g, k, shirt, skin, 1, arms, legs);
+      We(k + "pants", "#29364b").color.set("#15192a");
+      We(k + "shoe", "#202027").color.set("#0b0b0e");
+      // black vest with SECURITY on the back, gold badge, duty belt with a yellow taser and a holster
+      Qe(.52, .5, .38, We("guardVest291", "#121318"), 0, 1.12, 0, g);
+      const cv = document.createElement("canvas"); cv.width = 256; cv.height = 64;
+      const x = cv.getContext("2d"); x.fillStyle = "#121318"; x.fillRect(0, 0, 256, 64); x.fillStyle = "#f4d03f"; x.font = "bold 40px system-ui"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("SECURITY", 128, 34);
+      const tag = new Wt(new Va(.46, .12), new Vl({ map: new zs(cv) })); tag.position.set(0, 1.2, -.195); tag.rotation.y = Math.PI; g.add(tag);
+      Qe(.09, .1, .02, We("guardBadge291", "#e6c14a"), .13, 1.28, .2, g);
+      Qe(.54, .07, .4, We("guardBelt291", "#0b0b0e"), 0, .72, 0, g);
+      Qe(.09, .14, .1, We("guardTaser291", "#f2d23c"), .3, .7, .08, g);
+      Qe(.08, .16, .1, We("guardHolster291", "#2a2a30"), -.3, .7, .06, g);
+      const cap = We("guardCap291", "#151a2c");
+      Qe(.4, .14, .4, cap, 0, 1.86, 0, g); Qe(.34, .03, .2, cap, 0, 1.79, .27, g);
+      Qe(.1, .06, .02, We("guardBadge291", "#e6c14a"), 0, 1.87, .205, g);
+      // a phone they look at when distracted, and the gun drawn in a chase (both held in the right hand)
+      const phone = Qe(.1, .16, .02, We("guardPhone291", "#22252c"), 0, -.55, .1, arms[1]); phone.visible = false;
+      const gun = Qe(.07, .09, .26, We("guardGun291", "#1a1a1e"), 0, -.55, .12, arms[1]); gun.visible = false;
+      worldRig(g, arms, legs, .9, () => !g.userData.pose);
+      try { bakeRig284(g); } catch (err) {}
+      g.userData = Object.assign(g.userData, { arms, phone, gun, idx: i, st: "post", watch: 6, dist: 0, job: null });
+      g.visible = false; c.add(g);
+      return g;
+    }
+    function guardPost291(gd) {
+      return gd.userData.idx === 0 ? { x: -2.0, z: 1.15, fx: 0, fz: 5 } : { x: Math.min(S / 2 - 3.2, 3.2), z: Math.min(p - 4, 8.5), fx: 0, fz: 2 };
+    }
+    function gHook291() { return window.__cstThief291 || null; }
+    function moodOf291() { const h = gHook291(); return h ? Math.max(0, Math.min(1, h.mood() / 100)) : .8; }
+    function guardArms291(g, pose, t) {
+      const [l, r] = g.userData.arms; if (!l) return;
+      g.userData.pose = pose;
+      g.userData.phone.visible = pose === "phone";
+      g.userData.gun.visible = pose === "aim" || pose === "chase";
+      if (pose === "phone") { l.rotation.x = 0; r.rotation.x = -2.1; r.rotation.z = .35; }
+      else if (pose === "aim" || pose === "taze") { r.rotation.x = -1.55; r.rotation.z = 0; l.rotation.x = pose === "aim" ? -1.4 : 0; }
+      else if (pose === "yawn") { l.rotation.x = -2.6 + Math.sin(t * 3) * .1; r.rotation.x = -2.6; r.rotation.z = 0; }
+      else if (pose === "chat") { r.rotation.x = -.5 + Math.sin(t * 4) * .3; r.rotation.z = 0; l.rotation.x = 0; }
+      else { r.rotation.z = 0; if (pose) { l.rotation.x = 0; r.rotation.x = 0; } }
+    }
+    function moveTo291(m, tx, tz, speed, dt) {
+      const pos = m.position, dx = tx - pos.x, dz = tz - pos.z, d = Math.hypot(dx, dz);
+      if (d < .05) return true;
+      const st = Math.min(d, speed * dt);
+      pos.x += dx / d * st; pos.z += dz / d * st; pos.y = characterGround(pos.x, pos.z);
+      m.rotation.y = Math.atan2(dx, dz);
+      return false;
+    }
+    function inShop291(pt) { return pt.z > -.2 && pt.z < p && Math.abs(pt.x) < S / 2; }
+    // escape route: out the door, along the sidewalk, into the trees east or west of town
+    function escapeRoute291() {
+      const side = Math.random() < .5 ? 1 : -1;
+      return [{ x: 0, z: .3 }, { x: side * .4, z: -1.6 }, { x: side * 6, z: -4.2 }, { x: side > 0 ? 22 : -32, z: -4.6 }, { x: side > 0 ? 31 : -41, z: -2 + Math.random() * 8 }];
+    }
+    function spawnThief291(big) {
+      const h = gHook291();
+      if (!h || thieves291.length) return false;
+      const plan = h.plan(big);
+      if (!plan) return false;
+      const sp = staffSpot265(plan.key);
+      if (!sp) return false;
+      const m = makeThief291(), side = Math.random() < .5 ? 1 : -1;
+      m.position.set(side * 9, characterGround(side * 9, -4.4), -4.4);
+      m.visible = true;
+      const t = { m, plan, sp, ph: "approach", pts: [{ x: side * .5, z: -1.8 }, { x: 0, z: .6 }], walk: null, t: 0, loot: null, talker: { mesh: m, bubble: null } };
+      thieves291.push(t);
+      return true;
+    }
+    window.__cstSpawnThief291 = big => spawnThief291(!!big);
+    window.__cstThieves291 = () => ({ thieves: thieves291.map(t => ({ ph: t.ph, key: t.plan.key, sp: [+t.sp.x.toFixed(1), +t.sp.z.toFixed(1)], x: +t.m.position.x.toFixed(1), z: +t.m.position.z.toFixed(1), loot: t.loot ? t.loot.ids.length : 0 })), guards: guards291.filter(g => g.visible).map(g => ({ st: g.userData.st, x: +g.position.x.toFixed(1), z: +g.position.z.toFixed(1), dist: g.userData.dist > 0 ? g.userData.distKind : null })) });
+    function endThief291(t, outcome) {
+      const h = gHook291();
+      if (t.loot && h) h.end(outcome, t.loot.ids, t.how || "");
+      t.loot = null; t.m.userData.sack.visible = false;
+    }
+    function thiefFrame291(dt) {
+      fxFrame291(dt);
+      const h = gHook291();
+      // guards on the payroll
+      for (let i = 0; i < 2; i++) {
+        if (!guards291[i]) guards291[i] = makeGuard291(i);
+        const g = guards291[i], want = !!ae["Guard" + (i + 1)];
+        if (want && !g.visible) { const ps0 = guardPost291(g); g.position.set(ps0.x, 0, ps0.z); g.userData.st = "post"; }
+        g.visible = want;
+      }
+      const mood = moodOf291(), cams = h ? h.cams() : false, guards = guards291.filter(g => g.visible);
+      // spawn a thief now and then while the shop is open
+      thiefClock291 += dt; thiefGap291 -= dt;
+      if (thiefClock291 > 8) {
+        thiefClock291 = 0;
+        if (thiefGap291 <= 0 && !thieves291.length && h && h.open() && ge.some(y => y.alive) && Math.random() < .07) { if (spawnThief291(false)) thiefGap291 = 75; }
+      }
+      const thief = thieves291.find(t => t.ph !== "down" && t.ph !== "gone");
+      const stealing = thief && (thief.ph === "grab" || thief.ph === "flee") && inShop291(thief.m.position);
+      const outside = thief && thief.ph === "flee" && !inShop291(thief.m.position) && thief.m.position.z < 0;
+      // guards
+      guards.forEach((g, gi) => {
+        const u = g.userData, post = guardPost291(g);
+        u.tt = (u.tt || 0) + dt;
+        // attention: watch for a while, then get distracted (longer and more often when unhappy)
+        if (u.st === "post" || u.st === "return") {
+          if (u.dist > 0) { u.dist -= dt; if (u.dist <= 0) { u.watch = (5 + Math.random() * 12) * (.5 + mood); guardArms291(g, "", 0); } }
+          else { u.watch -= dt; if (u.watch <= 0) { u.dist = (2.5 + Math.random() * 6) * (1.6 - mood); u.distKind = ["phone", "phone", "chat", "yawn", "look"][Math.floor(Math.random() * 5)]; if (u.distKind === "phone" && Math.random() < .4) { if (!u.talker) u.talker = { mesh: g, bubble: null }; ft(u.talker, "📱 ...", ""); } } }
+        }
+        const watching = !(u.dist > 0);
+        // notice a theft inside, or a runner leaving
+        if ((u.st === "post" || u.st === "return") && thief) {
+          if (stealing) {
+            const rate = (.15 + .4 * mood) * (cams ? 1.5 : 1) * (watching ? 1 : .07);
+            if (Math.random() < 1 - Math.exp(-rate * dt)) {
+              u.st = "run"; u.dist = 0; u.path = null; guardArms291(g, "", 0);
+              if (!u.talker) u.talker = { mesh: g, bubble: null }; ft(u.talker, "Hey! Stop right there!", "Security");
+              if (thief.ph === "grab") { thief.ph = "flee"; thief.pts = null; }
+            }
+          } else if (outside) {
+            u.react = (u.react == null ? (watching ? (.4 + 2.4 * (1 - mood)) * (cams ? .7 : 1) : 99) : u.react) - dt;
+            if (!watching && Math.random() < 1 - Math.exp(-.35 * dt)) u.react = Math.min(u.react, .6);
+            if (u.react <= 0) { u.st = "chase"; u.dist = 0; u.react = null; u.path = null; guardArms291(g, "chase", 0); if (!u.talker) u.talker = { mesh: g, bubble: null }; ft(u.talker, "Get back here!", ""); }
+          }
+        }
+        if (!thief && u.st !== "post" && u.st !== "return") { u.st = "return"; u.path = null; guardArms291(g, "", 0); }
+        if (u.st === "post") {
+          if (moveTo291(g, post.x, post.z, 1.4, dt)) {
+            g.rotation.y = Math.atan2(post.fx - g.position.x, post.fz - g.position.z) + (u.dist > 0 && u.distKind === "look" ? 2.4 : u.dist > 0 && u.distKind === "chat" ? 1.2 : Math.sin(u.tt * .4 + gi) * .5);
+            guardArms291(g, u.dist > 0 && u.distKind !== "look" ? u.distKind : "", u.tt);
+          }
+        } else if (u.st === "return") {
+          const job = u.rjob || (u.rjob = { x: post.x, z: post.z, speed: 1.6, path: null });
+          if (inShop291(g.position) || Math.abs(g.position.x) < 1.6 && g.position.z > -2.5) { if (staffWalk265(g, job, dt)) { u.st = "post"; u.rjob = null; } }
+          else moveTo291(g, g.position.x > 1 ? .4 : g.position.x < -1 ? -.4 : 0, -1.6, 2.2, dt) && (g.position.z = -1.55);
+        } else if (u.st === "run" || u.st === "chase") {
+          const tp = thief.m.position, d = Math.hypot(tp.x - g.position.x, tp.z - g.position.z), speed = 3.1 + .7 * mood;
+          u.cool = (u.cool || 0) - dt;
+          if (inShop291(tp) && inShop291(g.position)) {
+            // inside: close in and taze
+            if (d < 2.8 && u.cool <= 0) {
+              u.cool = 1.1; g.rotation.y = Math.atan2(tp.x - g.position.x, tp.z - g.position.z); guardArms291(g, "taze", 0);
+              beam291({ x: g.position.x + Math.sin(g.rotation.y) * .4, y: 1.15, z: g.position.z + Math.cos(g.rotation.y) * .4 }, { x: tp.x, y: 1.0, z: tp.z }, "zap", .55);
+              if (Math.random() < .78 + .17 * mood) { thief.ph = "down"; thief.how = "tazed"; thief.t = 0; endThief291(thief, "stopped"); h && h.say("⚡ Your guard tazed a shoplifter! The cards are back on the shelf."); }
+            } else {
+              u.repath = (u.repath || 0) - dt;
+              if (!u.cj || u.repath <= 0) { u.cj = { x: tp.x, z: tp.z, speed, path: null }; u.repath = .5; }
+              staffWalk265(g, u.cj, dt);
+            }
+          } else {
+            // outside: follow the runner's trail and shoot when in range
+            if (inShop291(g.position) || g.position.z > -1.4) {
+              const job = u.ej || (u.ej = { x: 0, z: .4, speed, path: null });
+              if (g.position.z > .8 && Math.abs(g.position.x) < S / 2) { staffWalk265(g, job, dt); }
+              else moveTo291(g, g.position.x * .5, -1.6, speed, dt);
+            } else {
+              u.ej = null;
+              const shootD = 11;
+              if (d < shootD && u.cool <= 0) {
+                u.cool = .75; g.rotation.y = Math.atan2(tp.x - g.position.x, tp.z - g.position.z); guardArms291(g, "aim", 0);
+                const hit = Math.random() < (.16 + .3 * mood + (cams ? .05 : 0)) * Math.max(.2, 1.25 - d / 12);
+                const to = hit ? { x: tp.x, y: 1.1, z: tp.z } : { x: tp.x + (Math.random() - .5) * 3, y: .6 + Math.random() * 1.6, z: tp.z + (Math.random() - .5) * 3 };
+                beam291({ x: g.position.x + Math.sin(g.rotation.y) * .45, y: 1.25, z: g.position.z + Math.cos(g.rotation.y) * .45 }, to, "shot", .09);
+                window.cstSfx && window.cstSfx("shot");
+                if (hit) { thief.ph = "down"; thief.how = "shot"; thief.t = 0; endThief291(thief, "stopped"); h && h.say("🚨 Your guard chased the thief down outside! Cards recovered."); }
+              } else if (u.cool < .45) {
+                guardArms291(g, "chase", 0);
+                moveTo291(g, tp.x, tp.z, speed, dt);
+              }
+            }
+          }
+        }
+      });
+      // thieves
+      for (let i = thieves291.length - 1; i >= 0; i--) {
+        const t = thieves291[i], m = t.m;
+        t.t += dt;
+        if (t.ph === "approach") {
+          if (moveTo291(m, t.pts[0].x, t.pts[0].z, 1.5, dt)) { t.pts.shift(); if (!t.pts.length) { t.ph = "in"; t.walk = { x: t.sp.x, z: t.sp.z, speed: 1.45, path: null }; } }
+        } else if (t.ph === "in") {
+          const far = Math.hypot(t.sp.x - m.position.x, t.sp.z - m.position.z);
+          if ((t.retry || 0) > 3 ? moveTo291(m, t.sp.x, t.sp.z, 1.45, dt) : staffWalk265(m, t.walk, dt)) {
+            if (far > .6 && (t.retry || 0) <= 3) { t.retry = (t.retry || 0) + 1; t.walk.path = null; t.walk.stuck = 0; }
+            else { t.ph = "eye"; t.t = 0; t.look = 1.5 + Math.random() * 2.5; }
+          }
+        } else if (t.ph === "eye") {
+          m.rotation.y = Math.atan2(t.sp.fx - m.position.x, t.sp.fz - m.position.z) + Math.sin(t.t * 1.7) * .6;   // looking around nervously
+          if (t.t > t.look) {
+            t.ph = "grab"; t.t = 0;
+            t.loot = h ? h.take(t.plan) : null;
+            if (!t.loot || !t.loot.ids.length) { t.loot = null; t.ph = "flee"; }
+          }
+        } else if (t.ph === "grab") {
+          m.rotation.y = Math.atan2(t.sp.fx - m.position.x, t.sp.fz - m.position.z);
+          const [l, r] = m.userData.arms; m.userData.pose = true;
+          if (l) { l.rotation.x = -1.3 + Math.sin(t.t * 14) * .3; r.rotation.x = -1.2 - Math.sin(t.t * 14) * .3; }
+          if (t.t > 1.3) { t.ph = "flee"; m.userData.pose = false; m.userData.sack.visible = !!t.loot; t.pts = null; }
+        } else if (t.ph === "flee") {
+          m.userData.pose = false; m.userData.sack.visible = !!t.loot;
+          if (!t.pts) t.pts = escapeRoute291();
+          if (inShop291(m.position) && m.position.z > .6) {
+            if (!t.walk2) t.walk2 = { x: 0, z: .4, speed: 3.3, path: null };
+            t.fleeIn = (t.fleeIn || 0) + dt;
+            // stuck on the way out (blocked path)? cut straight for the door
+            if (t.fleeIn > 8 ? moveTo291(m, 0, .4, 3.3, dt) : staffWalk265(m, t.walk2, dt)) { if (Math.hypot(m.position.x, m.position.z - .4) > .35) { t.walk2.path = null; t.walk2.stuck = 0; t.fleeIn += 2; } }
+            if (Math.hypot(m.position.x, m.position.z - .4) < .35) { t.pts.shift(); m.position.z = Math.min(m.position.z, .55); }
+          } else if (t.pts.length) {
+            if (moveTo291(m, t.pts[0].x, t.pts[0].z, 3.5, dt)) t.pts.shift();
+          } else {
+            t.ph = "gone";
+            if (t.loot) { endThief291(t, "escaped"); }
+          }
+        } else if (t.ph === "down") {
+          m.userData.pose = true;
+          m.rotation.x += (-Math.PI / 2 - m.rotation.x) * Math.min(1, dt * 8);
+          m.position.y = characterGround(m.position.x, m.position.z) + .18;
+          if (t.t > 3.2) t.ph = "gone";
+        }
+        if (t.t > 90 && t.ph !== "down") { t.ph = "gone"; if (t.loot) endThief291(t, "escaped"); }
+        if (t.ph === "gone") { c.remove(m); thieves291.splice(i, 1); }
+      }
+    }
+    window.__cstGuards291 = () => guards291.map(g => g.userData);
     window.__cstVaultWorld281 = () => ({ vis: vault281 && vault281.visible, visit: ge.filter(y => y.alive && y.shelf === "Vault281").map(y => ({ pi: y.pi, t: +(y.vaultT281 || 0).toFixed(1), esc: !!y.escort281, in: !!y.vaultIn281, done: !!y.vaultDone281, card: !!y.payload?.card, phase: y.phase })) });
     // r290: walk straight through a list of points (inside the back rooms, where route76 can't path). True when done.
     function walkPts290(obj, pts, speed, dt) {
@@ -38148,6 +38422,7 @@ void main() {
       if (t.where230 && typeof t.where230 === "object" && !Array.isArray(t.where230)) e.where230 = t.where230;
       if (t.upstairs236 && typeof t.upstairs236 === "object" && !Array.isArray(t.upstairs236)) e.upstairs236 = t.upstairs236;
       if (t.loft237 && typeof t.loft237 === "object" && !Array.isArray(t.loft237)) e.loft237 = t.loft237;
+      if (t.thefts291 && typeof t.thefts291 === "object" && !Array.isArray(t.thefts291)) e.thefts291 = t.thefts291;
       if (t.lv287) e.lv287 = 1;
       if (t.slots270 && typeof t.slots270 === "object" && !Array.isArray(t.slots270)) e.slots270 = t.slots270;
       if (t.records238 && typeof t.records238 === "object" && !Array.isArray(t.records238)) e.records238 = t.records238;
@@ -42065,6 +42340,12 @@ void main() {
       id: "Staff6", name: "Hire second stock clerk", cost: 1100,
       desc: "Another dedicated stocker, for big shops and busy days; $18 per day", requires: "Staff5"
     }, {
+      id: "Guard1", name: "Hire security guard", cost: 1500,
+      desc: "Watches the floor from the door, tazes shoplifters caught in the act and chases runners outside. Happier guards notice more and shoot straighter; bored ones play on their phones. $30 per day"
+    }, {
+      id: "Guard2", name: "Hire second security guard", cost: 3000, requires: "Guard1",
+      desc: "A second guard posted deeper in the shop. Two guards stop most thieves; $30 per day"
+    }, {
       id: "BreakRoom", name: "Staff break room", cost: 600,
       desc: "Staff mood drops half as fast each day", requires: "Staff1"
     }, {
@@ -42176,7 +42457,7 @@ void main() {
     const upkeep219 = { Sign: 2, Ads: 12, AdSocial: 25, AdRegional: 55, Booth: 90, LoyaltyProgram: 8, Climate: 4,
       SnackBar: 10, SnackBar2: 18, ArcadeCorner: 6, ArcadeCorner2: 12, RooftopSign: 3, EventStage: 30, VIPLounge: 40, Vault: 3, Vault2: 3, Vault3: 6 };
     const adIds219 = ["Sign", "Ads", "AdSocial", "AdRegional", "Booth"];
-    const wages219 = { Staff1: 12, Staff2: 22, Staff3: 28, Staff4: 26, Staff5: 18, Staff6: 18 };
+    const wages219 = { Staff1: 12, Staff2: 22, Staff3: 28, Staff4: 26, Staff5: 18, Staff6: 18, Guard1: 30, Guard2: 30 };
     function biz() {
       const b = w.biz219 && typeof w.biz219 === "object" ? w.biz219 : (w.biz219 = {});
       if (typeof b.mood !== "number" || !isFinite(b.mood)) b.mood = 80;
@@ -42197,6 +42478,56 @@ void main() {
       return staffCount() ? .7 + .3 * staffMood() / 100 : 1
     }
     window.__cstStaffEff = staffEfficiency;
+    // r291: shoplifters. The world walks the thief and the guards; this side picks the cards, takes them off the
+    // shelves, and puts them back (caught) or writes them off (got away; Alarm + Insurance refunds 75%).
+    const stolen291 = new Map();
+    function thefts291() { const t = w.thefts291 && typeof w.thefts291 === "object" ? w.thefts291 : (w.thefts291 = {}); t.stopped = t.stopped || 0; t.escaped = t.escaped || 0; t.lost = t.lost || 0; t.tried = t.tried || 0; return t }
+    window.__cstThief291 = {
+      mood: () => staffMood(),
+      cams: () => !!du("Cameras"),
+      open: () => !w.dayClosed && w.shop.length > 0,
+      say: text => Ue(text),
+      plan(big) {
+        const st = es(), keys = Object.keys(st.slots || {}).filter(k => (st.slots[k] || []).some(Boolean));
+        if (!keys.length) return null;
+        const weight = k => /^Display|RegisterCase|GradedCase/.test(k) ? (big ? 6 : 3) : /^WaxCase/.test(k) ? 1.2 : 1;
+        let tot = keys.reduce((a, k) => a + weight(k), 0), r = Math.random() * tot, key = keys[0];
+        for (const k of keys) { r -= weight(k); if (r <= 0) { key = k; break; } }
+        const x = Math.random(), n = big ? 3 + Math.floor(Math.random() * 3) : x < .45 ? 1 : x < .75 ? 2 : x < .92 ? 3 : 4 + Math.floor(Math.random() * 2);
+        return { key, n, greedy: big || Math.random() < .45 };
+      },
+      take(plan) {
+        const st = es(), here = (st.slots[plan.key] || []).filter(Boolean);
+        if (!here.length) return null;
+        // greedy thieves go for the most valuable cards on the fixture; a few reach over to the next case too
+        let pool = here.slice();
+        if (plan.greedy) pool.sort((a, b) => wt(b) - wt(a)); else pool.sort(() => Math.random() - .5);
+        const got = pool.slice(0, plan.n);
+        if (got.length < plan.n) { const more = st.cases.concat(st.register).filter(c => !got.includes(c)).sort((a, b) => wt(b) - wt(a)); got.push(...more.slice(0, plan.n - got.length)); }
+        const ids = [];
+        for (const c of got) { const i = w.shop.indexOf(c); if (i >= 0) { w.shop.splice(i, 1); stolen291.set(c.id, c); ids.push(c.id); } }
+        thefts291().tried++;
+        fg(); Et();
+        return { ids, value: got.reduce((a, c) => a + wt(c), 0) };
+      },
+      end(outcome, ids, how) {
+        const cards = ids.map(id => stolen291.get(id)).filter(Boolean);
+        ids.forEach(id => stolen291.delete(id));
+        const t = thefts291(), val = cards.reduce((a, c) => a + wt(c), 0);
+        if (outcome === "stopped") { cards.forEach(c => w.shop.push(c)); t.stopped++; }
+        else {
+          t.escaped++; t.lost += val;
+          let share = 0; (B.security || []).forEach(o => { du(o.id) && o.refundShare && (share = Math.max(share, o.refundShare)) });
+          const refund = Math.round(val * share * 100) / 100;
+          if (refund > 0) Is(refund, true);
+          const names = cards.slice(0, 3).map(Ci).join(", ") + (cards.length > 3 ? " and " + (cards.length - 3) + " more" : "");
+          Ue("🏃 A thief got away with " + cards.length + " card" + (cards.length === 1 ? "" : "s") + " (" + Pe(val) + "): " + names + "." + (refund > 0 ? " Insurance paid " + Pe(refund) + "." : guardsHired291() ? "" : " Hire a security guard to stop them."));
+        }
+        fg(); Et(); df();
+      }
+    };
+    function guardsHired291() { return ["Guard1", "Guard2"].filter(nt).length }
+    window.__cstThefts291 = () => ({ ...thefts291(), holding: stolen291.size });
     function dailyCosts() {
       const rows = [];
       const wages = Object.entries(wages219).reduce((sum, [id, amt]) => sum + (nt(id) ? amt : 0), 0);
@@ -42330,7 +42661,7 @@ void main() {
     }
 
     function staffCount() {
-      return ["Staff1", "Staff2", "Staff3", "Staff4", "Staff5", "Staff6"].filter(nt).length
+      return ["Staff1", "Staff2", "Staff3", "Staff4", "Staff5", "Staff6", "Guard1", "Guard2"].filter(nt).length
     }
 
     function finance() {
@@ -42455,7 +42786,7 @@ void main() {
       (B.stockroom || []).concat(B.security || []).forEach(n => add("Storage & security", n));
       visualUpgrades.forEach(n => add(/Exterior/.test(n.id) ? "Building & expansion" : /Displays|Lighting/.test(n
         .id) ? "Displays & lighting" : "Interior & decor", n));
-      businessUpgrades.forEach(n => add(upstairsUpgrades236.includes(n) ? "Upstairs" : /^Vault/.test(n.id) ? "Storage & security" : n.id.startsWith("Staff") || n.id === "BreakRoom" ? "Employees" : ["Register2", "WildboundTable", "Sleeves", "Climate", "MarketTV", "RecordPlayer", "GradeRush"].includes(n.id) ? "Equipment" : "Advertising", n));
+      businessUpgrades.forEach(n => add(upstairsUpgrades236.includes(n) ? "Upstairs" : /^Vault|^Guard/.test(n.id) ? "Storage & security" : n.id.startsWith("Staff") || n.id === "BreakRoom" ? "Employees" : ["Register2", "WildboundTable", "Sleeves", "Climate", "MarketTV", "RecordPlayer", "GradeRush"].includes(n.id) ? "Equipment" : "Advertising", n));
       const ownedOf = n => n.id !== "Expansion" && (nt(n.id) || du(n.id));
       const nameOf = id => (businessUpgrades.concat(B.upgrades, visualUpgrades, B.stockroom || [], B.security || []).find(u => u.id === id) || {}).name || id;
       const costs = dailyCosts(), costTotal = costs.reduce((sum, row) => sum + row.amt, 0);
@@ -44708,6 +45039,8 @@ void main() {
     }
 
     function Q1() {
+      // r291: a robbery is now a thief in the shop going for the best cards (guards can stop them)
+      if (window.__cstSpawnThief291 && window.__cstSpawnThief291(true)) { Ue("🦹 Someone suspicious just walked in..."); w.event = null; return }
       if (Math.random() > V1()) {
         Ue("A robbery was attempted, but your security stopped it."), w.event = null;
         return
