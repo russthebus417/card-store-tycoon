@@ -479,6 +479,7 @@ The owner asked for the fun upgrades to come early and the grind to be for the h
 ### Freestanding back shelves (r295)
 
 - **Shelf5 and Shelf6** (the tier-2 shelves) are no longer on the side walls, where they butted onto Shelf2/Shelf4, the stairs and the wax cases. They're freestanding islands in the open floor behind the display cases, at x ±(S/2 − 5.4), halfway between the back of the display cases and the front of the wax cases (past the stairs' end, z ≥ 19.4, with Upstairs). They run across the shop and face the back (rotation π), so the in-store camera sees their cards. Set in the r290/r295 block of `applyUnlocks`.
+- **Double-sided (r296):** since they stand away from the walls, Shelf5/6 have cards on both faces: the back board runs down the middle and a second set of 21 pips faces the other way (`two296`/`userData.double296` in `xt`, pips 21–41 marked `back296`, turned π). `fixturePlan` gives them 42 slots each. Customers going for a back-side card stand on the back side (`acrossSpot295(V, px, back)`); staff and browsers pick either side at random. Shelves against a wall stay one-sided.
 - Their collision box follows the rotation (`Ze`), and customers, staff and stocking stand on the front side of shelves turned across the shop (`across295`, `acrossSpot295`, used by the customer target, `retarget270` and `staffSpot265`). Shelf groups carry `userData.id295`.
 
 ### Quieter small events, vault you can look in (r294)
