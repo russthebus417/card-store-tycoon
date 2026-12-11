@@ -672,7 +672,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.11-r301</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.11-r302</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -58749,13 +58749,15 @@ void main() {
     ward: { name: "Wardsmoke", price: 6, desc: "Wild creatures keep away for 150 steps.", ward: 150, sigils: 0, field: true },
     revive: { name: "Revive Seed", price: 15, desc: "Revives a fainted creature with half its HP.", revive: .5, sigils: 1 },
     grand: { name: "Grand Tonic", price: 10, desc: "Restores 120 HP.", heal: 120, sigils: 2 },
-    ether: { name: "Ether Drop", price: 12, desc: "Refills every move's uses for one creature.", ether: true, sigils: 3 },
+    ether: { name: "Ether Drop", price: 12, desc: "Refills every move's uses for one creature.", ether: true, sigils: 0 },
     flask: { name: "Wellwater Flask", price: 25, desc: "Fully restores HP and cures everything.", heal: 9999, cure: true, sigils: 4 },
     charm: { name: "Binding Charm", price: 90, desc: "If your whole team faints, the charm breaks instead of you losing Wellcoins and shop cash.", sigils: 1, passive: true },
     rod: { name: "Keeper's Rod", price: 35, desc: "Lets you fish from any dock in the Wilds.", sigils: 0, passive: true, keyItem: true },
     // Found in the Wilds, not sold.
     sunberry: { name: "Sunberry", desc: "A sweet wild berry. Restores 30 HP.", heal: 30, noShop: true, sell: .5 },
     mintberry: { name: "Mintberry", desc: "A cool wild berry. Cures Burn, Poison, Confusion, Hex, Root and Sleep.", cure: true, noShop: true, sell: .5 },
+    skyberry: { name: "Skyberry", desc: "A tart blue berry. Gives back 5 uses to every move of one creature.", pp: 5, noShop: true, sell: .6 },
+    moonberry: { name: "Moonberry", desc: "A rare silver berry. Refills every move's uses for one creature.", ether: true, noShop: true, sell: 4 },
     goldberry: { name: "Goldberry", desc: "A rare golden berry. Fully restores HP and cures everything.", heal: 9999, cure: true, noShop: true, sell: 6 },
     pin: { name: "Handless-clock pin", desc: "A Stillhand pin: a clock with no hands. Evidence from the trials.", noShop: true, passive: true, keyItem: true },
     wellshard: { name: "Wellshard", desc: "Crystallized wellwater. Trade shards for packs at any camp, or sell them at a Keeper Mart.", noShop: true, passive: true, sell: .75 }
@@ -63117,7 +63119,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     if (sp.type === "berry") {
       day.done[sp.key] = true;
       const r = Math.random();
-      const [key, n] = r < .05 ? ["goldberry", 1] : r < .38 ? ["mintberry", 1 + (Math.random() < .3 ? 1 : 0)] : ["sunberry", 2 + (Math.random() < .35 ? 1 : 0)];
+      const [key, n] = r < .05 ? ["goldberry", 1] : r < .1 ? ["moonberry", 1] : r < .34 ? ["skyberry", 1 + (Math.random() < .35 ? 1 : 0)] : r < .58 ? ["mintberry", 1 + (Math.random() < .3 ? 1 : 0)] : ["sunberry", 2 + (Math.random() < .35 ? 1 : 0)];
       addItem(key, n);
       questTick("forage");
       sfx("coin", .6);
@@ -64886,8 +64888,9 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
       if (route && (day.leadFinds || 0) < 6 && Math.random() < .4) {
         day.leadFinds = (day.leadFinds || 0) + 1;
         const r = Math.random();
-        if (r < .35) { addItem("sunberry", 1); B.toast(name + " sniffed out a Sunberry!"); }
-        else if (r < .55) { addItem("mintberry", 1); B.toast(name + " dug up a Mintberry!"); }
+        if (r < .3) { addItem("sunberry", 1); B.toast(name + " sniffed out a Sunberry!"); }
+        else if (r < .47) { addItem("mintberry", 1); B.toast(name + " dug up a Mintberry!"); }
+        else if (r < .6) { addItem("skyberry", 1); B.toast(name + " sniffed out a Skyberry!"); }
         else if (r < .75) { const c = 4 + Math.floor(Math.random() * 8); addCash(c); B.toast(name + " found " + money(c) + " Wellcoins in the grass!"); }
         else if (r < .92) { addItem("tonic", 1); B.toast(name + " found a dropped Tonic!"); }
         else { addItem("wellshard", 1); B.toast(name + " found a Wellshard!"); }
@@ -66830,12 +66833,14 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     }
     if (item.cure) { b.burn = false; b.daze = 0; b.hex = 0; b.root = false; b.sleep = 0; b.poison = 0; b.drowsy = 0; }
     if (item.ether) b.moves.forEach(mv => { mv.left = mv.uses; });
+    if (item.pp) b.moves.forEach(mv => { mv.left = Math.min(mv.uses, mv.left + item.pp); });
     return true;
   }
   function itemMessage(item, b) {
     if (item.revive) return b.name + " was revived!";
     if (item.heal) return b.name + " recovered HP!";
     if (item.ether) return b.name + "'s moves were refilled!";
+    if (item.pp) return b.name + "'s moves got " + item.pp + " uses back!";
     return b.name + " feels clear-headed.";
   }
   // --- Item info (r255): press and hold an item in a bag to see exactly what it does.
@@ -66845,6 +66850,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     if (item.heal) f.push(["Heals", item.heal >= 9999 ? "Full HP" : item.heal + " HP"]);
     if (item.cure) f.push(["Cures", "All status"]);
     if (item.ether) f.push(["Move uses", "Refills all"]);
+    if (item.pp) f.push(["Move uses", "+" + item.pp + " each"]);
     if (item.ward) f.push(["Lasts", item.ward + " steps"]);
     f.push(["You have", "×" + (S().items[key] || 0)]);
     if (item.price && !item.noShop) f.push(["Mart price", money(item.price)]);
@@ -66867,12 +66873,13 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
       else if (item.heal) n.push(b.name + ": " + b.hp + " → " + Math.min(b.maxHp, b.hp + item.heal) + " / " + b.maxHp + " HP" + (item.cure && (b.burn || b.daze || b.hex || b.root || b.sleep || b.poison) ? ", and its status cured." : "."));
       else if (item.cure) n.push("It would cure " + b.name + "'s " + [b.burn && "burn", b.daze && "confusion", b.hex && "hex", b.root && "root", b.sleep && "sleep", b.poison && "poison"].filter(Boolean).join(" and ") + ".");
       else if (item.ether) n.push("It would refill " + b.moves.filter(mv => mv.left < mv.uses).map(mv => mv.name).join(", ") + ".");
+      else if (item.pp) n.push("Uses after: " + b.moves.map(mv => mv.name + " " + Math.min(mv.uses, mv.left + item.pp) + "/" + mv.uses).join(", ") + ".");
     }
     return n;
   }
   function itemInfoBox(key, b) {
     const item = ITEMS[key], box = el("div", "wq-move-info wq-item-info");
-    box.style.setProperty("--c", item.passive ? "#9a8fb5" : item.revive ? "#f6c453" : item.cure && !item.heal ? "#5fb8a0" : "#6ccf7a");
+    box.style.setProperty("--c", item.passive ? "#9a8fb5" : item.revive ? "#f6c453" : item.cure && !item.heal ? "#5fb8a0" : item.ether || item.pp ? "#6aa8f0" : "#6ccf7a");
     box.append(el("b", "", item.name));
     const grid = el("div", "wq-mi-grid");
     itemFacts(key).forEach(([k, v]) => { const c = el("div"); c.append(el("small", "", k), el("span", "", String(v))); grid.append(c); });
@@ -66900,7 +66907,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     if (b.hp <= 0) return false;
     if (item.heal) return b.hp < b.maxHp || (item.cure && (b.burn || b.daze || b.hex || b.root || b.sleep || b.poison));
     if (item.cure) return !!(b.burn || b.daze || b.hex || b.root || b.sleep || b.poison);
-    if (item.ether) return b.moves.some(mv => mv.left < mv.uses);
+    if (item.ether || item.pp) return b.moves.some(mv => mv.left < mv.uses);
     return false;
   }
 
@@ -68470,7 +68477,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
       { id: "battle", icon: "⚔️", title: "Battles", sub: "Moves, types, levels and losing", pages: [
         { h: "Taking a turn", p: [
           "Tap <b>Fight</b> and pick a move. <b>Press and hold</b> any move to see exactly what it does. You can also switch creatures, use an item, or run from wild battles (never from keepers).",
-          "Faster creatures act first. Every move has limited uses; a Wellspring or an Ether Drop refills them.",
+          "Faster creatures act first. Every move has limited uses; a Wellspring or an Ether Drop (sold at every Keeper Mart) refills them, and Skyberries and Moonberries from berry bushes help too.",
           "The last important things that happened (super effective hits, faints, status, switches) stay in the box under your creature. Tap 📜 Log to read the whole battle."] },
         { h: "Types", p: [...guideTypeLines(), "A move that matches its user's type hits 25% harder."] },
         { h: "Status effects", p: [
