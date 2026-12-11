@@ -541,6 +541,17 @@ The owner asked for levels of robberies, more interactive security, a roof snipe
 - **Customer arrival hitch:** `ag(card)` (is this card in a display case?) rebuilt the full shelf plan `es()` on every call, and a new customer picking extra cards asks it for every stocked card (300 cards = 300 plans). `ag` now keeps the case/register ids for 300 ms (`ag.cache285`).
 - Late-game test (all upgrades, 2 expansions, 300 cards stocked, a shopper every 0.7 s): 631 → about 490 draws running, customer spawning dropped out of the profile, the shelf plan from 350 ms to 100 ms per 15 s.
 
+### New sports player poses (r301)
+
+Applied from the owner's art patch. `$s` (sprite templates) gained 11 poses, and `regularSportPoses` offers them by position (stars and chase players keep their featured art):
+- **Basketball:** dunk (SG/SF/PF/C).
+- **Baseball:** leaping catch (outfielders), line drive and power follow-through (every position).
+- **Hockey:** butterfly (goalies), wrist shot (forwards), shot block (defence).
+- **Soccer:** diving save (GK), slide tackle (defenders/DM), wing cross (wingers and full-backs).
+- **MMA:** uppercut.
+
+Batting poses (`batter`, `linedrive`, `powerfollowthrough`) are drawn at 85% × 94% on their own batter's-box backgrounds (`baseballBatterVenues`, classic/alternate). The diving save uses goal backgrounds (`soccerGoalVenues`). Both are passed to `F0` as `poseVenue`. Jersey numbers can be rotated and scaled per pose (`angle`/`scale` in the number placement table; the diving save is turned π/5).
+
 ### Respawn nearby (r292)
 
 Settings has "📍 Respawn nearby" for when you're stuck. `respawnSafe292(driving)` in the world (exposed as `le.respawn292`, called by `window.__cstRespawn292` in the main script) searches outward from where you stand (rings 0.4 apart, out to 40) for the closest spot that is free of collision with room around it (0.5 on foot, 1.2 in the car) and open ground in at least two directions, then puts you there. It uses `Ui`, so it works in the shop, town, loft, rooms and the Wilds. In the car it moves the car too.
