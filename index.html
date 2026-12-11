@@ -672,7 +672,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.11-r305</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.11-r306</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -68972,6 +68972,18 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     const cid = pr ? pr.creatureId : 0;
     if (world.leadBtn) {
       world.leadBtn.style.display = btnOn && cid ? "flex" : "none";
+      // r306: sit just under the HUD pill row (coins, weather, orders), however many lines it wraps to,
+      // so the lead button never covers the weather chip; the bike pill goes right under it
+      if (btnOn && cid && !(now < (world.leadPlaceAt || 0))) {
+        world.leadPlaceAt = now + .4;
+        const vb = document.querySelector("#hud .view-btns") || document.querySelector(".view-btns");
+        const r = vb && vb.getBoundingClientRect();
+        const top = r && r.height ? Math.round(r.bottom + 8) : 0;
+        if (top) {
+          world.leadBtn.style.top = top + "px";
+          if (world.bikeBtn) world.bikeBtn.style.top = (top + 50) + "px";
+        }
+      }
       if (cid && world.leadBtnId !== lead.id) {
         world.leadBtnId = lead.id;
         world.leadBtn.innerHTML = "";
