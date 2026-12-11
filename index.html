@@ -672,7 +672,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.11-r302</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.11-r303</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -49757,7 +49757,9 @@ void main() {
         // Anyone still inside 25 s after closing (stuck on scenery, waiting on a prompt that never came) is sent home.
         if (closingWait219 > 25) le.forceClearCustomers();
       } else closingWait219 = 0;
-      nightTick263(e);
+      // r303: the night clock follows the day clock's rule: it only runs while you're at the shop (it used to keep
+      // running at home, on the road and in the Wilds, so nights seemed to race by).
+      if (!commute84) nightTick263(e);
       if (commute84) {
         le.tick(e / speed73, Sg, !w.storeClosing);
         if (w.storeClosing) Lf();
