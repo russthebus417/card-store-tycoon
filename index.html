@@ -672,7 +672,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.11-r306</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.11-r307</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -51891,7 +51891,7 @@ void main() {
     haste: "Sharply raises the user's Speed",
     weaken: "Lowers the foe's Power",
     veil: "Blocks all damage this turn. Fails if used twice in a row",
-    sleep: "Puts the foe to sleep for 1–3 turns: it can't move. A creature that just woke can't be put back to sleep for 2 turns",
+    sleep: "Puts the foe to sleep for 1–3 turns: it can't move. A creature that just woke can't be slept again for 4 turns, and each earlier sleep in the battle halves the odds",
     toxic: "Badly poisons the foe: it loses 1/16 HP, then 2/16, up to 5/16 each turn",
     fixed: "Always deals damage equal to the user's level, whatever the stats or types",
     pain: "Adds the user's and the foe's HP together and shares it out evenly",
@@ -51899,13 +51899,25 @@ void main() {
     haze: "Wipes away every stat raise and drop on both sides",
     rest: "The user sleeps for 2 turns, restoring all its HP and curing its status",
     yawn: "Makes the foe drowsy: it falls asleep at the end of the next turn unless it switches out",
-    dreamfeast: "Double power against a sleeping foe, and heals the user by half the damage dealt"
+    dreamfeast: "Double power against a sleeping foe, and heals the user by half the damage dealt",
+    // r307: effects for the reworked level-up moves, so each one does a job the starting moves don't
+    punish: "Double power if the foe has a status problem (burned, poisoned, asleep, drowsy, confused, hexed or rooted)",
+    finisher: "1.5× power against a foe below half HP",
+    pierce: "Ignores the foe's Defense raises and Thick Hide",
+    surge: "Hits hardest at full HP: power falls toward a third as the user gets hurt",
+    bulwark: "Hits with the user's Defense instead of its Power",
+    rally: "Raises the user's Power",
+    shield: "Raises the user's Defense",
+    rush: "Raises the user's Speed",
+    stoke: "Sharply raises the user's Power, but lowers its Defense",
+    ironhide: "Sharply raises the user's Defense",
+    dance: "Raises the user's Power and Speed"
   });
   // [name, power, accuracy, uses, effect, chance%]. Pool sizes and slot order are fixed so that every
   // copy's DNA keeps choosing the same slots: change a slot's move in place, never add or remove one.
   const wildsMovePools = Object.freeze({
     Grove: [["Vine Lash", 45, 100, 20, ""], ["Seed Volley", 20, 95, 15, "multi"], ["Rootbind", 35, 100, 15, "root", 100],
-      ["Pollen Mend", 0, 100, 5, "heal"], ["Drowse Spores", 0, 75, 10, "sleep", 100], ["Overgrowth", 95, 80, 5, ""],
+      ["Pollen Mend", 0, 100, 5, "heal"], ["Drowse Spores", 0, 75, 5, "sleep", 100], ["Overgrowth", 95, 80, 5, ""],
       ["Sap Leech", 50, 100, 10, "drain"]],
     Ember: [["Ember Snap", 45, 100, 20, ""], ["Scorch", 40, 100, 15, "burn", 50], ["Flame Fang", 65, 95, 10, "flinch", 20],
       ["Kindle", 0, 100, 10, "boost"], ["Cinderfall", 100, 85, 5, "recoil"], ["Spark Dart", 35, 100, 15, "quick"],
@@ -51925,7 +51937,7 @@ void main() {
     Aurora: [["Prism Beam", 80, 100, 10, ""], ["Aurora Veil", 0, 100, 8, "guard"], ["Crown Radiance", 100, 85, 5, ""],
       ["Dawnlight", 0, 100, 2, "heal"]],
     Wild: [["Feral Swipe", 40, 100, 25, ""], ["Wild Rush", 70, 95, 10, "recoil"], ["Dash Strike", 35, 100, 15, "quick"],
-      ["Sharp Howl", 0, 100, 10, "boost"], ["Lull Song", 0, 75, 8, "sleep", 100], ["Catch Breath", 0, 100, 5, "heal", 50]]
+      ["Sharp Howl", 0, 100, 10, "boost"], ["Lull Song", 0, 75, 5, "sleep", 100], ["Catch Breath", 0, 100, 5, "heal", 50]]
   });
   // r282: heal moves each have their own style (owner: not every heal should fade during a fight).
   // pct = share of max HP restored; fade = each later use in the same battle gives this share of the last
@@ -51935,7 +51947,7 @@ void main() {
     "Tidal Rest": { pct: .25 },
     "Catch Breath": { pct: .5 },
     "Dawnlight": { pct: .6 },
-    "Verdant Renewal": { pct: .5 },
+    "Verdant Renewal": { pct: .5, cure: true },
     "Moon Tide": { pct: .6 }
   });
   const wildsHealStyle = name => wildsHealStyles[name] || { pct: .33, fade: 2 / 3 };
@@ -51944,7 +51956,7 @@ void main() {
     if (effect === "heal") {
       const h = wildsHealStyle(name), share = h.pct >= .6 ? Math.round(h.pct * 100) + "%" : h.pct >= .5 ? "half" : h.pct >= .33 ? "a third" : "a quarter";
       return (chance && chance < 100 ? chance + "% chance to work: restores " : "Restores ") + share + " of max HP" +
-        (h.fade ? " (less each time in the same battle)" : " (the same every time)");
+        (h.fade ? " (less each time in the same battle)" : " (the same every time)") + (h.cure ? ", and cures its status" : "");
     }
     const text = wildsEffects[effect] || "";
     return chance && chance < 100 && power ? chance + "% chance: " + text.charAt(0).toLowerCase() + text.slice(1) : text;
@@ -52030,22 +52042,27 @@ void main() {
   // r237: moves creatures learn as they level up in the Wilds (separate from the DNA pools, which must
   // never change). Entries are [level, name, power, accuracy, uses, effect, chance%]. A creature learns its
   // main type's list, plus its secondary type's (or Neutral) attacks 8 levels later.
+  // r307: reworked so each level move does something the starting pool doesn't (owner: learned moves were
+  // near-copies, e.g. Shadow Claw 60 crit next to Night Rend 70 crit). Renamed moves keep saved choices
+  // through levelMoveAlias. Nightmare and the Neutral Lv 15 move no longer put foes to sleep.
   const wildsLevelMoves = Object.freeze({
-    Grove: [[12, "Thorn Whip", 60, 100, 15, ""], [20, "Leech Bloom", 70, 100, 10, "drain"], [30, "Canopy Crash", 85, 95, 10, "flinch", 20],
+    Grove: [[12, "Thorn Whip", 55, 100, 15, "punish"], [20, "Bramble Guard", 65, 100, 10, "shield", 50], [30, "Canopy Crash", 85, 95, 10, "flinch", 20],
       [42, "Verdant Renewal", 0, 100, 3, "heal"], [55, "Worldroot Fury", 120, 85, 5, "root", 50]],
-    Ember: [[12, "Blaze Kick", 60, 100, 15, "burn", 10], [20, "Magma Bite", 75, 95, 10, "burn", 30], [30, "Forge Fist", 85, 95, 10, "crit"],
-      [42, "Stoke the Fire", 0, 100, 8, "boost"], [55, "Caldera Blast", 125, 85, 5, "recoil"]],
-    Tide: [[12, "Wave Crash", 60, 100, 15, ""], [20, "Undertow Grip", 70, 100, 10, "soak", 30], [30, "Maelstrom", 85, 90, 10, "root", 30],
-      [42, "Moon Tide", 0, 100, 3, "heal", 70], [55, "Leviathan Surge", 120, 85, 5, ""]],
-    Stone: [[12, "Rock Toss", 60, 95, 15, "crack", 20], [20, "Gravel Storm", 25, 95, 10, "multi"], [30, "Tremor", 85, 95, 10, "flinch", 20],
-      [42, "Ironhide", 0, 100, 8, "guard"], [55, "Mountain Fall", 125, 85, 5, "recoil"]],
-    Gale: [[12, "Wing Slash", 60, 100, 15, "crit"], [20, "Twister", 70, 95, 10, "daze", 30], [30, "Sky Dive", 90, 90, 10, ""],
-      [42, "Jet Stream", 0, 100, 8, "haste"], [55, "Tempest Fury", 120, 85, 5, "daze", 30]],
-    Dusk: [[12, "Shadow Claw", 60, 100, 15, "crit"], [20, "Soul Sap", 70, 100, 10, "drain"], [30, "Nightmare", 85, 95, 10, "sleep", 15],
+    Ember: [[12, "Blaze Kick", 55, 100, 15, "punish"], [20, "Magma Bite", 70, 95, 10, "crack", 30], [30, "Forge Fist", 85, 95, 10, "crit"],
+      [42, "Stoke the Fire", 0, 100, 6, "stoke"], [55, "Caldera Blast", 150, 90, 5, "surge"]],
+    Tide: [[12, "Wave Crash", 60, 100, 15, "finisher"], [20, "Undertow Grip", 55, 100, 10, "root", 100], [30, "Maelstrom", 80, 90, 10, "daze", 30],
+      [42, "Moon Tide", 0, 100, 3, "heal", 70], [55, "Leviathan Surge", 115, 90, 5, "pierce"]],
+    Stone: [[12, "Rock Toss", 40, 100, 20, "quick"], [20, "Gravel Storm", 70, 95, 10, "soak", 40], [30, "Tremor", 85, 95, 10, "bulwark"],
+      [42, "Ironhide", 0, 100, 6, "ironhide"], [55, "Mountain Fall", 120, 85, 5, "crack", 50]],
+    Gale: [[12, "Wing Slash", 55, 100, 15, "rush", 50], [20, "Twister", 22, 95, 10, "multi"], [30, "Sky Dive", 80, 100, 10, "finisher"],
+      [42, "Jet Stream", 0, 100, 8, "dance"], [55, "Tempest Fury", 120, 85, 5, "daze", 30]],
+    Dusk: [[12, "Shadow Claw", 40, 100, 20, "quick"], [20, "Soul Sap", 65, 100, 10, "punish"], [30, "Nightmare", 85, 95, 10, "crack", 30],
       [42, "Veil of Night", 0, 100, 8, "veil"], [55, "Eclipse Ray", 120, 85, 5, "weaken", 40]],
-    Aurora: [[12, "Prism Beam", 70, 100, 15, ""], [30, "Aurora Veil", 0, 100, 8, "veil"], [55, "Crown Radiance", 130, 90, 5, "crit"]],
-    Neutral: [[15, "Drowsy Bash", 55, 100, 20, "sleep", 10], [25, "Feral Strike", 75, 95, 10, "crit"], [40, "Hyper Charge", 110, 85, 5, "recoil"]]
+    Aurora: [[12, "Dawn Spark", 45, 100, 20, "quick"], [30, "Halo Ward", 0, 100, 8, "veil"], [55, "Seventh Dawn", 130, 90, 5, "crit"]],
+    Neutral: [[15, "Heavy Bash", 65, 100, 15, "shield", 30], [25, "Feral Strike", 75, 100, 10, "pierce"], [40, "Hyper Charge", 100, 85, 5, "rally", 50]]
   });
+  const levelMoveAlias = Object.freeze({ "Leech Bloom": "Bramble Guard", "Drowsy Bash": "Heavy Bash" });
+
   // r258: niche moves. Every dainty or small creature (might 1–2) learns one signature move early, with an
   // effect the big hitters don't get, so small creatures have a reason to be on a team. Picked by family
   // and id, so it never changes. [name, power, accuracy, uses, effect]
@@ -52074,7 +52091,7 @@ void main() {
     if (!card) return [];
     const mk = (family, entry, add) => {
       const [lv, name, power, accuracy, uses, effect, chance] = entry;
-      const odds = chance || (["burn", "soak", "crack", "daze", "hex", "root", "weaken", "flinch", "sleep"].includes(effect) ? 30 : 100);
+      const odds = chance || (["burn", "soak", "crack", "daze", "hex", "root", "weaken", "flinch", "sleep", "rally", "shield", "rush"].includes(effect) ? 30 : 100);
       return Object.freeze({ lv: lv + add, name, family, power, accuracy, uses, effect, chance: odds, desc: wildsMoveDesc(effect, odds, power, name), learned: true });
     };
     const list = (wildsLevelMoves[card.family] || []).map(e => mk(card.family, e, 0));
@@ -52118,7 +52135,7 @@ void main() {
       picked.add(move[0]);
       if (move[1] > 0) attacks++;
       const [name, power, accuracy, uses, effect, chance] = move;
-      const odds = chance || (["burn", "soak", "crack", "daze", "hex", "root", "weaken", "flinch", "sleep"].includes(effect) ? 30 : 100);
+      const odds = chance || (["burn", "soak", "crack", "daze", "hex", "root", "weaken", "flinch", "sleep", "rally", "shield", "rush"].includes(effect) ? 30 : 100);
       return Object.freeze({ name, family: family === "Wild" ? "Neutral" : family, power, accuracy, uses, effect, chance: odds,
         desc: wildsMoveDesc(effect, odds, power, name) });
     };
@@ -52336,7 +52353,7 @@ void main() {
     Trilorb: "A small ancient armoured crawler from the quarry beds. When it is scared it rolls into a stone ball, and the glowing seams light up in the dark.",
     Crownmorrow: "The only creature of the seventh light: the dream of the six Old Powers, given wings. Its crown holds one gem for each god, and it rides Aurora between the wells when all six are in balance."
   });
-  window.Wildbound = { wildsHealStyle, mythSetNo, ancientBadgeArt, ancientCrackArt, mightOf: id => creatureMight[id - 1] || roster[id - 1]?.might || 2, mythPrints, readyMythPrints, mythHold, levelMoves, wildsLevelMoves, storyPrints, storyAvailable, readyStoryPrints, printsFor, storyArtReady, fieldNotes, dna, dnaStats, DNA_MAX, wildsTraits, wildsMovePools, wildsEffects, variationBoost, wildsBaseStats, roster, rarity, prints, availablePrints, supportPrints, printsById, packPrice, rawPrice, hitOdds, openPack, createBattle, takeTurn, practiceTurn, livingBenchSlots, supportLimit, validSupportLoadout, moveEffects, typeMultiplier, matchTone, matchPhrase };
+  window.Wildbound = { wildsHealStyle, mythSetNo, ancientBadgeArt, ancientCrackArt, mightOf: id => creatureMight[id - 1] || roster[id - 1]?.might || 2, mythPrints, readyMythPrints, mythHold, levelMoves, wildsLevelMoves, levelMoveAlias, storyPrints, storyAvailable, readyStoryPrints, printsFor, storyArtReady, fieldNotes, dna, dnaStats, DNA_MAX, wildsTraits, wildsMovePools, wildsEffects, variationBoost, wildsBaseStats, roster, rarity, prints, availablePrints, supportPrints, printsById, packPrice, rawPrice, hitOdds, openPack, createBattle, takeTurn, practiceTurn, livingBenchSlots, supportLimit, validSupportLoadout, moveEffects, typeMultiplier, matchTone, matchPhrase };
 })();
 </script>
 <script id="wildbound-ui">
@@ -60145,6 +60162,7 @@ void main() {
   function moveByName(card, name) {
     const info = W().dna(card);
     if (!info) return null;
+    name = (W().levelMoveAlias || {})[name] || name;  // r307: renamed level moves keep saved choices
     return info.moves.find(m => m.name === name) || (W().levelMoves ? W().levelMoves(info.creatureId).find(m => m.name === name) : null) || null;
   }
   function cardMoves(card) {
@@ -66260,9 +66278,14 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
   const STAGE_NAMES = { power: "Power", defense: "Defense", speed: "Speed" };
 
   function calcDamage(a, d, mv, crit) {
-    const atk = a.stats.power * stageMul(crit ? Math.max(0, a.stages.power) : a.stages.power);
-    const def = d.stats.defense * stageMul(crit ? Math.min(0, d.stages.defense) : d.stages.defense);
+    // r307: Tremor-style "bulwark" moves hit with Defense; "pierce" ignores the foe's Defense raises
+    const atk = mv.effect === "bulwark" ? a.stats.defense * stageMul(crit ? Math.max(0, a.stages.defense) : a.stages.defense)
+      : a.stats.power * stageMul(crit ? Math.max(0, a.stages.power) : a.stages.power);
+    const def = d.stats.defense * stageMul(crit || mv.effect === "pierce" ? Math.min(0, d.stages.defense) : d.stages.defense);
     let power = mv.power;
+    if (mv.effect === "punish" && (d.burn || d.poison || d.sleep > 0 || d.drowsy || d.daze || d.hex || d.root)) power *= 2;
+    if (mv.effect === "finisher" && d.hp < d.maxHp / 2) power *= 1.5;
+    if (mv.effect === "surge") power = Math.round(power * (1 / 3 + 2 / 3 * a.hp / a.maxHp));
     if (mv.effect === "reversal") { const r = a.hp / a.maxHp; power = r > .68 ? 20 : r > .35 ? 40 : r > .2 ? 80 : r > .1 ? 100 : r > .04 ? 150 : 200; }
     if (mv.effect === "dreamfeast" && d.sleep > 0) power *= 2;
     let dmg = ((2 * a.lv / 5 + 2) * power * atk / def) / 46 + 2;
@@ -66272,7 +66295,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     if (crit) dmg *= 1.5;
     if (a.trait === "homeTurf" && world.current?.family === a.family) dmg *= 1.15;
     if (a.trait === "lateBloomer" && a.hp < a.maxHp / 2) dmg *= 1.2;
-    if (d.trait === "thickHide" && d.firstHit) dmg *= .75;
+    if (d.trait === "thickHide" && d.firstHit && mv.effect !== "pierce") dmg *= .75;
     dmg *= .9 + Math.random() * .2;
     return { dmg: Math.max(1, Math.floor(dmg)), mult };
   }
@@ -66298,8 +66321,9 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
       } else if (mv.effect === "heal") score = f.hp < f.maxHp * .5 ? 45 : 0;
       else if (mv.effect === "veil") score = !f.lastVeil && f.hp < f.maxHp * .35 && (f.burn || m.burn || m.root) ? 30 : f.lastVeil ? 0 : 4;
       else if (mv.effect === "daze") score = m.daze || m.trait === "focused" ? 0 : 26;
-      else if (mv.effect === "sleep") score = m.sleep || m.wakeGuard ? 0 : 30;
-      else if (mv.effect === "yawn") score = m.sleep || m.drowsy || m.wakeGuard ? 0 : 24;
+      // r307: the AI leans on sleep far less, and less again each time the foe has already slept this battle
+      else if (mv.effect === "sleep") score = m.sleep || m.drowsy || m.wakeGuard ? 0 : 17 / (1 + 2 * (m.slept || 0));
+      else if (mv.effect === "yawn") score = m.sleep || m.drowsy || m.wakeGuard ? 0 : 14 / (1 + 2 * (m.slept || 0));
       else if (mv.effect === "toxic") score = m.poison ? 0 : 26;
       else if (mv.effect === "fixed") score = f.lv * mv.accuracy / 100 + (f.lv >= m.hp ? 40 : 0);
       else if (mv.effect === "pain") score = (m.hp - f.hp) / 2 > f.maxHp * .25 ? 42 : 0;
@@ -66309,7 +66333,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
       else if (mv.effect === "root") score = m.root ? 0 : 16;
       else if (mv.effect === "weaken") score = m.stages.power > -2 ? 16 : 1;
       else {
-        const key = mv.effect === "guard" ? "defense" : mv.effect === "haste" ? "speed" : "power";
+        const key = mv.effect === "guard" || mv.effect === "ironhide" ? "defense" : mv.effect === "haste" ? "speed" : "power";
         score = f.stages[key] < 2 && f.hp > f.maxHp * .6 && f.turns < 3 ? 22 : 2;
       }
       score *= .85 + Math.random() * .3;
@@ -66383,7 +66407,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
         a.flinch = false;
         a.lastVeil = false;
         if (--a.sleep > 0) { ui.fx(a, "sleep"); return say(who(a) + " is fast asleep.", 700); }
-        a.wakeGuard = 2;
+        a.wakeGuard = 4;  // r307: was 2
         ui.refresh();
         return say(who(a) + " woke up!", 700);
       }
@@ -66401,7 +66425,9 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
       if (!mv.power) {
         await ui.statusFx(a, d, mv);
         if (mv.effect === "heal") {
-          if (a.hp >= a.maxHp) return say("But " + who(a) + " is already at full HP!");
+          const hs0 = W().wildsHealStyle(mv.name), ailing = a.burn || a.poison || a.daze || a.hex || a.drowsy;
+          if (a.hp >= a.maxHp && !(hs0.cure && ailing)) return say("But " + who(a) + " is already at full HP!");
+          if (hs0.cure && ailing) { a.burn = false; a.poison = 0; a.daze = 0; a.hex = 0; a.drowsy = 0; await say(who(a) + " shook off its ailments!", 650); }
           // r282: each heal move has its own style (W().wildsHealStyle): how much it restores, whether it fades
           // with each use in the battle (only Pollen Mend), and for some a chance to fail.
           const hs = W().wildsHealStyle(mv.name);
@@ -66444,6 +66470,9 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
         if (mv.effect === "guard") return bump(a, "defense", 1);
         if (mv.effect === "boost") return bump(a, "power", 1);
         if (mv.effect === "haste") return bump(a, "speed", 2);
+        if (mv.effect === "ironhide") return bump(a, "defense", 2);
+        if (mv.effect === "stoke") { await bump(a, "power", 2); return bump(a, "defense", -1); }
+        if (mv.effect === "dance") { await bump(a, "power", 1); return bump(a, "speed", 1); }
         if (mv.effect === "veil") {
           if (a.lastVeil) { a.lastVeil = false; return say("But it failed! A veil can't be raised twice in a row."); }
           a.lastVeil = true;
@@ -66520,7 +66549,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     }
     async function applySecondary(a, d, mv, dealt, status, first) {
       const e = mv.effect;
-      if (!e || ["drain", "recoil", "quick", "multi", "crit", "reversal", "dreamfeast"].includes(e)) return;
+      if (!e || ["drain", "recoil", "quick", "multi", "crit", "reversal", "dreamfeast", "punish", "finisher", "pierce", "surge", "bulwark"].includes(e)) return;
       if (!status && Math.random() * 100 >= (mv.chance || 30)) return;
       if (e === "burn") {
         if (d.burn) return status && say(who(d) + " is already burned.");
@@ -66528,7 +66557,10 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
         ui.fx(d, "burn");
         ui.refresh();
         await say(who(d) + " was burned!");
-      } else if (e === "soak") await bump(d, "speed", -1);
+      } else if (e === "rally") await bump(a, "power", 1);
+      else if (e === "shield") await bump(a, "defense", 1);
+      else if (e === "rush") await bump(a, "speed", 1);
+      else if (e === "soak") await bump(d, "speed", -1);
       else if (e === "crack") await bump(d, "defense", -1);
       else if (e === "weaken") await bump(d, "power", -1);
       else if (e === "root") {
@@ -66553,6 +66585,9 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
       } else if (e === "sleep") {
         if (d.sleep) return status && say(who(d) + " is already asleep.");
         if (d.wakeGuard > 0) return status && say(who(d) + " just woke up and is too alert to doze off.");
+        // r307: every earlier sleep this battle halves the odds (owner: too much sleep spamming)
+        if (d.slept && Math.random() >= Math.pow(.5, d.slept)) return say(who(d) + " fought off the drowsiness!");
+        d.slept = (d.slept || 0) + 1;
         d.sleep = 1 + Math.floor(Math.random() * 3);
         ui.fx(d, "sleep");
         ui.refresh();
@@ -66566,6 +66601,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
       } else if (e === "yawn") {
         if (d.sleep || d.drowsy) return status && say("But it failed! " + who(d) + " is already " + (d.sleep ? "asleep." : "drowsy."));
         if (d.wakeGuard > 0) return status && say(who(d) + " just woke up and is too alert to doze off.");
+        if (d.slept && Math.random() >= Math.pow(.5, d.slept)) return say(who(d) + " fought off the drowsiness!");
         d.drowsy = 2;
         ui.fx(d, "sleep");
         ui.refresh();
@@ -66701,6 +66737,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
           if (b.hp <= 0) continue;
         }
         if (b.drowsy > 0 && --b.drowsy === 0 && !b.sleep) {
+          b.slept = (b.slept || 0) + 1;
           b.sleep = 1 + Math.floor(Math.random() * 3);
           ui.fx(b, "sleep");
           ui.refresh();
@@ -67416,7 +67453,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
         logLine(a.name + "'s " + mv.name + " missed", "hurt");
       },
       async statusFx(a, d, mv) {
-        const self = ["heal", "guard", "boost", "haste", "veil", "rest", "haze"].includes(mv.effect);
+        const self = ["heal", "guard", "boost", "haste", "veil", "rest", "haze", "stoke", "ironhide", "dance"].includes(mv.effect);
         if (self) { api.lunge(a, true); BSFX.cast(mv.family); auraFx(a, mv.effect === "heal" ? "heal" : mv.effect === "veil" ? "veil" : "up"); await wait(reduced() ? 0 : 420); return; }
         BSFX.cast(mv.family);
         api.lunge(a);
@@ -67487,7 +67524,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
               b.type = "button";
               b.style.setProperty("--c", familyColor(mv.family));
               const mult = mv.power ? W().typeMultiplier(mv.family, f.family) : 1;
-              b.append(el("b", "", mv.name), el("small", "", mv.family + (mv.power ? " · " + mv.power + " pow" : " · " + (({ daze: "confuse", pain: "share HP", haze: "clear stats", fixed: "Lv dmg", yawn: "drowsy", toxic: "poison" })[mv.effect] || mv.effect || "status")) + " · " + mv.left + "/" + mv.uses));
+              b.append(el("b", "", mv.name), el("small", "", mv.family + (mv.power ? " · " + mv.power + " pow" : " · " + (({ daze: "confuse", pain: "share HP", haze: "clear stats", fixed: "Lv dmg", yawn: "drowsy", toxic: "poison", stoke: "power up", ironhide: "defense up", dance: "power+speed" })[mv.effect] || mv.effect || "status")) + " · " + mv.left + "/" + mv.uses));
               if (mult >= 2) b.append(el("em", "wq-good", "Super"));
               else if (mult > 1) b.append(el("em", "wq-good", "Strong"));
               else if (mult < 1) b.append(el("em", "wq-bad", "Weak"));
@@ -68123,7 +68160,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
         await talk(npc.name, [...chart, "A move that matches its user's type also hits 25% harder."]);
       } else if (topic === "moves") await talk(npc.name, ["Press and hold any move in battle to see exactly what it does.",
         "Multi-hit moves strike 2–5 times. Flinch moves only work if you act first. Crit moves land critical hits 1 time in 4.",
-        "Confusion lasts 2–4 turns: a confused creature may hurt itself. Hex makes moves cost double and halves healing. Roots trap a foe and sap its HP to you. Sleep stops a creature for 1–3 turns, and it can't be slept again right after waking: Grove spores and Neutral lullabies do it, and even Crownmorrow can be put to sleep.",
+        "Confusion lasts 2–4 turns: a confused creature may hurt itself. Hex makes moves cost double and halves healing. Roots trap a foe and sap its HP to you. Sleep stops a creature for 1–3 turns; it can't be slept again for 4 turns after waking, and every earlier sleep in the battle halves the odds of the next one. Grove spores and Neutral lullabies do it, and even Crownmorrow can be put to sleep.",
         "A veil blocks a whole turn of damage, but never twice in a row. Big moves hit hard but miss more, or hurt the user."]);
       else if (topic === "routes") await talk(npc.name, ["Between every two towns there are two routes and a landmark: a wood, a cove, a caldera, a quarry, a meadow and a fen.",
         "Pick berries from bushes and shake the big fruit trees. Sometimes a creature falls out!",
@@ -68496,7 +68533,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
           "The last important things that happened (super effective hits, faints, status, switches) stay in the box under your creature. Tap 📜 Log to read the whole battle."] },
         { h: "Types", p: [...guideTypeLines(), "A move that matches its user's type hits 25% harder."] },
         { h: "Status effects", p: [
-          "<b>Burn</b> hurts every turn. <b>Soak</b>, <b>Crack</b> and <b>Weaken</b> lower Speed, Defense and Power. <b>Root</b> traps a creature and saps its HP. <b>Daze</b> confuses (it may hit itself). <b>Hex</b> doubles move costs and halves healing. <b>Sleep</b> stops a creature moving for 1–3 turns; once it wakes it can't be put back to sleep for 2 turns. Grove and Neutral moves are the sleepy ones (Drowse Spores, Lull Song). <b>Poison</b> gets worse every turn.",
+          "<b>Burn</b> hurts every turn. <b>Soak</b>, <b>Crack</b> and <b>Weaken</b> lower Speed, Defense and Power. <b>Root</b> traps a creature and saps its HP. <b>Daze</b> confuses (it may hit itself). <b>Hex</b> doubles move costs and halves healing. <b>Sleep</b> stops a creature moving for 1–3 turns; once it wakes it can't be put back to sleep for 4 turns, and each earlier sleep in the same battle halves the odds of the next. Grove and Neutral moves are the sleepy ones (Drowse Spores, Lull Song, 5 uses each). <b>Poison</b> gets worse every turn.",
           "<b>Small creatures have niche moves.</b> Every dainty or small creature learns one signature move early (around Lv 8–12): badly poisoning, damage equal to its level, sharing HP with the foe, hitting harder the lower its HP, wiping all stat changes, resting to full HP, making the foe drowsy, or feasting on a sleeping foe. They can turn a fight against something far bigger. Missed one? The Move Tutor can teach it.",
           "Some moves strike several times, land critical hits more often, guard, heal, drain or raise stats. A Clear Leaf cures most status effects."] },
         { h: "Levels, moves and losing", p: [
