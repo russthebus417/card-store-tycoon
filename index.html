@@ -672,7 +672,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.11-r303</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.11-r304</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -49620,6 +49620,16 @@ void main() {
     }
     window.__cstHome287 = () => ({ home: life82().home, homeName: homes82[life82().home][0], car: life82().car, ups: Object.keys(life82().ups || {}), mods: life82().mods, spaces: homeSpaces287(), speed: carSpeed287(), spots: (lifeWorld84?.spots287 || []).map(s => s.label) });
     window.__cstLife287 = { build: () => buildLife84(), morning: () => morning82(), computer: t => computer82(t), life: () => life82(), migrate: () => migrate287(), label: () => lifeLabel84(), act: l => homeAction287(l) };
+    // r304: places with TVs showing the games, where the night clock keeps running.
+    window.__cstTvSpot303 = () => {
+      if (driving84) return false;
+      const p = le.player.position;
+      if (p.x > 320 && p.x < 380 && p.z < -150 && p.z > -260) return "bar";
+      if (p.x > -31 && p.x < -13 && p.z > -100 && p.z < -82) return "casino";
+      const l = lifeWorld84;
+      if (l && homeUp287("tv") && Math.abs(p.x + 14) < l.width / 2 && Math.abs(p.z + 150) < l.depth / 2) return "home";
+      return false;
+    };
     window.__cstInHome287 = () => {
       const l = lifeWorld84;
       if (!l || !homeUp287("records") || driving84) return false;
@@ -49758,8 +49768,9 @@ void main() {
         if (closingWait219 > 25) le.forceClearCustomers();
       } else closingWait219 = 0;
       // r303: the night clock follows the day clock's rule: it only runs while you're at the shop (it used to keep
-      // running at home, on the road and in the Wilds, so nights seemed to race by).
-      if (!commute84) nightTick263(e);
+      // running at home, on the road and in the Wilds, so nights seemed to race by). r304: it also keeps going where
+      // there are TVs (home with the TV and couch, the casino, the Rally Room), so late games play out there.
+      if (!commute84 || (window.__cstTvSpot303 && window.__cstTvSpot303())) nightTick263(e);
       if (commute84) {
         le.tick(e / speed73, Sg, !w.storeClosing);
         if (w.storeClosing) Lf();
