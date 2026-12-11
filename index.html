@@ -672,7 +672,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.11-r304</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.11-r305</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -36384,9 +36384,10 @@ void main() {
       c.add(g);
       const frame = We("backDoorFrame275", "#4a3a2c"), wall = We("backRoomWall275", "#8d8577"), shelf = We("backRoomShelf275", "#6b5845");
       // door frame and header on the inside face of the back wall
-      Qe(.12, 2.35, .12, frame, -.66, 1.18, -.26, g);
-      Qe(.12, 2.35, .12, frame, .66, 1.18, -.26, g);
-      Qe(1.44, .14, .12, frame, 0, 2.36, -.26, g);
+      // r305: the header rests right on the door top (2.21) and caps both posts (it floated 8 cm above before)
+      Qe(.12, 2.35, .12, frame, -.66, 1.175, -.26, g);
+      Qe(.12, 2.35, .12, frame, .66, 1.175, -.26, g);
+      Qe(1.56, .14, .14, frame, 0, 2.28, -.26, g);
       // r294: no dark doorway panel any more (the room behind is real now; the panel covered the door)
       const pivot = new Ot;
       pivot.position.set(-.6, 0, -.24);
@@ -36404,7 +36405,7 @@ void main() {
       const signMat = We("backRoomSign275", "#ffffff");
       signMat.map = new zs(cv);
       signMat.needsUpdate = true;
-      Qe(1.1, .28, .03, signMat, 0, 2.62, -.25, g);
+      Qe(1.1, .28, .03, signMat, 0, 2.53, -.25, g);
       // the room itself, behind the back wall. r290: bigger (5 × 3.6) and visible from the shop: only its roof hides
       // while you're inside, plus any wall that would block the view of you (cutaway, like the office).
       const room = new Ot;
@@ -36491,9 +36492,10 @@ void main() {
       const g = new Ot;
       c.add(g);
       const steel = We("vaultSteel281", "#6f7680"), dark = We("vaultDark281", "#2a2d33"), chrome = We("vaultChrome281", "#c9ced6");
-      Qe(.18, 2.45, .16, steel, -.78, 1.22, -.26, g);
-      Qe(.18, 2.45, .16, steel, .78, 1.22, -.26, g);
-      Qe(1.74, .2, .16, steel, 0, 2.42, -.26, g);
+      // r305: header sits on the door top (2.28) and caps the posts (it stuck up past them before)
+      Qe(.18, 2.46, .16, steel, -.78, 1.23, -.26, g);
+      Qe(.18, 2.46, .16, steel, .78, 1.23, -.26, g);
+      Qe(1.86, .18, .18, steel, 0, 2.37, -.26, g);
       const pivot = new Ot;
       pivot.position.set(-.7, 0, -.24);
       g.add(pivot);
@@ -36516,8 +36518,8 @@ void main() {
       // r287: level looks. Vault I is a plain safe room; Vault III adds gold trim and lamps.
       g.userData.sign287 = { cv, x, mat: signMat, lv: -1 };
       const gold = new Ot, goldM = We("vaultGold287", "#e2b54a");
-      Qe(.08, 2.65, .08, goldM, -.9, 1.32, -.18, gold); Qe(.08, 2.65, .08, goldM, .9, 1.32, -.18, gold);
-      Qe(1.88, .08, .08, goldM, 0, 2.62, -.18, gold);
+      Qe(.08, 2.54, .08, goldM, -.97, 1.27, -.2, gold); Qe(.08, 2.54, .08, goldM, .97, 1.27, -.2, gold);
+      Qe(2.02, .08, .08, goldM, 0, 2.5, -.2, gold);
       for (const sx of [-1.25, 1.25]) { Qe(.12, .3, .12, goldM, sx, 2.1, -.2, gold); Qe(.16, .16, .16, We("vaultLamp287", "#fff1b8"), sx, 2.32, -.2, gold); }
       g.add(gold); g.userData.gold287 = gold;
       // r290: a bigger strongroom (4.6 × 3.4) you can see into from the shop, with premium glass cases holding the
