@@ -284,6 +284,14 @@ Code: `SIDE_ROADS` (after `LEGS`), the strip setup after the main `AREAS`, and t
 - **Map:** side roads you've walked on are drawn turned, running east or west from their town's gate (`sideToMain`); the canvas widens and scrolls sideways. Closed gates you've seen show a 🔒. Keeper › Map lists known side roads: open, visited, or what they still need.
 - Story arrival scenes, visiting athletes and route gossip stay on the main road.
 
+#### Wilds adventure round (r308+)
+
+The owner asked for the Wilds to feel less linear and more like an adventure ("implement all of them", plus more detail in existing places like the ship trial).
+
+- **Field powers (r308, "Field powers" block before `POCKET_TYPES` in wilds-quest):** every route and landmark (main and side roads) has one trail into the trees blocked by an obstacle (`buildPowerGate`, called from `buildRoute`; the quarry calls it in `buildSpots` before its cliff walls). `POWERS[i]` follows sigil order: Grove Vinecut (thorns), Tide Wave Ride (rushing channel → stepping stones), Ember Kindle (pitch-dark tunnel → lit torches), Stone Rock Smash (boulder), Gale Glide (deep gap → rope bridge), Dusk Veilpart (shadow veil, **night only**). You need that sigil plus a team creature of that type (main or second, `powerHelper`). Which power: `powerFor(area)` = (town index + 1 + leg) % 6 on the main road (early areas mostly hold later powers, so they're worth revisiting), a hash on side roads. Cleared for good: `q.flags["pw:" + area key]`; `powerBlocked` in `collide`; meshes `blk.closed`/`blk.open` toggled by `powerShow`. Spots `power` and `stash`.
+  - Behind each is a **secret clearing** (in `pocketList`, type `secret`, counts as a hidden place) with a hidden chest (`openStash`: Wellcoins, shards, good items, a Booster, 20% + 7%/town a Rare Pack; `q.flags["stash:" + key]`), rare grass, and extras by power (lagoon with a dock, crystals, a telescope, glints/berries). `q.stats.powers`, 40 rank XP.
+  - Warden sigil text names the new power. Keeper › Map draws seen blocked trails as a square in the type colour (hollow once cleared). Field Guide "Off the path" explains them. Debug: `WildsQuest.debug.placeAt(x, z, yaw)`.
+
 #### Keeper's Field Guide (r253)
 
 Code: the "Keeper's Field Guide" block before `keeperMenu` in wilds-quest.
