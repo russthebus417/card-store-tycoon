@@ -672,7 +672,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.11-r308</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.11-r309</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -60517,6 +60517,8 @@ void main() {
 .wq-root { position: fixed; inset: 0; pointer-events: none; z-index: 10050; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
 .wq-layer { position: absolute; inset: 0; pointer-events: auto; }
 .wq-talk-layer { background: linear-gradient(transparent 55%, #0006); }
+.wq-tmap canvas { display: block; margin: 4px auto 8px; height: auto; max-height: 58vh; width: auto; }
+.wq-tmap { top: calc(56px + env(safe-area-inset-top)); overflow: auto; }
 .wq-talk { position: absolute; left: 10px; right: 10px; bottom: calc(14px + env(safe-area-inset-bottom)); max-width: 620px; margin: 0 auto;
   background: #fbf7ec; color: #1f1a2c; border: 4px solid #2b2340; border-radius: 16px; box-shadow: 0 0 0 3px #f6c453, 0 10px 30px #0008;
   padding: 16px 18px 18px; font: 600 17px/1.4 system-ui, sans-serif; min-height: 70px; }
@@ -61368,6 +61370,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     // --- Town buildings ---
     if (area.kind === "town") (area.side ? buildSideTown : buildTown)(area, info, lit, glow, solid, keepClear, zc);
     else buildRoute(area, info, lit, glow, solid, keepClear, zc, rand, theme, pathPts);
+    info.pathPts = pathPts;
 
     // --- Tree walls along both edges ---
     const kindTrees = theme;
@@ -63174,6 +63177,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     } else if (sp.type === "glint") {
       day.done[sp.key] = true;
       questTick("forage");
+      if (Math.random() < .07 && (q.tmaps || []).length < TMAP_MAX && await tmapFound("Under the glint, wrapped in oilcloth, is an old folded paper.")) return;
       const r = Math.random();
       const teams = sportsData()?.teams || [];
       if (teams.length && Math.random() < .05) {
@@ -63214,7 +63218,8 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
         addItem(key, n);
         sfx("coin", .6);
         B.toast("You shook the tree. " + itemName(key, n).replace(/^a /, "A ") + " fell out!");
-      } else B.toast("You shook the tree. Only leaves fell.");
+      } else if (Math.random() < .35 && await tmapFound("You shook the tree. A rolled-up paper came drifting down with the leaves.")) {}
+      else B.toast("You shook the tree. Only leaves fell.");
     } else if (sp.type === "lore") {
       await talk("", sp.lines);
       if (!q.flags["lore:" + sp.key]) { q.flags["lore:" + sp.key] = true; addItem("wellshard", 1); B.toast("You found a Wellshard tucked beside it."); }
@@ -63280,6 +63285,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
       await talk("", "You hooked something big!");
       const lv = route.lv[0] + Math.floor(Math.random() * (route.lv[1] - route.lv[0] + 2));
       await wildEncounter(route, { id: weighted(table).id, lv });
+    } else if (Math.random() < .15 && await tmapFound("You reeled in an old corked bottle. There's a paper rolled up inside.")) {
     } else {
       const r = Math.random();
       const [key, n] = r < .06 ? ["goldberry", 1] : r < .4 ? ["wellshard", 2] : r < .7 ? ["tonic", 1] : ["clear", 1];
@@ -64054,12 +64060,219 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     const { text, packs } = applyReward(r);
     sfx("rare");
     await talk("", ["A chest nobody's opened in a long, long time. The lid is heavy.", "Inside: " + text + "!"]);
+    if (Math.random() < .5) await tmapFound("Wedged under the chest's lining is a folded sheet of paper.");
     await offerOpen(packs);
   }
   function powerBlocked(own, x, z) {
     if (!own || !own.powerBlocks) return false;
     const fl = S().flags;
     return own.powerBlocks.some(b => !fl[b.key] && x + .38 > b.rect[0] && x - .38 < b.rect[1] && z + .38 > b.rect[2] && z - .38 < b.rect[3]);
+  }
+  // --- Treasure maps (r309) ---------------------------------------------------------------------------
+  // Tattered maps turn up in glints, fruit trees, bottles on the dock, bookshelves and hidden chests. Each one is
+  // a hand-drawn sketch of a real route or landmark you can reach, with an X and a riddle that names something
+  // nearby ("Stand at the dock and walk about 9 paces north-east"). Walk there and dig. You carry up to
+  // TMAP_MAX at once. State: q.tmaps = [{ id, area, x, z, lm, dir, n, day }], q.stats.tmaps (dug up).
+  const TMAP_MAX = 3;
+  const COMPASS = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"];
+  function tmapAreas() {
+    const q = S(), reach = q.sigils.length;
+    return world.areas.filter(i => i.area.kind === "route" && (i.area.side ? sideOpen(i.area.side) && q.visited.includes(i.area.side.town.key) : i.area.index <= reach) && i.pathPts);
+  }
+  // Things on a route you could use to find your way.
+  function tmapMarks(info) {
+    const out = [];
+    for (const s of info.signs || []) out.push({ x: s.x, z: s.z, name: "the route sign", w: 3 });
+    for (const sp of info.spots || []) {
+      const nm = { fish: "the fishing dock", alpha: "the Alpha's golden ring", cache: "the sealed cache", crystal: "the crystal rock", tree: "the fruit tree", berry: "the berry bush", power: "the " + (sp.blk ? POWERS[sp.blk.pi].label.toLowerCase() : "blocked trail") }[sp.type];
+      if (nm && !sp.secret || sp.type === "power") out.push({ x: sp.x, z: sp.z, name: nm, w: sp.type === "berry" || sp.type === "tree" ? 1 : 2 });
+    }
+    for (const d of info.doors || []) out.push({ x: d.x, z: d.z, name: "the door of the " + d.house.name, w: 3 });
+    for (const n of info.npcs || []) if (n.kind === "camp") out.push({ x: n.homeX, z: n.homeZ, name: "the camp", w: 3 });
+    for (const pk of info.pocketList || []) if (pk.type !== "secret") out.push({ x: Math.sign(pk.cx) * (info.area.half - 1), z: pk.cz, name: "the gap in the trees", w: 2 });
+    return out;
+  }
+  function tmapMake(seed) {
+    const list = tmapAreas();
+    if (!list.length) return null;
+    const r = seeded(seed);
+    for (let t = 0; t < 40; t++) {
+      const info = list[Math.floor(r() * list.length)], a = info.area, half = a.half, len = a.z0 - a.z1;
+      const x = (r() - .5) * (half * 2 - 7), z = a.z1 + 8 + r() * (len - 16);
+      let bad = false;
+      for (const [dx, dz] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) if (collide(x + dx, z + dz)) { bad = true; break; }
+      if (bad || (info.spots || []).some(sp => Math.hypot(sp.x - x, sp.z - z) < 3)) continue;
+      const marks = tmapMarks(info).map(m => ({ ...m, d: Math.hypot(m.x - x, m.z - z) })).filter(m => m.d > 3 && m.d < 22).sort((p, q) => p.d / p.w - q.d / q.w);
+      if (!marks.length) continue;
+      const m = marks[0];
+      const ang = Math.atan2(x - m.x, z - m.z);   // 0 = north (+z), east = +x
+      const dir = COMPASS[(Math.round(ang / (Math.PI / 4)) + 8) % 8];
+      return { id: "tm" + seed, area: a.key, x: +x.toFixed(2), z: +z.toFixed(2), lm: m.name, dir, n: Math.max(3, Math.round(m.d)), day: B.day() };
+    }
+    return null;
+  }
+  const TMAP_FLAVOR = {
+    grove: ["where the moss grows thick", "under the old roots", "where the ferns lean in"],
+    coast: ["where the sand is soft", "where the gulls won't look", "below the salt line"],
+    ember: ["where the ash is warm", "beside the cooling stones", "under the cinders"],
+    stone: ["where the gravel's loose", "beneath the flat stone", "where the echo stops"],
+    gale: ["where the wind can't reach", "under the long grass", "where the kites never land"],
+    dusk: ["where the lanterns don't shine", "beneath the quiet mud", "where the fog sits low"]
+  };
+  function tmapClue(m) {
+    const a = AREAS.find(x => x.key === m.area);
+    const fl = TMAP_FLAVOR[a.route.theme] || TMAP_FLAVOR.grove;
+    return "Stand by " + m.lm + " and walk about " + m.n + " paces " + m.dir + ". Dig " + fl[hashStr(m.id) % fl.length] + ".";
+  }
+  // The area's name with some letters worn away.
+  function tmapTitle(m) {
+    const a = AREAS.find(x => x.key === m.area), h = hashStr(m.id);
+    return [...a.name.replace(" · ", " – ")].map((ch, i) => /[a-z]/i.test(ch) && ((h >> (i % 24)) & 7) === 0 ? "·" : ch).join("");
+  }
+  // Called wherever a map can turn up. Returns a line to show, or "" when nothing was found.
+  function tmapGive(how) {
+    const q = S();
+    q.tmaps = q.tmaps || [];
+    if (q.tmaps.length >= TMAP_MAX) { const c = 15; addCash(c); return "You found another treasure map, but you're already carrying " + TMAP_MAX + ". A passing collector paid " + money(c) + " for it."; }
+    const m = tmapMake((Date.now() % 1e9) + Math.floor(Math.random() * 1e6));
+    if (!m) return "";
+    q.tmaps.push(m);
+    save();
+    sfx("rare", .6);
+    return how + " It's a treasure map! (Keeper › Bag to look at it.)";
+  }
+  async function tmapFound(how) {
+    const line = tmapGive(how);
+    if (line) await talk("", line);
+    return !!line;
+  }
+  function tmapSketch(m) {
+    const info = world.areas.find(i => i.area.key === m.area), a = info.area;
+    const W2 = 280, H2 = 380, cv = document.createElement("canvas");
+    cv.width = W2 * 2; cv.height = H2 * 2;
+    cv.style.width = W2 + "px"; cv.style.maxWidth = "100%";
+    const g = cv.getContext("2d");
+    g.scale(2, 2);
+    const rnd = seeded(hashStr(m.id));
+    // parchment with torn edges
+    g.fillStyle = "#e8d6a8";
+    g.beginPath();
+    const edge = [];
+    for (let i = 0; i <= 40; i++) edge.push([i / 40 * W2, 6 + rnd() * 8]);
+    for (let i = 0; i <= 50; i++) edge.push([W2 - 6 - rnd() * 8, i / 50 * H2]);
+    for (let i = 40; i >= 0; i--) edge.push([i / 40 * W2, H2 - 6 - rnd() * 8]);
+    for (let i = 50; i >= 0; i--) edge.push([6 + rnd() * 8, i / 50 * H2]);
+    edge.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y));
+    g.closePath(); g.fill();
+    g.strokeStyle = "#a88a58"; g.lineWidth = 2; g.stroke();
+    for (let k = 0; k < 5; k++) { g.fillStyle = "rgba(140,100,50," + (.06 + rnd() * .08) + ")"; g.beginPath(); g.arc(30 + rnd() * (W2 - 60), 40 + rnd() * (H2 - 80), 10 + rnd() * 26, 0, 7); g.fill(); }
+    g.save();
+    g.beginPath(); edge.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.clip();
+    const pad = 26, half = a.half + 4, len = a.z0 - a.z1;
+    const sx = (W2 - pad * 2) / (half * 2), sy = (H2 - pad * 2 - 30) / len, s = Math.min(sx, sy);
+    const ox = W2 / 2, oy = pad + 30;
+    const X = x => ox + x * s, Y = z => oy + (a.z0 - z) * s;
+    const ink = "#5a3f22";
+    // edges of the route (tree lines)
+    g.strokeStyle = "#6b7a3a"; g.lineWidth = 1.2;
+    for (const sd of [-1, 1]) for (let z = a.z0; z > a.z1; z -= 3) { g.beginPath(); g.arc(X(sd * a.half + sd * 1.5), Y(z), 3, 0, 7); g.stroke(); }
+    // path
+    g.strokeStyle = "#a07a48"; g.lineWidth = 5; g.setLineDash([]); g.lineCap = "round";
+    g.beginPath(); info.pathPts.forEach(([x, z], i) => i ? g.lineTo(X(x), Y(z)) : g.moveTo(X(x), Y(z))); g.stroke();
+    // grass
+    g.strokeStyle = "#5f7a32"; g.lineWidth = 1;
+    for (const gr of info.grass || []) {
+      if (gr.rare) continue;
+      for (let k = 0; k < 10; k++) { const gx = X(gr.x + (rnd() - .5) * gr.w), gy = Y(gr.z + (rnd() - .5) * gr.d); g.beginPath(); g.moveTo(gx - 2, gy + 3); g.lineTo(gx, gy - 3); g.lineTo(gx + 2, gy + 3); g.stroke(); }
+    }
+    // marks
+    g.fillStyle = ink; g.font = "700 10px Georgia, serif"; g.textAlign = "center"; g.textBaseline = "middle";
+    for (const mk of tmapMarks(info)) {
+      const x = X(mk.x), y = Y(mk.z);
+      if (mk.name === "the fishing dock") { g.fillStyle = "#5a8fb0"; g.beginPath(); g.ellipse(x, y, 7, 5, 0, 0, 7); g.fill(); g.fillStyle = ink; }
+      else if (mk.name.startsWith("the door")) { g.fillRect(x - 4, y - 4, 8, 8); }
+      else if (mk.name === "the camp") { g.beginPath(); g.moveTo(x - 6, y + 4); g.lineTo(x, y - 6); g.lineTo(x + 6, y + 4); g.closePath(); g.fill(); }
+      else if (mk.name === "the route sign") { g.fillRect(x - 1, y - 6, 2, 10); g.fillRect(x - 1, y - 6, 7, 4); }
+      else if (mk.name === "the Alpha's golden ring") { g.strokeStyle = "#b8862a"; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 6, 0, 7); g.stroke(); }
+      else if (mk.name === "the gap in the trees") { g.strokeStyle = ink; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.sign(mk.x) * 12, y); g.stroke(); }
+      else if (mk.name === "the fruit tree" || mk.name === "the berry bush") { g.fillStyle = "#4c7a2a"; g.beginPath(); g.arc(x, y, 3.5, 0, 7); g.fill(); g.fillStyle = ink; }
+      else { g.fillText("✦", x, y); }
+    }
+    // the X
+    const tx = X(m.x), ty = Y(m.z);
+    g.strokeStyle = "#b02a1a"; g.lineWidth = 3.4; g.lineCap = "round";
+    g.beginPath(); g.moveTo(tx - 7, ty - 7); g.lineTo(tx + 7, ty + 7); g.moveTo(tx + 7, ty - 7); g.lineTo(tx - 7, ty + 7); g.stroke();
+    // dotted trail from the landmark to the X
+    const lm = tmapMarks(info).find(k => k.name === m.lm);
+    if (lm) { g.setLineDash([2, 4]); g.strokeStyle = "#b02a1a"; g.lineWidth = 1.4; g.beginPath(); g.moveTo(X(lm.x), Y(lm.z)); g.lineTo(tx, ty); g.stroke(); g.setLineDash([]); }
+    g.restore();
+    // title and compass
+    g.fillStyle = ink; g.font = "700 14px Georgia, serif"; g.textAlign = "center"; g.textBaseline = "alphabetic";
+    g.fillText(tmapTitle(m), W2 / 2, 30);
+    g.font = "700 12px Georgia, serif";
+    g.fillText("N", W2 - 30, 52);
+    g.beginPath(); g.moveTo(W2 - 30, 56); g.lineTo(W2 - 35, 70); g.lineTo(W2 - 30, 66); g.lineTo(W2 - 25, 70); g.closePath(); g.fill();
+    return cv;
+  }
+  async function tmapView(m) {
+    const { layer, close } = openLayer("wq-talk-layer");
+    const box = el("div", "wq-talk wq-tmap");
+    box.append(el("div", "wq-talk-name", "Treasure map"), tmapSketch(m), el("div", "wq-talk-text", "Scrawled along the bottom: “" + tmapClue(m) + "”"));
+    const row = el("div", "wq-choices");
+    const ok = el("button", "wq-choice", "Fold it up");
+    ok.type = "button";
+    row.append(ok);
+    box.append(row);
+    layer.append(box);
+    await new Promise(res => { ok.onclick = res; });
+    close();
+  }
+  function tmapHere(p) {
+    const q = S();
+    if (!q.tmaps || !q.tmaps.length || world.interior) return null;
+    const a = areaAt(p.z);
+    return a && q.tmaps.find(m => m.area === a.key && Math.hypot(p.x - m.x, p.z - m.z) < 1.7) || null;
+  }
+  // Your lead perks up once when you're close to a buried treasure.
+  function tmapNear(info, p) {
+    const q = S();
+    if (!q.tmaps || !q.tmaps.length || !info) return;
+    for (const m of q.tmaps) {
+      if (m.area !== info.area.key || m.sniffed || Math.hypot(p.x - m.x, p.z - m.z) > 6) continue;
+      m.sniffed = true;
+      const lead = partyCards()[0], c = cardCreature(lead);
+      B.toast((c ? c.name : "Your lead") + " sniffs at the ground and paws at it. Something's buried close by!");
+    }
+  }
+  async function tmapDig(m) {
+    const q = S(), a = AREAS.find(x => x.key === m.area);
+    q.tmaps = q.tmaps.filter(x => x !== m);
+    q.stats.tmaps = (q.stats.tmaps || 0) + 1;
+    const info = world.areas.find(i => i.area === a);
+    const chest = new T.Group();
+    const wood = new T.MeshLambertMaterial({ color: "#7a4a2a" }), gold = new T.MeshLambertMaterial({ color: "#e0b040" });
+    const b1 = new T.Mesh(G.box, wood); b1.scale.set(.9, .55, .6); b1.position.y = .28; chest.add(b1);
+    const b2 = new T.Mesh(G.box, gold); b2.scale.set(.95, .1, .65); b2.position.y = .6; chest.add(b2);
+    const mound = new T.Mesh(G.ball, new T.MeshLambertMaterial({ color: shade(a.ground, -.15) }));
+    mound.scale.set(1, .25, 1); mound.position.set(m.x + .9, 0, m.z);
+    chest.position.set(m.x, -.8, m.z);
+    info.group.add(chest, mound);
+    sfx("coin", .6);
+    await new Promise(res => { const t0 = performance.now(); const st = () => { const t = Math.min(1, (performance.now() - t0) / 900); chest.position.y = -.8 + t * .8; chest.rotation.y = t * 1.2; if (t < 1) requestAnimationFrame(st); else res(); }; st(); });
+    const i = a.side ? Math.min(5, a.side.from + 1) : a.index;
+    const good = ["grand", "revive", "ether", "flask", "flask", "flask"][i];
+    const r = { cash: 70 + 40 * i + Math.floor(Math.random() * 40), shards: 2 + i, items: { [good]: 1 + (Math.random() < .4 ? 1 : 0) } };
+    if (Math.random() < .45) r.booster = 1;
+    if (Math.random() < .12 + .02 * i) r.rare = 1;
+    const trinket = Math.random() < .25 ? pick(["an old keeper's compass", "a silver Wellspring medal", "a jar of ancient marbles", "a cracked crown-shaped locket", "a bundle of letters from the Long Still"]) : null;
+    if (trinket) r.cash += 60 + 20 * i;
+    rankXp(80, "tmap");
+    const { text, packs } = applyReward(r);
+    sfx("rare");
+    await talk("", ["You dig where the X says… and hit wood!", "Inside the chest: " + text + "!", ...(trinket ? ["There was also " + trinket + ". A collector in the next town will want it, so the Wellcoins for it are already counted in."] : [])]);
+    setTimeout(() => { info.group.remove(chest, mound); }, 4000);
+    save();
+    await offerOpen(packs);
   }
   const POCKET_TYPES = ["hollow", "ruins", "pool", "den", "overlook"];
   const POCKET_NAMES = { hollow: "Hollow", ruins: "Ruins", pool: "Pool", den: "Den", overlook: "Overlook" };
@@ -65766,6 +65979,9 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     const house = world.interior.door.house;
     const f = sportsData() && hashStr("shelf" + house.name + "|" + B.day()) % 5 === 0 ? finalsStory("shelf" + house.name) : null;
     await talk("", f ? [...[].concat(house.read), "Tucked between the books is a dog-eared sports almanac from the city.", finalsLine(f), f.story] : house.read);
+    // r309: now and then a treasure map is pressed between the pages (once a day per house)
+    const tk = "tmshelf:" + house.name;
+    if (S().flags[tk] !== B.day() && hashStr("tm" + house.name + "|" + B.day()) % 7 === 0) { S().flags[tk] = B.day(); await tmapFound("Something slips out from between two books and flutters to the floor."); }
   }
 
   // --- Collision ----------------------------------------------------------------------
@@ -66272,7 +66488,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     if (firstTips(p)) return;
     const info = areaInfoAt(p.z);
     if (!info || !q.flags.started || !q.party.length) return;
-    if (!world.interior) { checkDiscovery(info, p); markExplored(p); }
+    if (!world.interior) { checkDiscovery(info, p); markExplored(p); tmapNear(info, p); }
     if (moved > 0 && moved < 3) {
       if (q.ward > 0) {
         q.ward = Math.max(0, q.ward - moved);
@@ -66355,6 +66571,8 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     if (best) return { label: best.kind === "chat" ? "Listen in" : (best.kind === "warden" ? "Challenge " : best.kind === "rift" ? "Enter the Rift · " : "Talk to ") + best.name, type: "npc", npc: best };
     for (const info of infos) for (const item of info.items)
       if (!q.flags["item:" + item.key] && Math.hypot(p.x - item.x, p.z - item.z) < 1.7) return { label: "Pick up satchel", type: "item", item };
+    const tm = tmapHere(p);
+    if (tm) return { label: "Dig here", type: "dig", map: tm };
     const dayState = today();
     let bestSpot = null, spotD = 9;
     for (const info of infos) for (const sp of info.spots || []) {
@@ -66391,6 +66609,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     else if (hit.type === "npc") npcTalk(hit.npc);
     else if (hit.type === "item") pickItem(hit.item);
     else if (hit.type === "spot") useSpot(hit.spot);
+    else if (hit.type === "dig") tmapDig(hit.map);
     else if (hit.type === "enter") enterHouse(hit.door);
     else if (hit.type === "exit") exitHouse();
     else if (hit.type === "trialEnter") trialEntrance(hit.door);
@@ -68909,6 +69128,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
           "Look for <b>gaps in the tree lines</b>: short trails lead to hidden places (a quiet pool, old ruins, an overlook, a den or a hollow of rare grass). Finding one pays Wellshards.",
           "Some routes have <b>sealed caches</b> behind brambles, boulders and stranger things. Each one opens once you hold the right sigil.",
           "<b>Field powers:</b> every route and landmark has one trail blocked by something only a creature can clear. A creature of the right type on your team can clear it once you hold that type's sigil. Grove: <b>Vinecut</b> (thorns). Tide: <b>Wave Ride</b> (rushing water). Ember: <b>Kindle</b> (dark tunnels). Stone: <b>Rock Smash</b> (boulders). Gale: <b>Glide</b> (deep gaps). Dusk: <b>Veilpart</b> (shadow veils, only at night).",
+          "<b>Treasure maps</b> turn up in glints, fruit trees, bottles on the docks, bookshelves and hidden chests. Each is a sketch of a real route with an X and a riddle (\"Stand by the fishing dock and walk about 9 paces north-east\"). Look at it in Keeper › Bag, go there, and use <b>Dig here</b>. Your lead sniffs when you're close. You can carry " + TMAP_MAX + " at once.",
           "Behind each blocked trail is a secret clearing with a hidden chest and rare grass. Early routes mostly hold powers you'll only get later, so come back once you have more sigils. Keeper › Map marks the blocked trails you've seen with a coloured square, and an empty square once you've cleared it.",
           "Route cabins along the way let you rest for free. Every house can be entered, and plenty of people have a side quest.",
           "Keeper › Map fills in as you walk. Only places you've been near show up."] }
@@ -69533,6 +69753,14 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
   function bagTab(h, show) {
     const q = S();
     const keys = Object.keys(ITEMS).filter(k => q.items[k] > 0);
+    (q.tmaps || []).forEach(m => {
+      const row = el("div", "wq-row");
+      const text = el("div", "wq-row-text");
+      text.append(el("b", "", "🗺 Treasure map · " + tmapTitle(m)), el("small", "", tmapClue(m)));
+      row.append(text);
+      button(row, "Look", () => tmapView(m));
+      h.body.append(row);
+    });
     h.body.append(el("p", "wq-muted", "Press and hold an item to see what it does. Buy more at any Keeper Mart." + (q.ward > 0 ? " Wardsmoke active for " + Math.ceil(q.ward) + " more steps." : "")));
     if (!keys.length) h.body.append(el("p", "", "Your bag is empty."));
     keys.forEach(k => {
@@ -69713,7 +69941,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
       q.sigils.length >= 6 ? "The Aurora Summit is open. Crownmorrow waits at the shrine." : "Beat all six Wardens to open the Aurora Summit."));
     const stats = el("div", "wq-stats");
     [["Wild wins", q.stats.wilds || 0], ["Cards won", q.stats.cards || 0], ["Variations", q.stats.variations || 0], ["Keepers beaten", q.stats.trainers || 0],
-      ["Places found", (q.stats.found || 0) + " / " + (world.pocketCount || 0)], ["Side quests", (q.stats.side || 0)], ["Athletes met", (q.stats.stars || 0)]].forEach(([k, v]) => {
+      ["Places found", (q.stats.found || 0) + " / " + (world.pocketCount || 0)], ["Treasure dug up", q.stats.tmaps || 0], ["Trails cleared", q.stats.powers || 0], ["Side quests", (q.stats.side || 0)], ["Athletes met", (q.stats.stars || 0)]].forEach(([k, v]) => {
       const s = el("div");
       s.append(el("small", "", k), el("b", "", String(v)));
       stats.append(s);
@@ -71319,7 +71547,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     routes: ROUTES,
     // Story creatures live in the Wildbound script (storyCreatures / storyPrints).
     debug: {
-      teleport(z, x = 0) { placeAt(x, z, Math.PI); }, placeAt, collide, bikeShop, npcTalk, eventToday, eventState, roamToday, nursery, requestsToday, requestsPanel, requestMatches, rivalTeam, rivalCurrent, missions: MISSIONS, missionTeam, missionStep, quality, qualityLine,
+      teleport(z, x = 0) { placeAt(x, z, Math.PI); }, placeAt, collide, tmapGive, tmapView, tmapClue, bikeShop, npcTalk, eventToday, eventState, roamToday, nursery, requestsToday, requestsPanel, requestMatches, rivalTeam, rivalCurrent, missions: MISSIONS, missionTeam, missionStep, quality, qualityLine,
       wild(id, lv) { return wildEncounter(ROUTES[0], { id, lv }); },
       roll: (i = 0) => rollWild(ROUTES[i]), weatherFor, weatherHere, conditionsFor, encounterTable,
       spots: () => world.areas.flatMap(i => i.spots || []), useSpot, fishTable, alphaFor, mapTab,
