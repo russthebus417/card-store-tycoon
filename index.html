@@ -672,7 +672,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.11-r298</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.11-r299</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -35986,7 +35986,12 @@ void main() {
       const dx = d.x - pos.x, dz = d.z - pos.z, dist = Math.hypot(dx, dz);
       if (dist < .06) { job.path.shift(); return !job.path.length; }
       const step = Math.min(dist, (job.speed || 1.45) * dt), nx = pos.x + dx / dist * step, nz = pos.z + dz / dist * step;
-      if (Ui(nx, nz) && job.path.length > 1) { job.path = null; job.stuck = (job.stuck || 0) + 1; return job.stuck > 6; }
+      // r299: the last leg is checked too (staff used to walk straight through fixtures on it). Someone already
+      // overlapping a fixture may step out of it; a target just behind a fixture edge counts as reached.
+      if (Ui(nx, nz) && !Ui(pos.x, pos.z)) {
+        if (job.path.length === 1 && dist < .9) { job.path.shift(); return true; }
+        job.path = null; job.stuck = (job.stuck || 0) + 1; return job.stuck > 6;
+      }
       pos.x = nx; pos.z = nz; pos.y = characterGround(nx, nz);
       m.rotation.y = Math.atan2(dx, dz);
       return false;
@@ -36055,6 +36060,7 @@ void main() {
       backRoomFrame275(dt, roam);
       vaultFrame281(dt);
       try { thiefFrame291(dt); } catch (err) { console.warn(err); }
+      if (holdup299 && holdup299.freeze) return;      // r299: staff freeze during a holdup
       if (!roam.length) { restockQ265.length = 0; return; }
       // r276: rebuild stock reservations from live jobs, and give up on any job that has run far too long.
       stockSync276 -= dt;
@@ -36462,14 +36468,23 @@ void main() {
         if (f.life <= 0) { e.remove(f.m); f.m.geometry.dispose(); fx291.splice(i, 1); }
       }
     }
-    function makeThief291() {
-      const g = new Ot, arms = [], legs = [], k = "thief291";
+    function makeThief291(armed) {
+      const g = new Ot, arms = [], legs = [], k = armed ? "robber299" : "thief291";
+      if (armed) {
+        // r299: holdup robbers: black hoodie, red bandana over the face, pistol
+        Qe(.5, .74, .36, We("robberHood299", "#1b1c22"), 0, 1.05, 0, g);
+        Qe(.36, .36, .34, We("robberSkin299", "#b98a66"), 0, 1.58, 0, g);
+        dressCharacter(g, k, "#1b1c22", "#b98a66", 1, arms, legs);
+        We(k + "pants", "#29364b").color.set("#2e3440");
+        Qe(.38, .16, .37, We("robberBandana299", "#b3262e"), 0, 1.5, .005, g);
+      } else {
       Qe(.48, .72, .34, We("thiefShirt291", "#f2f2ee"), 0, 1.05, 0, g);
       for (const y of [.78, .96, 1.14, 1.32]) Qe(.49, .08, .35, We("thiefStripe291", "#17171b"), 0, y, 0, g);
       Qe(.36, .36, .34, We("thiefSkin291", "#c99a74"), 0, 1.58, 0, g);
       dressCharacter(g, k, "#f2f2ee", "#c99a74", 1, arms, legs);
       We(k + "pants", "#29364b").color.set("#141418");
       We(k + "top", "#f2f2ee").color.set("#17171b");
+      }
       Qe(.38, .1, .36, We("thiefMask291", "#0d0d10"), 0, 1.68, .005, g);           // eye mask over the eyes
       for (const s of [-1, 1]) Qe(.09, .06, .02, We("thiefEyes291", "#f4f1e6"), s * .085, 1.68, .185, g);
       Qe(.4, .2, .4, We("thiefBeanie291", "#1d1d22"), 0, 1.86, 0, g);               // beanie
@@ -36484,20 +36499,21 @@ void main() {
       g.userData.sack = sack;
       worldRig(g, arms, legs, .85, () => !g.userData.pose);
       g.userData.arms = arms;
+      if (armed && arms[1]) { const gun = Qe(.07, .1, .26, We("guardGun291", "#1a1a1e"), 0, -.55, .12, arms[1]); gun.visible = false; g.userData.gun = gun; }
       g.visible = false; c.add(g);
       return g;
     }
-    function makeGuard291(i) {
-      const g = new Ot, arms = [], legs = [], k = "guard291" + i, shirt = "#1f2a44", skin = ["#8d5c3f", "#e0b48e"][i];
-      Qe(.5, .72, .36, We("guardShirt291", shirt), 0, 1.05, 0, g);
+    function makeGuard291(i, cop) {
+      const g = new Ot, arms = [], legs = [], k = (cop ? "cop299" : "guard291") + i, shirt = cop ? "#2b4f8c" : "#1f2a44", skin = ["#8d5c3f", "#e0b48e", "#c48f68", "#6e4a33"][i % 4];
+      Qe(.5, .72, .36, We(cop ? "copShirt299" : "guardShirt291", shirt), 0, 1.05, 0, g);
       Qe(.36, .36, .34, We("guardSkin291" + i, skin), 0, 1.58, 0, g);
       dressCharacter(g, k, shirt, skin, 1, arms, legs);
       We(k + "pants", "#29364b").color.set("#15192a");
       We(k + "shoe", "#202027").color.set("#0b0b0e");
       // black vest with SECURITY on the back, gold badge, duty belt with a yellow taser and a holster
-      Qe(.52, .5, .38, We("guardVest291", "#121318"), 0, 1.12, 0, g);
+      Qe(.52, .5, .38, We(cop ? "copVest299" : "guardVest291", cop ? "#1c2a46" : "#121318"), 0, 1.12, 0, g);
       const cv = document.createElement("canvas"); cv.width = 256; cv.height = 64;
-      const x = cv.getContext("2d"); x.fillStyle = "#121318"; x.fillRect(0, 0, 256, 64); x.fillStyle = "#f4d03f"; x.font = "bold 40px system-ui"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("SECURITY", 128, 34);
+      const x = cv.getContext("2d"); x.fillStyle = cop ? "#1c2a46" : "#121318"; x.fillRect(0, 0, 256, 64); x.fillStyle = cop ? "#ffffff" : "#f4d03f"; x.font = "bold 40px system-ui"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(cop ? "POLICE" : "SECURITY", 128, 34);
       const tag = new Wt(new Va(.46, .12), new Vl({ map: new zs(cv) })); tag.position.set(0, 1.2, -.195); tag.rotation.y = Math.PI; g.add(tag);
       Qe(.09, .1, .02, We("guardBadge291", "#e6c14a"), .13, 1.28, .2, g);
       Qe(.54, .07, .4, We("guardBelt291", "#0b0b0e"), 0, .72, 0, g);
@@ -36516,7 +36532,7 @@ void main() {
       return g;
     }
     function guardPost291(gd) {
-      return gd.userData.idx === 0 ? { x: -2.0, z: 1.15, fx: 0, fz: 5 } : { x: Math.min(S / 2 - 3.2, 3.2), z: Math.min(p - 4, 8.5), fx: 0, fz: 2 };
+      return gd.userData.idx === 0 ? { x: -2.0, z: 1.15, fx: 0, fz: 5 } : gd.userData.idx === 2 ? { x: -Math.min(S / 2 - 3.2, 3.2), z: Math.min(p - 5, 6), fx: 0, fz: 2 } : { x: Math.min(S / 2 - 3.2, 3.2), z: Math.min(p - 4, 8.5), fx: 0, fz: 2 };
     }
     function gHook291() { return window.__cstThief291 || null; }
     // r293: what a guard can see: close by, or within view range (longer when happy) and roughly in front of them.
@@ -36579,6 +36595,307 @@ void main() {
       return true;
     }
     window.__cstSpawnThief291 = big => spawnThief291(!!big);
+    // ── r299: robbery tiers, the door shutter, the rooftop sniper, police, tackling, holdups ─────────────
+    let commute299 = false, shutT299 = 0, sniper299 = null, sniperCool299 = 0, roofY299 = null, shutter299 = null, police299 = null, tackleCool299 = 0;
+    let holdup299 = null;
+    // a smash-and-grab crew: two thieves at once, going for the cases
+    function spawnCrew299() {
+      const h = gHook291();
+      if (!h || thieves291.length) return false;
+      const side = Math.random() < .5 ? 1 : -1;
+      let n = 0;
+      for (let i = 0; i < 2; i++) {
+        const plan = h.plan(true, true); if (!plan) break;
+        const sp = staffSpot265(plan.key); if (!sp) continue;
+        const m = makeThief291(); m.position.set(side * (9 + i * .9), characterGround(side * 9, -4.4), -4.4 - i * .4); m.visible = true;
+        thieves291.push({ m, plan, sp, crew: true, ph: "approach", pts: [{ x: side * .5 + i * .3, z: -1.8 }, { x: i ? .35 : -.35, z: .6 }], walk: null, t: -i * .8, loot: null, talker: { mesh: m, bubble: null } });
+        n++;
+      }
+      return n > 0;
+    }
+    function isCaseKey299(k) { return /^Display|RegisterCase|GradedCase|^WaxCase/.test(k || ""); }
+    function roofHeight299() {
+      if (roofY299 != null) return roofY299;
+      let y = 0;
+      try { (Array.isArray(E) ? E : [E]).forEach(mm => { if (!mm || !mm.geometry) return; mm.updateMatrixWorld(true); if (!mm.geometry.boundingBox) mm.geometry.computeBoundingBox(); y = Math.max(y, mm.geometry.boundingBox.clone().applyMatrix4(mm.matrixWorld).max.y); }); } catch (err) {}
+      return roofY299 = y > 1 ? y : 4.4;
+    }
+    // the marksman on the roof: kneeling at the front corner with a long rifle, looking over the street
+    function makeSniper299() {
+      const g = new Ot, cam = We("sniperCamo299", "#4a5a3a"), dark = We("sniperDark299", "#1d2219");
+      Qe(.44, .5, .32, cam, 0, .62, 0, g);                       // torso (kneeling)
+      Qe(.42, .22, .5, dark, 0, .2, .12, g);                      // folded legs
+      Qe(.3, .3, .3, We("sniperSkin299", "#a87a58"), 0, 1.02, .02, g);
+      Qe(.36, .14, .36, cam, 0, 1.2, 0, g); Qe(.38, .04, .38, dark, 0, 1.13, 0, g);   // boonie hat
+      const rifle = new Ot; rifle.position.set(.12, .86, .12); g.add(rifle);
+      Qe(.06, .08, 1.15, We("sniperRifle299", "#15171a"), 0, 0, .45, rifle);
+      Qe(.07, .07, .26, We("sniperScope299", "#0b0c0e"), 0, .08, .32, rifle);
+      for (const sx of [-1, 1]) Qe(.08, .32, .08, cam, sx * .2, .7, .2, g).rotation.x = -1.2;   // arms on the rifle
+      g.userData.rifle = rifle;
+      g.visible = false; c.add(g);
+      return g;
+    }
+    function sniperPos299() { return { x: S / 2 - 1.1, y: roofHeight299(), z: .55 }; }
+    function sniperShot299(tp, hit) {
+      const sp = sniperPos299(), g = sniper299;
+      g.rotation.y = Math.atan2(tp.x - sp.x, tp.z - sp.z);
+      const from = { x: sp.x + Math.sin(g.rotation.y) * 1.1, y: sp.y + .9, z: sp.z + Math.cos(g.rotation.y) * 1.1 };
+      const to = hit ? { x: tp.x, y: 1.1, z: tp.z } : { x: tp.x + (Math.random() - .5) * 2.5, y: .1, z: tp.z + (Math.random() - .5) * 2.5 };
+      beam291(from, to, "shot", .12);
+    }
+    // the steel shutter over the front door (drops for a few seconds when a guard spots a theft)
+    function makeShutter299() {
+      const g = new Ot, steel = We("shutterSteel299", "#7d848c"), line = We("shutterLine299", "#4b5157");
+      Qe(2.6, 2.7, .06, steel, 0, -1.35, 0, g);
+      for (let i = 1; i < 12; i++) Qe(2.62, .03, .07, line, 0, -i * .225, 0, g);
+      Qe(2.62, .1, .1, We("shutterStripe299", "#e8b923"), 0, -2.66, 0, g);
+      const top = new Ot; top.position.set(0, 2.8, -.08); top.add(g); g.scale.y = .02;
+      Qe(2.8, .22, .22, line, 0, .08, 0, top);
+      const lamp = new Wt(new ps(.09, 8, 6), new Vl({ color: "#ff3b30" })); lamp.position.set(1.5, .1, -.05); top.add(lamp);
+      top.userData = { blind: g, lamp };
+      c.add(top);
+      return top;
+    }
+    function shutterFrame299(dt) {
+      const want = !!ae.SecShutter;
+      if (!want && !shutter299) return;
+      if (!shutter299) shutter299 = makeShutter299();
+      shutter299.visible = want;
+      shutT299 = Math.max(0, shutT299 - dt);
+      const u = shutter299.userData, target = shutT299 > 0 ? 1 : .02;
+      u.blind.scale.y += (target - u.blind.scale.y) * Math.min(1, dt * (shutT299 > 0 ? 9 : 3));
+      u.lamp.visible = shutT299 > 0 && Math.floor(shutT299 * 4) % 2 === 0;
+    }
+    function dropShutter299(h) {
+      if (!ae.SecShutter || shutT299 > 0) return;
+      shutT299 = 7;
+      h && h.say("🔒 The door shutter slammed down. Nobody's leaving!");
+    }
+    // police: a cruiser that pulls up to the curb with its lights going, and two officers who take the door
+    function makePolice299() {
+      const car = new Ot, white = We("copCar299", "#f2f3f5"), black = We("copCarDark299", "#14161b");
+      Qe(4.2, .6, 1.9, white, 0, .55, 0, car); Qe(1.5, .62, 1.9, black, -.1, .55, 0, car);
+      Qe(2.2, .55, 1.7, black, -.2, 1.12, 0, car);
+      for (const [x, z] of [[-1.35, .95], [1.35, .95], [-1.35, -.95], [1.35, -.95]]) { const wh = Qe(.62, .62, .26, black, x, .32, z, car); void wh; }
+      const red = new Vl({ color: "#ff2a2a" }), blue = new Vl({ color: "#2a6bff" });
+      const lr = new Wt(new Jn(.45, .16, .6), red), lb = new Wt(new Jn(.45, .16, .6), blue);
+      lr.position.set(-.2, 1.47, .33); lb.position.set(-.2, 1.47, -.33); car.add(lr); car.add(lb);
+      car.userData = { lr, lb };
+      car.visible = false; c.add(car);
+      const cops = [makeGuard291(2, true), makeGuard291(3, true)];
+      return { car, cops, ph: "off", t: 0 };
+    }
+    function callPolice299() {
+      if (!police299) police299 = makePolice299();
+      const P = police299;
+      P.ph = "arrive"; P.t = 0; P.car.visible = true; P.car.position.set(2.6, 0, -60); P.car.rotation.y = -Math.PI / 2;
+      P.cops.forEach(cp => { cp.visible = false; cp.userData.pose = ""; });
+    }
+    function policeFrame299(dt) {
+      const P = police299; if (!P || P.ph === "off") return;
+      P.t += dt;
+      const u = P.car.userData, f = Math.floor(P.t * 6) % 2;
+      u.lr.visible = !!f; u.lb.visible = !f;
+      if (P.ph === "arrive") {
+        const k = Math.min(1, P.t / 3.4), e2 = 1 - Math.pow(1 - k, 3);
+        P.car.position.z = -60 + (60 - 10.9) * e2;
+        if (k >= 1) { P.ph = "out"; P.t = 0; P.cops.forEach((cp, i) => { cp.visible = true; cp.position.set(1.2 + i * 2.8, 0, -8.4); }); }
+      } else if (P.ph === "out") {
+        P.cops.forEach((cp, i) => { moveTo291(cp, i ? .9 : -.9, -1.2, 2.6, dt); });
+      } else if (P.ph === "leave") {
+        P.cops.forEach(cp => { cp.visible = false; });
+        P.car.rotation.y = Math.PI / 2; P.car.position.z -= dt * (6 + P.t * 8);
+        if (P.car.position.z < -70) { P.ph = "off"; P.car.visible = false; }
+      }
+    }
+    function sniperFrame299(dt, h, mood, cams, activeT) {
+      const want = !!ae.SecSniper;
+      if (!want && !sniper299) return;
+      if (!sniper299) sniper299 = makeSniper299();
+      sniper299.visible = want;
+      if (!want) return;
+      const sp = sniperPos299();
+      sniper299.position.set(sp.x, sp.y, sp.z);
+      sniperCool299 -= dt;
+      const t = activeT.find(x => x.loot && x.ph === "flee" && !inShop291(x.m.position) && x.m.position.z < 0);
+      if (!t) { sniper299.rotation.y += (Math.PI - sniper299.rotation.y) * Math.min(1, dt); return; }
+      if (sniperCool299 > 0) return;
+      sniperCool299 = 1.25;
+      const d = Math.hypot(t.m.position.x - sp.x, t.m.position.z - sp.z);
+      const hit = Math.random() < (.45 + .25 * mood + (cams ? .05 : 0)) * Math.max(.55, 1 - d / 70);
+      sniperShot299(t.m.position, hit);
+      if (hit) { t.ph = "down"; t.how = "sniped"; t.t = 0; endThief291(t, "stopped"); h && h.say("🎯 Your rooftop sniper dropped the thief in the street! Cards recovered."); }
+    }
+    // the player can tackle a thief who's close
+    function thiefNear299(pp) {
+      if (holdup299 || commute299) return null;
+      const t = thieves291.find(x => ["in", "eye", "grab", "flee"].includes(x.ph) && Math.hypot(x.m.position.x - pp.x, x.m.position.z - pp.z) < 1.6);
+      return t ? "Tackle the thief!" : null;
+    }
+    function tackle299() {
+      const h = gHook291(), pp = ce.position;
+      if (tackleCool299 > 0) return;
+      tackleCool299 = 1.2;
+      const t = thieves291.filter(x => ["in", "eye", "grab", "flee"].includes(x.ph)).sort((a, b) => Math.hypot(a.m.position.x - pp.x, a.m.position.z - pp.z) - Math.hypot(b.m.position.x - pp.x, b.m.position.z - pp.z))[0];
+      if (!t) return;
+      ce.rotation.y = Math.atan2(t.m.position.x - pp.x, t.m.position.z - pp.z);
+      if (Math.random() < (t.ph === "flee" ? .45 : .62)) {
+        t.ph = "down"; t.how = "tackled"; t.t = 0;
+        if (t.loot) endThief291(t, "stopped");
+        h && h.say(t.loot ? "💪 You tackled the thief! The cards go back on the shelf." : "💪 You tackled a shoplifter before they took anything!");
+      } else {
+        h && h.say("The thief shoved past you!");
+        if (t.ph === "eye" || t.ph === "in") { t.ph = "flee"; t.pts = null; t.loot = null; }
+        else if (t.ph === "grab") { t.ph = "flee"; t.pts = null; t.m.userData.sack.visible = !!t.loot; }
+      }
+    }
+    // ── holdups: 3–4 armed robbers take the floor, everyone freezes, and you choose: hand it over, fight back,
+    // or (with the panic button) stall for the police. The main script decides the odds and pays the outcome.
+    function startHoldup299() {
+      const h = gHook291();
+      if (!h || thieves291.length || holdup299 || !h.holdupPlan) return false;
+      const info = h.holdupPlan();
+      if (!info) return false;
+      const side = Math.random() < .5 ? 1 : -1, hx = Math.min(3, S / 2 - 2);
+      const spots = [{ x: 0, z: 1.6 }, { x: .6, z: Math.max(4, p - 4.4) }, { x: -hx, z: p * .45 }, { x: hx, z: p * .55 }].slice(0, info.n);
+      const robbers = spots.map((sp, i) => {
+        const m = makeThief291(true);
+        m.position.set(side * (8 + i * .9), 0, -4.4 - (i % 2) * .5); m.visible = true;
+        return { m, sp, ph: "approach", pts: [{ x: side * .4, z: -1.8 }, { x: (i - 1.5) * .2, z: .6 }], walk: null, t: -i * .5, talker: { mesh: m, bubble: null } };
+      });
+      holdup299 = { info, robbers, ph: "enter", t: 0, choice: null, win: null, freeze: false };
+      return true;
+    }
+    window.__cstHoldupNow299 = () => startHoldup299();
+    window.__cstSpawnCrew299 = () => spawnCrew299();
+    window.__cstSniper299 = () => sniper299 && { vis: sniper299.visible, x: sniper299.position.x, y: sniper299.position.y, z: sniper299.position.z, roof: roofHeight299(), S, p };
+    window.__cstHoldupState299 = () => holdup299 && { ph: holdup299.ph, t: +holdup299.t.toFixed(1), choice: holdup299.choice, win: holdup299.win, robbers: holdup299.robbers.map(r => r.ph) };
+    function robberAim299(r, on, tx, tz) {
+      const [l, rr] = r.m.userData.arms; r.m.userData.pose = on;
+      if (r.m.userData.gun) r.m.userData.gun.visible = !!on;
+      if (on && rr) { rr.rotation.x = -1.5; l.rotation.x = -1.3; if (tx != null) r.m.rotation.y = Math.atan2(tx - r.m.position.x, tz - r.m.position.z); }
+    }
+    function nearestRobber299(pt) {
+      const H = holdup299; if (!H) return null;
+      return H.robbers.filter(r => r.ph !== "down" && r.ph !== "gone").sort((a, b) => Math.hypot(a.m.position.x - pt.x, a.m.position.z - pt.z) - Math.hypot(b.m.position.x - pt.x, b.m.position.z - pt.z))[0] || null;
+    }
+    function holdGuard299(g, u, dt) {
+      const H = holdup299, r = nearestRobber299(g.position);
+      u.st = "return"; u.path = null; u.rjob = null; u.cj = null; u.ej = null; u.pj = null; u.tgt = null;
+      if (r) { g.rotation.y = Math.atan2(r.m.position.x - g.position.x, r.m.position.z - g.position.z); }
+      const ducking = H.ph === "resolve" && H.win === false && H.t > H.fightAt + 1.2 && H.t < H.fightAt + 6;
+      g.scale.y += ((ducking ? .62 : 1) - g.scale.y) * Math.min(1, dt * 8);
+      guardArms291(g, H.choice === "comply" ? "hands" : "aim", 0);
+      if (H.choice === "comply") { const [l, rr] = u.arms; if (l) { l.rotation.x = -2.9; rr.rotation.x = -2.9; } }
+    }
+    function crouchCustomers299(on) {
+      ge.forEach(y => { if (!y.alive || !y.mesh) return; if (on && inShop291(y.mesh.position)) { y.crouch299 = true; y.mesh.scale.y = .62; } else if (!on && y.crouch299) { y.crouch299 = false; y.mesh.scale.y = 1; } });
+    }
+    function holdupFrame299(dt, h, guards, mood) {
+      const H = holdup299; if (!H) return;
+      H.t += dt;
+      const up = H.robbers.filter(r => r.ph !== "down" && r.ph !== "gone");
+      // robbers walk in and take their spots
+      H.robbers.forEach(r => {
+        r.t += dt; const m = r.m;
+        if (r.t < 0) return;
+        if (r.ph === "approach") {
+          if (moveTo291(m, r.pts[0].x, r.pts[0].z, 2.2, dt)) { r.pts.shift(); if (!r.pts.length) { r.ph = "in"; r.walk = { x: r.sp.x, z: r.sp.z, speed: 2.2, path: null }; r.tin = 0; } }
+        } else if (r.ph === "in") {
+          r.tin += dt;
+          if (r.tin > 7 ? moveTo291(m, r.sp.x, r.sp.z, 2.2, dt) : staffWalk265(m, r.walk, dt)) r.ph = "spot";
+        } else if (r.ph === "down") {
+          m.userData.pose = true; if (m.userData.gun) m.userData.gun.visible = false;
+          m.rotation.x += (-Math.PI / 2 - m.rotation.x) * Math.min(1, dt * 8);
+          m.position.y = characterGround(m.position.x, m.position.z) + .18;
+          r.dt = (r.dt || 0) + dt; if (r.dt > 4.5) { r.ph = "gone"; m.visible = false; }
+        } else if (r.ph === "flee") {
+          robberAim299(r, false);
+          if (!r.pts) { r.pts = escapeRoute291(); r.pts[0] = { x: (Math.random() - .5) * .6, z: .3 }; }
+          if (r.pts.length) { if (moveTo291(m, r.pts[0].x, r.pts[0].z, 3.6, dt)) r.pts.shift(); }
+          else { r.ph = "gone"; m.visible = false; }
+        }
+      });
+      if (H.ph === "enter") {
+        if (H.robbers.every(r => r.ph === "spot") || H.t > 16) {
+          H.ph = "hold"; H.t = 0; H.freeze = true;
+          H.robbers.forEach(r => { if (r.ph !== "spot") { r.ph = "spot"; } });
+          crouchCustomers299(true);
+          ft(H.robbers[0].talker, "EVERYBODY DOWN! THIS IS A HOLDUP!", "");
+          h.say("🔫 Holdup! " + H.info.n + " armed robbers have taken the shop floor.");
+        }
+        return;
+      }
+      // everyone in spot keeps a gun up, aimed at the nearest guard (or the room)
+      H.robbers.forEach(r => { if (r.ph !== "spot") return; const g = guards.slice().sort((a, b) => Math.hypot(a.position.x - r.m.position.x, a.position.z - r.m.position.z) - Math.hypot(b.position.x - r.m.position.x, b.position.z - r.m.position.z))[0]; robberAim299(r, true, g ? g.position.x : r.m.position.x + Math.sin(r.t) * 2, g ? g.position.z : r.m.position.z + 2); });
+      if (H.ph === "hold" && H.t > 1.6) {
+        H.ph = "asking";
+        const choose = ch => {
+          if (!holdup299) return;
+          H.choice = ch; H.ph = "resolve"; H.t = 0;
+          H.win = ch === "comply" ? false : Math.random() < h.odds(ch === "stall");
+          H.fightAt = ch === "stall" ? 5.2 : .6;
+          if (ch === "stall") { callPolice299(); h.say("📟 Panic button pressed. Stall them... sirens are on the way!"); }
+          const n = H.robbers.length;
+          // who goes down when: everyone on a win; on a loss, maybe one
+          const downs = H.win ? n : ch === "comply" ? 0 : Math.floor(Math.random() * h.odds(ch === "stall") * n);
+          H.robbers.forEach((r, i) => { r.fall = i < downs ? H.fightAt + .7 + i * (.6 + Math.random() * .5) : null; });
+          if (ch !== "comply" && ae.SecShutter && H.win) shutT299 = 8;
+        };
+        if (commute299) { const ch = h.score() > 0 ? "fight" : "comply"; h.say(ch === "fight" ? "🔫 A holdup at the shop! Your security is handling it." : "🔫 A holdup at the shop! With no security, your staff handed it over."); choose(ch); }
+        else h.holdupAsk(H.info, choose);
+        return;
+      }
+      if (H.ph !== "resolve") return;
+      const fighting = H.choice !== "comply" && H.t > H.fightAt && H.t < H.fightAt + 6.5 && up.some(r => r.ph === "spot");
+      if (fighting) {
+        H.cool = (H.cool || 0) - dt;
+        if (H.cool <= 0) {
+          H.cool = .32 + Math.random() * .25;
+          const shooters = guards.map(g => ({ x: g.position.x, z: g.position.z, y: 1.25, g }));
+          if (police299 && police299.ph === "out") police299.cops.forEach(cp => shooters.push({ x: cp.position.x, z: cp.position.z, y: 1.25, g: cp }));
+          const targets = up.filter(r => r.ph === "spot");
+          if (shooters.length && targets.length) {
+            const s0 = shooters[Math.floor(Math.random() * shooters.length)], tg = targets[Math.floor(Math.random() * targets.length)];
+            s0.g.rotation.y = Math.atan2(tg.m.position.x - s0.x, tg.m.position.z - s0.z);
+            const hitNow = tg.fall != null && H.t >= tg.fall;
+            beam291({ x: s0.x + Math.sin(s0.g.rotation.y) * .45, y: s0.y, z: s0.z + Math.cos(s0.g.rotation.y) * .45 }, hitNow ? { x: tg.m.position.x, y: 1.1, z: tg.m.position.z } : { x: tg.m.position.x + (Math.random() - .5) * 1.6, y: .4 + Math.random() * 1.8, z: tg.m.position.z + (Math.random() - .5) * 1.6 }, "shot", .09);
+          }
+          // robbers fire back (more when they're winning)
+          if (targets.length && guards.length && Math.random() < (H.win ? .35 : .7)) {
+            const r = targets[Math.floor(Math.random() * targets.length)], g = guards[Math.floor(Math.random() * guards.length)];
+            beam291({ x: r.m.position.x + Math.sin(r.m.rotation.y) * .45, y: 1.25, z: r.m.position.z + Math.cos(r.m.rotation.y) * .45 }, { x: g.position.x + (Math.random() - .5) * 1.2, y: .5 + Math.random() * 1.4, z: g.position.z + (Math.random() - .5) * 1.2 }, "shot", .09);
+          }
+        }
+        // the rooftop sniper picks robbers off through the front windows
+        if (sniper299 && sniper299.visible) {
+          sniperCool299 -= dt;
+          const tg = up.filter(r => r.ph === "spot" && r.fall != null).sort((a, b) => a.fall - b.fall)[0];
+          if (tg && sniperCool299 <= 0 && H.t >= tg.fall - .05) { sniperCool299 = .9; sniperShot299(tg.m.position, true); tg.fall = H.t; }
+        }
+      }
+      H.robbers.forEach(r => {
+        if (r.ph === "spot" && r.fall != null && H.t >= r.fall + .02) { r.ph = "down"; r.dt = 0; robberAim299(r, false); }
+      });
+      // the outcome
+      if (!H.done) {
+        if (H.win && H.robbers.every(r => r.ph === "down" || r.ph === "gone")) {
+          H.done = true; H.endT = H.t; h.holdupEnd("won", H.info, H.choice);
+        } else if (!H.win && H.t > (H.choice === "comply" ? 1.4 : H.fightAt + 3.6)) {
+          H.done = true; H.endT = H.t; h.holdupEnd(H.choice === "comply" ? "comply" : "lost", H.info, H.choice);
+          H.robbers.forEach(r => { if (r.ph === "spot") { r.ph = "flee"; r.pts = null; r.m.userData.sack.visible = true; } });
+          if (H.choice === "stall" && police299 && police299.ph === "arrive") police299.ph = "out";
+        }
+      }
+      if (H.done && H.freeze && H.t > H.endT + 1.2) { H.freeze = false; crouchCustomers299(false); }
+      if (H.done && H.t > H.endT + 2 && H.robbers.every(r => r.ph === "gone" || (r.ph === "down" && r.dt > 4))) {
+        H.robbers.forEach(r => c.remove(r.m));
+        if (police299 && police299.ph !== "off") { police299.ph = "leave"; police299.t = 0; }
+        guards.forEach(g => { g.scale.y = 1; g.userData.st = "return"; guardArms291(g, "", 0); });
+        crouchCustomers299(false);
+        holdup299 = null;
+      }
+    }
     window.__cstThieves291 = () => ({ thieves: thieves291.map(t => ({ ph: t.ph, key: t.plan.key, sp: [+t.sp.x.toFixed(1), +t.sp.z.toFixed(1)], x: +t.m.position.x.toFixed(1), z: +t.m.position.z.toFixed(1), loot: t.loot ? t.loot.ids.length : 0 })), guards: guards291.filter(g => g.visible).map(g => ({ st: g.userData.st, x: +g.position.x.toFixed(1), z: +g.position.z.toFixed(1), dist: g.userData.dist > 0 ? g.userData.distKind : null })) });
     function endThief291(t, outcome) {
       const h = gHook291();
@@ -36589,7 +36906,10 @@ void main() {
       fxFrame291(dt);
       const h = gHook291();
       // guards on the payroll
-      for (let i = 0; i < 2; i++) {
+      commute299 = !!e.userData.commute299;
+      tackleCool299 = Math.max(0, tackleCool299 - dt);
+      shutterFrame299(dt); policeFrame299(dt);
+      for (let i = 0; i < 3; i++) {
         if (!guards291[i]) guards291[i] = makeGuard291(i);
         const g = guards291[i], want = !!ae["Guard" + (i + 1)];
         if (want && !g.visible) { const ps0 = guardPost291(g); g.position.set(ps0.x, 0, ps0.z); g.userData.st = "post"; }
@@ -36600,14 +36920,29 @@ void main() {
       thiefClock291 += dt; thiefGap291 -= dt;
       if (thiefClock291 > 8) {
         thiefClock291 = 0;
-        if (thiefGap291 <= 0 && !thieves291.length && h && h.open() && ge.some(y => y.alive) && Math.random() < .07) { if (spawnThief291(false)) thiefGap291 = 75; }
+        if (thiefGap291 <= 0 && !thieves291.length && !holdup299 && h && h.open() && ge.some(y => y.alive) && Math.random() < .07) {
+          // r299: what comes in depends on what's on display (the main script's tier())
+          const tier = h.tier ? h.tier() : "lifter";
+          let ok = tier === "holdup" ? startHoldup299() : tier === "crew" ? spawnCrew299() : spawnThief291(false);
+          if (!ok && tier !== "lifter") ok = spawnThief291(false);
+          if (ok) thiefGap291 = tier === "holdup" ? 150 : 75;
+        }
       }
-      const thief = thieves291.find(t => t.ph !== "down" && t.ph !== "gone");
-      const stealing = thief && (thief.ph === "grab" || thief.ph === "flee") && inShop291(thief.m.position);
-      const outside = thief && thief.ph === "flee" && !inShop291(thief.m.position) && thief.m.position.z < 0;
+      const activeT = thieves291.filter(t => t.ph !== "down" && t.ph !== "gone");
+      const isStealing = t => !!t && (t.ph === "grab" || t.ph === "flee") && inShop291(t.m.position);
+      const isOutside = t => !!t && t.ph === "flee" && !inShop291(t.m.position) && t.m.position.z < 0;
+      const gd299 = (a, g) => Math.hypot(a.m.position.x - g.position.x, a.m.position.z - g.position.z);
+      holdupFrame299(dt, h, guards, mood);
+      sniperFrame299(dt, h, mood, cams, activeT);
       // guards
       guards.forEach((g, gi) => {
         const u = g.userData, post = guardPost291(g);
+        if (holdup299 && holdup299.ph !== "enter") { holdGuard299(g, u, dt); return; }
+        if (g.scale.y !== 1) g.scale.y = 1;
+        // r299: several thieves (crews): each guard goes after the nearest one, and sticks with it once chasing
+        if (u.tgt && !activeT.includes(u.tgt)) u.tgt = null;
+        const thief = u.tgt || activeT.slice().sort((a, b) => gd299(a, g) - gd299(b, g))[0];
+        const stealing = isStealing(thief), outside = isOutside(thief);
         u.tt = (u.tt || 0) + dt;
         // attention: watch for a while, then get distracted (longer and more often when unhappy)
         if (u.st === "post" || u.st === "return") {
@@ -36621,9 +36956,11 @@ void main() {
             // r293: guards patrol and only spot what's in front of them and close enough (cameras add a small chance
             // from anywhere: someone glancing at the monitors)
             const sees = canSee293(g, thief.m.position, mood, watching);
-            const rate = (sees ? (.5 + .9 * mood) : 0) + (cams && watching ? .08 : 0);
+            // r299: smashed glass is heard by every guard
+            const rate = thief.smashed ? 40 : (sees ? (.5 + .9 * mood) : 0) + (cams && watching ? .08 : 0);
             if (Math.random() < 1 - Math.exp(-rate * dt)) {
-              u.st = "run"; u.dist = 0; u.path = null; guardArms291(g, "", 0);
+              u.st = "run"; u.dist = 0; u.path = null; u.tgt = thief; guardArms291(g, "", 0);
+              dropShutter299(h);
               if (!u.talker) u.talker = { mesh: g, bubble: null }; ft(u.talker, "Hey! Stop right there!", "Security");
               if (thief.ph === "grab") { thief.ph = "flee"; thief.pts = null; }
             }
@@ -36632,7 +36969,7 @@ void main() {
             const seesOut = canSee293(g, thief.m.position, mood, watching, 12) || (cams && watching && Math.hypot(g.position.x, g.position.z) < 14);
             if (u.react == null && seesOut) u.react = (.4 + 2.4 * (1 - mood)) * (cams ? .7 : 1);
             if (u.react != null) u.react -= dt;
-            if (u.react != null && u.react <= 0) { u.st = "chase"; u.dist = 0; u.react = null; u.path = null; guardArms291(g, "chase", 0); if (!u.talker) u.talker = { mesh: g, bubble: null }; ft(u.talker, "Get back here!", ""); }
+            if (u.react != null && u.react <= 0) { u.st = "chase"; u.dist = 0; u.react = null; u.path = null; u.tgt = thief; guardArms291(g, "chase", 0); if (!u.talker) u.talker = { mesh: g, bubble: null }; ft(u.talker, "Get back here!", ""); }
           }
         }
         if (!outside) u.react = null;
@@ -36712,19 +37049,32 @@ void main() {
         } else if (t.ph === "eye") {
           m.rotation.y = Math.atan2(t.sp.fx - m.position.x, t.sp.fz - m.position.z) + Math.sin(t.t * 1.7) * .6;   // looking around nervously
           if (t.t > t.look) {
+            const locked = ae.SecLocks && isCaseKey299(t.plan.key);
+            // r299: locked cases. Most lone shoplifters give up; the rest take ages to force the lock. Crews smash
+            // the glass instead: quick, but every guard hears it.
+            if (locked && !t.crew && Math.random() < .4) { t.ph = "flee"; t.pts = null; t.loot = null; ft(t.talker, "Locked... never mind.", ""); }
+            else {
             t.ph = "grab"; t.t = 0;
+            t.grabT = locked ? (t.crew ? 1 : 3.6) : 1.3;
+            if (locked && t.crew) { t.smashed = true; ft(t.talker, "💥 CRASH!", ""); }
+            else if (locked) ft(t.talker, "🔒 *jiggle jiggle*", "");
             t.loot = h ? h.take(t.plan) : null;
             if (!t.loot || !t.loot.ids.length) { t.loot = null; t.ph = "flee"; }
+            }
           }
         } else if (t.ph === "grab") {
           m.rotation.y = Math.atan2(t.sp.fx - m.position.x, t.sp.fz - m.position.z);
           const [l, r] = m.userData.arms; m.userData.pose = true;
           if (l) { l.rotation.x = -1.3 + Math.sin(t.t * 14) * .3; r.rotation.x = -1.2 - Math.sin(t.t * 14) * .3; }
-          if (t.t > 1.3) { t.ph = "flee"; m.userData.pose = false; m.userData.sack.visible = !!t.loot; t.pts = null; }
+          if (t.t > (t.grabT || 1.3)) { t.ph = "flee"; m.userData.pose = false; m.userData.sack.visible = !!t.loot; t.pts = null; }
         } else if (t.ph === "flee") {
           m.userData.pose = false; m.userData.sack.visible = !!t.loot;
           if (!t.pts) t.pts = escapeRoute291();
-          if (inShop291(m.position) && m.position.z > .6) {
+          if (inShop291(m.position) && m.position.z > .6 && shutT299 > 0 && m.position.z < 2.4) {
+            // r299: the shutter is down: rattle it until a guard gets here
+            t.m.rotation.y = Math.PI + Math.sin(t.t * 9) * .4;
+            if (!t.rattled) { t.rattled = true; ft(t.talker, "Let me out!", ""); }
+          } else if (inShop291(m.position) && m.position.z > .6) {
             if (!t.walk2) t.walk2 = { x: 0, z: .4, speed: 3.3, path: null };
             t.fleeIn = (t.fleeIn || 0) + dt;
             // stuck on the way out (blocked path)? cut straight for the door
@@ -36734,7 +37084,9 @@ void main() {
             if (moveTo291(m, t.pts[0].x, t.pts[0].z, 3.5, dt)) t.pts.shift();
           } else {
             t.ph = "gone";
-            if (t.loot) { endThief291(t, "escaped"); }
+            // r299: with the panic button, police down the street catch some runners
+            if (t.loot && ae.SecPanic && Math.random() < .25) { t.how = "police"; endThief291(t, "stopped"); h && h.say("🚓 Police picked up the runner down the street. Cards recovered!"); }
+            else if (t.loot) { endThief291(t, "escaped"); }
           }
         } else if (t.ph === "down") {
           m.userData.pose = true;
@@ -36805,13 +37157,13 @@ void main() {
       let obstacles = fe.concat(Object.values(Se));
       const parkedCar = e.userData.parkedCarBounds?.();
       if (parkedCar) obstacles.push(parkedCar);
-      let rects = obstacles.map(r => ({
-        a: r.minX - .46,
-        b: r.maxX + .46,
-        c: r.minZ - .46,
-        d: r.maxZ + .46
-      }));
-      let free = q => !rects.some(r => q.x > r.a && q.x < r.b && q.z > r.c && q.z < r.d);
+      const pad299 = (r, k) => ({ a: r.minX - k, b: r.maxX + k, c: r.minZ - k, d: r.maxZ + k });
+      const inR299 = (q, r) => q.x > r.a && q.x < r.b && q.z > r.c && q.z < r.d;
+      // r299: someone standing (or heading) right next to a fixture is inside its walking padding. That used to make
+      // every route from there fail, and staff then walked in a straight line through shelves and cases. Fixtures
+      // whose padding holds the start or the end now use a thin margin instead, so a route can still leave or reach them.
+      let rects = obstacles.map(r => { const big = pad299(r, .46); return inR299(start, big) || inR299(end, big) ? pad299(r, .14) : big; });
+      let free = q => !rects.some(r => inR299(q, r));
       let nodes = [{
         x: start.x,
         z: start.z
@@ -36902,6 +37254,8 @@ void main() {
     }
 
     function characterGround(x,z) {
+      const stair299 = e.userData.stairHeight299?.(x, z);   // r299: walking up the loft stairs
+      if (stair299 != null) return stair299;
       if (z > .15 && z < p && Math.abs(x) < S/2) return .2;
       if (ae.Office && x >= S/2 && x < S/2+3.6 && Math.abs(z-officeRoom81.position.z)<1.9) return .2;
       return e.userData.lifeFloorHeight?.(x,z) || 0;
@@ -36950,7 +37304,7 @@ void main() {
       });
 
       ge.forEach(Y => {
-        if (!Y.alive || e.userData.checkoutPaused?.()) return;
+        if (!Y.alive || e.userData.checkoutPaused?.() || (holdup299 && holdup299.freeze)) return;
         let checkoutLine = queueFor(Y);
         if (customerEntryClosed && !(Y.hold && Y.phase === "pay" && checkoutLine[0] === Y)) usherOut(Y,
           "We're closed");
@@ -37170,8 +37524,9 @@ void main() {
       }
       let H = ce.position.x - Math.sin(ke.yaw) * ke.dist * Math.cos(ke.pitch),
         Y = ce.position.z - Math.cos(ke.yaw) * ke.dist * Math.cos(ke.pitch),
-        Z = 1.4 + Math.sin(ke.pitch) * ke.dist;
-      Xr.set(H, Z, Y), n.position.lerp(Xr, 1 - Math.pow(.002, U)), Bs.set(ce.position.x, 1.3, ce.position.z), n
+        lift299 = ce.position.y > .4 && e.userData.stairHeight299?.(ce.position.x, ce.position.z) != null ? ce.position.y - .2 : 0,   // r299: follow you up the loft stairs
+        Z = 1.4 + lift299 + Math.sin(ke.pitch) * ke.dist;
+      Xr.set(H, Z, Y), n.position.lerp(Xr, 1 - Math.pow(.002, U)), Bs.set(ce.position.x, 1.3 + lift299, ce.position.z), n
         .lookAt(Bs)
     }
     let Kr = ["Shelf1", "Shelf2", "Shelf3", "Shelf4", "Shelf5", "Shelf6", "DisplayCase1", "DisplayCase2",
@@ -37630,6 +37985,7 @@ void main() {
     function ii(U, H, commute) {
       Iu(U);
       ce.position.y = characterGround(ce.position.x,ce.position.z);
+      e.userData.commute299 = !!commute;
       Wr(U), xi(U), Ru(U), ze(), commute ? floorStaff265(U) : Co(U, H), Ht(U), e.userData.lifeFrame84?.(), worldPolishFrame(U), cullRender281(commute), ++
         graphicsDiagFrames % 180 === 0 && window.__cardStoreGraphicsReport && window.__cardStoreGraphicsReport(s
           .getContext().isContextLost() ? "WebGL context is lost" : "Renderer running")
@@ -38072,6 +38428,9 @@ void main() {
       setPlaques,
       setView: Yr,
       spawnCustomer: Eo,
+      holdup299: () => !!(holdup299 && holdup299.freeze),
+      thiefNear299: pp => thiefNear299(pp),
+      tackle299: () => tackle299(),
       retarget270: retarget270,
       setStops270: (H, stops) => { if (!H || !stops.length) return; H.stops270 = stops; H.stopI270 = 0; retarget270(H, stops[0].key, stops[0].index); },
       crowd270: () => { const m = {}; ge.forEach(y => { if (!y.alive || y.checkoutDone || y.pi > 3) return; const ks = new Set([y.shelf, ...(y.stops270 || []).slice(y.stopI270 || 0).map(s => s.key)]); ks.forEach(k => { if (k) m[k] = (m[k] || 0) + 1; }); }); return m; },
@@ -39825,6 +40184,7 @@ void main() {
     window.__cstSpawn281 = () => h1();   // test hook: spawn one shopper now
     function h1() {
       if (w.dayClosed || w.storeClosing) return;
+      if (le.holdup299 && le.holdup299()) return;
       let {
         stocked: t,
         displayCards,
@@ -40025,7 +40385,7 @@ void main() {
       customerModal = null;
 
     function paused() {
-      return titleActive || manualPause || !!customerModal || !!re || !!Vt?.previewCard || !!z("wildboundDialog")?.open || !!window.WildsQuest?.busy()
+      return titleActive || manualPause || !!customerModal || !!re || !!Vt?.previewCard || !!z("wildboundDialog")?.open || !!window.WildsQuest?.busy() || !!window.__cstHoldupAsk299
     }
 
     function pauseLabel() {
@@ -42446,6 +42806,21 @@ void main() {
       id: "Guard2", name: "Hire second security guard", cost: 3000, requires: "Guard1",
       desc: "A second guard posted deeper in the shop. Two guards stop most thieves; $30 per day"
     }, {
+      id: "Guard3", name: "Hire third security guard", cost: 7500, requires: "Guard2",
+      desc: "A third guard who roams the whole floor. Big shops attract crews and holdups; $30 per day"
+    }, {
+      id: "SecLocks", name: "Locking display cases", cost: 2000,
+      desc: "Cases and the register showcase lock. Many shoplifters see the locks and give up, anyone who forces one takes much longer, and crews have to smash the glass, which every guard hears."
+    }, {
+      id: "SecShutter", name: "Auto-lock front door", cost: 6500, requires: "Guard1",
+      desc: "The moment a guard spots a theft, a steel shutter drops over the front door for a few seconds, trapping the thief inside with your guards."
+    }, {
+      id: "SecPanic", name: "Panic button to the police", cost: 4000,
+      desc: "In a holdup you can press it and stall: a police car pulls up with lights and sirens. Better odds, but the robbers grab more while you wait. Police also catch some runners outside."
+    }, {
+      id: "SecSniper", name: "Rooftop sniper", cost: 25000, requires: "Guard2",
+      desc: "A marksman on your roof. Takes shots at every thief who makes it outside and backs up your guards in a holdup. The strongest security there is; $60 per day"
+    }, {
       id: "BreakRoom", name: "Staff break room", cost: 600,
       desc: "Staff mood drops half as fast each day", requires: "Staff1"
     }, {
@@ -42557,7 +42932,7 @@ void main() {
     const upkeep219 = { Sign: 2, Ads: 12, AdSocial: 25, AdRegional: 55, Booth: 90, LoyaltyProgram: 8, Climate: 4,
       SnackBar: 10, SnackBar2: 18, ArcadeCorner: 6, ArcadeCorner2: 12, RooftopSign: 3, EventStage: 30, VIPLounge: 40, Vault: 3, Vault2: 3, Vault3: 6 };
     const adIds219 = ["Sign", "Ads", "AdSocial", "AdRegional", "Booth"];
-    const wages219 = { Staff1: 12, Staff2: 22, Staff3: 28, Staff4: 26, Staff5: 18, Staff6: 18, Guard1: 30, Guard2: 30 };
+    const wages219 = { Staff1: 12, Staff2: 22, Staff3: 28, Staff4: 26, Staff5: 18, Staff6: 18, Guard1: 30, Guard2: 30, Guard3: 30, SecSniper: 60 };
     function biz() {
       const b = w.biz219 && typeof w.biz219 === "object" ? w.biz219 : (w.biz219 = {});
       if (typeof b.mood !== "number" || !isFinite(b.mood)) b.mood = 80;
@@ -42586,8 +42961,50 @@ void main() {
       mood: () => staffMood(),
       cams: () => !!du("Cameras"),
       open: () => !w.dayClosed && w.shop.length > 0,
+      has: id => !!nt(id),
+      score: () => secScore299(),
+      odds: stall => holdupOdds299(stall),
+      // which kind of robbery comes in: crews and holdups only when there's enough on display to be worth it
+      tier() {
+        const dv = displayValue299(), t = thefts291(), now = Date.now();
+        if (dv >= HOLDUP_AT299 && now - (t.lastHoldup || 0) > 6 * 6e4 && Math.random() < .14) return "holdup";
+        if (dv >= CREW_AT299 && Math.random() < .3) return "crew";
+        return "lifter";
+      },
+      holdupPlan() {
+        const st = es(), pool = st.cases.concat(st.register).filter(c => c && w.shop.includes(c)).sort((a, b) => wt(b) - wt(a));
+        if (!pool.length) return null;
+        const dv = displayValue299(), n = dv >= 30000 ? 4 : 3, take = pool.slice(0, Math.min(pool.length, 6 + Math.floor(Math.random() * 5)));
+        const cash = Math.max(0, Math.round(Math.min(w.cash * .2, 400 + dv * .04)));
+        return { n, ids: take.map(c => c.id), cards: take.reduce((a, c) => a + wt(c), 0), cash };
+      },
+      holdupAsk: (info, done) => holdupAsk299(info, done),
+      holdupEnd(outcome, info, choice) {
+        const t = thefts291(); t.holdups = (t.holdups || 0) + 1; t.lastHoldup = Date.now();
+        if (outcome === "won") {
+          t.holdupsWon = (t.holdupsWon || 0) + 1;
+          const reward = Math.round(Math.max(100, Math.min(2000, (info.cards + info.cash) * .05)));
+          Is(reward, true);
+          Ue("🚔 Holdup stopped! " + (choice === "stall" ? "The police and your security" : "Your security") + " took down all " + info.n + " robbers. Nothing was taken, and the police paid a " + Pe(reward) + " reward.");
+          biz().mood = Math.min(100, staffMood() + 6);
+        } else {
+          const extra = choice === "stall" ? 1.4 : 1, ids = info.ids.slice(0, Math.ceil(info.ids.length * Math.min(1, extra)));
+          const cards = ids.map(id => w.shop.find(c => c.id === id)).filter(Boolean);
+          cards.forEach(c => w.shop.splice(w.shop.indexOf(c), 1));
+          const cash = Math.min(w.cash, Math.round(info.cash * extra)), val = cards.reduce((a, c) => a + wt(c), 0);
+          if (cash > 0) w.cash -= cash;
+          t.escaped++; t.lost += val + cash;
+          let share = 0; (B.security || []).forEach(o => { du(o.id) && o.refundShare && (share = Math.max(share, o.refundShare)) });
+          const refund = Math.round(val * share * 100) / 100;
+          if (refund > 0) Is(refund, true);
+          biz().mood = Math.max(0, staffMood() - (outcome === "lost" ? 12 : 5));
+          Ue((outcome === "lost" ? "💥 Security lost the stand-off. " : "🙌 You handed it over. ") + "The robbers got away with " + cards.length + " card" + (cards.length === 1 ? "" : "s") + " (" + Pe(val) + ")" + (cash > 0 ? " and " + Pe(cash) + " cash" : "") + "." + (refund > 0 ? " Insurance paid " + Pe(refund) + "." : "") + (secScore299() < 85 ? " Higher security wins more stand-offs." : ""));
+        }
+        fg(); Et(); df();
+      },
       say: text => Ue(text),
-      plan(big) {
+      plan(big, crew) {
+        if (crew) big = true;
         const st = es(), keys = Object.keys(st.slots || {}).filter(k => (st.slots[k] || []).some(Boolean));
         if (!keys.length) return null;
         const weight = k => /^Display|RegisterCase|GradedCase/.test(k) ? (big ? 6 : 3) : /^WaxCase/.test(k) ? 1.2 : 1;
@@ -42626,7 +43043,48 @@ void main() {
         fg(); Et(); df();
       }
     };
-    function guardsHired291() { return ["Guard1", "Guard2"].filter(nt).length }
+    function guardsHired291() { return ["Guard1", "Guard2", "Guard3"].filter(nt).length }
+    // r299: robbery tiers and the security level. Shoplifters come any time; smash-and-grab crews only once the cards
+    // on display are worth CREW_AT299; armed holdups only past HOLDUP_AT299. Security level (0–100) adds up guards
+    // (scaled by staff mood), cameras, alarm, case locks, the door shutter, the panic button and the rooftop sniper.
+    // A holdup that you fight back against is won with chance (level − 15) / 70: about half at a middling 50, and
+    // every time at 85 or more.
+    const CREW_AT299 = 2500, HOLDUP_AT299 = 10000;
+    function secParts299() {
+      const m = .6 + .4 * staffMood() / 100, parts = [];
+      const add = (on, name, pts) => on && parts.push({ name, pts: Math.round(pts * 10) / 10 });
+      add(nt("Guard1"), "Guard", 14 * m); add(nt("Guard2"), "Second guard", 12 * m); add(nt("Guard3"), "Third guard", 10 * m);
+      add(du("Cameras"), "Cameras", 8); add(du("Alarm"), "Alarm", 6); add(nt("SecLocks"), "Case locks", 10);
+      add(nt("SecShutter"), "Door shutter", 12); add(nt("SecPanic"), "Panic button", 10); add(nt("SecSniper"), "Rooftop sniper", 18);
+      return parts;
+    }
+    function secScore299() { return Math.min(100, Math.round(secParts299().reduce((a, x) => a + x.pts, 0))) }
+    function holdupOdds299(stall) { return Math.max(.03, Math.min(1, (secScore299() - 15) / 70 + (stall ? .15 : 0))) }
+    function displayValue299() { return es().stocked.filter(c => c && w.shop.includes(c)).reduce((a, c) => a + wt(c), 0) }
+    function secPanel299() {
+      const sc = secScore299(), dv = displayValue299(), odds = Math.round(holdupOdds299() * 100), t = thefts291();
+      const tier = dv >= HOLDUP_AT299 ? "shoplifters, smash-and-grab crews and armed holdups" : dv >= CREW_AT299 ? "shoplifters and smash-and-grab crews (holdups start once " + Pe(HOLDUP_AT299) + " is on display)" : "only shoplifters (crews come at " + Pe(CREW_AT299) + " on display, holdups at " + Pe(HOLDUP_AT299) + ")";
+      return '<div class="mgmt-mood"><div><strong>Security level · ' + sc + '/100</strong><div class="mood-bar"><i style="width:' + sc + '%;background:' + (sc >= 85 ? '#3ddc97' : sc >= 45 ? '#f2c14e' : '#ff6b6b') + '"></i></div>' +
+        '<div class="muted">Cards on display: ' + Pe(dv) + ', which draws ' + tier + '. If you fight back in a holdup, security wins about ' + odds + '% of the time' + (sc >= 85 ? ' (maxed: they always win)' : '') + '. ' +
+        (secParts299().map(x => x.name).join(", ") || "No security yet") + '. Thieves stopped ' + t.stopped + ', got away ' + t.escaped + (t.holdups ? ', holdups ' + t.holdups + ' (beaten ' + (t.holdupsWon || 0) + ')' : '') + '.</div></div></div>'
+    }
+    window.__cstSecurity299 = () => ({ score: secScore299(), parts: secParts299(), display: displayValue299(), odds: holdupOdds299(), stall: holdupOdds299(true) });
+    // the holdup question: comply, fight back, or (with the panic button) stall for the police
+    function holdupAsk299(info, done) {
+      const old = document.getElementById("holdup299"); if (old) old.remove();
+      const ov = document.createElement("div");
+      ov.className = "overlay center show"; ov.id = "holdup299"; ov.style.zIndex = 60;
+      const sc = secScore299(), odds = Math.round(holdupOdds299() * 100), stall = Math.round(holdupOdds299(true) * 100);
+      ov.innerHTML = '<div class="sheet"><h2>🔫 Holdup!</h2><p>' + info.n + ' armed robbers burst in: "Nobody move! Cards and cash, now!"</p>' +
+        '<p class="hint">At stake: about ' + Pe(info.cards) + ' in cards from your cases and ' + Pe(info.cash) + ' from the register.<br>Security level ' + sc + '/100 · ' + (secParts299().map(x => x.name).join(", ") || "no security") + '</p>' +
+        (sc > 0 ? '<button class="primary" data-h="fight">🛡️ Fight back · security wins ~' + odds + '%</button>' : '') +
+        (nt("SecPanic") ? '<button class="primary" data-h="stall">📟 Press the panic button and stall · ~' + stall + '% (they grab more while you wait)</button>' : '') +
+        '<button class="ghost-btn" data-h="comply">🙌 Hand it over (nobody gets hurt)</button>' +
+        (sc > 0 ? '' : '<p class="hint">With no security there\'s nothing to fight back with. Guards, locks, a door shutter, a panic button and a rooftop sniper all raise your odds.</p>') + '</div>';
+      document.body.appendChild(ov);
+      window.__cstHoldupAsk299 = true;
+      ov.addEventListener("click", ev => { const b = ev.target.closest("[data-h]"); if (!b) return; ov.remove(); window.__cstHoldupAsk299 = false; done(b.dataset.h); });
+    }
     window.__cstRespawn292 = () => {
       const r = le.respawn292 ? le.respawn292(!!driving84) : null;
       if (r && driving84 && lifeWorld84 && lifeWorld84.car) lifeWorld84.car.position.set(r.x, lifeWorld84.car.position.y, r.z);
@@ -42767,7 +43225,7 @@ void main() {
     }
 
     function staffCount() {
-      return ["Staff1", "Staff2", "Staff3", "Staff4", "Staff5", "Staff6", "Guard1", "Guard2"].filter(nt).length
+      return ["Staff1", "Staff2", "Staff3", "Staff4", "Staff5", "Staff6", "Guard1", "Guard2", "Guard3", "SecSniper"].filter(nt).length
     }
 
     function finance() {
@@ -42892,7 +43350,7 @@ void main() {
       (B.stockroom || []).concat(B.security || []).forEach(n => add("Storage & security", n));
       visualUpgrades.forEach(n => add(/Exterior/.test(n.id) ? "Building & expansion" : /Displays|Lighting/.test(n
         .id) ? "Displays & lighting" : "Interior & decor", n));
-      businessUpgrades.forEach(n => add(upstairsUpgrades236.includes(n) ? "Upstairs" : /^Vault|^Guard/.test(n.id) ? "Storage & security" : n.id.startsWith("Staff") || n.id === "BreakRoom" ? "Employees" : ["Register2", "WildboundTable", "Sleeves", "Climate", "MarketTV", "RecordPlayer", "GradeRush"].includes(n.id) ? "Equipment" : "Advertising", n));
+      businessUpgrades.forEach(n => add(upstairsUpgrades236.includes(n) ? "Upstairs" : /^Vault|^Guard|^Sec/.test(n.id) ? "Storage & security" : n.id.startsWith("Staff") || n.id === "BreakRoom" ? "Employees" : ["Register2", "WildboundTable", "Sleeves", "Climate", "MarketTV", "RecordPlayer", "GradeRush"].includes(n.id) ? "Equipment" : "Advertising", n));
       const ownedOf = n => n.id !== "Expansion" && (nt(n.id) || du(n.id));
       const nameOf = id => (businessUpgrades.concat(B.upgrades, visualUpgrades, B.stockroom || [], B.security || []).find(u => u.id === id) || {}).name || id;
       const costs = dailyCosts(), costTotal = costs.reduce((sum, row) => sum + row.amt, 0);
@@ -42925,6 +43383,7 @@ void main() {
           '"></i></div><div class="muted">Right now customers pay +' + Math.round(c * 12) + '%, wait ' + Math.round(c * 40) + '% longer, bring ' + Math.round(c * 15) + '% bigger budgets and come ' + Math.round(c * 30) + '% more often. Comfort ' + comfortPoints236() + ' / ' + comfortMax236 + '.' +
           (nt("Upstairs") ? ' Take the staircase along the left wall of the shop to visit the loft (Loft ' + (nt("LoftPenthouse") ? 'III' : nt("LoftReno") ? 'II' : 'I') + ').' : '') + '</div></div></div>'
       }
+      if (managementTab === "Storage & security") t += secPanel299();
       if (managementTab === "Advertising") t += '<p class="hint">Ads cost a little each day. Pause a campaign to stop its cost and its traffic.</p>';
       const list = groups[managementTab].slice().sort((a, b) => (ownedOf(a) - ownedOf(b)) || a.cost - b.cost);
       t += '<div class="mgmt-grid">';
@@ -46560,6 +47019,8 @@ void main() {
         p = le.player.position;
       const wildsLabel = wildsLabel97(p);
       if (wildsLabel !== null) return wildsLabel;
+      const thiefLabel = le.thiefNear299 ? le.thiefNear299(p) : null;
+      if (thiefLabel) return thiefLabel;
       const rrLabel = window.RussRecords ? window.RussRecords.label(p) : null;
       if (rrLabel !== null) return rrLabel;
       const sbLabel = window.Sportsbook ? window.Sportsbook.label(p) : null;
@@ -47219,6 +47680,7 @@ void main() {
       let label = lifeLabel84();
       if (!label) return false;
       if (wildsAction97(label)) return true;
+      if (label === "Tackle the thief!" && le.tackle299) { le.tackle299(); return true; }
       if (window.Upstairs?.action(label)) return true;
       if (window.RussRecords?.action(label)) return true;
       if (window.Sportsbook?.action(label)) return true;
@@ -53549,8 +54011,10 @@ void main() {
   // and (with the neon sign) the rooftop sign.
   function buildExterior() {
     if (st.ext) { B.le.scene.remove(st.ext); st.ext.traverse(o => o.geometry && o.geometry.dispose()); st.ext = null; }
+    if (st.roof) { B.le.scene.remove(st.roof); st.roof.traverse(o => o.geometry && o.geometry.dispose()); st.roof = null; }
     if (!has("Upstairs")) return;
-    const d = dims(), s = stairInfo(), g = new T.Group();
+    const d = dims(), s = stairInfo();
+    let g = new T.Group();
     const steps = 18, top = s.h - .15, rise = top / steps, run = (s.z1 - s.z0) / steps;
     for (let i = 0; i < steps; i++) {
       const hgt = rise * (i + 1), zc = s.z0 + run * (i + .5);
@@ -53568,8 +54032,7 @@ void main() {
     }
     cyl(g, rx, .5, s.z0 + .05, .07, 1, "#3a3a44", 8);
     // opening in the ceiling above the top of the stairs, with a warm light spilling down
-    box(g, s.x, s.h - .14, s.z1 - 1.3, s.w + .3, .04, 2.8, "#140f0b");
-    box(g, s.x, s.h - .2, s.z1 - 1.3, s.w + .4, .08, .08, "#5b3f2b");
+    // r299: no dark "hole" slab any more: the in-store camera looks down past the cut-away roof, so it floated in mid-air.
     const spill = new T.PointLight(0xffd9a0, .6, 6);
     spill.position.set(s.x + .5, s.h - .8, s.z1 - 1);
     g.add(spill);
@@ -53577,7 +54040,12 @@ void main() {
     const sign = textPlane(g, "↑ LOFT", s.x + .55, 2.1, s.z0 - .35, 1.2, .4, { size: .6, glow: true, color: "#9ef0ff" });
     sign.rotation.y = Math.PI;
     box(g, s.x + .55, 2.1, s.z0 - .32, 1.26, .46, .03, "#2b2b33");
-    // the loft box on the roof, nearly as wide as the shop
+    // the loft box on the roof, nearly as wide as the shop. r299: it's its own group (st.roof), hidden while you're
+    // inside the shop so it never covers the shop floor from the in-store camera.
+    B.le.scene.add(g);
+    st.ext = g;
+    const g0 = g;
+    g = new T.Group();
     const lx0 = -d.half + .7, lx1 = d.half - .7, fz0 = 3, fz1 = d.depth - 1, lh = 3.1, y0 = d.h + .15;
     const cx = (lx0 + lx1) / 2, cz = (fz0 + fz1) / 2, lw = lx1 - lx0;
     box(g, cx, y0 + lh / 2, cz, lw, lh, fz1 - fz0, "#d9cdb8");
@@ -53598,12 +54066,26 @@ void main() {
       for (const k of [-1, 1]) box(g, cx + k * 2, y0 + lh + .45, fz0 + .35, .12, .6, .12, "#2b2b33");
     }
     B.le.scene.add(g);
-    st.ext = g;
+    st.roof = g;
+    void g0;
+  }
+  // r299: the stairs can be walked: a lane up the middle of the steps is open, the rest of the footprint (railing
+  // side, under the top) stays solid. Your height follows the steps; reaching the top takes you into the loft.
+  function stairLane(x, z) {
+    if (!st.ext) return false;
+    const s = stairInfo();
+    return Math.abs(x - s.x) < s.w / 2 - .12 && z > s.z0 - .35 && z < s.z1 - .15;
   }
   function stairCollide(x, z) {
     if (!st.ext) return false;
     const s = stairInfo();
+    if (stairLane(x, z)) return false;
     return x < s.x + s.w / 2 + .45 && x > s.x - s.w / 2 - .6 && z > s.z0 - .3 && z < s.z1 + .3;
+  }
+  function stairHeight(x, z) {
+    if (!stairLane(x, z)) return null;
+    const s = stairInfo(), k = Math.max(0, Math.min(1, (z - s.z0) / (s.z1 - s.z0)));
+    return .2 + (s.h - .15) * k;
   }
 
   // --- The loft room, rebuilt whenever you walk in.
@@ -53971,6 +54453,13 @@ void main() {
     const sig = Object.keys(B.w.unlocks || {}).filter(k => B.w.unlocks[k]).sort().join(",") + "|" + d.half + "," + d.depth;
     if (sig !== st.sig) { st.sig = sig; buildExterior(); }
     if (st.inside && B.le.player.position.x < 200) { dropRoom(); st.inside = false; }
+    const pp = B.le.player.position;
+    // r299: hide the rooftop loft while you're in the shop (the shop's roof is cut away there, so it floated over the floor).
+    if (st.roof) st.roof.visible = !(Math.abs(pp.x) < d.half + .8 && pp.z > -.4 && pp.z < d.depth + 1);
+    // r299: walked to the top of the stairs: go up.
+    if (st.ext && !st.inside && !st.going && pp.x < 200 && stairLane(pp.x, pp.z) && pp.z > stairInfo().z1 - .75) {
+      st.going = true; goUp(); setTimeout(() => { st.going = false; }, 900);
+    }
     if (st.people.length) {
       st.t += 1 / 60;
       for (const p of st.people) p.position.y = Math.max(0, Math.sin(st.t * 2 + p.userData.phase) * .03);
@@ -53981,12 +54470,13 @@ void main() {
     B = bridge;
     T = bridge.THREE;
     B.le.scene.userData.upstairsCollision = (x, z) => collide(x, z);
+    B.le.scene.userData.stairHeight299 = (x, z) => stairHeight(x, z);
   }
   window.Upstairs = {
     attach, frame, label, action,
     inside: () => st.inside,
     resume: () => { if (!B || !has("Upstairs")) return false; goUp(); return true; },
-    debug: { goUp, goDown, stairInfo, dims, happinessText, loftText, room: () => st.room, ext: () => st.ext, solids: () => solids.slice() }
+    debug: { goUp, goDown, stairInfo, stairHeight, roof: () => st.roof, dims, happinessText, loftText, room: () => st.room, ext: () => st.ext, solids: () => solids.slice() }
   };
   if (window.__wildsBridge) attach(window.__wildsBridge);
 })();
