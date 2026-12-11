@@ -65098,11 +65098,14 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
   // Applies a reward and returns its description and any packs to offer.
   function applyReward(r) {
     const q = S(), parts = [], packs = [];
+    // r307: all Wellcoins in one amount (a spare Keeper's Rod is paid as 40 coins, which used to show
+    // as a second coin amount: "🪙 40, 🪙 20 and a Goldberry")
+    let coins = r.cash || 0, rodNote = "";
     if (r.rod) {
-      if (q.items.rod > 0) { addCash(40); parts.push(money(40)); }
+      if (q.items.rod > 0) { coins += 40; rodNote = " (you already had a Keeper's Rod, so 40 of that is for the rod)"; }
       else { q.items.rod = 1; parts.push("a Keeper's Rod"); }
     }
-    if (r.cash) { addCash(r.cash); parts.push(money(r.cash)); }
+    if (coins) { addCash(coins); parts.unshift(money(coins) + rodNote); }
     Object.entries(r.items || {}).forEach(([k, n]) => { addItem(k, n); parts.push(itemName(k, n)); });
     if (r.shards) { addItem("wellshard", r.shards); parts.push(r.shards + " Wellshards"); }
     if (r.booster) { grantPacks(BOOSTER, r.booster); packs.push([BOOSTER, r.booster]); parts.push(r.booster > 1 ? r.booster + " Wildbound Boosters" : "a Wildbound Booster"); }

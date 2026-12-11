@@ -120,6 +120,7 @@ Lives in `<script id="wilds-quest">` (`window.WildsQuest`). The main script hand
 - **Side quests** (`SIDE`, 21; state in `q.side[id]`: `{s:1}` active, `got` once found/delivered, `{s:2}` done):
   - fetch (bring items), show (a creature on your team: family + level, or Super Rare+), find (an object placed on a route or landmark: spot type `find`), lost (a person on a route or landmark who goes home when you talk to them), deliver (talk to the target resident in another town), trade (a daily swap).
   - Rewards scale with the town: cash, items, shards, Boosters, Rare Packs (Duskmere/Aurora), and a Keeper's Rod from Old Gil. Granny Fern gives a daily Tonic after her quest.
+- **Reward text (r307):** `applyReward` adds all Wellcoins into one amount. A Keeper's Rod reward you already own pays 40 coins, which used to show as a second coin amount (Old Gil: "🪙 40, 🪙 20 and a Goldberry"); it now reads "🪙 60 (you already had a Keeper's Rod, so 40 of that is for the rod) and a Goldberry".
 - Keeper › Quests lists active side quests with hints and a done count; Keeper › Map shows ★ markers on target areas and side quests left per town. Warden Ilse mentions the homes.
 
 #### Wilds round 5: hidden places off the path (r224)
