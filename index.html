@@ -672,7 +672,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.12-r316</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.12-r317</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -60882,11 +60882,12 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
 .wq-dna-bar .wq-dna-track { height: 10px; background: #ffffff1c; border-radius: 6px; overflow: hidden; }
 .wq-dna-bar .wq-dna-track i { display: block; height: 100%; border-radius: 6px; }
 .wq-dna-bar small { text-align: right; opacity: .8; }
-.wq-reveal-layer { background: radial-gradient(circle, #2b2340ee, #0b0814f5); display: grid; place-items: center; padding: 14px; }
-.wq-reveal { width: min(100%, 380px); text-align: center; color: #fff; }
+.wq-reveal-layer { background: radial-gradient(circle, #2b2340ee, #0b0814f5); display: flex; padding: 14px 14px calc(18px + env(safe-area-inset-bottom, 0px)); overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y; }
+/* r317: the earned-card screen scrolls when it's taller than the phone (Done was cut off on short screens); centred when it fits. */
+.wq-reveal { width: min(100%, 380px); margin: auto; text-align: center; color: #fff; }
 .wq-reveal h2 { margin: 0 0 10px; font-size: 24px; color: #f6c453; text-shadow: 0 2px 10px #000; }
 .wq-reveal.wq-special h2 { background: linear-gradient(90deg, #ffd45e, #fff6c9, #7de2ff, #ffd45e); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.wq-reveal-card { position: relative; width: min(64vw, 240px); margin: 0 auto; perspective: 800px; }
+.wq-reveal-card { position: relative; width: min(64vw, 240px, 32vh); margin: 0 auto; perspective: 800px; }
 .wq-reveal-card img { width: 100%; border-radius: 12px; box-shadow: 0 10px 40px #000c, 0 0 30px #f6c45355; }
 .wq-special .wq-reveal-card img { box-shadow: 0 10px 40px #000c, 0 0 46px #7de2ffaa; }
 .wq-badge { position: absolute; top: -10px; right: -10px; background: #f6c453; color: #2b2340; font: 900 13px/1 system-ui; padding: 6px 10px; border-radius: 99px; box-shadow: 0 3px 10px #0008; }
