@@ -672,7 +672,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.12-r314</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.12-r315</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -49751,7 +49751,16 @@ void main() {
     function Og(t) {
       let e = Math.min(.05, (t - ig) / 1e3) * speed73;
       ig = t;
+      // r315: time never stops in the Rally Room sports bar: the clock keeps running while you're there, even with
+      // a menu, the betting kiosk or a TV open (and the day clock runs there too, though you're away from the shop).
+      const bar315 = !titleActive && !manualPause && !window.__cstHoldupAsk299 && !!window.__cstTvSpot303 && window.__cstTvSpot303() === "bar";
+      if (bar315 && commute84 && !w.dayClosed && !w.storeClosing && Gu(e, true)) Lf();
       if (paused()) {
+        if (bar315) {
+          nightTick263(e);
+          try { window.Sportsbook?.frame(); } catch (err) { console.warn(err); }
+          if (t - (Og.barHud315 || 0) > 500) { Og.barHud315 = t; Rf(); }
+        }
         if ((customerModal || re || Vt?.previewCard) && w.eventUntil) w.eventUntil += e / speed73;
         if ((customerModal || re || Vt?.previewCard) && w.eventNextAt) w.eventNextAt += e / speed73;
         // r285: nothing moves while paused, so redraw the world about 5 times a second (was every frame, unculled),
