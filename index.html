@@ -672,7 +672,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.11-r313</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.12-r314</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -60599,7 +60599,8 @@ void main() {
 .wq-team-text small { color: #cbbfd8; font-size: 12px; }
 .wq-hp-track { display: block; height: 7px; border-radius: 99px; background: #0005; overflow: hidden; }
 .wq-hp-track i { display: block; height: 100%; border-radius: inherit; transition: width .45s ease, background .45s; }
-.wq-detail-head { display: flex; gap: 12px; align-items: center; }
+.wq-own-card{display:flex;gap:12px;align-items:center;margin:8px 0 10px;padding:8px;border-radius:12px;background:rgba(255,255,255,.06)}.wq-own-card img{width:118px;height:auto;border-radius:8px;cursor:zoom-in;box-shadow:0 4px 14px rgba(0,0,0,.45);flex:none}.wq-own-side{display:flex;flex-direction:column;gap:6px;align-items:flex-start;min-width:0}.wq-own-side .wq-btn{margin:2px 0 0}
+    .wq-detail-head { display: flex; gap: 12px; align-items: center; }
 .wq-detail-head img { width: 120px; height: 92px; object-fit: contain; background: radial-gradient(#ffffff22, transparent 70%); }
 .wq-detail-head h3 { margin: 0; font-size: 22px; }
 .wq-detail-head > div { flex: 1; }
@@ -70452,6 +70453,20 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     t.append(xp, el("small", "wq-muted", m.lv >= MAX_LV ? "Max level" : m.lv >= levelCap() ? "At the Lv " + levelCap() + " level cap" : (xpToNext(m.lv) - Math.floor(m.xp)) + " XP to Lv " + (m.lv + 1)));
     head.append(img, t);
     h.body.append(head);
+    // r314: the card you own (its own print and finish), tap to inspect and flip it to the DNA back.
+    const own = el("div", "wq-own-card");
+    const cimg = el("img");
+    cimg.alt = b.name + " card";
+    try { cimg.src = B.cardImage(card, 300, 420); } catch (e) { cimg.src = sprite(b.id); }
+    const layerOf = () => h.body.closest(".wq-layer");
+    const inspect = async () => { if (!B.inspect) return; const L = layerOf(); if (L) L.style.visibility = "hidden"; try { await B.inspect(card); } finally { if (L) L.style.visibility = ""; } };
+    cimg.onclick = inspect;
+    const side = el("div", "wq-own-side");
+    const print = W().printsById[card.wildboundPrintId];
+    side.append(el("b", "", "Your card"), el("small", "wq-muted", [print && print.id, card.parallel, ({ holo: "Holo", reverse: "Reverse Holo" })[card.finish] || "Standard", card.grade ? "Grade " + card.grade : ""].filter(Boolean).join(" · ")));
+    if (B.inspect) { const ib = el("button", "wq-btn wq-inspect-btn", "🔍 Inspect & flip"); ib.onclick = inspect; side.append(ib); }
+    own.append(cimg, side);
+    h.body.append(own);
     const qq = quality(b.info);
     const gl = el("div", "wq-grade-line");
     gl.append(gradeBadge(qq), el("span", "", qualityLine(qq, b.name)));
