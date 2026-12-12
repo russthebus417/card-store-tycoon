@@ -209,6 +209,7 @@ The shop's sports world turns up now and then in the Wilds. All names, finals an
 #### Wilds round 11: earned card screen (r231)
 
 - **Same stats:** a wild creature fights with exactly the stats its card will have. The old ×0.9 "scrappy" penalty is gone. Same copy id means the same DNA, moves and trait, plus the same level. Alphas and dens keep their boss boosts in battle only.
+- **Short phones (r317):** the reward screen used to centre in a grid with no scrolling, so on short screens the top and the Done button were cut off and couldn't be reached. `.wq-reveal-layer` now scrolls (flex, `overflow-y: auto`, the box centred with `margin: auto`, bottom safe-area padding) and the card is at most 32vh tall.
 - **The reward screen** (`cardReveal`, used for every earned creature card and the starter) shows:
   - the card, with Lv, HP, Pow, Def and Spd as it would fight on your team, plus the DNA total, trait and moves
   - **🔍 Inspect & flip**: tap the button or the card to open the shop's own inspect view over the Wilds, with zoom and the ↻ flip to the Wild DNA back. Bridge `B.inspect(card)` resolves when it closes.
