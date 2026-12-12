@@ -672,7 +672,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.12-r315</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.12-r316</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -40550,7 +40550,7 @@ void main() {
       customerModal = null;
 
     function paused() {
-      return titleActive || manualPause || !!customerModal || !!re || !!Vt?.previewCard || !!z("wildboundDialog")?.open || !!window.WildsQuest?.busy() || !!window.__cstHoldupAsk299
+      return titleActive || manualPause || !!customerModal || !!re || !!Vt?.previewCard || !!z("wildboundDialog")?.open || !!window.WildsQuest?.busy() || !!window.__cstHoldupAsk299 || !!window.Sportsbook?.kioskOpen?.()
     }
 
     function pauseLabel() {
@@ -49752,8 +49752,9 @@ void main() {
       let e = Math.min(.05, (t - ig) / 1e3) * speed73;
       ig = t;
       // r315: time never stops in the Rally Room sports bar: the clock keeps running while you're there, even with
-      // a menu, the betting kiosk or a TV open (and the day clock runs there too, though you're away from the shop).
-      const bar315 = !titleActive && !manualPause && !window.__cstHoldupAsk299 && !!window.__cstTvSpot303 && window.__cstTvSpot303() === "bar";
+      // a menu or a TV open (and the day clock runs there too, though you're away from the shop).
+      // r316: the betting kiosk is the exception: while it's open, time stops (it's in paused()).
+      const bar315 = !titleActive && !manualPause && !window.__cstHoldupAsk299 && !window.Sportsbook?.kioskOpen?.() && !!window.__cstTvSpot303 && window.__cstTvSpot303() === "bar";
       if (bar315 && commute84 && !w.dayClosed && !w.storeClosing && Gu(e, true)) Lf();
       if (paused()) {
         if (bar315) {
@@ -57920,6 +57921,7 @@ void main() {
     settle(true);
     const atBar = st.where === "bar", fp = atBar ? 0 : freeAvail();
     const sh = sheet(atBar ? "🎟️ Rally Room betting kiosk" : "🎟️ Sportsbook");
+    st.panel.kiosk316 = atBar; // r316: the bar's betting kiosk is the one thing that stops time in the Rally Room.
     const bk = book();
     sh.append(el("p", null, "Cash " + money(B.w.cash) + (fp > 0 ? " · Casino free play " + money(fp) : "") + " · Bets " + money(MIN_BET) + "–" + money(MAX_BET) + ". Lines close at the start. Winnings are paid when the game ends."));
     if (atBar) sh.append(el("p", null, "Same lines as the casino window. Casino free play can only be used at the casino."));
@@ -58460,6 +58462,7 @@ void main() {
   window.Sportsbook = {
     attach, frame, label, action,
     inside: () => st.inside,
+    kioskOpen: () => !!(st.panel && st.panel.isConnected && st.panel.kiosk316),
     outsideSpot: () => st.inside ? { x: EX - EW - 1.1, z: EZ } : null,
     debug: { st, slate, gameById, gstate, settle, placeBet, placeParlay, grade, hoopsFrame, fbFrame, socFrame, hkFrame, blendFrames, flashFor, openWindow, watch, openBartender, openKeno, kenoState, freeAvail, clockTime, KENO_PAY, enter, leave, tvList, drawGame, drawField, book, scoreAt, seg, socPlan, fbPlan, hoopsPlan, hoopsWindow, hkPlan, runPlay,
       door: () => ({ x: EX - EW - .8, z: EZ }), simTeam, priceTeam }
