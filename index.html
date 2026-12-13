@@ -672,7 +672,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.13-r321</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.13-r322</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -59014,21 +59014,21 @@ void main() {
   const roadFromName = road => road.fromArea ? roadParent(road).name : TOWNS[road.from].name;
 
   const ITEMS = {
-    tonic: { name: "Tonic", price: 4, desc: "Restores 40 HP.", heal: 40, sigils: 0 },
-    clear: { name: "Clear Leaf", price: 3, desc: "Cures Burn, Poison, Confusion, Hex, Root and Sleep.", cure: true, sigils: 0 },
-    ward: { name: "Wardsmoke", price: 6, desc: "Wild creatures keep away for 150 steps.", ward: 150, sigils: 0, field: true },
-    revive: { name: "Revive Seed", price: 15, desc: "Revives a fainted creature with half its HP.", revive: .5, sigils: 1 },
-    grand: { name: "Grand Tonic", price: 10, desc: "Restores 120 HP.", heal: 120, sigils: 2 },
-    ether: { name: "Ether Drop", price: 12, desc: "Refills every move's uses for one creature.", ether: true, sigils: 0 },
-    flask: { name: "Wellwater Flask", price: 25, desc: "Fully restores HP and cures everything.", heal: 9999, cure: true, sigils: 4 },
-    charm: { name: "Binding Charm", price: 90, desc: "If your whole team faints, the charm breaks instead of you losing Wellcoins and shop cash.", sigils: 1, passive: true },
-    rod: { name: "Keeper's Rod", price: 35, desc: "Lets you fish from any dock in the Wilds.", sigils: 0, passive: true, keyItem: true },
+    tonic: { name: "Tonic", price: 12, desc: "Restores 40 HP.", heal: 40, sigils: 0 },
+    clear: { name: "Clear Leaf", price: 10, desc: "Cures Burn, Poison, Confusion, Hex, Root and Sleep.", cure: true, sigils: 0 },
+    ward: { name: "Wardsmoke", price: 18, desc: "Wild creatures keep away for 150 steps.", ward: 150, sigils: 0, field: true },
+    revive: { name: "Revive Seed", price: 45, desc: "Revives a fainted creature with half its HP.", revive: .5, sigils: 1 },
+    grand: { name: "Grand Tonic", price: 30, desc: "Restores 120 HP.", heal: 120, sigils: 2 },
+    ether: { name: "Ether Drop", price: 35, desc: "Refills every move's uses for one creature.", ether: true, sigils: 0 },
+    flask: { name: "Wellwater Flask", price: 75, desc: "Fully restores HP and cures everything.", heal: 9999, cure: true, sigils: 4 },
+    charm: { name: "Binding Charm", price: 200, desc: "If your whole team faints, the charm breaks instead of you losing Wellcoins and shop cash.", sigils: 1, passive: true },
+    rod: { name: "Keeper's Rod", price: 100, desc: "Lets you fish from any dock in the Wilds.", sigils: 0, passive: true, keyItem: true },
     // Found in the Wilds, not sold.
-    sunberry: { name: "Sunberry", desc: "A sweet wild berry. Restores 30 HP.", heal: 30, noShop: true, sell: 2 },
-    mintberry: { name: "Mintberry", desc: "A cool wild berry. Cures Burn, Poison, Confusion, Hex, Root and Sleep.", cure: true, noShop: true, sell: 2 },
-    skyberry: { name: "Skyberry", desc: "A tart blue berry. Gives back 5 uses to every move of one creature.", pp: 5, noShop: true, sell: 3 },
-    moonberry: { name: "Moonberry", desc: "A rare silver berry. Refills every move's uses for one creature.", ether: true, noShop: true, sell: 6 },
-    goldberry: { name: "Goldberry", desc: "A rare golden berry. Fully restores HP and cures everything.", heal: 9999, cure: true, noShop: true, sell: 12 },
+    sunberry: { name: "Sunberry", desc: "A sweet wild berry. Restores 30 HP.", heal: 30, noShop: true, sell: 5 },
+    mintberry: { name: "Mintberry", desc: "A cool wild berry. Cures Burn, Poison, Confusion, Hex, Root and Sleep.", cure: true, noShop: true, sell: 5 },
+    skyberry: { name: "Skyberry", desc: "A tart blue berry. Gives back 5 uses to every move of one creature.", pp: 5, noShop: true, sell: 8 },
+    moonberry: { name: "Moonberry", desc: "A rare silver berry. Refills every move's uses for one creature.", ether: true, noShop: true, sell: 15 },
+    goldberry: { name: "Goldberry", desc: "A rare golden berry. Fully restores HP and cures everything.", heal: 9999, cure: true, noShop: true, sell: 30 },
     pin: { name: "Handless-clock pin", desc: "A Stillhand pin: a clock with no hands. Evidence from the trials.", noShop: true, passive: true, keyItem: true },
     wellshard: { name: "Wellshard", desc: "Crystallized wellwater. Trade shards for packs at any camp, or sell them at a Keeper Mart.", noShop: true, passive: true, sell: 6 }
   };
@@ -65000,8 +65000,8 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
   }
   function evStock() {
     const q = S(), lst = [
-      { item: "moonberry", price: 10 }, { item: "goldberry", price: 19 }, { item: "skyberry", price: 5 }, { item: "ether", price: 9 },
-      { item: "grand", price: 8 }, { item: "revive", price: 12 }, { item: "flask", price: 20 }, { item: "charm", price: 70 }, { tmap: true, price: 45 }];
+      { item: "moonberry", price: 28 }, { item: "goldberry", price: 58 }, { item: "skyberry", price: 14 }, { item: "ether", price: 28 },
+      { item: "grand", price: 24 }, { item: "revive", price: 36 }, { item: "flask", price: 60 }, { item: "charm", price: 160 }, { tmap: true, price: 45 }];
     const out = [];
     while (out.length < 4) { const o = pick(lst); if (!out.includes(o)) out.push(o); }
     return out.map(o => ({ ...o, left: o.tmap ? 1 : 2 }));
@@ -66596,7 +66596,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     // as a second coin amount: "🪙 40, 🪙 20 and a Goldberry")
     let coins = r.cash || 0, rodNote = "";
     if (r.rod) {
-      if (q.items.rod > 0) { coins += 40; rodNote = " (you already had a Keeper's Rod, so 40 of that is for the rod)"; }
+      if (q.items.rod > 0) { coins += 60; rodNote = " (you already had a Keeper's Rod, so 60 of that is for the rod)"; }
       else { q.items.rod = 1; parts.push("a Keeper's Rod"); }
     }
     if (coins) { addCash(coins); parts.unshift(money(coins) + rodNote); }
