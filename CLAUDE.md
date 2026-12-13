@@ -524,6 +524,12 @@ The owner saw people walking through the freestanding shelves; it was mostly sta
 - **Double-sided (r296):** since they stand away from the walls, Shelf5/6 have cards on both faces: the back board runs down the middle and a second set of 21 pips faces the other way (`two296`/`userData.double296` in `xt`, pips 21–41 marked `back296`, turned π). `fixturePlan` gives them 42 slots each. Customers going for a back-side card stand on the back side (`acrossSpot295(V, px, back)`); staff and browsers pick either side at random. Shelves against a wall stay one-sided.
 - Their collision box follows the rotation (`Ze`), and customers, staff and stocking stand on the front side of shelves turned across the shop (`across295`, `acrossSpot295`, used by the customer target, `retarget270` and `staffSpot265`). Shelf groups carry `userData.id295`.
 
+### Checkout never freezes (r320)
+
+The owner saw cashiers stop serving ("randomly or when I'm looking at my collection") until the line ran out of patience. A customer whose till question (VIP talk, coin flip, trade, haggle) is waiting stands on hold with no countdown (`hold`, `checkoutRemaining === null`); that's only meant to last while the question window is open, which pauses the game. If the window was closed or replaced some other way (`customerShell` closes the current one first), the customer stayed on hold forever and blocked the register. Now:
+- **Safety net:** the world's checkout (`Co`) counts how long the front customer has been on hold with no countdown while the game runs; after 2.5 s it calls `window.__cstUnstick320(npc)`, which marks them `noTalk319` and serves them as a plain sale (`Sg`).
+- **No interruptions while a menu is open:** `checkoutPlan` treats any open overlay (`.overlay.show`: collection, inventory, upgrades…) or open card view (`Vt`) as quiet: VIPs skip their talk and nobody flips, trades or haggles; they just pay, so the registers keep moving while you browse.
+
 ### Quieter small events, vault you can look in (r294)
 
 - **Player Injury and Player Breakout** are no longer events: no event pop-up and no event line in the HUD. They just move the player's market value, add a market news entry and show a small pill at the top right (`saleChip263`, 🤕 / 📈). The Robbery event (a thief walking in) has no pop-up either, just a "Someone suspicious just walked in" pill. Other events (storm, sales, autograph, viral, card show…) still open their pop-up.

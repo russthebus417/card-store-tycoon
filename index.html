@@ -672,7 +672,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.13-r319</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.13-r320</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -37525,6 +37525,12 @@ void main() {
         } else if (Y.patienceBar && Y.phase !== "In line") Y.patienceBar.visible = false;
         if (Y.hold && !Y.checkoutDone) {
           Y.mesh.position.y = characterGround(Y.mesh.position.x,Y.mesh.position.z) + Math.sin(performance.now() * .008) * .02, Y.mesh.rotation.y = 0;
+          // r320: on hold at the till with no countdown means a question window is open, and then the game is paused and
+          // this doesn't run. If it runs anyway, the window was lost: serve them after a moment instead of freezing the line.
+          if (Y.checkoutRemaining === null && Y.phase === "pay" && !(holdup299 && holdup299.freeze)) {
+            Y.stuck320 = (Y.stuck320 || 0) + U;
+            if (Y.stuck320 > 2.5) { Y.stuck320 = 0; window.__cstUnstick320 && window.__cstUnstick320(Y); }
+          } else Y.stuck320 = 0;
           if (Y.checkoutRemaining !== null) {
             Y.checkoutRemaining -= U;
             if (Y.checkoutRemaining <= 0) {
@@ -41465,8 +41471,11 @@ void main() {
       const market = wt(job.card);
       const ceiling = sg(job.card, displayed, type);
       customerProfile(npc, type);
-      if (npc.isVIP && !npc.vipTalked) return { mode: "vip", asking, type };
-      const pop = popScale293();   // r293: fewer haggle / trade / coin-flip pop-ups as the shop grows
+      // r320: while you have a menu open (collection, shop sheet, a card) or after a question window was lost,
+      // customers just pay: no VIP talk, coin flip, trade or haggle to interrupt you.
+      const quiet = npc.noTalk319 || !!Vt || !!document.querySelector(".overlay.show");
+      if (npc.isVIP && !npc.vipTalked && !quiet) return { mode: "vip", asking, type };
+      const pop = quiet ? 0 : popScale293();   // r293: fewer haggle / trade / coin-flip pop-ups as the shop grows
       if (!$e(job.card) && market >= 25 && npc.wallet >= asking * 1.35 && Math.random() < .09 * pop) return { mode: "coin", asking, type };
       const tradeScale = market < 10 ? 0 : market < 25 ? .10 : market < 75 ? .55 : market < 250 ? 1 : 1.35;
       if (!$e(job.card) && npc.tradeCards.length && Math.random() < Math.min(.55, (type.tradeChance || 0) * .85 * tradeScale) * pop) {
@@ -41482,6 +41491,9 @@ void main() {
       return price >= market * .85 ? { mode: "buy", price } : null;
     }
 
+    // r320: the world calls this when a customer has stood at the till on hold with no question window open (it was
+    // closed or replaced some other way): they just pay, so the line keeps moving.
+    window.__cstUnstick320 = npc => { if (!npc || npc.checkoutDone) return; npc.noTalk319 = true; npc.vipTalked = true; npc.checkoutPlan = null; Sg(npc); };
     function Sg(npc) {
       const job = npc.payload;
       const plan = npc.checkoutPlan || checkoutPlan(npc);
