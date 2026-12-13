@@ -672,7 +672,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.12-r317</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.13-r318</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -35991,8 +35991,45 @@ void main() {
       Y.patienceFill.material.color.set(ratio > .5 ? "#3ddc97" : ratio > .25 ? "#e2b340" : "#e2554a")
     }
 
+    // r318: loft shoppers (shelf "Loft318"). Phase 1 up the stair lane, 2 upstairs (hidden), 3 back down.
+    function loftBack318(Y) {
+      const si = window.Upstairs?.debug?.stairInfo?.();
+      Y.mesh.visible = true;
+      if (si && Y.loft318 && Y.loft318.ph >= 2) Y.mesh.position.set(si.foot.x, characterGround(si.foot.x, si.foot.z), si.foot.z);
+      Y.loft318 = null; Y.loftDone318 = true; Y.route76 = null;
+    }
+    function loftTrip318(Y, dt) {
+      const si = window.Upstairs?.debug?.stairInfo?.();
+      let L = Y.loft318;
+      if (!si || !(Y.payload?.card || (L && L.paid)) || (Y.checkoutDone && !(L && L.paid)) || !(window.Upstairs?.debug?.ext?.())) { if (Y.loft318) loftBack318(Y); Y.loftDone318 = true; return false; }
+      if (!L) {
+        L = Y.loft318 = { ph: 1, t: 9 + Math.random() * 14, pts: [{ x: si.x, z: si.z0 - .25 }, { x: si.x, z: si.z1 - .45 }] };
+        Y.phase = "Upstairs";
+      }
+      if (L.ph === 1) {
+        if (!walkPts290(Y.mesh, L.pts, 1.35, dt)) return true;
+        L.ph = 2; Y.mesh.visible = false;
+        held270.set(Y.payload.card.id, "Loft318"); Y.taken270.push(Y.payload.card.id); Y.took270 = true;
+        if (window.__cstLoftPay318 && window.__cstLoftPay318(Y)) { L.paid = true; Y.payload = null; }
+        return true;
+      }
+      if (L.ph === 2) {
+        L.t -= dt;
+        if (L.t > 0) return true;
+        L.ph = 3; Y.mesh.visible = true;
+        L.pts = [{ x: si.x, z: si.z0 - .25 }, { x: si.foot.x, z: si.foot.z }];
+        if (L.paid) ft(Y, "Got a good one upstairs", "Paid at the loft till");
+        else if (Y.payload?.card) ft(Y, "Found this upstairs", "Paying downstairs");
+        return true;
+      }
+      if (!walkPts290(Y.mesh, L.pts, 1.5, dt)) return true;
+      Y.loft318 = null; Y.loftDone318 = true; Y.route76 = null; Y.phase = "browse";
+      return false;
+    }
+
     function usherOut(Y, note) {
       if (!Y?.alive || Y.ushered) return;
+      if (Y.loft318) loftBack318(Y);
       const checkoutLine = queueFor(Y);
       if (Y.hold && Y.phase === "pay" && checkoutLine[0] === Y) return;
       Y.ushered = true;
@@ -36044,6 +36081,7 @@ void main() {
       H.staffSeen265 = false;
       H.staffTalked265 = false;
       H.took270 = false; H.slot270 = null; H.stops270 = null; H.stopI270 = 0; H.taken270 = [];
+      H.loft318 = null; H.loftDone318 = false;
       if (H.mesh && H.mesh.userData.vipMark) H.mesh.userData.vipMark.visible = false;
       let Y = Math.random() < .5,
         Z = Y ? {
@@ -36060,7 +36098,8 @@ void main() {
           x: -6.2,
           z: 3.05
         };
-      if (V && U === "Vault281") ue = { x: V.position.x + .35, z: p - .9 };   // r281: wait by the vault door
+      if (U === "Loft318") { const si = window.Upstairs?.debug?.stairInfo?.(); if (si) ue = { x: si.foot.x, z: si.foot.z }; }   // r318: up to the loft
+      else if (V && U === "Vault281") ue = { x: V.position.x + .35, z: p - .9 };   // r281: wait by the vault door
       else if (V && across295(V)) ue = acrossSpot295(V, V.position.x + (Math.random() - .5) * 2.4);
       else if (V)
         if (String(U).indexOf("Display") === 0 || /^WaxCase/.test(String(U)) || U === "GradedCase" || U === "RegisterCase") ue = {
@@ -37500,6 +37539,9 @@ void main() {
           return
         }
         let queueIndex = -1;
+        // r318: a loft shopper at the foot of the stairs climbs up, shops out of sight for a while, takes the card off
+        // the loft shelf (paying upstairs with a loft register) and comes back down.
+        if (Y.pi === 3 && Y.shelf === "Loft318" && !Y.loftDone318) { if (loftTrip318(Y, U)) return; }
         // r281: a vault visitor waits by the vault door until a staff member takes them in (one at a time).
         if (Y.pi === 3 && Y.shelf === "Vault281" && !Y.vaultDone281 && Y.payload?.card && !Y.checkoutDone) {
           const esc = Y.escort281;
@@ -37786,7 +37828,7 @@ void main() {
       b.x = (U - Z.left) / Z.width * 2 - 1;
       b.y = -((H - Z.top) / Z.height) * 2 + 1;
       Ii.setFromCamera(b, n);
-      let V = ge.filter(x => x.alive && !x.checkoutDone);
+      let V = ge.filter(x => x.alive && !x.checkoutDone && x.mesh.visible);   // r318: not loft shoppers who are upstairs
       let hits = Ii.intersectObjects(V.map(x => x.mesh), true);
       for (let hit of hits) {
         let obj = hit.object;
@@ -38599,6 +38641,7 @@ void main() {
       retarget270: retarget270,
       setStops270: (H, stops) => { if (!H || !stops.length) return; H.stops270 = stops; H.stopI270 = 0; retarget270(H, stops[0].key, stops[0].index); },
       crowd270: () => { const m = {}; ge.forEach(y => { if (!y.alive || y.checkoutDone || y.pi > 3) return; const ks = new Set([y.shelf, ...(y.stops270 || []).slice(y.stopI270 || 0).map(s => s.key)]); ks.forEach(k => { if (k) m[k] = (m[k] || 0) + 1; }); }); return m; },
+      loftCards318: () => ge.filter(y => y.alive && y.shelf === "Loft318" && !y.checkoutDone && y.payload?.card).map(y => y.payload.card.id),
       setCustomerEntryClosed,
       tick: ii,
       forceClearCustomers,
@@ -40384,6 +40427,26 @@ void main() {
           });
         h.length && (r = h)
       }
+      // r318: some shoppers head up the stairs for the loft's extra stock (paced to the loft's daily rate, at most 3 up
+      // there at once). They take a card off the loft shelves and pay upstairs or, with no loft register, downstairs.
+      if (nt("Upstairs") && le.loftCards318 && window.Upstairs?.debug?.ext?.() && Math.random() < .6) {
+        const up = le.loftCards318().length, due = Math.floor(ia() * loftPerDay318()) + 1;
+        if (up < 3 && loftDay318().sold + up < due) {
+          const pool = loftPool318().filter(c => !n.goldPlusOrGraded || u1(c));
+          if (pool.length) {
+            const card = pool[Math.floor(Math.random() * pool.length)], l = le.spawnCustomer("Loft318");
+            if (l) {
+              l.customerType = n; customerProfile(l, n);
+              l.linePatienceMax = rollLinePatience(n); l.linePatience = l.linePatienceMax;
+              l.isVIP = false; l.rich281 = false;
+              const ask = zr(card);
+              if ((l.wallet || 0) < ask * 1.15) l.wallet = Math.round(ask * (1.15 + Math.random() * .4) * 100) / 100;
+              l.payload = { card, type: n, loft318: true };
+              return;
+            }
+          }
+        }
+      }
       // r281: VIPs (3%) and high rollers (6%) come in with deep pockets and look at the valuable cards: the vault
       // (one visitor at a time, shown by staff), else the priciest cards on display.
       const vLv287 = vaultLevel287(), vip = !!window.__cstVipNext || Math.random() < (vLv287 >= 3 ? .045 : .03), rich = !vip && Math.random() < (vLv287 >= 3 ? .09 : .06);
@@ -41316,6 +41379,7 @@ void main() {
       }
       if (t && !t.served238) t.served238 = 1, records238().customers += 1;
       let a = e && e.type && e.type.name || "Customer";
+      if (e && e.loft318) a = "Loft", loftCount318(i);   // r318: a loft shopper paying at the downstairs till
       vf(s, a, i, wt(s));
       let o = Ci(s);
       saleChip263((n && n !== "Sold" ? n + " " : "") + o, i);
@@ -43023,10 +43087,11 @@ void main() {
       { id: "PlayTables", name: "Card play tables", cost: 2000, comfort: 2, requires: "Upstairs", desc: "Two tables for pick-up games. Regulars hang around." },
       { id: "SnackBar", name: "Snack bar", cost: 2800, comfort: 3, takings: 1.2, requires: "Upstairs", desc: "Snacks and drinks. Takes about $1.20 per sale each day · $10 per day" },
       { id: "ArcadeCorner", name: "Arcade corner", cost: 3500, comfort: 3, takings: .8, requires: "Upstairs", desc: "Three arcade cabinets. Takes about $0.80 per sale each day · $6 per day" },
-      { id: "LoftDisplays", name: "Loft display cases", cost: 4000, comfort: 1, requires: "Upstairs", desc: "Glass cases, pack shelves and a loft register. Customers upstairs buy your extra stock (cards not on display downstairs), about 8 a day." },
+      { id: "LoftRegister", name: "Loft register", cost: 2500, comfort: 0, requires: "Upstairs", desc: "A till upstairs. Loft shoppers pay up there instead of walking back down to queue at your register, and loft sales keep going while you're away." },
+      { id: "LoftDisplays", name: "Loft display cases", cost: 4000, comfort: 1, requires: "Upstairs", desc: "Glass cases upstairs. More customers go up to shop your extra stock: about 10 a day instead of 6 (more when customers are happy)." },
       { id: "RooftopSign", name: "Rooftop neon sign", cost: 4500, comfort: 1, requires: "Upstairs", desc: "A glowing sign on the loft roof. More passers-by come in · $3 per day" },
       { id: "LoftReno", name: "Loft II: renovation", cost: 15000, comfort: 2, requires: "Upstairs", desc: "Hardwood floors, wood panelling, pendant lights and plants. Needed for the II upgrades." },
-      { id: "LoftDisplays2", name: "Loft showroom II", cost: 14000, comfort: 2, requires: ["LoftDisplays", "LoftReno"], desc: "More cases and a staffed register. Loft sales double to about 16 a day." },
+      { id: "LoftDisplays2", name: "Loft showroom II", cost: 14000, comfort: 2, requires: ["LoftDisplays", "LoftRegister", "LoftReno"], desc: "More cases and a staffed loft register. About 18 loft shoppers a day." },
       { id: "LoungeSeating2", name: "Collector lounge II", cost: 9000, comfort: 3, requires: ["LoungeSeating", "LoftReno"], desc: "Armchairs, plants and lamps." },
       { id: "SnackBar2", name: "Café counter II", cost: 11000, comfort: 3, takings: 1.6, requires: ["SnackBar", "LoftReno"], desc: "Espresso, pastries and café tables. Takes $1.60 more per sale · $18 per day" },
       { id: "ArcadeCorner2", name: "Grand arcade II", cost: 14000, comfort: 3, takings: 1.2, requires: ["ArcadeCorner", "LoftReno"], desc: "Six cabinets and a neon floor. Takes $1.20 more per sale · $12 per day" },
@@ -43055,13 +43120,14 @@ void main() {
       const now = performance.now();
       if (now - loftCheck237 < 1500) return;
       loftCheck237 = now;
-      if (!w.unlocks || !w.unlocks.LoftDisplays || w.dayClosed || !Array.isArray(w.shop)) return;
-      const day = If();
-      const L = w.loft237 && w.loft237.day === day ? w.loft237 : (w.loft237 = { day, sold: 0, total: 0 });
-      const perDay = (w.unlocks.LoftDisplays2 ? 16 : 8) * (.6 + .6 * comfort236());
-      if (L.sold >= Math.floor(ia() * perDay)) return;
-      const shown = new Set(es().stocked.map(c => c && c.id)), vaulted = vaultIds281();
-      const pool = w.shop.filter(c => c && !vaulted.has(c.id) && !c.heldBack && !(c.unstocked268 && (nt("Staff2") || nt("Staff4") || nt("Staff5") || nt("Staff6"))) && !shown.has(c.id) && !Pf(c) && !(window.__cstHeld270 && window.__cstHeld270.has(c.id)));
+      // r318: anyone who bought the old display cases (which came with a register) keeps a loft register.
+      if (w.unlocks && w.unlocks.LoftDisplays && !w.unlocks.LoftRegister) w.unlocks.LoftRegister = true;
+      // r318: real shoppers walk up the stairs now (h1, loftShopper318). Only while you're away from the shop does the
+      // loft keep selling on its own, and only with a loft register to pay at.
+      if (!w.unlocks || !w.unlocks.Upstairs || !w.unlocks.LoftRegister || !commute84 || w.dayClosed || !Array.isArray(w.shop)) return;
+      const L = loftDay318();
+      if (L.sold >= Math.floor(ia() * loftPerDay318())) return;
+      const pool = loftPool318();
       if (!pool.length) return;
       const card = pool[Math.floor(Math.random() * pool.length)];
       const price = Math.round(zr(card) * 100) / 100, book = wt(card);
@@ -43074,11 +43140,56 @@ void main() {
       Rt();
       if (window.Upstairs?.inside()) Ue("Loft sale: " + (Ci(card) || "a card") + " · " + Pe(price));
     }
+    // r318: the loft has stock shelves as soon as it's built. Shoppers per day: 6 with the bare loft, 10 with the display
+    // cases, 18 with showroom II, scaled by customer happiness (×0.6 to ×1.2).
+    function loftDay318() {
+      const day = If();
+      return w.loft237 && w.loft237.day === day ? w.loft237 : (w.loft237 = { day, sold: 0, total: 0 });
+    }
+    function loftPerDay318() {
+      const u = w.unlocks || {};
+      if (!u.Upstairs) return 0;
+      return (u.LoftDisplays2 ? 18 : u.LoftDisplays ? 10 : 6) * (.6 + .6 * comfort236());
+    }
+    // Extra stock: cards in the shop that aren't on display downstairs, the vault or held back, and that no loft
+    // shopper is already carrying.
+    function loftPool318() {
+      if (!Array.isArray(w.shop)) return [];
+      const shown = new Set(es().stocked.map(c => c && c.id)), vaulted = vaultIds281(), held = window.__cstHeld270;
+      const carried = new Set(le.loftCards318 ? le.loftCards318() : []);
+      const staffed = nt("Staff2") || nt("Staff4") || nt("Staff5") || nt("Staff6");
+      return w.shop.filter(c => c && !vaulted.has(c.id) && !c.heldBack && !(c.unstocked268 && staffed) && !shown.has(c.id) && !Pf(c) && !(held && held.has(c.id)) && !carried.has(c.id));
+    }
+    function loftCount318(price) {
+      const L = loftDay318();
+      L.sold++;
+      L.total = Math.round((L.total + price) * 100) / 100;
+    }
+    // A loft shopper who reached the top: with a loft register they pay up there (the world then walks them down and
+    // out); without one they carry the card down and queue at the downstairs register like anyone else.
+    window.__cstLoftPay318 = npc => {
+      const card = npc && npc.payload && npc.payload.card;
+      if (!card || !nt("LoftRegister")) return false;
+      const ix = w.shop.findIndex(c => c.id === card.id);
+      if (ix < 0 || Pf(w.shop[ix])) return false;
+      const c = w.shop[ix], price = Math.round(zr(c) * 100) / 100;
+      w.shop.splice(ix, 1);
+      npc.wallet = Math.max(0, (npc.wallet || 0) - price); npc.spent = (npc.spent || 0) + price;
+      Is(price, !0), Mf(price), pg();
+      vf(c, "Loft", price, wt(c));
+      if (!npc.served238) npc.served238 = 1, records238().customers += 1;
+      loftCount318(price);
+      saleChip263("Loft · " + (Ci(c) || "a card"), price);
+      Et(); Rt();
+      return true;
+    };
     window.__cstLoft = () => {
       const today = w.loft237 && w.loft237.day === If() ? w.loft237 : { sold: 0, total: 0 };
       let waiting = 0;
-      try { const shown = new Set(es().stocked.map(c => c && c.id)); waiting = (w.shop || []).filter(c => c && !c.heldBack && !shown.has(c.id) && !Pf(c)).length; } catch (e) {}
-      return { sold: today.sold, total: today.total, waiting, on: !!(w.unlocks && w.unlocks.LoftDisplays), two: !!(w.unlocks && w.unlocks.LoftDisplays2), perDay: Math.round((w.unlocks && w.unlocks.LoftDisplays2 ? 16 : 8) * (.6 + .6 * comfort236())) };
+      try { waiting = loftPool318().length; } catch (e) {}
+      const crowd = le.crowd270 ? le.crowd270() : {};
+      return { sold: today.sold, total: today.total, waiting, on: !!(w.unlocks && w.unlocks.Upstairs), register: !!(w.unlocks && w.unlocks.LoftRegister),
+        two: !!(w.unlocks && w.unlocks.LoftDisplays2), perDay: Math.round(loftPerDay318()), upNow: crowd.Loft318 || 0 };
     };
     window.__cstHappiness = () => ({ comfort: comfort236(), points: comfortPoints236(), max: comfortMax236, satisfaction: satisfaction(), open: !w.dayClosed });
     businessUpgrades.push(...upstairsUpgrades236);
@@ -46503,6 +46614,7 @@ void main() {
         if (u.LoungeSeating2 || u.SnackBar2 || u.ArcadeCorner2 || u.LoftDisplays2 || u.EventStage || u.VIPLounge) u.LoftReno = true;
         if (u.EventStage || u.VIPLounge) u.LoftPenthouse = true;
       }
+      if (u.LoftDisplays && !u.LoftRegister) u.LoftRegister = true;   // r318: the display cases used to include the register
       if (a && (!a.ups || typeof a.ups !== "object")) a.ups = {};
       if (a && (!a.mods || typeof a.mods !== "object")) a.mods = {};
       if (a) syncCar289();
@@ -54211,7 +54323,8 @@ void main() {
   function stairInfo() {
     const d = dims();
     const w = 1.5, x = -d.half + .2 + w / 2 + .05;
-    const z0 = 11, z1 = Math.max(z0 + 4, Math.min(17.5, d.depth - 3));   // r290: starts at 11 so the foot clears Shelf2
+    // r318: the foot moved back from 11 to 12.4 (owner: too tight a squeeze past the end of the wall shelf and the case)
+    const z0 = 12.4, z1 = Math.max(z0 + 4.6, Math.min(18.6, d.depth - 2.2));
     return { x, z0, z1, h: d.h, w, foot: { x: x + .2, z: z0 - .95 } };
   }
 
@@ -54395,12 +54508,19 @@ void main() {
       solids.push([sx - .45, sx + .45, sz - 1.25, sz + 1.25]);
       shoppers.push({ x: sx + 1.1, z: sz + .3, ry: -Math.PI / 2, seated: false });
     }
-    if (has("LoftDisplays")) {
+    // r318: the loft comes with two stock shelves; the register is its own upgrade (it used to come with the cases).
+    st.shelves = [];
+    if (has("Upstairs")) {
       packShelf(x0 - W2 + .45, z0 - 5.2);
       packShelf(x0 - W2 + .45, z0 - 2.3);
+      st.shelves.push([x0 - W2 + 1.6, z0 - 5.2], [x0 - W2 + 1.6, z0 - 2.3]);
+    }
+    if (has("LoftDisplays")) {
       displayCase(x0 - 2.4, z0 + 4);
       displayCase(x0 + 1.0, z0 + 4);
       if (has("LoftDisplays2")) { displayCase(x0 - 5.6, z0 + 5.6); displayCase(x0 + 3.4, z0 + 5.4, true); }
+    }
+    if (has("LoftRegister")) {
       // loft register in the back-right corner
       const rx = x0 + 8.6, rz = z0 - 6.6;
       box(g, rx, .52, rz, 2.6, 1.05, .8, "#3b2a22"); box(g, rx, 1.06, rz, 2.7, .05, .9, "#e8dcc8");
@@ -54590,7 +54710,7 @@ void main() {
       if (!st.inside) return null;
       if (near(X0 - W2 + 1.9, Z0 + D2 - 1.1, 1.5)) return "Go downstairs";
       if (near(X0 + W2 - .5, Z0 + 3, 1.6)) return "Customer happiness";
-      if (has("LoftDisplays") && (near(X0 + 8.6, Z0 - 5.6, 1.6) || st.cases.some(c => near(c[0], c[1] + 1, 1.3)))) return "Loft sales";
+      if (has("Upstairs") && ((has("LoftRegister") && near(X0 + 8.6, Z0 - 5.6, 1.6)) || st.cases.some(c => near(c[0], c[1] + 1, 1.3)) || (st.shelves || []).some(c => near(c[0], c[1], 1.4)))) return "Loft sales";
       if (has("ArcadeCorner") && p.x > X0 + W2 - 2.4 && p.z < Z0 - 4.8 + (has("ArcadeCorner2") ? 6.6 : 3.1) && p.z > Z0 - 5.6) return "Play arcade · $1";
       if (has("ClawMachine") && near(X0 + 5.8, Z0 - D2 + 1.8, 1.3)) return "Try the claw · $2";
       if (has("Jukebox") && near(X0 - 1.4, Z0 - D2 + 1.4, 1.3)) return "Pick a song";
@@ -54603,7 +54723,9 @@ void main() {
   function loftText() {
     const L = window.__cstLoft?.();
     if (!L) return "";
-    return "Loft sales today: " + L.sold + (L.sold === 1 ? " card" : " cards") + " · $" + (L.total || 0).toFixed(2) + ". Customers up here buy stock that isn't on display downstairs, about " + L.perDay + " a day. " +
+    return "Loft sales today: " + L.sold + (L.sold === 1 ? " card" : " cards") + " · $" + (L.total || 0).toFixed(2) + ". Shoppers come up here for stock that isn't on display downstairs, about " + L.perDay + " a day" +
+      (L.upNow ? " (" + L.upNow + " on the way now)" : "") + ". " +
+      (L.register ? "They pay at the loft register. " : "They carry their card back down and pay at your register (buy a Loft register so they can pay up here). ") +
       (L.waiting ? L.waiting + " extra " + (L.waiting === 1 ? "item is" : "items are") + " in stock for them." : "Nothing extra in stock right now: buy more than your downstairs displays hold.");
   }
   const SONGS = ["Rainy Day Pull Rate", "Mint Condition Blues", "Holo Heart", "Booster Box Boogie", "Sleeve It Up", "One of One", "Graded Ten (Acoustic)"];
