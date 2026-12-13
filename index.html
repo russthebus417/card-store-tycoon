@@ -672,7 +672,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.13-r320</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.13-r321</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -59024,13 +59024,13 @@ void main() {
     charm: { name: "Binding Charm", price: 90, desc: "If your whole team faints, the charm breaks instead of you losing Wellcoins and shop cash.", sigils: 1, passive: true },
     rod: { name: "Keeper's Rod", price: 35, desc: "Lets you fish from any dock in the Wilds.", sigils: 0, passive: true, keyItem: true },
     // Found in the Wilds, not sold.
-    sunberry: { name: "Sunberry", desc: "A sweet wild berry. Restores 30 HP.", heal: 30, noShop: true, sell: .5 },
-    mintberry: { name: "Mintberry", desc: "A cool wild berry. Cures Burn, Poison, Confusion, Hex, Root and Sleep.", cure: true, noShop: true, sell: .5 },
-    skyberry: { name: "Skyberry", desc: "A tart blue berry. Gives back 5 uses to every move of one creature.", pp: 5, noShop: true, sell: .6 },
-    moonberry: { name: "Moonberry", desc: "A rare silver berry. Refills every move's uses for one creature.", ether: true, noShop: true, sell: 4 },
-    goldberry: { name: "Goldberry", desc: "A rare golden berry. Fully restores HP and cures everything.", heal: 9999, cure: true, noShop: true, sell: 6 },
+    sunberry: { name: "Sunberry", desc: "A sweet wild berry. Restores 30 HP.", heal: 30, noShop: true, sell: 2 },
+    mintberry: { name: "Mintberry", desc: "A cool wild berry. Cures Burn, Poison, Confusion, Hex, Root and Sleep.", cure: true, noShop: true, sell: 2 },
+    skyberry: { name: "Skyberry", desc: "A tart blue berry. Gives back 5 uses to every move of one creature.", pp: 5, noShop: true, sell: 3 },
+    moonberry: { name: "Moonberry", desc: "A rare silver berry. Refills every move's uses for one creature.", ether: true, noShop: true, sell: 6 },
+    goldberry: { name: "Goldberry", desc: "A rare golden berry. Fully restores HP and cures everything.", heal: 9999, cure: true, noShop: true, sell: 12 },
     pin: { name: "Handless-clock pin", desc: "A Stillhand pin: a clock with no hands. Evidence from the trials.", noShop: true, passive: true, keyItem: true },
-    wellshard: { name: "Wellshard", desc: "Crystallized wellwater. Trade shards for packs at any camp, or sell them at a Keeper Mart.", noShop: true, passive: true, sell: .75 }
+    wellshard: { name: "Wellshard", desc: "Crystallized wellwater. Trade shards for packs at any camp, or sell them at a Keeper Mart.", noShop: true, passive: true, sell: 6 }
   };
 
   const WELLS_SWAP_CHANCE = .05;
@@ -63956,7 +63956,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     if (res.outcome === "win") {
       q.rematch[key] = d;
       questTick("trainer");
-      const prize = Math.round((top + boost) * 1.1 + 5);
+      const prize = Math.round((top + boost) * 1.6 + 8);
       addCash(prize);
       const shard = Math.random() < .5;
       if (shard) addItem("wellshard", 1);
@@ -65000,7 +65000,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
   }
   function evStock() {
     const q = S(), lst = [
-      { item: "moonberry", price: 32 }, { item: "goldberry", price: 45 }, { item: "skyberry", price: 10 }, { item: "ether", price: 9 },
+      { item: "moonberry", price: 10 }, { item: "goldberry", price: 19 }, { item: "skyberry", price: 5 }, { item: "ether", price: 9 },
       { item: "grand", price: 8 }, { item: "revive", price: 12 }, { item: "flask", price: 20 }, { item: "charm", price: 70 }, { tmap: true, price: 45 }];
     const out = [];
     while (out.length < 4) { const o = pick(lst); if (!out.includes(o)) out.push(o); }
@@ -69511,7 +69511,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
       q.beaten[npc.key] = true;
       q.stats.trainers++;
       questTick("trainer");
-      const prize = Math.round(Math.max(...npc.levels) * .8 + 3);
+      const prize = Math.round(Math.max(...npc.levels) * 2 + 8);   // r321: was top Lv × .8 + 3, barely more than one wild win
       addCash(prize);
       const found = scavenge(res.party);
       save();
@@ -69570,7 +69570,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
       if (first) {
         q.sigils.push(idx);
         rankXp(300, "sigil");
-        const cash = Math.max(...w.levels) * 2;
+        const cash = Math.max(...w.levels) * 8 + 40;   // r321: was top Lv × 2 (Bryony paid 🪙22, less than her trial)
         addCash(cash);
         const sc = shopCash(cash);
         grantPacks(BOOSTER, 3);
@@ -69632,11 +69632,11 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
         q.flags.crown = true;
         rankXp(800, "crown");
         grantPacks(RARE_PACK, 1);
-        addCash(150);
-        const sc = shopCash(150);
+        addCash(1000);   // r321: was 150, less than Silas (500) right before it
+        const sc = shopCash(1000);
         save();
         await wildReward(card, foe);
-        await talk("", ["The light settles into a Crown print.", "You also earned " + money(150) + " Wellcoins" + (sc ? " (and " + sc + " sent home to the shop)" : "") + " and a Wellspring Rare Pack.",
+        await talk("", ["The light settles into a Crown print.", "You also earned " + money(1000) + " Wellcoins" + (sc ? " (and " + sc + " sent home to the shop)" : "") + " and a Wellspring Rare Pack.",
           "Crownmorrow will return to the shrine each day. Your creatures can now reach Lv 60, and the Rift Gate beside the shrine has opened.", "Every Warden now takes Silver circuit challenges. Each circuit win raises the level cap, all the way to Lv " + MAX_LV + "."]);
         await offerOpen([[RARE_PACK, 1]]);
         await oldPowersIntro(true);
@@ -73091,7 +73091,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
         q.stats.trials = (q.stats.trials || 0) + 1;
         questTick("trainer");
         rankXp(200, "trial");
-        const cash = Math.max(...town.warden.levels) * 3;
+        const cash = Math.max(...town.warden.levels) * 4 + 20;
         addCash(cash);
         const sc = shopCash(cash);
         grantPacks(BOOSTER, 1);
@@ -73350,14 +73350,14 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
       if (first) {
         q.flags["god:" + idx] = true;
         rankXp(700, "god");
-        addCash(300);
-        const sc = shopCash(300);
+        addCash(600);
+        const sc = shopCash(600);
         grantPacks(RARE_PACK, 1);
         save();
         await talk(g.name, g.win);
         await talk("", ["Far to the south, on the Aurora Summit, the " + g.gem + " on Crownmorrow's crown blazes with light."]);
         await wildReward(card, foe);
-        await talk("", ["You also found " + money(300) + " Wellcoins" + (sc ? " (and " + sc + " sent home to the shop)" : "") + " and a Wellspring Rare Pack.",
+        await talk("", ["You also found " + money(600) + " Wellcoins" + (sc ? " (and " + sc + " sent home to the shop)" : "") + " and a Wellspring Rare Pack.",
           godsBeaten() < 6 ? "Old Powers faced: " + godsBeaten() + " of 6. " + g.name + " will answer you again each day." : g.name + " will answer you again each day."]);
         await offerOpen([[RARE_PACK, 1]]);
         if (godsBeaten() === 6 && !q.flags["story:gods"]) await godsFinale();
@@ -73378,8 +73378,8 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     const q = S();
     q.flags["story:gods"] = true;
     rankXp(1000, "gods");
-    addCash(1000);
-    const sc = shopCash(1000);
+    addCash(2000);
+    const sc = shopCash(2000);
     grantPacks(RARE_PACK, 3);
     save();
     sfx("win");
@@ -73387,7 +73387,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
       "They cross the sky and meet above the Aurora Summit, and every gem on Crownmorrow's crown is lit at once.",
       "For a moment the whole sky turns the colour of Crownmorrow's dawn, and every current in the Wilds sings at once, the way Old Maera said they used to before the Long Still.",
       "The Seventh Dawn of the old tablets. The Old Powers are awake, and they know your name."]);
-    await talk("", ["You received " + money(1000) + " Wellcoins" + (sc ? " (and " + sc + " sent home to the shop)" : "") + " and 3 Wellspring Rare Packs."]);
+    await talk("", ["You received " + money(2000) + " Wellcoins" + (sc ? " (and " + sc + " sent home to the shop)" : "") + " and 3 Wellspring Rare Packs."]);
     await offerOpen([[RARE_PACK, 3]]);
   }
 
