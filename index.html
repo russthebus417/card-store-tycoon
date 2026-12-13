@@ -672,7 +672,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.13-r318</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.13-r320</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -37525,6 +37525,12 @@ void main() {
         } else if (Y.patienceBar && Y.phase !== "In line") Y.patienceBar.visible = false;
         if (Y.hold && !Y.checkoutDone) {
           Y.mesh.position.y = characterGround(Y.mesh.position.x,Y.mesh.position.z) + Math.sin(performance.now() * .008) * .02, Y.mesh.rotation.y = 0;
+          // r320: on hold at the till with no countdown means a question window is open, and then the game is paused and
+          // this doesn't run. If it runs anyway, the window was lost: serve them after a moment instead of freezing the line.
+          if (Y.checkoutRemaining === null && Y.phase === "pay" && !(holdup299 && holdup299.freeze)) {
+            Y.stuck320 = (Y.stuck320 || 0) + U;
+            if (Y.stuck320 > 2.5) { Y.stuck320 = 0; window.__cstUnstick320 && window.__cstUnstick320(Y); }
+          } else Y.stuck320 = 0;
           if (Y.checkoutRemaining !== null) {
             Y.checkoutRemaining -= U;
             if (Y.checkoutRemaining <= 0) {
@@ -37739,6 +37745,11 @@ void main() {
     let Kr = ["Shelf1", "Shelf2", "Shelf3", "Shelf4", "Shelf5", "Shelf6", "DisplayCase1", "DisplayCase2",
         "DisplayCase3", "DisplayCase4", "WaxCase", "WaxCase2", "WaxCase3", "GradedCase", "RegisterCase", "Vault281"
       ],
+      // r319: the loft room's shelves and cases (built by the upstairs script), kept apart from pe so staff, thieves
+      // and customer routing never head for them. Drawing, tapping and "Look" treat them like any fixture.
+      loftFx319 = {},
+      fxKeys319 = () => Kr.concat(Object.keys(loftFx319)),
+      fx319 = k => pe[k] || loftFx319[k],
       wo = new Map,
       Ii = new qa,
       b = new it;
@@ -37795,8 +37806,8 @@ void main() {
     }
 
     function Ee(U) {
-      Kr.forEach(H => {
-        let Y = pe[H];
+      fxKeys319().forEach(H => {
+        let Y = fx319(H);
         if (!Y || !Y.pips) return;
         let Z = U && U[H] || [],
           V = Z.length;
@@ -37814,7 +37825,7 @@ void main() {
             mat = ue.material[4];
           if (ue.userData.cardId !== Ze.id || ue.userData.texSig !== pt || !mat?.map || mat.map !== X(Ze)) J(
             ue, Ze);
-          if (H.startsWith("Display") || H === "GradedCase" || H === "RegisterCase" || H === "Vault281" || /^WaxCase/.test(H)) {
+          if (H.startsWith("Display") || H.startsWith("LoftCase") || H === "GradedCase" || H === "RegisterCase" || H === "Vault281" || /^WaxCase/.test(H)) {
             ue.renderOrder = 2;
             ue.material[4].depthWrite = true;
             ue.material[4].emissiveIntensity = .55
@@ -37846,8 +37857,8 @@ void main() {
       if (!Z.width || !Z.height) return null;
       b.x = (U - Z.left) / Z.width * 2 - 1, b.y = -((H - Z.top) / Z.height) * 2 + 1, Ii.setFromCamera(b, n);
       let V = [];
-      Kr.forEach(Ze => {
-        let pt = pe[Ze];
+      fxKeys319().forEach(Ze => {
+        let pt = fx319(Ze);
         if (!pt || !pt.visible || !pt.pips) return;   // r294: vault cards can be tapped too
         for (const pip of pt.pips) {
           if (pip.visible && pip.userData.cardId) V.push(pip);
@@ -37874,8 +37885,8 @@ void main() {
     function xe(U, H) {
       let Y = null,
         Z = 2.85;
-      if (Kr.forEach(ue => {
-          let Ce = pe[ue];
+      if (fxKeys319().forEach(ue => {
+          let Ce = fx319(ue);
           if (!Ce || !Ce.visible || ue === "Vault281") return;
           let Ze = Math.hypot(U - Ce.position.x, H - Ce.position.z);
           Ze < Z && (Z = Ze, Y = ue)
@@ -37891,7 +37902,7 @@ void main() {
     }
 
     function Be(U) {
-      let H = pe[U];
+      let H = fx319(U);
       return !H || !H.pips ? [] : H.pips.filter(Y => Y.visible && Y.userData.cardId).map(Y => ({
         shelfId: Y.userData.shelfId,
         slotIndex: Y.userData.slotIndex,
@@ -38672,6 +38683,9 @@ void main() {
       pickCustomer,
       nearStock: xe,
       shelfCards: Be,
+      // r319: the upstairs script registers the loft's fixtures ({ key: group with .pips }) and makes card pips.
+      loftFixtures319: map => { for (const k of Object.keys(loftFx319)) delete loftFx319[k]; Object.assign(loftFx319, map || {}); },
+      makePip319: (w, h, d, x, y, z, parent) => Xd(w, h, d, x, y, z, parent),
       setMailboxWaiting: yi,
       setMailboxOpen: bi,
       nearMailbox: L,
@@ -39269,9 +39283,20 @@ void main() {
         WaxCase2: n >= 1 ? 5 : 0,
         WaxCase3: n >= 2 ? 5 : 0,
         GradedCase: Df() ? 9 : 0,
-        RegisterCase: 6
+        RegisterCase: 6,
+        // r319: the loft is stocked like downstairs. Two shelves come with it, the display cases add glass cases.
+        LoftShelf1: nt("Upstairs") ? 28 : 0,
+        LoftShelf2: nt("Upstairs") ? 28 : 0,
+        LoftCase1: nt("Upstairs") && nt("LoftDisplays") ? 6 : 0,
+        LoftCase2: nt("Upstairs") && nt("LoftDisplays") ? 6 : 0,
+        LoftCase3: nt("Upstairs") && nt("LoftDisplays2") ? 6 : 0,
+        LoftCase4: nt("Upstairs") && nt("LoftDisplays2") ? 6 : 0
       }
     }
+    // r319: loft fixtures (LoftShelf1-2, LoftCase1-4). Downstairs fills first; the loft takes what's left in the back,
+    // straight away (staff don't carry boxes up the stairs), and only loft shoppers buy from it.
+    function isLoft319(k) { return typeof k === "string" && k.startsWith("Loft"); }
+    function loftSlots319() { const pl = fixturePlan(); return Object.keys(pl).filter(isLoft319).reduce((a, k) => a + pl[k], 0); }
 
     // r281: sealed product only goes in the sealed displays, and you can only stock as much as they hold
     // (1 case, then 2 at shop tier 2 and 3 at tier 3). Sealed kept in your collection doesn't count.
@@ -39560,7 +39585,8 @@ void main() {
       const shelves = shelfKeys.flatMap(k => (out[k] || []).filter(Boolean));
       const reg2 = (out.RegisterCase || []).filter(Boolean), gr2 = (out.GradedCase || []).filter(Boolean), wax2 = waxKeys.flatMap(k => (out[k] || []).filter(Boolean));
       const cases = Object.values(displayCards).flat();
-      const stocked = reg2.concat(gr2, cases, shelves, wax2), placed = new Set(stocked.map(c => c.id));
+      const loft = Object.keys(plan).filter(k => isLoft319(k) && plan[k]).flatMap(k => (out[k] || []).filter(Boolean));
+      const down = reg2.concat(gr2, cases, shelves, wax2), stocked = down.concat(loft), placed = new Set(stocked.map(c => c.id));
       return {
         cases,
         displayCards,
@@ -39570,6 +39596,8 @@ void main() {
         wax: wax2,
         slots: out,
         stocked,
+        down,
+        loft,
         back: t.filter(c => !placed.has(c.id))
       }
     }
@@ -39590,7 +39618,7 @@ void main() {
         res[k] = Array.from({ length: n }, (_, i) => {
           const id = old[i];
           if (id && byId.has(id) && !used.has(id)) { used.add(id); return id; }
-          return id === 0 && floorStaff ? 0 : null;   // 0 = a gap a customer left, waiting for staff
+          return id === 0 && floorStaff && !isLoft319(k) ? 0 : null;   // 0 = a gap a customer left, waiting for staff (r319: never in the loft)
         });
       }
       // r281: the register case shows the most valuable cards outside the vault. A clearly better card (10%+) moves
@@ -39617,7 +39645,22 @@ void main() {
         for (let i = 0; i < arr.length; i++) if (arr[i] === -1) arr[i] = null;
       };
       for (const [k, arr] of Object.entries(res)) fill(k, arr, nat[k] || []);
-      for (const [k, arr] of Object.entries(res).sort((x, y) => x[0].startsWith("Shelf") - y[0].startsWith("Shelf"))) fill(k, arr, t);
+      const rank319 = k => isLoft319(k) ? 2 : k.startsWith("Shelf") ? 1 : 0;   // r319: the loft gets what's left after downstairs
+      for (const [k, arr] of Object.entries(res).sort((x, y) => rank319(x[0]) - rank319(y[0]))) fill(k, arr, t);
+      // r319: downstairs comes first. An empty spot down there with nothing left in the back takes a card from the loft.
+      const loftKeys = Object.keys(res).filter(isLoft319);
+      const carried319 = loftKeys.length && le.loftCards318 ? new Set(le.loftCards318()) : new Set();
+      if (loftKeys.length) for (const [k, arr] of Object.entries(res)) {
+        if (isLoft319(k)) continue;
+        let keep = prom276(k);
+        for (let i = 0; i < arr.length; i++) {
+          if (arr[i] !== null) continue;
+          if (keep > 0) { keep--; continue; }
+          let moved = false;
+          for (const lk of loftKeys) { const la = res[lk], j = la.findIndex(id => id && !carried319.has(id) && slotFits270(k, byId.get(id))); if (j >= 0) { arr[i] = la[j]; la[j] = null; moved = true; break; } }
+          if (!moved) break;
+        }
+      }
       for (const k of Object.keys(S)) if (!res[k]) delete S[k];
       Object.assign(S, res);
       return res;
@@ -39625,6 +39668,8 @@ void main() {
     // Floor staff refill the gaps in one fixture (or anywhere when key is null) from cards waiting in the back.
     function fillHoles270(key, max = 99) {
       const st = es(), S = w.slots270 || {}, placed = new Set(st.stocked.map(c => c.id)), back = st.back.filter(c => !placed.has(c.id));
+      const carried319 = new Set(le.loftCards318 ? le.loftCards318() : []);
+      back.push(...st.loft.filter(c => !carried319.has(c.id)));   // r319: with the back empty, staff bring cards down from the loft
       let n = 0;
       for (const k of key ? [key] : Object.keys(S)) {
         const arr = S[k];
@@ -39636,6 +39681,8 @@ void main() {
           if (skip > 0) { skip--; continue; }
           const j = back.findIndex(c => slotFits270(k, c));
           if (j < 0) continue;
+          const from = window.__cstSlotOf270(back[j].id);
+          if (from && isLoft319(from.key)) S[from.key][from.index] = null;
           arr[i] = back[j].id; back.splice(j, 1); n++;
         }
       }
@@ -39646,7 +39693,7 @@ void main() {
     window.__cstHoles270 = () => {
       const S = w.slots270 || {}, keys = Object.keys(S).filter(k => Array.isArray(S[k]) && S[k].filter(x => x === 0).length > prom276(k) && !newFits276(k));
       if (!keys.length) return [];
-      const back = es().back;
+      const st = es(), back = st.back.concat(st.loft);   // r319: loft cards can come down to fill a gap
       return keys.filter(k => back.some(c => slotFits270(k, c)));
     };
     // A customer took a card off a fixture: leave its slot empty and redraw.
@@ -39824,6 +39871,9 @@ void main() {
       const now = performance.now();
       if (!stockRoomCache276 || now - stockRoomCache276.at > 500) stockRoomCache276 = { at: now, room: stockRoom276(free) };
       const room = stockRoomCache276.room, quiet = now - lastStock276 > 12000;
+      // r319: no open spot downstairs for them at all: they go into back stock now (and from there up to the loft),
+      // instead of waiting for a trip that can never start.
+      if (!room && free.length && stockRoom276(free) === 0) { free.forEach(c => delete c.unstocked268); stockRoomCache276 = null; Et(), Rt(); return { n: list.length - free.length, free: 0, room: 0, ready: false }; }
       return { n: list.length, free: free.length, room, ready: free.length > 0 && (room >= Math.min(4, free.length) || (room > 0 && quiet)), sealed: list.length && $e(list[0]) };
     };
     var stockRoomCache276 = null, lastStock276 = 0;
@@ -39831,7 +39881,7 @@ void main() {
       const S = w.slots270 || {};
       let room = 0;
       for (const [k, arr] of Object.entries(S)) {
-        if (!Array.isArray(arr)) continue;
+        if (!Array.isArray(arr) || isLoft319(k)) continue;
         const open = arr.filter(x => x === 0 || x === null).length - prom276(k);
         if (open > 0) room += Math.min(open, free.filter(c => slotFits270(k, c)).length);
       }
@@ -39853,7 +39903,7 @@ void main() {
       const S = w.slots270 || {};
       const cands = [];
       for (const [k, arr] of Object.entries(S)) {
-        if (!Array.isArray(arr)) continue;
+        if (!Array.isArray(arr) || isLoft319(k)) continue;
         const gaps = arr.filter(x => x === 0).length, free = gaps + arr.filter(x => x === null).length - (promised274[k] || 0);
         if (free <= 0) continue;
         const fit = list.filter(c => slotFits270(k, c)).length;
@@ -39861,7 +39911,7 @@ void main() {
         cands.push({ k, free, score: Math.min(free, fit) * 4 + gaps + Math.random() * 2 });
       }
       // r276: open spots that are all spoken for by boxes on their way: the rest wait for the next trip.
-      if (!cands.length && Object.entries(S).some(([k, arr]) => Array.isArray(arr) && arr.some(x => x === 0 || x === null) && list.some(c => slotFits270(k, c)))) return null;
+      if (!cands.length && Object.entries(S).some(([k, arr]) => Array.isArray(arr) && !isLoft319(k) && arr.some(x => x === 0 || x === null) && list.some(c => slotFits270(k, c)))) return null;
       if (!cands.length) {
         // Every fixture is full: the new cards just go into back stock, no trip needed.
         list.forEach(c => delete c.unstocked268);
@@ -39899,7 +39949,7 @@ void main() {
       else {
         // Shouldn't happen any more, but if the spot went anyway, use any other open spot the card fits.
         for (const [k, a] of Object.entries(S)) {
-          if (!Array.isArray(a) || !slotFits270(k, card)) continue;
+          if (!Array.isArray(a) || isLoft319(k) || !slotFits270(k, card)) continue;
           const zeros = a.filter(x => x === 0).length + a.filter(x => x === null).length;
           if (zeros <= (promised274[k] || 0)) continue;
           const j = freeSlot276(a);
@@ -40394,7 +40444,8 @@ void main() {
       if (w.dayClosed || w.storeClosing) return;
       if (le.holdup299 && le.holdup299()) return;
       let {
-        stocked: t,
+        down: t,
+        loft: loftCards319,
         displayCards,
         wax: i,
         graded: g,
@@ -40432,7 +40483,7 @@ void main() {
       if (nt("Upstairs") && le.loftCards318 && window.Upstairs?.debug?.ext?.() && Math.random() < .6) {
         const up = le.loftCards318().length, due = Math.floor(ia() * loftPerDay318()) + 1;
         if (up < 3 && loftDay318().sold + up < due) {
-          const pool = loftPool318().filter(c => !n.goldPlusOrGraded || u1(c));
+          const pool = loftPool318(loftCards319).filter(c => !n.goldPlusOrGraded || u1(c));
           if (pool.length) {
             const card = pool[Math.floor(Math.random() * pool.length)], l = le.spawnCustomer("Loft318");
             if (l) {
@@ -40528,7 +40579,7 @@ void main() {
       if (l && !l.payload && le.retarget270) {
         // r271: browsers who aren't buying wander to a quiet, stocked fixture instead of all crowding one shelf.
         const st = es(), opts = [];
-        for (const [k, arr] of Object.entries(st.slots || {})) arr.forEach((c2, i) => { if (c2) opts.push([k, i]); });
+        for (const [k, arr] of Object.entries(st.slots || {})) if (!isLoft319(k)) arr.forEach((c2, i) => { if (c2) opts.push([k, i]); });
         if (opts.length) {
           const wts = opts.map(([k]) => 1 / (1 + 3 * (crowd[k] || 0)));
           let x = Math.random() * wts.reduce((a, b) => a + b, 0), pick = opts[0];
@@ -41420,8 +41471,11 @@ void main() {
       const market = wt(job.card);
       const ceiling = sg(job.card, displayed, type);
       customerProfile(npc, type);
-      if (npc.isVIP && !npc.vipTalked) return { mode: "vip", asking, type };
-      const pop = popScale293();   // r293: fewer haggle / trade / coin-flip pop-ups as the shop grows
+      // r320: while you have a menu open (collection, shop sheet, a card) or after a question window was lost,
+      // customers just pay: no VIP talk, coin flip, trade or haggle to interrupt you.
+      const quiet = npc.noTalk319 || !!Vt || !!document.querySelector(".overlay.show");
+      if (npc.isVIP && !npc.vipTalked && !quiet) return { mode: "vip", asking, type };
+      const pop = quiet ? 0 : popScale293();   // r293: fewer haggle / trade / coin-flip pop-ups as the shop grows
       if (!$e(job.card) && market >= 25 && npc.wallet >= asking * 1.35 && Math.random() < .09 * pop) return { mode: "coin", asking, type };
       const tradeScale = market < 10 ? 0 : market < 25 ? .10 : market < 75 ? .55 : market < 250 ? 1 : 1.35;
       if (!$e(job.card) && npc.tradeCards.length && Math.random() < Math.min(.55, (type.tradeChance || 0) * .85 * tradeScale) * pop) {
@@ -41437,6 +41491,9 @@ void main() {
       return price >= market * .85 ? { mode: "buy", price } : null;
     }
 
+    // r320: the world calls this when a customer has stood at the till on hold with no question window open (it was
+    // closed or replaced some other way): they just pay, so the line keeps moving.
+    window.__cstUnstick320 = npc => { if (!npc || npc.checkoutDone) return; npc.noTalk319 = true; npc.vipTalked = true; npc.checkoutPlan = null; Sg(npc); };
     function Sg(npc) {
       const job = npc.payload;
       const plan = npc.checkoutPlan || checkoutPlan(npc);
@@ -42442,12 +42499,13 @@ void main() {
       let {
         stocked: t,
         cases: e,
+        loft: loft319,
         back: i
       } = es(), n =
         '<div class="sheet-head"><h2>Shop inventory</h2><button class="close-btn" data-close="shop">Close</button></div>',
         s = ws();
-      n += '<p class="hint">Stocked ' + t.length + " / " + (ff() + su() + fu() + (Df() ? 9 : 0)) +
-        " display slots (" + su() + " in cases). Backroom " + So() + " / " + s.cards + " cards, " + Hr() + " / " +
+      n += '<p class="hint">Stocked ' + t.length + " / " + (ff() + su() + fu() + (Df() ? 9 : 0) + loftSlots319()) +
+        " display slots (" + su() + " in cases" + (loftSlots319() ? ", " + loft319.length + " / " + loftSlots319() + " upstairs in the loft" : "") + "). Backroom " + So() + " / " + s.cards + " cards, " + Hr() + " / " +
         s.sealed + " sealed. Sealed displays " + sealedStocked281() + " / " + sealedCap281() + ". Satisfaction " + satisfaction().toFixed(0) + " · " + satisfactionLabel() +
         ".</p>", w.shop.length || (n +=
           '<p class="hint">Stock cards from pack openings, or move some from your collection.</p>');
@@ -42490,7 +42548,8 @@ void main() {
           '<div class="muted" style="margin-top:-6px;margin-bottom:6px">Taken off the shelf <button class="mini" data-restock="' +
           l.id + '">Put back</button></div>' : gradedOnDisplay ? n +=
           '<div class="muted" style="margin-top:-6px;margin-bottom:6px">In graded card display</div>' : c ?
-          n += '<div class="muted" style="margin-top:-6px;margin-bottom:6px">In a display case</div>' : u && (
+          n += '<div class="muted" style="margin-top:-6px;margin-bottom:6px">In a display case</div>' : loft319.some(h => h.id === l.id) ?
+          n += '<div class="muted" style="margin-top:-6px;margin-bottom:6px">Upstairs in the loft</div>' : u && (
             n +=
             '<div class="muted" style="margin-top:-6px;margin-bottom:6px">In the back \u2014 not for sale until you have a free slot</div>'
             )
@@ -43151,15 +43210,13 @@ void main() {
       if (!u.Upstairs) return 0;
       return (u.LoftDisplays2 ? 18 : u.LoftDisplays ? 10 : 6) * (.6 + .6 * comfort236());
     }
-    // Extra stock: cards in the shop that aren't on display downstairs, the vault or held back, and that no loft
-    // shopper is already carrying.
-    function loftPool318() {
+    // r319: the cards on the loft's shelves and cases that no loft shopper is already carrying.
+    function loftPool318(list) {
       if (!Array.isArray(w.shop)) return [];
-      const shown = new Set(es().stocked.map(c => c && c.id)), vaulted = vaultIds281(), held = window.__cstHeld270;
-      const carried = new Set(le.loftCards318 ? le.loftCards318() : []);
-      const staffed = nt("Staff2") || nt("Staff4") || nt("Staff5") || nt("Staff6");
-      return w.shop.filter(c => c && !vaulted.has(c.id) && !c.heldBack && !(c.unstocked268 && staffed) && !shown.has(c.id) && !Pf(c) && !(held && held.has(c.id)) && !carried.has(c.id));
+      const held = window.__cstHeld270, carried = new Set(le.loftCards318 ? le.loftCards318() : []);
+      return (list || es().loft).filter(c => c && w.shop.includes(c) && !Pf(c) && !(held && held.has(c.id)) && !carried.has(c.id));
     }
+    window.__cstLoftSlots319 = () => { const st = es(); return Object.fromEntries(Object.keys(st.slots).filter(isLoft319).map(k => [k, st.slots[k].map(c => c ? c.id : null)])); };
     function loftCount318(price) {
       const L = loftDay318();
       L.sold++;
@@ -54487,22 +54544,34 @@ void main() {
     }
     // --- display cases, pack shelves and the loft register
     const packCols = ["#e74c3c", "#3498db", "#f1c40f", "#2ecc71", "#9b59b6", "#e67e22", "#1abc9c", "#ff4fa3"];
-    function displayCase(cx, cz, gold) {
+    // r319: the loft's shelves and cases hold real cards from your shop stock (card pips like downstairs, filled by
+    // the main script's slot plan as LoftShelf1-2 and LoftCase1-4).
+    const fx = {};
+    const pipsFor = (key, grp) => { grp.pips = []; grp.userData.loft319 = key; fx[key] = grp; return grp; };
+    function displayCase(cx, cz, gold, key) {
       box(g, cx, .45, cz, 2.2, .9, .9, gold ? "#3a2a12" : "#3b2a22");
       box(g, cx, .91, cz, 2.24, .03, .94, gold ? "#f6c453" : "#c9b48f");
-      const top = new T.Mesh(new T.BoxGeometry(2.1, .5, .8), glass); top.position.set(cx, 1.17, cz); g.add(top);
-      for (let i = 0; i < 6; i++) box(g, cx - .8 + (i % 3) * .8 + (i > 2 ? .2 : 0), .945, cz - .18 + (i > 2 ? .36 : 0), .32, .02, .44, gold ? "#ffe39a" : packCols[(i * 3 + Math.round(cx)) & 7], true);
+      const top = new T.Mesh(new T.BoxGeometry(2.1, .5, .8), glass); top.position.set(cx, 1.17, cz); top.renderOrder = 3; g.add(top);
+      const cg = pipsFor(key, new T.Group()); cg.position.set(cx, 0, cz); g.add(cg);
+      for (let i = 0; i < 6; i++) {
+        box(g, cx - .7 + (i % 3) * .7, .935, cz - .19 + (i > 2 ? .38 : 0), .34, .02, .34, gold ? "#ffe39a" : "#2a2440");
+        const pip = B.le.makePip319 ? B.le.makePip319(.22, .31, .012, -.7 + (i % 3) * .7, .952, -.19 + (i > 2 ? .38 : 0), cg) : null;
+        if (pip) { pip.rotation.x = -Math.PI / 2; cg.pips.push(pip); }
+      }
       box(g, cx, 1.43, cz, 2.12, .02, .82, "#e8f6ff");
       solids.push([cx - 1.15, cx + 1.15, cz - .5, cz + .5]);
       st.cases.push([cx, cz]);
       shoppers.push({ x: cx + (Math.round(cx * 7) % 2 ? .4 : -.4), z: cz + 1.0, ry: Math.PI, seated: false });
     }
-    function packShelf(sx, sz) {
-      const c = new T.Group(); c.position.set(sx, 0, sz); c.rotation.y = Math.PI / 2; g.add(c);
+    function packShelf(sx, sz, key) {
+      const c = pipsFor(key, new T.Group()); c.position.set(sx, 0, sz); c.rotation.y = Math.PI / 2; g.add(c);
       box(c, 0, 1.05, -.05, 2.4, 2.1, .1, "#5b3f2b");
       for (let r = 0; r < 4; r++) {
         box(c, 0, .3 + r * .5, .12, 2.4, .05, .45, "#7a5a3c");
-        for (let k = 0; k < 7; k++) box(c, -1.0 + k * .33, .5 + r * .5, .12, .24, .34, .08, packCols[(k + r * 3) & 7]);
+        for (let k = 0; k < 7; k++) {
+          const pip = B.le.makePip319 ? B.le.makePip319(.26, .36, .015, -1.0 + k * .33, .51 + (3 - r) * .5, .14, c) : null;
+          if (pip) { pip.rotation.x = -.14; c.pips.push(pip); }
+        }
       }
       for (const e of [-1.18, 1.18]) box(c, e, 1.05, .12, .05, 2.1, .5, "#5b3f2b");
       solids.push([sx - .45, sx + .45, sz - 1.25, sz + 1.25]);
@@ -54511,14 +54580,14 @@ void main() {
     // r318: the loft comes with two stock shelves; the register is its own upgrade (it used to come with the cases).
     st.shelves = [];
     if (has("Upstairs")) {
-      packShelf(x0 - W2 + .45, z0 - 5.2);
-      packShelf(x0 - W2 + .45, z0 - 2.3);
+      packShelf(x0 - W2 + .45, z0 - 5.2, "LoftShelf1");
+      packShelf(x0 - W2 + .45, z0 - 2.3, "LoftShelf2");
       st.shelves.push([x0 - W2 + 1.6, z0 - 5.2], [x0 - W2 + 1.6, z0 - 2.3]);
     }
     if (has("LoftDisplays")) {
-      displayCase(x0 - 2.4, z0 + 4);
-      displayCase(x0 + 1.0, z0 + 4);
-      if (has("LoftDisplays2")) { displayCase(x0 - 5.6, z0 + 5.6); displayCase(x0 + 3.4, z0 + 5.4, true); }
+      displayCase(x0 - 2.4, z0 + 4, false, "LoftCase1");
+      displayCase(x0 + 1.0, z0 + 4, false, "LoftCase2");
+      if (has("LoftDisplays2")) { displayCase(x0 - 5.6, z0 + 5.6, false, "LoftCase3"); displayCase(x0 + 3.4, z0 + 5.4, true, "LoftCase4"); }
     }
     if (has("LoftRegister")) {
       // loft register in the back-right corner
@@ -54650,9 +54719,11 @@ void main() {
     g.add(lamp, lamp2);
     B.le.scene.add(g);
     st.room = g;
+    if (B.le.loftFixtures319) { B.le.loftFixtures319(fx); try { B.hud(); } catch (e) {} }
   }
   function dropRoom() {
     if (!st.room) return;
+    if (B.le.loftFixtures319) B.le.loftFixtures319({});
     B.le.scene.remove(st.room);
     st.room.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.map) { o.material.map.dispose(); o.material.dispose(); } });
     st.room = null;
@@ -54723,10 +54794,10 @@ void main() {
   function loftText() {
     const L = window.__cstLoft?.();
     if (!L) return "";
-    return "Loft sales today: " + L.sold + (L.sold === 1 ? " card" : " cards") + " · $" + (L.total || 0).toFixed(2) + ". Shoppers come up here for stock that isn't on display downstairs, about " + L.perDay + " a day" +
+    return "Loft sales today: " + L.sold + (L.sold === 1 ? " card" : " cards") + " · $" + (L.total || 0).toFixed(2) + ". Shoppers come up to shop these shelves and cases, about " + L.perDay + " a day" +
       (L.upNow ? " (" + L.upNow + " on the way now)" : "") + ". " +
       (L.register ? "They pay at the loft register. " : "They carry their card back down and pay at your register (buy a Loft register so they can pay up here). ") +
-      (L.waiting ? L.waiting + " extra " + (L.waiting === 1 ? "item is" : "items are") + " in stock for them." : "Nothing extra in stock right now: buy more than your downstairs displays hold.");
+      (L.waiting ? L.waiting + (L.waiting === 1 ? " card is" : " cards are") + " on display up here." : "The loft shelves are empty: they fill with stock once downstairs is full.");
   }
   const SONGS = ["Rainy Day Pull Rate", "Mint Condition Blues", "Holo Heart", "Booster Box Boogie", "Sleeve It Up", "One of One", "Graded Ten (Acoustic)"];
   const SNACKS = ["a pretzel", "nachos", "a slushie", "a hot dog", "popcorn", "a cookie", "an iced coffee"];
