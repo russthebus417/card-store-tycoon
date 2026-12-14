@@ -672,7 +672,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.14-r323</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.14-r324</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -64143,6 +64143,17 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
           g.strokeStyle = "#ffd76a"; g.lineWidth = 2;
           g.beginPath(); g.arc(LX(pk.cx), LY(pk.cz), 6 * sc, 0, Math.PI * 2); g.stroke();
         }
+        // r324: cave mouths you've seen
+        for (const door of world.caveDoors || []) {
+          if (door.area !== info || !seenAt(door.x, door.z)) continue;
+          g.save(); g.translate(LX(door.x + door.side * 1.5), LY(door.z)); g.rotate(-P.ang);
+          g.font = "900 " + Math.max(12, 5 * sc) + "px system-ui"; g.textAlign = "center"; g.textBaseline = "middle";
+          g.fillText("⛰", 0, 0);
+          g.fillStyle = q.flags["cave:" + door.key + ":chest"] ? "#9a9aa8" : "#ffd76a"; g.font = "700 10px system-ui";
+          g.textAlign = door.side > 0 ? "right" : "left";
+          g.fillText(door.cave.name, door.side > 0 ? -9 * sc : 9 * sc, 0);
+          g.restore();
+        }
         // r308: blocked trails you've seen (a square in the power's type colour; hollow once cleared)
         for (const blk of info.powerBlocks || []) {
           if (!seenAt(blk.x, blk.z)) continue;
@@ -70130,6 +70141,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
         { h: "Off the path", p: [
           "Look for <b>gaps in the tree lines</b>: short trails lead to hidden places (a quiet pool, old ruins, an overlook, a den or a hollow of rare grass). Finding one pays Wellshards.",
           "Some routes have <b>sealed caches</b> behind brambles, boulders and stranger things. Each one opens once you hold the right sigil.",
+          "<b>Caves:</b> every landmark on the main road (Hollowroot Wood, Brinelight Cove, Cinderglass Caldera, Echoing Quarry, Skyreach Meadow and the Mirrorfen) has a cave mouth in the rocks at its edge, with a signpost on the path beside it. Inside are two puzzle chambers (push boulders, turn mirrors, light braziers or pull levers) and the Heart, where a guardian keeps a treasure chest. Keeper › Map marks caves you've seen with ⛰.",
           "<b>Field powers:</b> every route and landmark has one trail blocked by something only a creature can clear. A creature of the right type on your team can clear it once you hold that type's sigil. Grove: <b>Vinecut</b> (thorns). Tide: <b>Wave Ride</b> (rushing water). Ember: <b>Kindle</b> (dark tunnels). Stone: <b>Rock Smash</b> (boulders). Gale: <b>Glide</b> (deep gaps). Dusk: <b>Veilpart</b> (shadow veils, only at night).",
           "<b>Treasure maps</b> turn up in glints, fruit trees, bottles on the docks, bookshelves and hidden chests. Each is a sketch of a real route with an X and a riddle (\"Stand by the fishing dock and walk about 9 paces north-east\"). Look at it in Keeper › Bag, go there, and use <b>Dig here</b>. Your lead sniffs when you're close. You can carry " + TMAP_MAX + " at once.",
           "Behind each blocked trail is a secret clearing with a hidden chest and rare grass. Early routes mostly hold powers you'll only get later, so come back once you have more sigils. Keeper › Map marks the blocked trails you've seen with a coloured square, and an empty square once you've cleared it.",
@@ -70861,6 +70873,9 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     // Sealed caches your sigils can open now.
     const caches = AREAS.filter(a => !a.side && a.kind === "route" && a.route.feat?.cache && q.sigils.includes(a.route.feat.cache - 1) && !q.flags["cache:" + a.key + "-cache0"] && areaReachable(a));
     if (caches.length) out.push({ key: "cache", town: null, text: "Sealed cache" + (caches.length > 1 ? "s" : "") + " your sigils can open: " + caches.map(a => a.name.replace(/^Route \d+ · /, "")).join(", ") + "." });
+    // r324: caves at landmarks you can reach whose treasure is still waiting.
+    const caves = AREAS.filter(a => !a.side && CAVES[a.key] && !q.flags["cave:" + a.key + ":chest"] && areaReachable(a));
+    if (caves.length) out.push({ key: "caves", town: null, text: "Cave" + (caves.length > 1 ? "s" : "") + " to explore: " + caves.map(a => CAVES[a.key].name + " (" + a.name + ")").join(", ") + ". Look for the signpost by the path." });
     // The rival.
     const rc = rivalCurrent();
     if (rc >= 0) { const a = AREAS.find(x => x.key === RIVAL_MEETS[rc].area); if (a) out.push({ key: "rival:" + rc, town: null, text: RIVAL + " is waiting for you on " + a.name + "." }); }
@@ -72486,15 +72501,27 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     info.branches.push({ side, z: bz });
     keepClear.push([side * (half - 2.5), bz, 3, 3.2]);
     const rockC = theme.rock || "#7a7266";
-    for (const [dx, dz, s, h] of [[2.2, 0, 3.6, 4.4], [3.4, -3, 3, 3.6], [3.4, 3, 3, 3.8], [5.5, 0, 3.6, 5.2], [1.6, -3.8, 2, 2.4], [1.6, 3.8, 2, 2.6], [5, -4.6, 2.6, 3], [5, 4.6, 2.6, 3.2]])
+    for (const [dx, dz, s, h] of [[3.4, -3, 3, 3.6], [3.4, 3, 3, 3.8], [5.5, 0, 3.6, 5.2], [1.6, -3.8, 2, 2.4], [1.6, 3.8, 2, 2.6], [5, -4.6, 2.6, 3], [5, 4.6, 2.6, 3.2]])
       put(lit, G.rock, side * (half + dx), h * .42, bz + dz, s, h, s * .95, shade(rockC, (dx * 7 + dz) % 1 * .06 - .03), dx + dz);
     // the dark opening, a lintel stone and glowing crystals either side
-    cube(lit, side * (half + .45), 1.15, bz, .3, 2.3, 2.1, "#08080a");
-    put(lit, G.rock, side * (half + .5), 2.5, bz, .7, .5, 1.8, shade(rockC, -.06));
+    // r324: the opening used to sit inside the front boulder, so the cave looked like a plain rock pile.
+    // Now it stands in front of the rocks, framed by two standing stones and a lintel, with a name plate.
+    cube(lit, side * (half + .9), 1.3, bz, 2.2, 2.6, 2.4, "#08080a");
+    cube(lit, side * (half + 1.1), 3.1, bz, 2.6, 1.2, 3.4, shade(rockC, -.04));
+    for (const s of [-1, 1]) cube(lit, side * (half - .25), 1.35, bz + s * 1.35, .55, 2.7, .45, shade(rockC, -.02));
+    cube(lit, side * (half - .25), 2.85, bz, .65, .5, 3.2, shade(rockC, -.08));
     for (const s of [-1, 1]) {
-      put(glow, G.cone6, side * (half + .2), .35, bz + s * 1.45, .16, .7, .16, C.glow, s * .4, 0, s * .25);
-      put(glow, G.cone6, side * (half + .4), .25, bz + s * 1.75, .1, .45, .1, C.glow, 0, 0, -s * .3);
+      put(glow, G.cone6, side * (half - .6), .35, bz + s * 1.75, .16, .7, .16, C.glow, s * .4, 0, s * .25);
+      put(glow, G.cone6, side * (half - .5), .25, bz + s * 2.05, .1, .45, .1, C.glow, 0, 0, -s * .3);
+      put(glow, G.cone6, side * (half - .55), 2.2, bz + s * 1.35, .12, .4, .12, C.glow, 0, 0, s * .5);
     }
+    const plate = textPlane(C.name, { pw: 2.8, ph: .5, bg: "#2b2340", edge: C.glow, color: "#ffe9b0" });
+    plate.position.set(side * (half - .62), 3.45, bz);
+    plate.rotation.y = -side * Math.PI / 2;
+    info.group.add(plate);
+    // A signpost by the path so you can't walk past it.
+    const sz = bz + 5, spx = (info.pathX ? info.pathX(sz) : 0) + side * 2.6;
+    if (Math.abs(spx) < half - 3) sign(info, C.name + "\nCave · " + (side > 0 ? "east" : "west") + " side", spx, sz, Math.PI);
     put(lit, G.box, side * (half - .6), .02, bz, 2.4, .04, 2.2, shade(area.path, -.04));
     solid(side * (half + 2), bz, 1.8, 3.4);
     const door = { x: side * (half - .9), z: bz, area: info, key: area.key, cave: C, side, ang: side > 0 ? Math.PI : 0 };
