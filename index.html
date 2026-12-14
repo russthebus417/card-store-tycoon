@@ -12585,12 +12585,12 @@ window.CSTSlots = (() => {
       t.save(); t.translate(0, dy); t.beginPath(); t.rect(0, 0, fw, fh); t.clip(); face(fw, fh); t.restore();
       t.save(); t.beginPath(); t.moveTo(0, dy); t.lineTo(dx, 0); t.lineTo(fw + dx, 0); t.lineTo(fw, dy); t.closePath(); t.clip();
       t.fillStyle = mid; t.fillRect(0, 0, fw + dx, dy); t.restore();
-      t.save(); t.transform(1, 0, -1, 1, dy, 0); t.fillStyle = dark; t.font = "900 12px system-ui"; t.textAlign = "center";
-      t.fillText("WILDBOUND · " + pk.name.toUpperCase(), (fw + dx) / 2 - 4, 23, fw - 10); t.restore();
+      t.save(); t.fillStyle = dark; t.font = "900 12px system-ui"; t.textAlign = "center"; t.textBaseline = "middle";
+      t.fillText("WILDBOUND · " + pk.name.toUpperCase(), (fw + dx) / 2, dy / 2 + 1, fw - 40); t.restore();
       t.save(); t.beginPath(); t.moveTo(fw, dy); t.lineTo(fw + dx, 0); t.lineTo(fw + dx, fh); t.lineTo(fw, fh + dy); t.closePath(); t.clip();
       t.fillStyle = dark; t.fillRect(fw, 0, dx, fh + dy); t.fillStyle = "rgba(255,255,255,.12)"; t.fillRect(fw, 0, dx, fh + dy);
-      t.translate(fw + dx / 2, (fh + dy) / 2 + 4); t.transform(1, -1, 0, 1, 0, 0); t.rotate(-Math.PI / 2);
-      t.fillStyle = light; t.font = "900 11px system-ui"; t.textAlign = "center"; t.fillText("24 PACKS · LUMEN REACH", 0, 4, fh - 30);
+      t.translate(fw + dx / 2, (fh + dy) / 2); t.rotate(-Math.PI / 2);
+      t.fillStyle = light; t.font = "900 11px system-ui"; t.textAlign = "center"; t.textBaseline = "middle"; t.fillText("24 PACKS · LUMEN REACH", 0, 0, fh - 40);
       t.restore();
     }
     t.restore();
