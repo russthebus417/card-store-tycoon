@@ -672,7 +672,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.14-r332</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.14-r333</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -13416,6 +13416,8 @@ window.CSTSlots = (() => {
       cost: Math.round(16.9 * 24 * .9 * 100) / 100, wildbound: true, wave: key, bulkDiscount: .1, bundleBase: pack.id }];
   });
   const reachOpen332 = () => !!(window.Wildbound && window.Wildbound.waveOpen && window.Wildbound.waveOpen());
+  // r333: the Wilds sets wildsQuest.flags["reach:open"] the first time you walk into the Lumen Reach.
+  window.__cstWaveOpen = () => { try { const sv = window.__wildsBridge && window.__wildsBridge.w; return !!(sv && sv.wildsQuest && sv.wildsQuest.flags && sv.wildsQuest.flags["reach:open"]); } catch (e) { return false; } };
   var _g, Ri, t0, Fo, np, Zu, n0, r0, f0, Ho = Ei(() => {
     Ts();
     registerExclusiveInserts();
@@ -45915,7 +45917,8 @@ void main() {
         sport: ripProduct.sport,
         name: ripProduct.wildbound ? ripProduct.name : 'Single Pack',
         cards: Math.min(ripSize, Ms.length - Es),
-        wellArt: Math.floor(Math.random() * 3)
+        wellArt: Math.floor(Math.random() * 3),
+        wave: ripProduct.wave, packId: ripProduct.wave ? ripProduct.id : undefined
       }, 150, 210);
       z('revealTitle').textContent = 'Pack ' + (pack + 1) + ' / ' + Math.ceil(Ms.length / ripSize);
       z('cardRow').innerHTML = '<div class="rip-wrapper" id="ripWrapper"><img class="rip-top" src="' + art +
@@ -61588,11 +61591,93 @@ void main() {
           trainers: [{ name: "Lamplighter Hesper", fams: ["Dusk", "Gale"], size: 5, lv: [38, 40] }, { name: "Tide-reader Morrow", fams: ["Tide", "Dusk"], size: 5, lv: [40, 42] }],
           feat: { berries: 3, trees: 2, glints: 4, ponds: 1 } }] }
   );
+  // r333: the Lumen Reach. Four Wells of their own, east of Aurora Summit, one for each Lumen Reach pack (Briar Bloom,
+  // Cinder Crest, Tidal Veil, Dusk Choir). Each town is its own road (a route, then the town) chained to the one
+  // before it (fromArea + fromSide: the gate stands in the previous town), and each road stays shut until the town
+  // before it has given up its sigil (lock.flag "reach:<n>"). Their creatures are wave 2 (route.wave: only wave
+  // creatures in the grass, on the trainers' teams and at the Mart). Reach sigils live in q.flags["reach:<n>"], not
+  // q.sigils, which stays the six Wells. Crownmorrow's shrine needs all six sigils and all four Reach sigils.
+  // To add a town later: push another road with fromArea = the last town's key, fromSide: true, reach: next n,
+  // and a town with warden + keepers (REACH_SIGILS gets its sigil name).
+  const reachGuard = (name, prev, sigil, next) => ({ kind: "guard", flag: "reach:" + prev, need: "the " + sigil + " (" + next + ")", guard: name,
+    say: ["The road on is shut while the " + sigil.replace(" Sigil", "") + " Well is unsettled.", "Win the " + sigil + " at the Well here and I'll let you through."],
+    open: ["You've got the " + sigil + ". The road's yours."] });
+  SIDE_ROADS.push(
+    { key: "briarlume", from: 6, dir: 1, gateDz: 14, branch: true, reach: 0,
+      lock: { kind: "guard", sigils: 6, guard: "Reach Warden Ilsabet",
+        say: ["Past this arch lies the Lumen Reach: four Wells of its own, and creatures you won't find anywhere else.", "It only opens for keepers holding all six sigils."],
+        open: ["Six sigils. Then the Reach will have you.", "When the Long Still broke, Aurora's light spilled east over this ridge and woke a whole country nobody had mapped. Four new Wells came up with it: Briar, Cinder, Veil and Choir.",
+          "The shrine behind you feels them. Crownmorrow won't come to anyone who hasn't won all four of their sigils as well as your six.",
+          "The Reach creatures are new to the world, too. Once you've walked in, the card shops will start selling their packs."] },
+      route: { key: "route27", packs: ["briar"], name: "Route 27 · Lumenbloom Trail", families: ["Grove", "Gale", "Stone"], lv: [44, 48], tiers: ["C", "U", "R"], wave: true,
+        ground: "#73b05a", path: "#d6c48c", theme: "grove", sky: "#b4e6c4", fog: "#bfe6cc",
+        trainers: [{ name: "Petal-picker Juniper", fams: ["Grove", "Gale"], size: 4, lv: [44, 46] }, { name: "Orchard Hand Barley", fams: ["Grove"], size: 4, lv: [45, 47] },
+          { name: "Bridge-mender Ossory", fams: ["Stone", "Grove"], size: 5, lv: [46, 48] }],
+        feat: { berries: 4, trees: 3, glints: 3, ponds: 1 } },
+      town: { key: "briarlume", name: "Briarlume", family: "Grove", theme: "grove", reach: 0, pack: "briar", song: "briarlume",
+        ground: "#6aa854", path: "#d9c690", roof: "#8a3f5a", wall: "#f5ead2", sky: "#b0e2c0", fog: "#bde3c8",
+        blurb: "A garden town under glowing briar arches, the first of the Lumen Reach. Its Briar Well bloomed out of the ground the night the Long Still broke.",
+        folk: [["Gardener Wisteria", "Every flower in Briarlume glows a little after dark. We don't use lanterns here, we just plant more roses."],
+          ["Little Clover", "I saw a Mawvine yawn once. You could fit a whole picnic in there. Not that I'd try."]],
+        warden: { name: "Warden Thessaly", title: "Keeper of the Briar Well", coat: "#8a3f5a", team: [206, 204, 209, 197, 210, 198], levels: [46, 47, 47, 48, 49, 50],
+          hello: ["The Briar Well is young, keeper. Younger than you.", "But briars grow fast, and they don't let go. Let's see how you fare in the thicket."],
+          lose: "You cut a clean path. Take the Bloom Sigil.", story: "The Reach is new, but its Wells remember the old ones. Each of us feels the shrine at the summit like a second heartbeat." },
+        keepers: [{ name: "Keeper Rosalind", team: [200, 202, 208, 201], levels: [45, 45, 46, 46] }, { name: "Keeper Fennel", team: [211, 203, 205, 199], levels: [45, 46, 46, 47] }] } },
+    { key: "kilnhaven", from: 6, fromArea: "briarlume", fromSide: true, dir: -1, gateDz: -18, branch: true, reach: 1,
+      lock: reachGuard("Kiln-runner Tobias", 0, "Bloom Sigil", "Warden Thessaly in Briarlume"),
+      route: { key: "route28", packs: ["cinder"], name: "Route 28 · Cinderglow Rise", families: ["Ember", "Stone", "Gale"], lv: [47, 51], tiers: ["C", "U", "R"], wave: true,
+        ground: "#8c6a4e", path: "#d0a070", theme: "ember", sky: "#f2c6a0", fog: "#e8c2a2",
+        trainers: [{ name: "Potter Agatha", fams: ["Ember", "Stone"], size: 4, lv: [47, 49] }, { name: "Juggler Pip", fams: ["Ember"], size: 5, lv: [48, 50] },
+          { name: "Balloonist Cass", fams: ["Gale", "Ember"], size: 5, lv: [49, 51] }],
+        feat: { berries: 2, trees: 1, glints: 3, crystals: 3 } },
+      town: { key: "kilnhaven", name: "Kilnhaven", family: "Ember", theme: "ember", reach: 1, pack: "cinder", song: "kilnhaven",
+        ground: "#86664e", path: "#cca277", roof: "#a3462a", wall: "#f0dcc0", sky: "#f0c09a", fog: "#e6bd9c",
+        blurb: "A potters' town built around a ring of great kilns that never go out. The Cinder Well burns at the bottom of the oldest one.",
+        folk: [["Glazier Umber", "Every pot in Kilnhaven is fired in Cinder Well heat. They ring like bells when you tap them."],
+          ["Chimney Sweep Dot", "A Kettlerage got into the bakery last week. Best bread we ever made. Nobody could get near it for an hour."]],
+        warden: { name: "Warden Corvane", title: "Keeper of the Cinder Well", coat: "#a3462a", team: [224, 215, 216, 225, 214, 219], levels: [49, 50, 50, 51, 52, 53],
+          hello: ["Clay goes into the kiln soft and comes out hard. Keepers too.", "Let's fire you and see if you crack."],
+          lose: "Not a crack on you. The Crest Sigil is yours.", story: "Two Reach Wells down. The kilns burned brighter the moment you won. Veilport, down the next road, has been waiting." },
+        keepers: [{ name: "Keeper Ashby", team: [218, 221, 223, 226], levels: [48, 48, 49, 49] }, { name: "Keeper Marigold", team: [213, 212, 222, 220], levels: [48, 49, 49, 50] }] } },
+    { key: "veilport", from: 6, fromArea: "kilnhaven", fromSide: true, dir: 1, gateDz: -18, branch: true, reach: 2,
+      lock: reachGuard("Dock-warden Peregrine", 1, "Crest Sigil", "Warden Corvane in Kilnhaven"),
+      route: { key: "route29", packs: ["tidal"], name: "Route 29 · Glassreef Strand", families: ["Tide", "Stone", "Gale"], lv: [50, 54], tiers: ["C", "U", "R"], wave: true,
+        ground: "#c8c08e", path: "#ece0b4", theme: "coast", sky: "#a6dcef", fog: "#c0e4ee",
+        trainers: [{ name: "Pearl-diver Nerys", fams: ["Tide"], size: 5, lv: [50, 52] }, { name: "Sandcastle Champ Ollie", fams: ["Stone", "Tide"], size: 5, lv: [51, 53] },
+          { name: "Kite-surfer Zephyr", fams: ["Gale", "Tide"], size: 5, lv: [52, 54] }],
+        feat: { berries: 2, trees: 1, glints: 4, ponds: 2, crystals: 1 } },
+      town: { key: "veilport", name: "Veilport", family: "Tide", theme: "coast", reach: 2, pack: "tidal", song: "veilport",
+        ground: "#c2b78a", path: "#eadfb4", roof: "#2a5f8f", wall: "#f4f1e6", sky: "#a2d8ee", fog: "#bfe2ee",
+        blurb: "A harbour on a glassy lagoon where the water glows at night. The Veil Well sits under the lighthouse, half in the sea.",
+        folk: [["Lamp-keeper Ines", "On calm nights the whole lagoon lights up like the sky fell in. That's the Veil Well breathing."],
+          ["Sailor Bram", "Saw a Starswell surface off the point last spring. Thought it was an island until it blinked."]],
+        warden: { name: "Warden Maelis", title: "Keeper of the Veil Well", coat: "#2a5f8f", team: [248, 251, 250, 245, 256, 244], levels: [52, 53, 53, 54, 55, 56],
+          hello: ["The tide here comes in under a veil of light. You never see the wave that takes you.", "Shall we find out how well you swim?"],
+          lose: "You saw every wave coming. Take the Veil Sigil.", story: "Three Wells. One more road, into the Vesperwood. Hymnfall's Warden sings to the dark, and the dark sings back." },
+        keepers: [{ name: "Keeper Coral", team: [242, 246, 247, 249], levels: [51, 51, 52, 52] }, { name: "Keeper Halyard", team: [252, 253, 255, 243], levels: [51, 52, 52, 53] }] } },
+    { key: "hymnfall", from: 6, fromArea: "veilport", fromSide: true, dir: -1, gateDz: -18, branch: true, reach: 3,
+      lock: reachGuard("Verger Aldous", 2, "Veil Sigil", "Warden Maelis in Veilport"),
+      route: { key: "route30", packs: ["dusk"], name: "Route 30 · Vesperwood Hollow", families: ["Dusk", "Stone", "Gale"], lv: [53, 57], tiers: ["C", "U", "R"], wave: true,
+        ground: "#4e5a4c", path: "#7f7666", theme: "dusk", sky: "#7a6c96", fog: "#736d8c",
+        trainers: [{ name: "Chorister Linnet", fams: ["Dusk"], size: 5, lv: [53, 55] }, { name: "Clockmaker Hollis", fams: ["Stone", "Dusk"], size: 5, lv: [54, 56] },
+          { name: "Paper-folder Sumi", fams: ["Gale", "Dusk"], size: 6, lv: [55, 57] }],
+        feat: { berries: 2, trees: 2, glints: 3, ponds: 1 } },
+      town: { key: "hymnfall", name: "Hymnfall", family: "Dusk", theme: "dusk", reach: 3, pack: "dusk", song: "hymnfall",
+        ground: "#4a5648", path: "#7c7364", roof: "#4b2f66", wall: "#dcd2e6", sky: "#776a92", fog: "#706a88",
+        blurb: "A town of bell towers deep in the Vesperwood, where a choir sings the sun down every evening. The Choir Well hums along.",
+        folk: [["Bell-ringer Agathe", "We ring the bells at dusk so the Choir Well knows it isn't alone. It's been answering lately."],
+          ["Choirboy Wynn", "Our Warden can sing a Starshroud to sleep. Or awake. I've never been sure which is worse."]],
+        warden: { name: "Warden Noctis", title: "Keeper of the Choir Well", coat: "#4b2f66", team: [232, 234, 230, 238, 241, 233], levels: [55, 56, 56, 57, 58, 59],
+          hello: ["Every evening the choir sings the sun down. Tonight, it sings for you.", "Listen closely, keeper. It's the last song the Reach has to teach you."],
+          lose: "The choir stopped to listen. The Choir Sigil is yours.", story: "All four Reach Wells sing together now. Go back to the summit, keeper: the shrine has been waiting for you." },
+        keepers: [{ name: "Keeper Vespera", team: [227, 229, 240, 236], levels: [54, 54, 55, 55] }, { name: "Keeper Tolliver", team: [231, 235, 239, 228], levels: [54, 55, 55, 56] }] } }
+  );
+  const REACH_SIGILS = ["Bloom Sigil", "Crest Sigil", "Veil Sigil", "Choir Sigil"];
   const SIDE_THEME = { Grove: "grove", Tide: "coast", Ember: "ember", Stone: "stone", Gale: "gale", Dusk: "dusk" };
   const sideRoadOf = key => SIDE_ROADS.find(r => r.key === key || r.town.key === key || r.route.key === key) || null;
   const dirWord = road => road.dir < 0 ? "west" : "east";
   // r273: where a road leaves from (a town, or a landmark for branches) and the gate's z.
-  const roadParent = road => road.fromArea ? AREAS.find(a => a.key === road.fromArea && !a.side) : AREAS.find(a => a.kind === "town" && !a.side && a.index === road.from);
+  const roadParent = road => road.fromArea ? AREAS.find(a => a.key === road.fromArea && (road.fromSide ? a.kind === "town" && !!a.side : !a.side)) : AREAS.find(a => a.kind === "town" && !a.side && a.index === road.from);
   const roadGateZ = road => road.gz != null ? road.gz : (() => { const a = roadParent(road); return (a.z0 + a.z1) / 2 + road.gateDz; })();
   const roadFromName = road => road.fromArea ? roadParent(road).name : TOWNS[road.from].name;
 
@@ -61646,7 +61731,11 @@ void main() {
     reedhollow: { len: 74, half: 38, curve: 12, plaza: "fountain", props: "tide", seed: 127 },
     cairnmoor: { len: 72, half: 36, curve: 9, plaza: "cairn", props: "stone", seed: 131 },
     farwatch: { len: 70, half: 36, curve: 6, plaza: "windmill", props: "gale", seed: 137 },
-    saltmere: { len: 70, half: 36, curve: 10, plaza: "fountain", props: "tide", seed: 149 }
+    saltmere: { len: 70, half: 36, curve: 10, plaza: "fountain", props: "tide", seed: 149 },
+    briarlume: { len: 80, half: 38, curve: 8, wellSide: 1, plaza: "elder", props: "grove", seed: 157 },
+    kilnhaven: { len: 80, half: 38, curve: 6, wellSide: -1, plaza: "forge", props: "ember", seed: 163 },
+    veilport: { len: 80, half: 38, curve: 10, wellSide: 1, plaza: "fountain", props: "tide", seed: 167 },
+    hymnfall: { len: 80, half: 38, curve: 11, wellSide: -1, plaza: "lantern", props: "dusk", seed: 173 }
   };
   const styleOf = key => TOWN_STYLE[key] || { len: 64, half: 34, curve: 7, plaza: "fountain", props: "grove", seed: hashStr(key) % 997 };
   (() => {
@@ -61680,7 +61769,7 @@ void main() {
       z -= ROUTE_LEN;
       const tl = styleOf(t.key).len;
       const ta = { kind: "town", index: road.from, town: t, key: t.key, name: t.name, family: t.family, z0: z, z1: z - tl,
-        half: styleOf(t.key).half, ground: t.ground, path: t.path, sky: t.sky, fog: t.fog, side: road, song: parent.key };
+        half: styleOf(t.key).half, ground: t.ground, path: t.path, sky: t.sky, fog: t.fog, side: road, song: t.song || parent.key };
       z -= tl;
       road.routeArea = ra;
       road.townArea = ta;
@@ -61990,6 +62079,11 @@ void main() {
       "route:ember": { bpm: 120, root: 64, mode: "minor", prog: [0, 5, 6, 0, 3, 5, 6, 4], lead: "pulse", chords: "arp", bass: "pulse", drums: "march", dens: .5 },
       "route:stone": { bpm: 110, root: 60, mode: "dorian", prog: [0, 3, 0, 3, 6, 6, 4, 4], lead: "flute", chords: "strum", bass: "walk", drums: "soft", dens: .5 },
       "route:gale": { bpm: 126, root: 69, mode: "major", prog: [0, 1, 3, 4, 0, 5, 3, 4], lead: "pulse", chords: "arp", bass: "pulse", drums: "soft", dens: .55 },
+      // r333: the Lumen Reach towns.
+      briarlume: { bpm: 96, root: 65, mode: "lydian", prog: [0, 4, 1, 0, 5, 3, 4, 4], lead: "flute", chords: "pad", bass: "pulse", drums: "shaker", dens: .5 },
+      kilnhaven: { bpm: 98, root: 59, mode: "mixo", prog: [0, 6, 0, 3, 5, 6, 4, 4], lead: "pluck", chords: "strum", bass: "skip", drums: "shaker", dens: .55 },
+      veilport: { bpm: 90, beats: 3, root: 64, mode: "major", prog: [0, 5, 3, 4, 0, 1, 4, 4], lead: "sine", chords: "waltz", bass: "waltz", drums: "none", dens: .45, echo: true },
+      hymnfall: { bpm: 70, root: 62, mode: "dorian", prog: [0, 3, 6, 4, 0, 5, 3, 4], lead: "sine", chords: "pad", bass: "drone", drums: "none", dens: .35, echo: true },
       "route:dusk": { bpm: 104, root: 66, mode: "minor", prog: [0, 3, 5, 4, 0, 3, 6, 4], lead: "sine", chords: "arp", bass: "pulse", drums: "shaker", dens: .45, echo: true }
     };
     function composeArea(key) {
@@ -62961,6 +63055,9 @@ void main() {
     };
   }
   function basePrint(creatureId) {
+    // r333: Lumen Reach creatures: their own base print (it carries the creature's rarity), even before the shop has their packs.
+    const wc = W().roster[creatureId - 1];
+    if (wc && wc.wave && W().wavePrints) return W().wavePrints.find(p => p.creatureId === creatureId && p.tier === wc.tier);
     const prints = W().printsFor ? W().printsFor(creatureId) : W().prints;
     return prints.find(p => p.creatureId === creatureId && ["C", "U", "R", "CR"].includes(p.tier)) ||
       prints.find(p => p.creatureId === creatureId);
@@ -63117,7 +63214,7 @@ void main() {
     const roster = W().roster;
     const list = [];
     roster.forEach(c => {
-      if (c.id === 151 || c.story || c.myth || !!c.wave !== !!route.wave || !route.families.includes(c.family)) return;
+      if (c.id === 151 || c.story || c.myth || !!c.wave !== !!route.wave || (route.packs ? !route.packs.includes(c.pack) : !route.families.includes(c.family))) return;
       const tier = basePrint(c.id)?.tier;
       if (!route.tiers.includes(tier)) return;
       const weight = (tier === "C" ? 10 : tier === "U" ? 4 : 1) * (c.family === route.families[0] ? 1.4 : 1) * condWeight(c, cond);
@@ -63130,6 +63227,7 @@ void main() {
   // Story creatures: a rare spawn on the route leading out of their home town (guardians rarer still).
   const STORY_WILD_CHANCE = .04;
   function rollStory(route) {
+    if (route.wave) return null;
     const home = W().roster.filter(c => c.story && c.family === route.families[0] && W().storyAvailable(c));
     if (!home.length || Math.random() >= STORY_WILD_CHANCE) return null;
     const total = home.reduce((sum, c) => sum + (c.guardian ? .25 : 1), 0);
@@ -63140,6 +63238,7 @@ void main() {
   // r282: Ancients (revived fossils) turn up on 2% of wild rolls on routes of either of their types, once you hold a sigil.
   const ANCIENT_WILD_CHANCE = .02;
   function rollAncient(route) {
+    if (route.wave) return null;
     if (!(S().sigils || []).length || Math.random() >= ANCIENT_WILD_CHANCE) return null;
     const list = W().roster.filter(c => c.ancient && (route.families.includes(c.family) || route.families.includes(c.secondaryFamily)));
     if (!list.length) return null;
@@ -65141,7 +65240,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset, b
     (info.branches || (info.branches = [])).push({ side: s, z: gz });
     (info.pockets || (info.pockets = [])).push([Math.min(s * (half - 1), x1), Math.max(s * (half - 1), x1), gz - 1.6, gz + 1.6]);
     // Trees close the trail's end and sides beyond the town's tree wall.
-    const gTheme = THEMES[area.kind === "town" ? TOWN_THEME[area.index] : area.route.theme];
+    const gTheme = THEMES[area.kind === "town" ? (area.side ? area.town.theme : TOWN_THEME[area.index]) : area.route.theme];
     for (const dz of [-3.4, 3.4]) for (let x = half + 4; x < half + 9; x += 2) { tree(lit, s * x, gz + dz, seeded(77 + x * 3 + dz), 1.05, gTheme); solid(s * x, gz + dz, .9, .9); }
     for (let dz = -4; dz <= 4; dz += 2) tree(lit, s * (half + 9.4), gz + dz, seeded(91 + dz * 5), 1.15, gTheme);
     solid(s * (half + 8.4), gz, .6, 2.4);
@@ -65555,6 +65654,13 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset, b
       save();
       if (road.lock.kind === "wall") { sfx("rare", .7); await talk("", "The plasma wall flickers, crackles... and winks out. The " + dirWord(road) + " road is open!"); }
     }
+    if (road.reach != null && !q.flags["reach:open"]) {
+      q.flags["reach:open"] = true;
+      save();
+      sfx("rare", .7);
+      await talk("", ["You step through the arch into the Lumen Reach. The air glows faintly, like the summit's light came down to walk.",
+        "Back home, the card shops will have new Wildbound packs from today: Briar Bloom, Cinder Crest, Tidal Veil and Dusk Choir. Their creatures live only here."]);
+    }
     if (road.boat) await talk(road.lock.guard, ["Cast off! Hold on to something that isn't me.", "The mainland drops away behind you. After a while the Saltwind Isles rise out of the haze, white sand and green hills."]);
     await fade(() => { dropInterior(); placeAt(0, road.routeArea.z0 - 9, Math.PI); });
   }
@@ -65571,7 +65677,11 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset, b
     const homes = HOUSES[town.key] || [];
     // The trial (a Well's own, moved out here) or the tower.
     const trialTown = town.trial ? TOWNS.find(t => t.key === town.trial) : TRIALS[town.key] ? town : null;
-    const L = layoutTown(area, info, lit, glow, solid, keepClear, zc, { town, theme: town.theme, side: true, buildings: [svc.heal, svc.mart, ...homes], trial: trialTown });
+    // r333: Lumen Reach towns have a Well (Warden and keepers) and a gate to the next town's road.
+    const onward = SIDE_ROADS.filter(r => r.fromSide && r.fromArea === town.key);
+    const L = layoutTown(area, info, lit, glow, solid, keepClear, zc, { town, theme: town.theme, side: true, buildings: [svc.heal, svc.mart, ...homes], trial: trialTown, roads: onward,
+      well: town.warden ? (ax, az, l2, g2, s2, k2) => buildWellAt(area, info, l2 || lit, g2 || glow, s2 || solid, k2 || keepClear, town, ax, az) : null });
+    onward.forEach(road => buildSideGate(area, info, lit, glow, solid, keepClear, zc, road));
     sign(info, town.name, L.sign ? L.sign.x : 4, L.sign ? L.sign.z : area.z0 - 3, Math.PI);
     (town.folk || []).forEach(([name, line], i) => {
       const spot = L.folk[i] || { x: L.streetX(zc) + 3.5, z: zc - i * 5, s: 1 };
@@ -67891,6 +68001,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset, b
     const fams = FAMS.filter(f => !sp.route.families.slice(0, 2).includes(f));
     const list = W().roster.filter(c => c.id !== 151 && !c.story && !c.myth && !!c.wave === !!sp.route.wave && fams.includes(c.family) && ["U", "R"].includes(basePrint(c.id)?.tier))
       .map(c => ({ id: c.id, weight: basePrint(c.id).tier === "R" ? 1 : 2 }));
+    if (!list.length) list.push(...W().roster.filter(c => !!c.wave === !!sp.route.wave && c.id !== 151 && !c.story && !c.myth && basePrint(c.id)?.tier === "U").map(c => ({ id: c.id, weight: 1 })));
     sp.den = { id: weighted(list, r).id, lv: sp.route.lv[1] + 3 };
     return sp.den;
   }
@@ -68532,6 +68643,27 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset, b
         residents: [{ name: "Granny Sedge", service: "rest", lines: ["Come in out of the damp, dear. The kettle's always on in a marsh town.", "Rest your team by the stove. Nothing dries a Puddlewink like a good stove."], look: { coat: "#6a7a4a", hat: "hood", hatColor: "#4a5a34", hair: "#e4ded2" } }] },
       { name: "Reed Mill", wall: "#e4d8b4", roof: "#7a5a2a", tower: true, read: ["A miller's ledger: 'Reeds cut: 400 bundles. Reeds lost to the flood: 400 bundles.'"],
         residents: [{ name: "Miller Garrow", lines: ["The mill wheel runs off the sluice race. No sluice, no race, no wheel, no flour.", "The marsh-keepers on the Saltreed road used to help us. Since the flood they battle anyone who comes near."], look: { coat: "#8a6a3a", hat: "cap", hatColor: "#5a4a2a" } }] }
+    ],
+    // r333: the Lumen Reach.
+    briarlume: [
+      { name: "Glasshouse", wall: "#f5ead2", roof: "#8a3f5a", read: ["Seed packets, labelled in tiny careful writing. One just says 'DO NOT PLANT (it bites)'."],
+        residents: [{ name: "Botanist Hawthorne", lines: ["Nothing in the Reach grows like it does back home. My roses hum. My tomatoes glow.", "The creatures here are new to the world. Nobody had ever seen a Figgle until the Long Still broke."], look: { coat: "#5a7a3f", hat: "wide", hatColor: "#e8d8a8", hair: "#c9c2b6" } },
+          { name: "Auntie Bryn", service: "rest", lines: ["Sit down, love. You came all the way over the ridge from the summit, didn't you?", "My grandmother said there was nothing east of Aurora. She'd never believe this place."], look: { coat: "#8a3f5a", hair: "#e8e2da" } }] }
+    ],
+    kilnhaven: [
+      { name: "Potter's Row", wall: "#f0dcc0", roof: "#a3462a", read: ["A shelf of pots, each one signed with a scorch mark. The scorch marks are paw prints."],
+        residents: [{ name: "Master Potter Gwen", lines: ["The Cinder Well's heat never changes. Perfect for firing. Terrible for napping.", "Warden Corvane was my apprentice once. Now I'm scared to battle them."], look: { coat: "#7a4a2a", hat: "cap", hatColor: "#3a2a20", hair: "#3a2a20" } },
+          { name: "Kiln-watcher Rolf", service: "rest", lines: ["Rest by the kiln wall. Warmest spot in the Reach.", "Cinderglow Rise is full of Spinfernos. Mind your ankles."], look: { coat: "#a3462a", hair: "#5a3a2a" } }] }
+    ],
+    veilport: [
+      { name: "Lighthouse Cottage", wall: "#f4f1e6", roof: "#2a5f8f", read: ["A logbook of glowing tides. Every entry ends with a little drawn star."],
+        residents: [{ name: "Harbour-mistress Dalia", lines: ["Ships come into Veilport by the light of the water. No lamps needed, most nights.", "The Glassreef Strand's rock pools are full of Pearlots at low tide. Cheeky things."], look: { coat: "#2a5f8f", hat: "cap", hatColor: "#f4f1ea" } },
+          { name: "Old Marrow", service: "rest", lines: ["Rest your team, keeper. The sea air does them good.", "Warden Maelis swims out to the Veil Well every morning. Every morning! At her age!"], look: { coat: "#3f5f7a", hair: "#e0dcd2" } }] }
+    ],
+    hymnfall: [
+      { name: "Choir House", wall: "#dcd2e6", roof: "#4b2f66", read: ["Sheet music for the evening hymn. The last page is blank. 'The Well writes the ending,' says a note."],
+        residents: [{ name: "Choirmaster Elegy", lines: ["We've sung the sun down every evening since the Reach woke. It hasn't missed once.", "The Vesperwood's creatures come out to listen. A Gramoghost once sang along. Badly."], look: { coat: "#4b2f66", hat: "hood", hatColor: "#2a1a3a", hair: "#1e1a18" } },
+          { name: "Sexton Quill", service: "rest", lines: ["The pews are hard but the quiet is soft. Rest a while.", "Every Reach Warden says the same thing: the summit's shrine feels us. I think it's been listening all along."], look: { coat: "#3a3048", hair: "#c9c2b6" } }] }
     ],
     saltmere: [
       { name: "Harbour Inn", wall: "#f4eee0", roof: "#b2553a", big: true, read: ["A logbook of ships in and out. Three entries this season end the same way: 'lost on the Emberreef shoals'."],
@@ -70340,7 +70472,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset, b
     const area = world.current, idx = area && area.kind === "town" ? area.index : 0;
     const town = area && area.side && area.kind === "town" ? area.town : TOWNS[idx] || TOWNS[0];
     const fam = town.final ? null : town.family;
-    const pool = W().roster.filter(c => c.id <= 151 && (!fam || c.family === fam) && ["C", "U"].includes(basePrint(c.id).tier));
+    const pool = W().roster.filter(c => (town.pack ? c.wave && c.pack === town.pack : c.id <= 151) && (!fam || c.family === fam) && ["C", "U"].includes(basePrint(c.id).tier));
     if (!pool.length) return null;
     const r = seeded(hashStr("mart:" + town.key + ":" + B.day()));
     const c = pick(pool, r);
@@ -72344,8 +72476,70 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset, b
   function highestLevel() {
     return Math.max(1, ...partyCards().map(c => Math.min(levelCap(), monState(c).lv)));   // r328: Stadium levels past the cap don't count
   }
+  // r333: the Lumen Reach Wardens. Same shape as the six Wells: both keepers first, a first win gives the Reach
+  // sigil (q.flags["reach:<n>"]), coins, packs (2 of the town's own Lumen Reach pack among them); then a daily rematch.
+  const reachTowns = () => SIDE_ROADS.filter(r => r.reach != null).map(r => r.town);
+  const reachWon = i => !!S().flags["reach:" + i];
+  const reachCount = () => reachTowns().filter(t => reachWon(t.reach)).length;
+  const reachAll = () => reachTowns().every(t => reachWon(t.reach));
+  async function reachWardenTalk(npc) {
+    const q = S(), town = npc.town, w = town.warden, i = town.reach;
+    npc.mesh.rotation.y = Math.atan2(B.le.player.position.x - npc.mesh.position.x, B.le.player.position.z - npc.mesh.position.z);
+    const done = () => { npc.mesh.rotation.y = npc.yaw; };
+    const left = town.keepers.filter((k, n) => !q.beaten[town.key + "-k" + n]).length;
+    const first = !reachWon(i), today = B.day();
+    if (first && left) { await talk(w.name, [w.hello[0], "Beat " + (left > 1 ? "both of my keepers" : "my last keeper") + " here first, then come back to me."]); return done(); }
+    if (!first && q.rematch[town.key] === today) { await talk(w.name, "Good battle today. Come back tomorrow for a rematch."); return done(); }
+    if (first) await talk(w.name, [w.title + ".", ...w.hello]);
+    const go = await choose(w.name, first ? "Will you take on the " + town.family + " Well of the Lumen Reach?" :
+      "Back for a rematch? I'll put up a pack, once a day.", [{ label: "Battle!", value: 1 }, { label: "Not yet", value: 0 }]);
+    if (!go) return done();
+    const boost = first ? 0 : Math.max(3, Math.round((highestLevel() - Math.max(...w.levels)) * .9) + 3);
+    const foes = w.team.map((id, k) => trainerBattler(town.key + "-warden" + (first ? "" : "-r"), id, clamp(w.levels[k] + boost, 1, MAX_LV), k));
+    const res = await battle({ kind: "leader", foes, trainer: w.name, area: npc.area.area });
+    done();
+    if (res.outcome === "win") {
+      questTick("trainer");
+      const lines = [w.lose], packId = "wildbound-reach-" + town.pack;
+      let opened;
+      if (first) {
+        const before = waitingList();
+        q.flags["reach:" + i] = true;
+        rankXp(300, "sigil");
+        const cash = Math.max(...w.levels) * 8 + 40;
+        addCash(cash);
+        const sc = shopCash(cash);
+        grantPacks(BOOSTER, 2);
+        grantPacks(packId, 2);
+        grantPacks(RARE_PACK, 1);
+        opened = [[packId, 2], [BOOSTER, 2], [RARE_PACK, 1]];
+        const next = reachTowns().find(t => !reachWon(t.reach));
+        lines.push("You received the " + REACH_SIGILS[i] + "!",
+          "You also got " + money(cash) + " Wellcoins" + (sc ? " (and " + sc + " sent home to the shop)" : "") + ", 2 " + packLabel(packId) + "s, 2 Wildbound Boosters and a Wellspring Rare Pack!",
+          w.story,
+          next ? "The road on to " + next.name + " is open. " + next.warden.name + " keeps the " + next.family + " Well there." :
+            q.flags.crown ? "That's all four Reach sigils." : "That's all four Reach sigils. Crownmorrow's shrine at the Aurora Summit will answer you now.");
+        const op = openedSince(before);
+        if (op.length) lines.push(...op);
+      } else {
+        q.rematch[town.key] = today;
+        const rare = Math.random() < LEADER_REMATCH_RARE, id = rare ? RARE_PACK : packId;
+        grantPacks(id, 1);
+        opened = [[id, 1]];
+        lines.push("You got a " + packLabel(id) + (rare ? "!" : "."));
+      }
+      save();
+      sfx("win");
+      await talk(w.name, lines);
+      await offerOpen(opened);
+    } else if (res.outcome === "lose") {
+      await talk(w.name, "Rest your team and come back. The Well will wait.");
+      await blackout();
+    }
+  }
   async function wardenTalk(npc) {
     const q = S();
+    if (npc.town.reach != null) return reachWardenTalk(npc);
     const town = npc.town, w = town.warden, idx = TOWNS.indexOf(town);
     npc.mesh.rotation.y = Math.atan2(B.le.player.position.x - npc.mesh.position.x, B.le.player.position.z - npc.mesh.position.z);
     const left = town.keepers.filter((k, i) => !q.beaten[town.key + "-k" + i]).length;
@@ -72403,7 +72597,8 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset, b
           WARDEN_STORY[idx],
           ...(q.sigils.length === 1 ? ["A word of warning, keeper: from now on, if your whole team faints, you'll drop some of your money: a tenth of your Wellcoins and a little of your shop cash. A Binding Charm keeps it safe."] : []),
           idx < 5 ? "The way south is open. The " + TOWNS[idx + 1].family + " Well waits in " + TOWNS[idx + 1].name + "." :
-            "That's all six sigils. The Aurora Summit is open, south past the Lantern Marsh and the Mirrorfen.");
+            "That's all six sigils. The Aurora Summit is open, south past the Lantern Marsh and the Mirrorfen.",
+          ...(idx === 5 && !q.flags.crown ? ["One more thing. East of the summit lies the Lumen Reach, with four Wells of its own. Crownmorrow won't wake for anyone who hasn't won their sigils too."] : []));
         const opened = openedSince(before323);
         if (opened.length) lines.push(...opened, "Keeper › Missions lists everything that's waiting for you.");
       } else {
@@ -72429,6 +72624,11 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset, b
       await talk("", ["Six empty sockets ring the shrine pillars.", "You have " + q.sigils.length + " of 6 sigils. The light stays faint."]);
       return;
     }
+    if (!q.flags.crown && !reachAll()) {
+      await talk("", ["Your six sigils glow on the pillars, but the light won't gather.", "Four dark sockets are cut into the shrine's east steps, one for each Well of the Lumen Reach. You hold " + reachCount() + " of the 4 Reach sigils.",
+        "The trail east out of Aurora Summit leads into the Reach."]);
+      return;
+    }
     if (!q.flags.crown && !q.flags["story:silas"]) { await silasFight(); return; }
     const today = B.day();
     if (q.rematch.crown === today) {
@@ -72436,12 +72636,12 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset, b
       return;
     }
     await talk("", q.flags.crown ? ["The pale light gathers again…"] :
-      ["Your six sigils glow on the pillars…", "The six currents meet in balance, and a pale light pours over the summit!"]);
+      ["Your six sigils glow on the pillars, and the four Reach sigils light the east steps…", "The currents of both lands meet in balance, and a pale light pours over the summit!"]);
     const go = await choose("", "Crownmorrow is watching you.", [{ label: "Battle Crownmorrow", value: 1 }, { label: "Step back", value: 0 }]);
     if (!go) return;
     const crownPrint = W().prints.find(p => p.creatureId === 151 && p.tier === "CR");
     const card = B.mint(crownPrint, "standard");
-    const lv = q.flags.crown ? clamp(Math.max(50, highestLevel() + 3), 50, MAX_LV) : 50;
+    const lv = q.flags.crown ? clamp(Math.max(56, highestLevel() + 3), 56, MAX_LV) : 56;   // r333: 56 (was 50), after the Reach Wardens
     await flash();
     const foe = makeBattler(card, lv, "foe", { wild: true });
     // r257: the card itself is no longer overwhelming, so the shrine battle gets a boss boost (battle only).
@@ -72837,7 +73037,9 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset, b
       p.push("<b>In town:</b> Wellspring (heal, kite posts), Keeper Mart, Ranger Lodge (3 daily quests), Training Hall (coach and Move Tutor) and homes where people have tips and side quests.");
       p.push("<b>Road south:</b> " + routeChain(i).join(" → ") + ".");
     } else {
-      p.push("<b>The Aurora shrine.</b> With all six sigils, the road opens here. Silas Mourne waits before the shrine, and beyond him Crownmorrow, the seventh light.");
+      p.push("<b>The Aurora shrine.</b> With all six sigils, the road opens here. Silas Mourne waits before the shrine, and beyond him Crownmorrow, the seventh light. The shrine only answers once you also hold the four sigils of the Lumen Reach.");
+      p.push("<b>The Lumen Reach:</b> the trail east out of town leads to four more Well towns, one after another: " + reachTowns().map(t => t.name + " (" + t.family + ", " + t.warden.name + ", Lv " + Math.max(...t.warden.levels) + ")").join(", ") +
+        ". Each has two keepers, a Warden and a route of creatures found nowhere else; the road to the next town opens when you win the sigil. Reaching the Reach also puts its four packs on sale at the shop. You hold " + reachCount() + " of 4 Reach sigils.");
       p.push("<b>Rift Gate:</b> endless floors of echoes for keepers with six sigils. Wounds carry over between floors; every 5th floor heals.");
       p.push("<b>Summit Stadium:</b> after Crownmorrow, one-on-one matches against creatures as strong as yours, with no level cap and an all-time record.");
     }
@@ -73703,7 +73905,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset, b
     // Roads that have opened but you haven't been down yet.
     SIDE_ROADS.forEach(road => {
       if (q.visited.includes(road.town.key) || !sideOpen(road)) return;
-      const from = TOWNS[road.from];
+      const from = road.fromSide ? sideRoadOf(road.fromArea).town : TOWNS[road.from];
       if (!from || !q.visited.includes(from.key)) return;
       out.push({ key: "road:" + road.key, town: from.key,
         text: "The road to " + road.town.name + " is open: " + roadDirections(road) + "." + (road.town.mission ? " Someone there needs help." : TRIALS[road.town.key] ? " The " + TRIALS[road.town.key].name + " stands there." : "") + (road.town.key === "thornwick" && !q.bike ? " Spokewright Cycles there sells bikes." : "") });
@@ -73779,6 +73981,22 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset, b
         const now = !done && !marked;
         if (now) marked = true;
         box.append(el("div", "wq-step" + (done ? " done" : now ? " now" : ""), (done ? "✓ " : now ? "▶ " : "○ ") + (text.startsWith("Clear") ? text : "Beat " + text.replace(/^Challenge /, ""))));
+      });
+    } else if (!q.flags.crown && !reachAll()) {
+      // r333: the Lumen Reach, east of Aurora Summit.
+      box.append(el("b", "", "Win the four sigils of the Lumen Reach, east of Aurora Summit"));
+      let marked = false;
+      reachTowns().forEach(t => {
+        const done = reachWon(t.reach);
+        box.append(el("div", "wq-step" + (done ? " done" : ""), (done ? "✓ " : "○ ") + REACH_SIGILS[t.reach] + ": " + t.warden.name + " in " + t.name));
+        if (done || marked) return;
+        marked = true;
+        const steps = [];
+        if (!q.visited.includes(t.key)) steps.push(["Travel to " + t.name + " (" + roadDirections(t.side) + ")", false]);
+        t.keepers.forEach((k, n) => steps.push(["Beat " + k.name, !!q.beaten[t.key + "-k" + n]]));
+        steps.push(["Beat " + t.warden.name, false]);
+        let now = false;
+        steps.forEach(([text, ok]) => { const cur = !ok && !now; if (cur) now = true; box.append(el("div", "wq-step" + (ok ? " done" : cur ? " now" : ""), "   " + (ok ? "✓ " : cur ? "▶ " : "○ ") + text)); });
       });
     } else if (!q.flags.crown) {
       box.append(el("b", "", "Climb to the Aurora Summit and wake Crownmorrow at the shrine."));
@@ -76530,8 +76748,8 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset, b
       const rares = W().roster.filter(c => c.id <= 150 && c.family === f && basePrint(c.id)?.tier === "R");
       return rares[Math.floor(r() * rares.length)]?.id;
     }).filter(Boolean);
-    const levels = [46, 46, 47, 47, 48, 50];
-    const foes = team.map((id, k) => trainerBattler("silas", id, levels[k] || 48, k));
+    const levels = [52, 53, 54, 54, 55, 57];   // r333: after the Lumen Reach (was 46-50)
+    const foes = team.map((id, k) => trainerBattler("silas", id, levels[k] || 54, k));
     const res = await battle({ kind: "leader", foes, trainer: "Silas Mourne", area: world.current });
     if (res.outcome === "win") {
       q.flags["story:silas"] = true;
@@ -76843,7 +77061,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset, b
     SIDE_ROADS.forEach(road => [road.route, ...(road.more || [])].forEach((route, ri) => route.trainers.forEach((t, j) => {
       if (t.team) return;
       const r = seeded(hashStr("side:" + road.key + (ri ? ri + ":" : "") + j));
-      const pool = W().roster.filter(c => c.id <= 150 && t.fams.includes(c.family) && route.tiers.includes(basePrint(c.id)?.tier));
+      const pool = W().roster.filter(c => (route.wave ? c.wave && (!route.packs || route.packs.includes(c.pack)) : c.id <= 150) && t.fams.includes(c.family) && route.tiers.includes(basePrint(c.id)?.tier));
       const team = [], levels = [];
       for (let guard = 0; team.length < t.size && guard < 400; guard++) {
         const c = pool[Math.floor(r() * pool.length)];
