@@ -53269,7 +53269,7 @@ void main() {
   border: 3px solid #edd28a; background: #141824;
   box-shadow: 0 0 0 1px #846742; padding: 5px; gap: 3px;
 }
-.wb-card.wb-full-art .wb-art-frame { position: absolute; z-index: 0; inset: 0; border-radius: 0; }
+.wb-card.wb-full-art .wb-art-frame { position: absolute; z-index: 0; inset: 0; border-radius: 0; } .wb-card.wb-fit-art .wb-portrait { transform: none; }
 .wb-card.wb-full-art > :not(.wb-art-frame) { position: relative; z-index: 1; }
 .wb-card.wb-full-art .wb-portrait {
   width: 100%; height: 100%; object-fit: cover; object-position: center;
@@ -53893,7 +53893,7 @@ void main() {
     if (creature.myth === 16 && mythNo === 461) mythNo = 661;  // r334: batch 2 Ancients are WB-661..680 (461+ is the Reach)
     const number = !creature.god && tier === "SIR" ? sir335No(creature.name) : mythNo++;
     return Object.freeze({ id: "WB-" + number, number, creatureId: mythId(creature.myth), tier, myth: creature.myth, category: creature.category,
-      ...(tier === "SIR" ? { fullArtShift: .017 } : {}) });
+      ...(tier === "SIR" ? (creature.god ? { fullArtShift: .017 } : { fullArtShift: .0001, fitArt: true }) : {}) });
   })));
   const readyMythPrints = () => mythPrints.filter(print => !mythHold.has(print.id));
   // r332: wave 2 (Lumen Reach) prints: the creature's own tier (C/U/R) as WB-461..520, its Super Rare as WB-521..580.
@@ -53902,7 +53902,7 @@ void main() {
   const wavePrints = Object.freeze(waveRoster.flatMap(c => [
     Object.freeze({ id: "WB-" + waveBaseNo(c.waveNo), number: waveBaseNo(c.waveNo), creatureId: 196 + c.waveNo, tier: c.tier, wave: 2, pack: c.pack }),
     Object.freeze({ id: "WB-" + waveSrNo(c.waveNo), number: waveSrNo(c.waveNo), creatureId: 196 + c.waveNo, tier: "SR", wave: 2, pack: c.pack }),
-    ...(SIR335.includes(c.name) ? [Object.freeze({ id: "WB-" + sir335No(c.name), number: sir335No(c.name), creatureId: 196 + c.waveNo, tier: "SIR", wave: 2, pack: c.pack, fullArtShift: .017 })] : [])
+    ...(SIR335.includes(c.name) ? [Object.freeze({ id: "WB-" + sir335No(c.name), number: sir335No(c.name), creatureId: 196 + c.waveNo, tier: "SIR", wave: 2, pack: c.pack, fullArtShift: .0001, fitArt: true })] : [])
   ]));
   const readyWavePrints = () => waveOpen() ? wavePrints : [];
   const wavePack = key => WAVE_PACKS.find(p => p.key === key) || null;
@@ -55957,6 +55957,7 @@ void main() {
       // r282: full-art prints keep the copy's own finish (plain SIRs exist since r238); only an unknown finish shows holo.
       if (finish !== "standard" && finish !== "holo") finish = "holo";
       tile.classList.add("wb-full-art");
+      if (print.fitArt) tile.classList.add("wb-fit-art");  // r335: show the whole painting inside the frame
       tile.style.setProperty("--wb-art-shift", print.fullArtShift * 100 + "%");
       tile.style.setProperty("--wb-art-scale", 1 + 2.15 * print.fullArtShift);
     }
@@ -56985,8 +56986,9 @@ void main() {
       (print.creatureId && illustratedPrints[(prints.find(p => p.creatureId === print.creatureId && illustratedPrints[p.number]) || {}).number]) || "";
     const scale = 1 + 2.15 * (print.fullArtShift || 0);
     const fullArtwork = fullArt ? `<g clip-path="url(#fullArt)" style="isolation:isolate">
-      <image x="${150 * (1 - scale)}" y="${210 * (1 - scale) + 420 * print.fullArtShift}"
-        width="${300 * scale}" height="${420 * scale}" preserveAspectRatio="xMidYMid slice" href="${artwork}"/>
+      ${print.fitArt ? `<rect width="300" height="420" fill="#0d1018"/><image x="7" y="7" width="286" height="406" preserveAspectRatio="xMidYMid slice" href="${artwork}"/>` :
+      `<image x="${150 * (1 - scale)}" y="${210 * (1 - scale) + 420 * print.fullArtShift}"
+        width="${300 * scale}" height="${420 * scale}" preserveAspectRatio="xMidYMid slice" href="${artwork}"/>`}
       ${holo ? `<rect width="300" height="420" fill="url(#foil)" opacity=".64" style="mix-blend-mode:color"/>` : ""}
       </g>` : "";
     const insetArtwork = fullArt ? "" : `<g style="isolation:isolate">
