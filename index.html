@@ -672,7 +672,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.14-r324</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.14-r325</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -52090,7 +52090,28 @@ void main() {
     rush: "Raises the user's Speed",
     stoke: "Sharply raises the user's Power, but lowers its Defense",
     ironhide: "Sharply raises the user's Defense",
-    dance: "Raises the user's Power and Speed"
+    dance: "Raises the user's Power and Speed",
+    // r325: type moves (every creature of a type) and Uncommon / Rare moves (rarer creatures only)
+    grow: "Grows each time it's used in a row: +50% power per use, up to double",
+    regrow: "Puts down roots: the user recovers 1/10 of its HP at the end of every turn until it switches out",
+    bloom: "Restores 40% of max HP and puts down roots (1/10 HP back every turn until it switches out)",
+    brand: "Brands the foe with a searing burn that takes 1/6 of its HP every turn (twice a normal burn)",
+    overheat: "Enormous power, but the user's Power falls sharply afterwards",
+    cleanse: "Washes the user clean: cures its status and clears any stat drops",
+    tidewall: "Raises a wall of water: the user takes half damage for 4 turns",
+    shards: "Scatters sharp shards around the foe's side: every foe sent out takes 1/8 HP, and each one loses 1/16 HP whenever it moves",
+    counter: "Strikes last. Hits back with twice the damage the user took this turn",
+    tailwind: "A tailwind for 4 turns: the user moves first (only quick moves beat it)",
+    sure: "Never misses, and goes straight through a veil",
+    spite: "Drains 4 uses from the move the foe used last",
+    nightfall: "1.5× power at night in the Wilds",
+    rebirth: "Rises from the ashes: restores all HP and cures status. Once per battle",
+    monolith: "Sharply raises Defense and restores 1/4 of max HP",
+    eye: "Sharply raises Speed and raises Power",
+    deepdrain: "Heals the user by 3/4 of the damage dealt",
+    devour: "Heals the user by half the damage dealt, and may hex the foe",
+    skybreak: "Never misses, goes straight through a veil, and has a high critical-hit chance (1 in 4)",
+    doom: "Marks the foe: in 3 turns the knell tolls for 60% of its max HP, unless it switches out"
   });
   // [name, power, accuracy, uses, effect, chance%]. Pool sizes and slot order are fixed so that every
   // copy's DNA keeps choosing the same slots: change a slot's move in place, never add or remove one.
@@ -52240,6 +52261,41 @@ void main() {
     Aurora: [[12, "Dawn Spark", 45, 100, 20, "quick"], [30, "Halo Ward", 0, 100, 8, "veil"], [55, "Seventh Dawn", 130, 90, 5, "crit"]],
     Neutral: [[15, "Heavy Bash", 65, 100, 15, "shield", 30], [25, "Feral Strike", 75, 100, 10, "pierce"], [40, "Hyper Charge", 100, 85, 5, "rally", 50]]
   });
+  // r325 (owner: more moves that are different for each type, and better ones for rarer creatures).
+  // Type moves: every creature learns its main type's two at Lv 16 and 36, each with a trick only that type has.
+  // Uncommon moves (Lv 24): Uncommon and Rare creatures, story creatures and ancients; one of two per type by id.
+  // Rare moves (Lv 34): Rare creatures, story guardians and gods; one of two per type by id.
+  // [level, name, power, accuracy, uses, effect, chance%]
+  const wildsTypeMoves = Object.freeze({
+    Grove: [[16, "Deep Roots", 0, 100, 5, "regrow"], [36, "Creeping Vines", 50, 100, 10, "grow"]],
+    Ember: [[16, "Searing Brand", 50, 95, 10, "brand", 100], [36, "Flashpoint", 130, 90, 5, "overheat"]],
+    Tide: [[16, "Purifying Wave", 60, 100, 10, "cleanse"], [36, "Tidal Wall", 0, 100, 5, "tidewall"]],
+    Stone: [[16, "Shard Field", 0, 100, 5, "shards"], [36, "Counterquake", 0, 100, 8, "counter"]],
+    Gale: [[16, "Tailwind", 0, 100, 5, "tailwind"], [36, "Phantom Gust", 75, 100, 10, "sure"]],
+    Dusk: [[16, "Grudge Fang", 55, 100, 10, "spite", 100], [36, "Midnight Rend", 75, 95, 10, "nightfall"]]
+  });
+  const wildsUncommonMoves = Object.freeze({
+    Grove: [["Briar Snare", 70, 100, 10, "root", 100], ["Elder Bloom", 0, 100, 4, "bloom"]],
+    Ember: [["Ember Waltz", 70, 100, 10, "rally", 100], ["Inferno Coil", 85, 95, 8, "brand", 40]],
+    Tide: [["Tide Turner", 80, 100, 8, "cleanse"], ["Breaker Crash", 85, 95, 8, "crack", 50]],
+    Stone: [["Granite Bulwark", 90, 95, 8, "bulwark"], ["Shardstorm", 70, 95, 8, "shards", 100]],
+    Gale: [["Falcon Strike", 85, 100, 8, "sure"], ["Cutting Squall", 75, 100, 10, "rush", 100]],
+    Dusk: [["Shadow Snare", 70, 100, 10, "hex", 100], ["Night Terror", 80, 100, 8, "punish"]]
+  });
+  const wildsRareMoves = Object.freeze({
+    Grove: [["Worldtree Wrath", 110, 95, 5, "drain"], ["Ancient Overgrowth", 80, 100, 5, "grow"]],
+    Ember: [["Sunfire Nova", 120, 95, 5, "brand", 50], ["Phoenix Rebirth", 0, 100, 1, "rebirth"]],
+    Tide: [["Leviathan Embrace", 95, 100, 5, "deepdrain"], ["Maelstrom Crown", 100, 95, 5, "root", 100]],
+    Stone: [["Titan Quake", 130, 90, 5, "bulwark"], ["Monolith", 0, 100, 4, "monolith"]],
+    Gale: [["Skybreaker", 100, 100, 5, "skybreak"], ["Eye of the Storm", 0, 100, 5, "eye"]],
+    Dusk: [["Doom Knell", 0, 100, 3, "doom"], ["Eclipse Devour", 100, 95, 5, "devour", 30]]
+  });
+  function moveTier(card) {
+    if (card.id === 151) return "";
+    if (card.god || (card.story && card.guardian)) return "R";
+    if (card.story || card.ancient) return "U";
+    return rareCreatures.has(card.id) ? "R" : uncommonCreatures.has(card.id) ? "U" : "";
+  }
   const levelMoveAlias = Object.freeze({ "Leech Bloom": "Bramble Guard", "Drowsy Bash": "Heavy Bash" });
 
   // r258: niche moves. Every dainty or small creature (might 1–2) learns one signature move early, with an
@@ -52278,6 +52334,12 @@ void main() {
     (wildsLevelMoves[sec] || []).filter(e => e[2] > 0).slice(0, 3).forEach(e => { if (!list.some(m => m.name === e[1])) list.push(mk(sec, e, 8)); });
     const sig = signatureMove(card);
     if (sig && !list.some(m => m.name === sig.name)) list.push(sig);
+    // r325: type moves for everyone, Uncommon / Rare moves for rarer creatures
+    const add = (entry, tier) => { if (!list.some(m => m.name === entry[1])) list.push(Object.freeze({ ...mk(card.family, entry, 0), tier })); };
+    (wildsTypeMoves[card.family] || []).forEach(e => add(e, "type"));
+    const tier = moveTier(card);
+    if (tier && wildsUncommonMoves[card.family]) add([24, ...wildsUncommonMoves[card.family][card.id % 2]], "U");
+    if (tier === "R" && wildsRareMoves[card.family]) add([34, ...wildsRareMoves[card.family][(card.id >> 1) % 2]], "R");
     const out = Object.freeze(list.sort((a, b) => a.lv - b.lv));
     levelMoveCache.set(creatureId, out);
     return out;
@@ -52532,7 +52594,7 @@ void main() {
     Trilorb: "A small ancient armoured crawler from the quarry beds. When it is scared it rolls into a stone ball, and the glowing seams light up in the dark.",
     Crownmorrow: "The only creature of the seventh light: the dream of the six Old Powers, given wings. Its crown holds one gem for each god, and it rides Aurora between the wells when all six are in balance."
   });
-  window.Wildbound = { wildsHealStyle, mythSetNo, ancientBadgeArt, ancientCrackArt, mightOf: id => creatureMight[id - 1] || roster[id - 1]?.might || 2, mythPrints, readyMythPrints, mythHold, levelMoves, wildsLevelMoves, levelMoveAlias, storyPrints, storyAvailable, readyStoryPrints, printsFor, storyArtReady, fieldNotes, dna, dnaStats, DNA_MAX, wildsTraits, wildsMovePools, wildsEffects, variationBoost, wildsBaseStats, roster, rarity, prints, availablePrints, supportPrints, printsById, packPrice, rawPrice, hitOdds, openPack, createBattle, takeTurn, practiceTurn, livingBenchSlots, supportLimit, validSupportLoadout, moveEffects, typeMultiplier, matchTone, matchPhrase };
+  window.Wildbound = { wildsHealStyle, mythSetNo, ancientBadgeArt, ancientCrackArt, mightOf: id => creatureMight[id - 1] || roster[id - 1]?.might || 2, mythPrints, readyMythPrints, mythHold, levelMoves, wildsLevelMoves, levelMoveAlias, wildsTypeMoves, wildsUncommonMoves, wildsRareMoves, moveTier, storyPrints, storyAvailable, readyStoryPrints, printsFor, storyArtReady, fieldNotes, dna, dnaStats, DNA_MAX, wildsTraits, wildsMovePools, wildsEffects, variationBoost, wildsBaseStats, roster, rarity, prints, availablePrints, supportPrints, printsById, packPrice, rawPrice, hitOdds, openPack, createBattle, takeTurn, practiceTurn, livingBenchSlots, supportLimit, validSupportLoadout, moveEffects, typeMultiplier, matchTone, matchPhrase };
 })();
 </script>
 <script id="wildbound-ui">
@@ -60423,7 +60485,8 @@ void main() {
   }
   const tutorPrice = mv => mv.learned ? 15 + mv.lv * 4 : 20;
   function moveSub(mv) {
-    return mv.family + " · " + (mv.power ? mv.power + " power" : "status") + " · " + mv.accuracy + "%" + (mv.desc ? " · " + mv.desc : "");
+    return (mv.tier === "R" ? "★ Rare move · " : mv.tier === "U" ? "◆ Uncommon move · " : mv.tier === "type" ? mv.family + " type move · " : "") +
+      mv.family + " · " + (mv.power ? mv.power + " power" : "status") + " · " + mv.accuracy + "%" + (mv.desc ? " · " + mv.desc : "");
   }
   // Offer a move: pick a move to forget, or skip. b is a live battler (in battle) or a fresh one.
   async function offerMove(b, mv, sayFn) {
@@ -67826,6 +67889,8 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     if (mv.effect === "surge") power = Math.round(power * (1 / 3 + 2 / 3 * a.hp / a.maxHp));
     if (mv.effect === "reversal") { const r = a.hp / a.maxHp; power = r > .68 ? 20 : r > .35 ? 40 : r > .2 ? 80 : r > .1 ? 100 : r > .04 ? 150 : 200; }
     if (mv.effect === "dreamfeast" && d.sleep > 0) power *= 2;
+    if (mv.effect === "grow") power *= 1 + .5 * Math.min(2, a.growName === mv.name ? a.growN || 0 : 0);
+    if (mv.effect === "nightfall" && isNight()) power *= 1.5;
     let dmg = ((2 * a.lv / 5 + 2) * power * atk / def) / 46 + 2;
     if (mv.family === a.family || (a.secondary && mv.family === a.secondary)) dmg *= 1.25;
     const mult = W().typeMultiplier(mv.family, d.family);
@@ -67834,6 +67899,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     if (a.trait === "homeTurf" && world.current?.family === a.family) dmg *= 1.15;
     if (a.trait === "lateBloomer" && a.hp < a.maxHp / 2) dmg *= 1.2;
     if (d.trait === "thickHide" && d.firstHit && mv.effect !== "pierce") dmg *= .75;
+    if (d.wall > 0) dmg *= .5;
     dmg *= .9 + Math.random() * .2;
     return { dmg: Math.max(1, Math.floor(dmg)), mult };
   }
@@ -67841,7 +67907,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     return b.stats.speed * stageMul(b.stages.speed);
   }
   function priority(b, mv) {
-    return (mv && mv.effect === "quick" ? 1 : 0) + (b.trait === "quickstart" && b.turns === 0 ? .5 : 0);
+    return (mv && mv.effect === "quick" ? 1 : 0) + (mv && mv.effect === "counter" ? -1 : 0) + (b.tailwind > 0 ? .75 : 0) + (b.trait === "quickstart" && b.turns === 0 ? .5 : 0);
   }
   function aiChoose(f, m, kind) {
     const usable = f.moves.filter(x => x.left > 0);
@@ -67870,6 +67936,17 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
       else if (mv.effect === "hex") score = m.hex ? 0 : 18;
       else if (mv.effect === "root") score = m.root ? 0 : 16;
       else if (mv.effect === "weaken") score = m.stages.power > -2 ? 16 : 1;
+      // r325: type, Uncommon and Rare status moves
+      else if (mv.effect === "regrow") score = f.regrow || f.hp < f.maxHp * .35 ? 0 : 20;
+      else if (mv.effect === "bloom") score = f.hp < f.maxHp * .55 ? 46 : f.regrow ? 0 : 14;
+      else if (mv.effect === "rebirth") score = f.hp < f.maxHp * .3 ? 70 : 0;
+      else if (mv.effect === "tidewall") score = f.wall > 0 ? 0 : f.hp > f.maxHp * .4 ? 22 : 8;
+      else if (mv.effect === "tailwind") score = f.tailwind > 0 ? 0 : speedOf(f) < speedOf(m) ? 24 : 10;
+      else if (mv.effect === "shards") score = f.shardsSet ? 0 : 18;
+      else if (mv.effect === "counter") score = f.hp > f.maxHp * .45 && speedOf(f) < speedOf(m) ? 26 : 6;
+      else if (mv.effect === "doom") score = m.doom > 0 ? 0 : 30;
+      else if (mv.effect === "monolith") score = f.stages.defense < 2 ? (f.hp < f.maxHp * .6 ? 32 : 22) : f.hp < f.maxHp * .5 ? 20 : 0;
+      else if (mv.effect === "eye") score = f.stages.speed < 2 && f.hp > f.maxHp * .5 ? 26 : 2;
       else {
         const key = mv.effect === "guard" || mv.effect === "ironhide" ? "defense" : mv.effect === "haste" ? "speed" : "power";
         score = f.stages[key] < 2 && f.hp > f.maxHp * .6 && f.turns < 3 ? 22 : 2;
@@ -67958,9 +68035,27 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
       if (a.daze > 0 && await confuseSelfHit(a)) { a.lastVeil = false; return; }
       if (mv.struggle) await say(who(a) + " has no moves left!");
       else mv.left = Math.max(0, mv.left - (a.hex > 0 ? 2 : 1));
+      // r325: Grudge Fang drains the move used last; grow moves count uses in a row
+      a.lastMove = mv;
+      if (mv.effect === "grow") { a.growN = a.growName === mv.name ? (a.growN || 0) + 1 : 0; a.growName = mv.name; }
+      else a.growName = null;
       if (!mv.struggle) ui.banner(a, mv);
       await say(who(a) + " used " + mv.name + "!", 650);
       if (mv.effect !== "veil") a.lastVeil = false;
+      if (shards[a.side] && a.hp > 0) {
+        await hurt(a, Math.max(1, Math.floor(a.maxHp / 16)));
+        await say(who(a) + " is cut by the shards!", 600);
+        if (a.hp <= 0) return;
+      }
+      if (mv.effect === "counter") {
+        if (!(a.tookTurn > 0)) return say("But there was nothing to hit back! " + who(a) + " wasn't hit this turn.");
+        if (d.veiled) { ui.fx(d, "veil"); return say(who(d) + " is protected by its veil!"); }
+        const back = a.tookTurn * 2;
+        await ui.attack(a, d, mv);
+        ui.hit(d, mv.family, false, 1);
+        await hurt(d, back);
+        return say(who(a) + " hit back with twice the force!");
+      }
       if (!mv.power) {
         await ui.statusFx(a, d, mv);
         if (mv.effect === "heal") {
@@ -68012,6 +68107,46 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
         if (mv.effect === "ironhide") return bump(a, "defense", 2);
         if (mv.effect === "stoke") { await bump(a, "power", 2); return bump(a, "defense", -1); }
         if (mv.effect === "dance") { await bump(a, "power", 1); return bump(a, "speed", 1); }
+        // r325: new self moves
+        const mend = async share => {
+          const before = a.hp;
+          a.hp = Math.min(a.maxHp, a.hp + Math.max(1, Math.round(a.maxHp * share * (a.hex > 0 ? .5 : 1))));
+          if (a.hp > before) { ui.fx(a, "heal"); ui.healNum(a, a.hp - before); ui.refresh(); await say(who(a) + " recovered HP!" + (a.hex > 0 ? " The hex dulled it." : ""), 650); }
+        };
+        if (mv.effect === "regrow" || mv.effect === "bloom") {
+          if (mv.effect === "bloom") await mend(.4);
+          if (a.regrow) return mv.effect === "bloom" ? null : say("But " + who(a) + " has already put down roots!");
+          a.regrow = true;
+          ui.fx(a, "root");
+          ui.refresh();
+          return say(who(a) + " put down roots! It will recover HP every turn.");
+        }
+        if (mv.effect === "rebirth") {
+          a.burn = false; a.brand = false; a.poison = 0; a.daze = 0; a.hex = 0; a.drowsy = 0; a.doom = 0;
+          const before = a.hp;
+          a.hp = a.maxHp;
+          ui.fx(a, "heal");
+          ui.healNum(a, a.hp - before);
+          ui.refresh();
+          return say(who(a) + " rose from the ashes, fully restored!");
+        }
+        if (mv.effect === "monolith") { await bump(a, "defense", 2); return mend(.25); }
+        if (mv.effect === "eye") { await bump(a, "speed", 2); return bump(a, "power", 1); }
+        if (mv.effect === "tidewall") {
+          if (a.wall > 0) return say("But " + who(a) + "'s wall of water is still up!");
+          a.wall = 4;
+          ui.fx(a, "veil");
+          ui.refresh();
+          return say(who(a) + " raised a wall of water! It takes half damage for 4 turns.");
+        }
+        if (mv.effect === "tailwind") {
+          if (a.tailwind > 0) return say("But the tailwind is already blowing!");
+          a.tailwind = 4;
+          ui.fx(a, "up");
+          ui.refresh();
+          return say("A tailwind whips up behind " + who(a) + "! It will move first for 4 turns.");
+        }
+        if (mv.effect === "shards") return scatterShards(a, d, true);
         if (mv.effect === "veil") {
           if (a.lastVeil) { a.lastVeil = false; return say("But it failed! A veil can't be raised twice in a row."); }
           a.lastVeil = true;
@@ -68025,12 +68160,14 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
         if (Math.random() * 100 >= accuracy) { ui.miss(a, d, mv); return say(who(a) + "'s move missed!"); }
         return applySecondary(a, d, mv, 0, true);
       }
-      if (d.veiled) {
+      const sure = mv.effect === "sure" || mv.effect === "skybreak";
+      if (d.veiled && !sure) {
         await ui.attack(a, d, mv);
         ui.fx(d, "veil");
         return say(who(d) + " is protected by its veil!");
       }
-      const accuracy = mv.accuracy + (a.trait === "sharpEye" ? 10 : 0);
+      if (d.veiled) await say(mv.name + " went straight through the veil!", 600);
+      const accuracy = sure ? 999 : mv.accuracy + (a.trait === "sharpEye" ? 10 : 0);
       const roll = Math.random() * 100;
       if (roll >= accuracy) {
         await ui.miss(a, d, mv);
@@ -68040,7 +68177,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
       const hits = mv.effect === "multi" ? [2, 2, 3, 3, 4, 5][Math.floor(Math.random() * 6)] : 1;
       let total = 0, landed = 0, lastMult = 1, critAny = false, held = false;
       for (let h = 0; h < hits && d.hp > 0 && a.hp > 0; h++) {
-        const critRate = mv.effect === "crit" ? 1 / 4 : 1 / 16;
+        const critRate = mv.effect === "crit" || mv.effect === "skybreak" ? 1 / 4 : 1 / 16;
         const crit = Math.random() < (a.trait === "luckyStar" ? critRate * 2 : critRate);
         let { dmg, mult } = calcDamage(a, d, mv, crit);
         if (d.trait === "thickHide" && d.firstHit) await traitNote(d, who(d) + "'s Thick Hide softened the blow!");
@@ -68055,6 +68192,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
         await ui.attack(a, d, mv, h, hits);
         ui.hit(d, mv.family, crit, mult);
         await hurt(d, dmg, crit);
+        d.tookTurn = (d.tookTurn || 0) + dmg;
         total += dmg;
         landed++;
         lastMult = mult;
@@ -68066,9 +68204,10 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
       else if (lastMult > 1) await say("It's quite effective.");
       else if (lastMult < 1) await say("It's not very effective...");
       if (held) { ui.trait(d); await say(who(d) + " held on with 1 HP thanks to Tenacious!"); }
-      if ((mv.effect === "drain" || mv.effect === "dreamfeast") && a.hp > 0 && a.hp < a.maxHp) {
+      if (d.wall > 0 && total > 0) await say(who(d) + "'s wall of water took half the blow.", 600);
+      if (["drain", "dreamfeast", "deepdrain", "devour"].includes(mv.effect) && a.hp > 0 && a.hp < a.maxHp) {
         const before = a.hp;
-        a.hp = Math.min(a.maxHp, a.hp + Math.max(1, Math.floor(total / 2 * (a.hex > 0 ? .5 : 1))));
+        a.hp = Math.min(a.maxHp, a.hp + Math.max(1, Math.floor(total * (mv.effect === "deepdrain" ? .75 : .5) * (a.hex > 0 ? .5 : 1))));
         ui.fx(a, "heal");
         ui.healNum(a, a.hp - before);
         ui.refresh();
@@ -68083,16 +68222,67 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
         await hurt(a, Math.max(1, Math.floor(a.maxHp / 16)));
         await say(who(a) + " was pricked by " + who(d) + "'s Thorn Coat!");
       }
+      if (mv.effect === "overheat" && a.hp > 0) await bump(a, "power", -2);
+      if (mv.effect === "cleanse" && a.hp > 0) {
+        const ill = a.burn || a.poison || a.daze || a.hex || a.drowsy || a.root || a.doom > 0;
+        const drops = Object.keys(a.stages).filter(k => a.stages[k] < 0);
+        if (ill || drops.length) {
+          a.burn = false; a.brand = false; a.poison = 0; a.daze = 0; a.hex = 0; a.drowsy = 0; a.root = false; a.doom = 0;
+          drops.forEach(k => { a.stages[k] = 0; });
+          ui.fx(a, "heal");
+          ui.refresh();
+          await say(who(a) + " was washed clean!", 650);
+        }
+      }
       if (d.hp <= 0) return;
       await applySecondary(a, d, mv, total, false, first);
     }
+    // r325: Shard Field / Shardstorm. shards[side] = true means that side's creatures get cut.
+    const shards = { me: false, foe: false };
+    async function scatterShards(a, d, status) {
+      if (shards[d.side]) return status && say("Shards already cover " + (d.side === "me" ? "your" : "the foe's") + " side!");
+      shards[d.side] = true;
+      a.shardsSet = true;
+      impactFxSafe(d);
+      await say("Sharp shards are scattered around " + (d.side === "me" ? "your" : "the foe's") + " side!");
+    }
+    function impactFxSafe(b) { try { ui.fx(b, "down"); } catch (e) {} }
+    async function shardsEnter(b) {
+      if (!shards[b.side] || b.hp <= 0) return;
+      await hurt(b, Math.max(0, Math.min(b.hp - 1, Math.floor(b.maxHp / 8))));
+      await say(who(b) + " landed on the sharp shards!", 650);
+    }
     async function applySecondary(a, d, mv, dealt, status, first) {
-      const e = mv.effect;
-      if (!e || ["drain", "recoil", "quick", "multi", "crit", "reversal", "dreamfeast", "punish", "finisher", "pierce", "surge", "bulwark"].includes(e)) return;
+      let e = mv.effect;
+      if (!e || ["drain", "recoil", "quick", "multi", "crit", "reversal", "dreamfeast", "punish", "finisher", "pierce", "surge", "bulwark",
+        "grow", "overheat", "cleanse", "sure", "skybreak", "nightfall", "deepdrain", "counter"].includes(e)) return;
       if (!status && Math.random() * 100 >= (mv.chance || 30)) return;
-      if (e === "burn") {
+      if (e === "devour") e = "hex";
+      if (e === "brand") {
+        if (d.burn && d.brand) return status && say(who(d) + " is already branded.");
+        d.burn = true;
+        d.brand = true;
+        ui.fx(d, "burn");
+        ui.refresh();
+        await say(who(d) + " was branded with a searing burn!");
+      } else if (e === "shards") await scatterShards(a, d, status);
+      else if (e === "spite") {
+        const lm = d.lastMove;
+        if (!lm || lm.struggle || !(lm.left > 0)) return status && say("But it failed!");
+        const took = Math.min(4, lm.left);
+        lm.left -= took;
+        ui.refresh();
+        await say(who(d) + "'s " + lm.name + " lost " + took + " use" + (took > 1 ? "s" : "") + "!");
+      } else if (e === "doom") {
+        if (d.doom > 0) return status && say(who(d) + " is already marked.");
+        d.doom = 3;
+        ui.fx(d, "hex");
+        ui.refresh();
+        await say("A distant bell tolls for " + who(d) + ". In 3 turns, the knell will strike!");
+      } else if (e === "burn") {
         if (d.burn) return status && say(who(d) + " is already burned.");
         d.burn = true;
+        d.brand = false;
         ui.fx(d, "burn");
         ui.refresh();
         await say(who(d) + " was burned!");
@@ -68210,6 +68400,8 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
         foe = foes[foeIndex];
         ui.setFoe(foe);
         await say(opts.trainer + " sent out " + foe.name + "!");
+        await shardsEnter(foe);
+        if (foe.hp <= 0) return foeFainted();
         return false;
       }
       return true;
@@ -68224,6 +68416,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
       me.joined = true;
       ui.setMe(me);
       await say("Go, " + me.name + "!", 700);
+      await shardsEnter(me);
       return true;
     }
     function resetVolatile(b) {
@@ -68235,6 +68428,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
       b.flinch = false;
       b.veiled = false;
       b.lastVeil = false;
+      b.regrow = false; b.wall = 0; b.tailwind = 0; b.doom = 0; b.growName = null; b.shardsSet = false;
       // Whoever this creature had rooted is free once it leaves.
       for (const o of [me, foe]) if (o && o.root === b) o.root = false;
     }
@@ -68284,9 +68478,28 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
         }
         if (b.burn) {
           ui.fx(b, "burn");
-          await hurt(b, Math.max(1, Math.floor(b.maxHp / 12)));
-          await say(who(b) + " is hurt by its burn!", 650);
+          await hurt(b, Math.max(1, Math.floor(b.maxHp / (b.brand ? 6 : 12))));
+          await say(who(b) + " is hurt by its " + (b.brand ? "searing brand!" : "burn!"), 650);
+          if (b.hp <= 0) continue;
         }
+        // r325: Doom Knell, roots, the water wall and the tailwind
+        if (b.doom > 0) {
+          if (--b.doom === 0) {
+            ui.fx(b, "hex");
+            await say("The knell tolls for " + who(b) + "!", 700);
+            await hurt(b, Math.max(1, Math.ceil(b.maxHp * .6)));
+            if (b.hp <= 0) continue;
+          } else { ui.refresh(); await say("The bell tolls... " + b.doom + " turn" + (b.doom > 1 ? "s" : "") + " left for " + who(b) + ".", 600); }
+        }
+        if (b.regrow && b.hp < b.maxHp) {
+          const before = b.hp;
+          b.hp = Math.min(b.maxHp, b.hp + Math.max(1, Math.floor(b.maxHp / 10 * (b.hex > 0 ? .5 : 1))));
+          ui.healNum(b, b.hp - before);
+          ui.refresh();
+          await say(who(b) + " drew strength from its roots.", 600);
+        }
+        if (b.wall > 0 && --b.wall === 0) await say(who(b) + "'s wall of water fell away.", 600);
+        if (b.tailwind > 0 && --b.tailwind === 0) await say("The tailwind behind " + who(b) + " died down.", 600);
         if (b.hp > 0 && b.trait === "wellspring" && b.hp < b.maxHp) {
           b.hp = Math.min(b.maxHp, b.hp + Math.max(1, Math.round(b.maxHp * .05 * (b.hex > 0 ? .5 : 1))));
           ui.trait(b);
@@ -68354,6 +68567,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
             await say(opts.trainer + " used a Grand Tonic on " + foe.name + "!");
             foeActs = false;
           }
+          me.tookTurn = 0; foe.tookTurn = 0;
           const mine = priority(me, myMove), theirs = foeActs ? priority(foe, foeMove) : -9;
           const meFirst = mine > theirs || (mine === theirs && (speedOf(me) > speedOf(foe) || (speedOf(me) === speedOf(foe) && Math.random() < .5)));
           const order = meFirst ? [[me, foe, myMove], [foe, me, foeMove]] : [[foe, me, foeMove], [me, foe, myMove]];
@@ -68384,6 +68598,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
         me.joined = true;
         ui.setMe(me);
         await say("Go, " + me.name + "!", 700);
+        await shardsEnter(me);
       }
       async function useItem(key, target) {
         const q = S();
@@ -68869,6 +69084,11 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
         if (b.veiled) list.push(["VEIL", "#bff3ff"]);
         if (b.hex) list.push(["HEX", "#d998df"]);
         if (b.root) list.push(["ROOT", "#91dd82"]);
+        if (b.brand && b.burn) list[list.findIndex(x => x[0] === "BRN")] = ["BRAND", "#ff4f1f"];
+        if (b.doom > 0) list.push(["DOOM " + b.doom, "#7a3d9e"]);
+        if (b.regrow) list.push(["ROOTS", "#5fbf5a"]);
+        if (b.wall > 0) list.push(["WALL", "#5fb4e8"]);
+        if (b.tailwind > 0) list.push(["TAILWIND", "#bfe7d6"]);
         for (const [k, short] of [["power", "POW"], ["defense", "DEF"], ["speed", "SPD"]])
           if (b.stages[k]) list.push([short + (b.stages[k] > 0 ? " ▲" : " ▼") + Math.abs(b.stages[k]), b.stages[k] > 0 ? "#f6c453" : "#9aa3b5"]);
         tags.innerHTML = "";
@@ -68992,7 +69212,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
         logLine(a.name + "'s " + mv.name + " missed", "hurt");
       },
       async statusFx(a, d, mv) {
-        const self = ["heal", "guard", "boost", "haste", "veil", "rest", "haze", "stoke", "ironhide", "dance"].includes(mv.effect);
+        const self = ["heal", "guard", "boost", "haste", "veil", "rest", "haze", "stoke", "ironhide", "dance", "regrow", "bloom", "rebirth", "monolith", "eye", "tidewall", "tailwind"].includes(mv.effect);
         if (self) { api.lunge(a, true); BSFX.cast(mv.family); auraFx(a, mv.effect === "heal" ? "heal" : mv.effect === "veil" ? "veil" : "up"); await wait(reduced() ? 0 : 420); return; }
         BSFX.cast(mv.family);
         api.lunge(a);
@@ -70084,6 +70304,8 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
         { h: "Status effects", p: [
           "<b>Burn</b> hurts every turn. <b>Soak</b>, <b>Crack</b> and <b>Weaken</b> lower Speed, Defense and Power. <b>Root</b> traps a creature and saps its HP. <b>Daze</b> confuses (it may hit itself). <b>Hex</b> doubles move costs and halves healing. <b>Sleep</b> stops a creature moving for 1–3 turns; once it wakes it can't be put back to sleep for 4 turns, and each earlier sleep in the same battle halves the odds of the next. Grove and Neutral moves are the sleepy ones (Drowse Spores, Lull Song, 5 uses each). <b>Poison</b> gets worse every turn.",
           "<b>Small creatures have niche moves.</b> Every dainty or small creature learns one signature move early (around Lv 8–12): badly poisoning, damage equal to its level, sharing HP with the foe, hitting harder the lower its HP, wiping all stat changes, resting to full HP, making the foe drowsy, or feasting on a sleeping foe. They can turn a fight against something far bigger. Missed one? The Move Tutor can teach it.",
+          "<b>Every type has its own tricks.</b> At Lv 16 and Lv 36 each creature learns two type moves nothing else has: Grove puts down healing roots and grows vines that hit harder each turn in a row; Ember brands foes with a burn twice as hot and fires off a Flashpoint that drains its own Power; Tide washes away its own ailments and raises a wall of water that halves damage; Stone scatters shards on the foe's side and hits back with Counterquake; Gale calls a tailwind to move first and a Phantom Gust that never misses; Dusk drains the uses of the foe's last move and hits harder at night.",
+          "<b>Rarer creatures learn rarer moves.</b> Uncommon and Rare creatures (and story creatures and ancients) learn an ◆ Uncommon move at Lv 24. Rare creatures, story guardians and the gods also learn a ★ Rare move at Lv 34: Worldtree Wrath, Ancient Overgrowth, Sunfire Nova, Phoenix Rebirth, Leviathan Embrace, Maelstrom Crown, Titan Quake, Monolith, Skybreaker, Eye of the Storm, Doom Knell or Eclipse Devour. Already past those levels? The Move Tutor teaches them.",
           "Some moves strike several times, land critical hits more often, guard, heal, drain or raise stats. A Clear Leaf cures most status effects."] },
         { h: "Levels, moves and losing", p: [
           "Creatures level up from battles; benched team members share a quarter of the XP.",
