@@ -672,7 +672,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.14-r327</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.14-r328</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -34644,8 +34644,11 @@ void main() {
         const speed = moved / dt;
         rig.amp += (Math.min(1, speed / 1.7) - rig.amp) * Math.min(1, dt * 9);
         rig.phase += Math.min(speed, 6) * dt * 5.2;
+        // r328: a pose hook (the Wilds bike sets one on the player while you ride) replaces the walking swing
+        const pose = rig.group.userData.pose328;
+        if (pose) { try { pose(rig, speed, dt); continue; } catch (err) { rig.group.userData.pose328 = null; } }
         const swing = Math.sin(rig.phase) * rig.amp;
-        rig.legs.forEach((leg, i) => { leg.rotation.x = (i ? -swing : swing) * .6 });
+        rig.legs.forEach((leg, i) => { leg.rotation.x = (i ? -swing : swing) * .6; if (leg.scale.y !== 1) leg.scale.y = 1 });
         const armsOn = !rig.armsWhen || rig.armsWhen();
         rig.arms.forEach((arm, i) => { arm.rotation.x = armsOn ? (i ? swing : -swing) * .5 : 0 });
       }
@@ -60490,7 +60493,9 @@ void main() {
   }
 
   // --- Creature stats from Wild DNA ------------------------------------------------
-  const MAX_LV = 100;  // r236: 60 after Crownmorrow, then the Warden circuit lifts it to 100
+  // r236: 60 after Crownmorrow, then the Warden circuit lifts the cap to 100 (CAP_LV). r328: creatures can keep
+  // growing past that in the Summit Stadium (MAX_LV is now just a safety ceiling); everywhere else they fight at the cap.
+  const CAP_LV = 100, MAX_LV = 999;
   const xpToNext = lv => Math.round(lv * lv * 1.5 + 30);  // r237: slower (was lv² × 1.2 + 20)
   function monState(card, lvDefault = 5) {
     const q = S();
@@ -60503,7 +60508,7 @@ void main() {
   // Sigils set how high a creature can level and fight. Over-cap creatures battle at the cap.
   function levelCap() {
     const q = S();
-    return q.flags.crown ? Math.min(MAX_LV, 60 + Math.round(circuitWins() * 40 / 18)) : Math.min(60, 14 + 8 * q.sigils.length);
+    return q.flags.crown ? Math.min(CAP_LV, 60 + Math.round(circuitWins() * 40 / 18)) : Math.min(60, 14 + 8 * q.sigils.length);
   }
   // Rare prints and great DNA still help, but returns shrink past a knee so no single card dominates.
   const soft = (v, knee) => v <= knee ? v : knee + (v - knee) * .4;
@@ -60559,6 +60564,31 @@ void main() {
   function learnable(card, lv) {
     const info = W().dna(card);
     return info && W().levelMoves ? W().levelMoves(info.creatureId).filter(m => m.lv <= lv) : [];
+  }
+  // r328: a creature's whole move pool: the 4 moves its DNA gave this copy, then every move it learns by level
+  // (level-up, signature, type, Uncommon and Rare moves), marked known / reached / still to come.
+  function movePoolRow(mv, mark, lvTxt, dim) {
+    const row = el("div", "wq-pool-row" + (dim ? " dim" : ""));
+    row.style.setProperty("--c", familyColor(mv.family));
+    row.append(el("span", "wq-pool-lv", lvTxt), el("div", "", ""));
+    row.lastChild.append(el("b", "", mark + mv.name), el("small", "", moveSub(mv)));
+    return row;
+  }
+  function movePoolBox(card, lv, known) {
+    const info = W().dna(card);
+    const box = el("details", "wq-pool");
+    box.open = true;
+    box.append(el("summary", "", "Move pool"));
+    if (!info) return box;
+    const knows = n => known.includes(n);
+    box.append(el("small", "wq-muted", "Born with (this copy's Wild DNA):"));
+    info.moves.forEach(mv => box.append(movePoolRow(mv, knows(mv.name) ? "✓ " : "", "DNA", false)));
+    const lvl = W().levelMoves ? W().levelMoves(info.creatureId) : [];
+    if (lvl.length) {
+      box.append(el("small", "wq-muted", "Learns by level (✓ knows it, ○ reached: teach it at any Training Hall's Move Tutor):"));
+      lvl.forEach(mv => box.append(movePoolRow(mv, knows(mv.name) ? "✓ " : mv.lv <= lv ? "○ " : "", "Lv " + mv.lv, mv.lv > lv)));
+    }
+    return box;
   }
   function nextLevelMove(card, lv) {
     const info = W().dna(card);
@@ -60618,7 +60648,9 @@ void main() {
   function trainerBattler(key, creatureId, lv, index) {
     const print = basePrint(creatureId);
     const card = { id: "wq-" + key + "-" + index, wildboundPrintId: print.id, finish: "standard", brand: "wildbound" };
-    const b = makeBattler(card, lv, "foe");
+    return trainMoves(makeBattler(card, lv, "foe"), creatureId, lv);
+  }
+  function trainMoves(b, creatureId, lv) {
     // r237: trained creatures know up to two of their newest level-up attacks, in place of their weakest attacks.
     const learned = (W().levelMoves ? W().levelMoves(creatureId) : []).filter(m => m.lv <= lv && m.power > 0 && !b.moves.some(x => x.name === m.name)).slice(-2);
     for (const mv of learned) {
@@ -61006,6 +61038,25 @@ void main() {
 .wq-res-cell small { font-size: 9px; color: #f6c453; letter-spacing: -1px; }
 .wq-res-cell.unseen img { filter: brightness(0) opacity(.55); }
 .wq-res-cell.unseen b { color: #8d84a0; }
+.wq-pool { margin: 8px 0; padding: 6px 8px; border-radius: 12px; background: #ffffff08; border: 1px solid #ffffff1c; display: grid; gap: 4px; }
+.wq-pool summary { font-weight: 800; cursor: pointer; color: #ffe39a; }
+.wq-pool-row { display: grid; grid-template-columns: 44px 1fr; gap: 6px; align-items: start; padding: 4px 6px; border-left: 3px solid var(--c, #888); border-radius: 6px; background: #ffffff07; }
+.wq-pool-row.dim { opacity: .55; }
+.wq-pool-row div { display: grid; }
+.wq-pool-row b { font-size: 13px; }
+.wq-pool-row small { font-size: 11px; color: #c9c0da; }
+.wq-pool-lv { font-size: 11px; font-weight: 800; color: #f6c453; padding-top: 2px; }
+.wq-stadium-rec { display: grid; gap: 3px; padding: 10px; border-radius: 12px; background: linear-gradient(135deg, #7a2f2f55, #b5523b33); border: 1px solid #f6c45366; margin-bottom: 6px; }
+.wq-stadium-rec b { color: #ffe39a; font-size: 15px; }
+.wq-stadium-row { display: grid; grid-template-columns: 30px 44px 1fr; gap: 6px; align-items: center; padding: 4px 6px; border-radius: 8px; background: #ffffff08; margin: 3px 0; }
+.wq-stadium-row img { width: 44px; height: 38px; object-fit: contain; image-rendering: pixelated; }
+.wq-stadium-row div { display: grid; }
+.wq-stadium-row small { color: #c9c0da; font-size: 11px; }
+.wq-dex-pick { width: 100%; padding: 8px; margin: 4px 0 8px; border-radius: 10px; background: #1d1830; color: #fff; border: 1px solid #ffffff30; font: inherit; }
+.wq-dex-cell.off { opacity: .55; }
+.wq-dex-cell small.wq-dex-tier { color: #cfd6e6; letter-spacing: 0; }
+.wq-dex-cell small.t-U { color: #7fd1ff; } .wq-dex-cell small.t-R { color: #f6c453; }
+.wq-dex-cell small.wq-dex-note { color: #b9b0cc; letter-spacing: 0; text-align: center; }
 .wq-res-cell.done { border-color: #f6c453; box-shadow: inset 0 0 12px #f6c45333; }
 .wq-res-head { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
 .wq-res-head img { width: 110px; image-rendering: pixelated; }
@@ -65894,6 +65945,9 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
       { name: "Pilgrims' Rest", wall: "#f5f7f2", roof: "#345762", read: ["A guestbook. Every keeper who reached the summit signed it. Most just wrote 'WOW'."],
         residents: [{ name: "Pilgrim Eda", quest: "eda", look: { coat: "#9fb7b4", hat: "hood", hatColor: "#345762" } },
           { name: "Old Pilgrim Tov", lines: ["I walked here from Mossgate when I was young. It took me forty years.", "You did it a lot faster. Kids these days, with your kite posts."], look: { coat: "#c9d3d0", hair: "#ffffff", staff: "#b5eef0" } }] },
+      { name: "Summit Stadium", big: true, wall: "#f3efe4", roof: "#b5523b", plate: { bg: "#7a2f2f", edge: "#1b1820", color: "#ffe39a" },
+        read: ["A banner over the door: 'Every creature, every level, every day. All records kept.'", "The record board inside lists every keeper's wins and losses. Somebody has scratched 'LEGEND' next to one name."],
+        residents: [{ name: "Stadium Host Cassia", service: "stadium", look: { coat: "#7a2f2f", cape: "#b5523b", hat: "cap", hatColor: "#f6c453", hair: "#2a1a14" } }] },
       { name: "Hermit's Hut", wall: "#e6efe8", roof: "#7a6a5a", read: ["Five small tokens sit in a row on the shelf, each glowing a different colour. There's an empty space for a sixth."],
         residents: [{ name: "Hermit Aurel", quest: "aurel", look: { coat: "#7a6a5a", cape: "#5a4a3a", hat: "wide", hatColor: "#5a4a3a", hair: "#e8e2da" } }] }
     ]
@@ -66789,6 +66843,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     if (r.service === "ranger") return rangerTalk({ name: r.name });
     if (r.service === "coach") return coachTalk({ name: r.name });
     if (r.service === "bike") return bikeShop(r);
+    if (r.service === "stadium") return stadiumTalk(r);
     if (r.service === "rest") {
       await talk(r.name, r.lines);
       const ok = await choose(r.name, "Rest here a while?", [{ label: "Rest my team", value: 1 }, { label: "No thanks", value: 0 }]);
@@ -68029,15 +68084,15 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
   }
 
   async function battle(opts) {
-    if (window.__wqTestWin) return { outcome: "win", party: partyStatus() };   // headless tests only: skip the battle and win it
-    if (!partyStatus().some(b => b.hp > 0)) {
+    if (window.__wqTestWin) return { outcome: "win", party: opts.party || partyStatus() };   // headless tests only: skip the battle and win it
+    if (!opts.party && !partyStatus().some(b => b.hp > 0)) {
       await talk("", "Your team is too tired to battle. Rest at a Wellspring first.");
       return { outcome: "none", party: [] };
     }
     battleOn = true;
     B.releaseStick?.();
     ensureUi();
-    const party = partyCards().map(partyBattler);
+    const party = opts.party || partyCards().map(partyBattler);   // r328: the Stadium brings its own (one creature at full level)
     const foes = opts.foes;
     let me = party.find(b => b.hp > 0);
     let foe = foes[0];
@@ -68045,7 +68100,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     const ui = battleScreen(opts, party, foes);
     if (opts.kind === "wild" || opts.kind === "crown") foes.forEach(f => { try { researchSeen(f); } catch (e) {} });
     window.__cstMusicDuck = true;
-    BSFX.music(opts.kind);
+    BSFX.music(opts.kind === "stadium" ? "leader" : opts.kind);
     const who = b => b.side === "me" ? b.name : (opts.kind === "wild" || opts.kind === "crown" ? "Wild " : "Foe ") + b.name;
     let outcome = null;
     let leaderTonic = opts.kind === "leader" ? 1 : 0;
@@ -68428,14 +68483,15 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
 
     async function gainXp(b, xp, loud) {
       const m = monState(b.card);
+      const capLv = opts.uncapped ? MAX_LV : levelCap();   // r328: no level cap in the Summit Stadium
       if (m.lv >= MAX_LV) return;
-      if (m.lv >= levelCap()) {
+      if (m.lv >= capLv) {
         if (loud && !b.capNoted) { b.capNoted = true; await say(b.name + " is at the Lv " + levelCap() + " level cap. " + (S().flags.crown ? "Win Warden circuit challenges" : "Earn more sigils") + " to grow further.", 900); }
         return;
       }
       m.xp += xp;
       if (loud) await say(b.name + " gained " + xp + " XP.", 700);
-      while (m.lv < Math.min(MAX_LV, levelCap()) && m.xp >= xpToNext(m.lv)) {
+      while (m.lv < Math.min(MAX_LV, capLv) && m.xp >= xpToNext(m.lv)) {
         m.xp -= xpToNext(m.lv);
         m.lv++;
         const oldMax = b.maxHp;
@@ -68456,7 +68512,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
       ui.faint(foe);
       sfx("hit", .6);
       await say(who(foe) + " fainted!");
-      const base = foe.lv * (opts.kind === "wild" ? 4 : 6) * (opts.kind === "leader" || opts.kind === "crown" ? 1.5 : 1) * teamXpBoost();
+      const base = foe.lv * (opts.kind === "wild" ? 4 : 6) * (opts.kind === "leader" || opts.kind === "crown" ? 1.5 : 1) * (opts.xpMult || 1) * teamXpBoost();
       let shared = false;
       for (const b of party) {
         if (b.hp <= 0) continue;
@@ -69343,7 +69399,8 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
             cmds.className = "wq-cmds wq-cmds-main";
             const add = (label, cls, fn) => { const b = el("button", "wq-cmd " + cls, label); b.type = "button"; b.onclick = fn; cmds.append(b); return b; };
             add("Fight", "fight", fight);
-            add("Bag", "bag", bag);
+            const bagBtn = add("Bag", "bag", bag);
+            if (opts.noBag) bagBtn.disabled = true;   // r328: Stadium matches are creature against creature, no items
             add("Team", "team", async () => {
               const to = await api.teamMenu(m, false);
               if (to == null) return main();
@@ -69834,7 +69891,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
   }
 
   function highestLevel() {
-    return Math.max(1, ...partyCards().map(c => monState(c).lv));
+    return Math.max(1, ...partyCards().map(c => Math.min(levelCap(), monState(c).lv)));   // r328: Stadium levels past the cap don't count
   }
   async function wardenTalk(npc) {
     const q = S();
@@ -69952,7 +70009,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
         save();
         await wildReward(card, foe);
         await talk("", ["The light settles into a Crown print.", "You also earned " + money(1000) + " Wellcoins" + (sc ? " (and " + sc + " sent home to the shop)" : "") + " and a Wellspring Rare Pack.",
-          "Crownmorrow will return to the shrine each day. Your creatures can now reach Lv 60, and the Rift Gate beside the shrine has opened.", "Every Warden now takes Silver circuit challenges. Each circuit win raises the level cap, all the way to Lv " + MAX_LV + "."]);
+          "Crownmorrow will return to the shrine each day. Your creatures can now reach Lv 60, and the Rift Gate beside the shrine has opened.", "Every Warden now takes Silver circuit challenges. Each circuit win raises the level cap, all the way to Lv " + CAP_LV + ". After that, the Summit Stadium here lets them keep growing."]);
         await offerOpen([[RARE_PACK, 1]]);
         { const op = openedSince(before323); if (op.length) await talk("", op); }
         await oldPowersIntro(true);
@@ -70240,7 +70297,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     const r = seeded(floor * 977 + B.day() * 13);
     const roster = W().roster.filter(c => c.id !== 151 && !c.story && !c.myth);
     const n = floor % 10 === 0 ? 4 : floor % 5 === 0 ? 3 : 2;
-    const lv = clamp(16 + floor * 2, 10, MAX_LV);
+    const lv = clamp(16 + floor * 2, 10, CAP_LV);
     const extra = floor > 42 ? 1 + (floor - 42) * .03 : 1;
     return Array.from({ length: n }, (_, i) => {
       const c = roster[Math.floor(r() * roster.length)];
@@ -70331,6 +70388,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     } else {
       p.push("<b>The Aurora shrine.</b> With all six sigils, the road opens here. Silas Mourne waits before the shrine, and beyond him Crownmorrow, the seventh light.");
       p.push("<b>Rift Gate:</b> endless floors of echoes for keepers with six sigils. Wounds carry over between floors; every 5th floor heals.");
+      p.push("<b>Summit Stadium:</b> after Crownmorrow, one-on-one matches against creatures as strong as yours, with no level cap and an all-time record.");
     }
     SIDE_ROADS.filter(r => r.from === i).forEach(r => {
       const st = sideLock(r), what = TRIALS[r.town.trial || r.town.key];
@@ -70457,7 +70515,8 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
           "Keeper › Missions › Story so far keeps track of what you've learned."] },
         { h: "After the sixth sigil", p: [
           "With all six sigils, head for the Aurora Summit. Confront who waits there, then face <b>Crownmorrow</b> at the shrine.",
-          "After that: the <b>Warden circuit</b> (Silver, Gold and Crown challenges at every Well) lifts the level cap to 100, the <b>Rift Gate</b> has endless floors, the Skyward Aerie waits east of Galecrest, and Keeper Rank goes all the way to 100."] },
+          "After that: the <b>Warden circuit</b> (Silver, Gold and Crown challenges at every Well) lifts the level cap to 100, the <b>Rift Gate</b> has endless floors, the Skyward Aerie waits east of Galecrest, and Keeper Rank goes all the way to 100.",
+          "The <b>Summit Stadium</b> in Aurora Summit opens once you've met Crownmorrow: one-on-one matches against a creature matched to yours (Even, Tough or Brutal), no items, no blackout. There's no level cap in the Stadium, so creatures keep growing past Lv 100 there (they still fight at the cap out in the Wilds), and it keeps your all-time wins, losses, streaks and each creature's record."] },
         { h: "Ancients and the Old Powers", p: [
           "<b>Ancients</b> are creatures from before the Wells, turned to stone long ago. As each Well wakes, some fossils crack open along a glowing seam and walk again. Once you hold a sigil they turn up now and then on routes of their types, and in packs. Dr. Penhallow by the Mossgate gate wants to see them.",
           "<b>The Old Powers</b> are six gods sleeping beneath the Wells: Dryanthos, Thalassos, Solenthos, Petranos, Anemos and Erebos. Aurora is the light of their shared dream, and Crownmorrow is that dream given wings: its crown holds one gem for each god. Beat Crownmorrow and they wake. Each Warden can then take you down to face their Well's god, once a day. Your first win earns its card and lights its gem on Crownmorrow's crown.",
@@ -70567,7 +70626,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     const h = panel("Keeper");
     const tabs = el("div", "wq-tabs");
     h.body.before(tabs);
-    const tabNames = [["team", "Team"], ["bag", "Bag"], ["quests", "Missions"], ["research", "Research"], ["map", "Map"], ["orders", "📋 Orders"], ["journey", "Journey"], ["guide", "📖 Guide"]];
+    const tabNames = [["team", "Team"], ["bag", "Bag"], ["quests", "Missions"], ["research", "Research"], ["map", "Map"], ["dex", "🐾 Creatures"], ["orders", "📋 Orders"], ["journey", "Journey"], ["guide", "📖 Guide"]];
     const show = name => {
       tab = name;
       tabs.innerHTML = "";
@@ -70578,6 +70637,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
       else if (tab === "bag") bagTab(h, show);
       else if (tab === "quests") questsTab(h, show);
       else if (tab === "map") mapTab(h);
+      else if (tab === "dex") areaDexTab(h);
       else if (tab === "research") researchTab(h);
       else if (tab === "guide") renderGuide(h.body, { ch: -1, pg: 0 });
       else if (tab === "orders") requestsBody(h.body, () => show("orders"));
@@ -70751,8 +70811,8 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
   }
   const QUALITY_NOTE = "Grades compare this card with other copies of the same creature (its DNA and finish): S elite, A great, B good, C okay, D weak. Stat colours do the same per stat: red low, yellow average, green high, blue top 10%.";
 
-  function monRow(card, onClick, extra) {
-    const b = partyBattler(card);
+  function monRow(card, onClick, extra, battler) {
+    const b = battler || partyBattler(card);
     const row = el("button", "wq-mon-row");
     row.type = "button";
     const img = el("img");
@@ -70823,8 +70883,36 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     const bars = new T.Mesh(new T.BoxGeometry(.5, .05, .05), dark); bars.position.set(0, .82, .38); g.add(bars);
     const stem = new T.Mesh(new T.BoxGeometry(.05, .3, .05), paint); stem.position.set(0, .68, .38); g.add(stem);
     const seat = new T.Mesh(new T.BoxGeometry(.16, .05, .24), dark); seat.position.set(0, .66, -.22); g.add(seat);
+    // r328: a crank with two pedals that turns as you ride (bikeFrame), and the seat post
+    const post = new T.Mesh(new T.BoxGeometry(.05, .36, .05), paint); post.position.set(0, .46, -.2); g.add(post);
+    const crank = new T.Group(); crank.position.set(0, .28, -.05); g.add(crank);
+    for (const sd of [-1, 1]) {
+      const arm = new T.Mesh(new T.BoxGeometry(.03, .03, .17), dark); arm.position.set(sd * .1, 0, sd * .085); crank.add(arm);
+      const ped = new T.Mesh(new T.BoxGeometry(.1, .03, .06), dark); ped.position.set(sd * .14, 0, sd * .17); crank.add(ped);
+    }
+    const ring = new T.Mesh(new T.CylinderGeometry(.08, .08, .02, 12), paint); ring.rotation.z = Math.PI / 2; crank.add(ring);
+    g.userData.crank = crank;
+    g.position.z = BIKE_Z;
     g.visible = false;
     return g
+  }
+  // r328: the rider's pose. Seated over the saddle, hands on the bars, each foot on a pedal going round the crank
+  // (legs point at their pedal and shorten a little to fake a bent knee), instead of the walking swing.
+  const BIKE_Z = .15, CRANK = { z: -.05 + BIKE_Z, y: .28, r: .17 }, HIP = { z: 0, y: .6 }, SHOULDER = { z: 0, y: 1.23 }, BARS = { z: .38 + BIKE_Z, y: .82 };
+  function bikePose(rig, speed, dt) {
+    world.pedal = (world.pedal || 0) + Math.min(speed, 16) * dt * 1.6;
+    const a0 = world.pedal;
+    if (world.bike?.userData.crank) world.bike.userData.crank.rotation.x = a0;
+    rig.legs.forEach((leg, i) => {
+      // legs[0] is the left leg (x < 0), on the left pedal; the crank mesh turns by rotation.x = a0, which puts
+      // the right pedal at (z, y) = r·(cos a0, −sin a0) from the crank centre and the left one opposite it
+      const sd = i ? 1 : -1, pz = CRANK.z + sd * CRANK.r * Math.cos(a0), py = CRANK.y - sd * CRANK.r * Math.sin(a0);
+      const dz = pz - HIP.z, dy = HIP.y - py, d = Math.hypot(dz, dy);
+      leg.rotation.x = -Math.atan2(dz, dy);
+      leg.scale.y = Math.max(.6, Math.min(1, d / .6));
+    });
+    const reach = -Math.atan2(BARS.z - SHOULDER.z, SHOULDER.y - BARS.y);
+    rig.arms.forEach(arm => { arm.rotation.x = reach; });
   }
   function bikeFrame(inside) {
     const q = S();
@@ -70847,6 +70935,11 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     }
     if (inside && q.bike && !world.bike) { world.bike = bikeMesh(); B.le.player.add(world.bike); }
     if (world.bike) world.bike.visible = riding;
+    const pl = B.le.player;
+    if (pl) {
+      if (riding && pl.userData.pose328 !== bikePose) pl.userData.pose328 = bikePose;
+      else if (!riding && pl.userData.pose328 === bikePose) pl.userData.pose328 = null;
+    }
   }
   function leadPicker() {
     if (busy() || world.lock) return;
@@ -70977,7 +71070,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     const xi = el("i");
     xi.style.width = (m.lv >= MAX_LV ? 100 : Math.min(100, m.xp / xpToNext(m.lv) * 100)) + "%";
     xp.append(xi);
-    t.append(xp, el("small", "wq-muted", m.lv >= MAX_LV ? "Max level" : m.lv >= levelCap() ? "At the Lv " + levelCap() + " level cap" : (xpToNext(m.lv) - Math.floor(m.xp)) + " XP to Lv " + (m.lv + 1)));
+    t.append(xp, el("small", "wq-muted", m.lv >= MAX_LV ? "Max level" : m.lv >= levelCap() ? "At the Lv " + levelCap() + " level cap" + (q.flags.crown ? " (keeps growing in the Summit Stadium)" : "") : (xpToNext(m.lv) - Math.floor(m.xp)) + " XP to Lv " + (m.lv + 1)));
     head.append(img, t);
     h.body.append(head);
     // r314: the card you own (its own print and finish), tap to inspect and flip it to the DNA back.
@@ -71025,7 +71118,9 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
       bars.append(row);
     });
     h.body.append(bars);
-    if (m.lv > levelCap()) h.body.append(el("p", "wq-muted", "Fights at Lv " + levelCap() + " until you earn more sigils (cap rises 8 levels per sigil)."));
+    if (m.lv > levelCap()) h.body.append(el("p", "wq-muted", q.flags.crown ? "Fights at Lv " + levelCap() + " out in the Wilds; in the Summit Stadium it fights at its full Lv " + m.lv + "." : "Fights at Lv " + levelCap() + " until you earn more sigils (cap rises 8 levels per sigil)."));
+    const sr = stadiumRec(card.id);
+    if (sr.w || sr.l) h.body.append(el("p", "wq-muted", "🏟️ Stadium record: " + sr.w + "–" + sr.l + (sr.best > 1 ? " · best streak " + sr.best : "") + "."));
     b.moves.forEach(mv => {
       const row = el("div", "wq-move-row");
       row.style.setProperty("--c", familyColor(mv.family));
@@ -71034,6 +71129,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     });
     const nxt = nextLevelMove(card, m.lv);
     h.body.append(el("p", "wq-muted", nxt ? "Next move: " + nxt.name + " at Lv " + nxt.lv + " (" + moveSub(nxt) + ")." : "Has learned every level-up move."));
+    h.body.append(movePoolBox(card, m.lv, b.moves.map(x => x.name)));
     const trait = el("div", "wq-trait");
     trait.append(el("b", "", "Trait · " + b.info.trait.name), el("small", "", b.info.trait.desc));
     h.body.append(trait);
@@ -71160,6 +71256,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
       out.push({ key: "road:" + road.key, town: from.key,
         text: "The road to " + road.town.name + " is open: " + roadDirections(road) + "." + (road.town.mission ? " Someone there needs help." : TRIALS[road.town.key] ? " The " + TRIALS[road.town.key].name + " stands there." : "") + (road.town.key === "thornwick" && !q.bike ? " Spokewright Cycles there sells bikes." : "") });
     });
+    if (q.flags.crown && !q.flags["stadium:met"]) out.push({ key: "stadium", town: "aurora", text: "The Summit Stadium in Aurora Summit is open: one-on-one matches against creatures as strong as yours, with no level cap." });
     // Dr. Penhallow and the Ancients.
     if (q.sigils.length && !q.flags["anc:met"]) out.push({ key: "scholar:met", town: TOWNS[0].key, text: "Dr. Ossia Penhallow, across from Warden Ilse at the Mossgate gate, wants a word about the fossils waking up." });
     else if (q.flags["anc:met"] && scholarReady()) out.push({ key: "scholar:" + ancientStep(), town: TOWNS[0].key, text: "Dr. Penhallow at the Mossgate gate is ready for your next Ancients report." });
@@ -71344,6 +71441,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     });
     h.body.append(el("h3", "", "Sigils · " + q.sigils.length + " / 6"), grid);
     circuitJourney(h);
+    if (q.stadium && (q.stadium.w || q.stadium.l)) h.body.append(el("p", "wq-muted", "🏟️ Summit Stadium: " + q.stadium.w + " wins, " + q.stadium.l + " losses · best streak " + (q.stadium.best || 0) + "."));
     h.body.append(el("p", "wq-muted", q.flags.crown ? "You earned Crownmorrow's Crown print at the Aurora Summit. It returns each day." :
       q.sigils.length >= 6 ? "The Aurora Summit is open. Crownmorrow waits at the shrine." : "Beat all six Wardens to open the Aurora Summit."));
     const stats = el("div", "wq-stats");
@@ -71356,7 +71454,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     h.body.append(stats);
     const perks = Object.entries(RANK_PERKS).map(([lv, t]) => (rankLv() >= +lv ? "✓ " : "Rank " + lv + ": ") + t);
     h.body.append(el("p", "wq-muted", "Rank perks: " + perks.join(" · ") + "."));
-    h.body.append(el("p", "wq-muted", "Level cap: Lv " + levelCap() + (levelCap() >= MAX_LV ? " (max)" : q.flags.crown ? " · rises with each Warden circuit win" : " · rises 8 levels with each sigil") + ". Creatures above it fight at the cap."));
+    h.body.append(el("p", "wq-muted", "Level cap: Lv " + levelCap() + (levelCap() >= CAP_LV ? " (max; creatures keep growing in the Summit Stadium)" : q.flags.crown ? " · rises with each Warden circuit win" : " · rises 8 levels with each sigil") + ". Creatures above it fight at the cap."));
     if (q.sigils.length >= 1) h.body.append(el("p", "wq-muted", "Team wipes: you drop 10% of your Wellcoins and 5% of your shop cash (at most $5,000). Binding Charms carried: " + (q.items.charm || 0) + ". The Rift never takes anything."));
     const lostNames = q.lost.filter(x => x.name);
     if (lostNames.length) h.body.append(el("p", "wq-muted", "Lost to the Wilds before r286: " + lostNames.slice(-6).map(x => x.name).join(", ") + "."));
@@ -71555,6 +71653,218 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     };
     draw();
   }
+  // --- Summit Stadium (r328) ---------------------------------------------------------------------
+  // Endgame (after Crownmorrow). One creature against one, matched to your creature's level and strength. Creatures
+  // fight at their full level here and earn XP with no level cap, so they can grow past Lv 100 for good. Every match
+  // is kept: all-time wins and losses, streaks, each creature's record and the last matches. No items, no blackout,
+  // and the Stadium's medics heal your creature after every match.
+  const STADIUM_TIERS = [
+    // xp is a multiplier on the usual trainer XP (Stadium XP is 3× a normal battle, so high levels still move)
+    { key: "even", name: "Even match", pow: 1, coin: 1, xp: 3, sub: "A creature about as strong as yours. 3× XP." },
+    { key: "tough", name: "Tough match", pow: 1.08, coin: 1.6, xp: 4, sub: "About 8% stronger. 1.6× Wellcoins, 4× XP." },
+    { key: "brutal", name: "Brutal match", pow: 1.16, coin: 2.4, xp: 5, sub: "About 16% stronger. 2.4× Wellcoins, 5× XP." }
+  ];
+  const STADIUM_PAID = 12;   // wins a day that pay Wellcoins (XP, records and milestone packs never stop)
+  const STADIUM_FOES = ["Ace Juno", "Veteran Hale", "Champion Ilka", "Ace Corwin", "Ranger Sefa", "Ace Bram", "Duelist Noor", "Ace Tamsin", "Veteran Osei",
+    "Ace Marisol", "Duelist Kit", "Champion Rhys", "Ace Petra", "Veteran Lund", "Ace Odile", "Duelist Fenn"];
+  function stadiumState() {
+    const q = S();
+    if (!q.stadium || typeof q.stadium !== "object") q.stadium = {};
+    const st = q.stadium;
+    for (const k of ["w", "l", "streak", "best"]) st[k] = +st[k] || 0;
+    if (!st.mons || typeof st.mons !== "object") st.mons = {};
+    if (!Array.isArray(st.log)) st.log = [];
+    if (st.day !== B.day()) { st.day = B.day(); st.paid = 0; }
+    return st;
+  }
+  function stadiumRec(id) {
+    const q = S(), r = q.stadium && q.stadium.mons && q.stadium.mons[id];
+    return { w: r?.w || 0, l: r?.l || 0, streak: r?.streak || 0, best: r?.best || 0, top: r?.top || 0 };
+  }
+  const stadiumPower = b => b.maxHp * .55 + b.stats.power + b.stats.defense + b.stats.speed * .8;
+  function stadiumBattler(card) {
+    const m = monState(card);
+    const b = makeBattler(card, m.lv, "me", { trueLv: m.lv });
+    b.moves = cardMoves(card).map(mv => ({ ...mv, left: mv.uses }));
+    return b;
+  }
+  // Try a few dozen random creatures (any species but Crownmorrow and the gods, random DNA and finish) near your
+  // level, keep the one whose strength is closest to the target, then nudge its level until it's within reach.
+  function stadiumFoe(me, tier) {
+    const target = stadiumPower(me) * tier.pow;
+    const pool = W().roster.filter(c => c.id !== 151 && !c.god && (!c.story || (W().storyAvailable && W().storyAvailable(c))) && basePrint(c.id));
+    const make = (c, lv, salt) => {
+      const r = Math.random(), finish = r < .08 ? "holo" : r < .26 ? "reverse" : "standard";
+      const card = { id: "wq-stadium-" + c.id + "-" + salt, wildboundPrintId: basePrint(c.id).id, finish, brand: "wildbound" };
+      return trainMoves(makeBattler(card, clamp(lv, 1, MAX_LV), "foe"), c.id, lv);
+    };
+    let best = null, bestGap = Infinity;
+    for (let i = 0; i < 36; i++) {
+      const c = pool[Math.floor(Math.random() * pool.length)];
+      const b = make(c, me.lv + Math.floor(Math.random() * 3) - 1, Math.random().toString(36).slice(2, 9));
+      const gap = Math.abs(stadiumPower(b) / target - 1);
+      if (gap < bestGap) { best = b; bestGap = gap; }
+    }
+    for (let k = 0; k < 12 && bestGap > .04; k++) {
+      const up = stadiumPower(best) < target, lv = best.lv + (up ? 1 : -1);
+      if (lv < 1) break;
+      const b = makeBattler(best.card, lv, "foe");
+      trainMoves(b, best.id, lv);
+      const gap = Math.abs(stadiumPower(b) / target - 1);
+      if (gap >= bestGap) break;
+      best = b; bestGap = gap;
+    }
+    return best;
+  }
+  async function stadiumTalk(r) {
+    const q = S();
+    if (!q.flags.crown) return talk(r.name, ["Welcome to the Summit Stadium! Creature against creature, every level, every day.",
+      "We only take keepers who've faced Crownmorrow at the shrine, though. Come back once you've met the crown."]);
+    if (!q.flags["stadium:met"]) {
+      q.flags["stadium:met"] = true;
+      save();
+      await talk(r.name, ["A keeper who's met Crownmorrow! Welcome to the Summit Stadium.",
+        "Here it's one creature against one. Pick who fights and how hard a match you want, and I'll find a challenger of about the same level and strength.",
+        "No level cap in here: your creature fights at its full level and keeps growing past Lv 100. Out in the Wilds it still fights at the cap.",
+        "No items, and no shame in losing: our medics patch your creature up after every match. And we keep every record, forever."]);
+    }
+    stadiumMenu(r);
+  }
+  function stadiumMenu(r) {
+    const h = panel("🏟️ Summit Stadium");
+    const draw = () => {
+      const st = stadiumState();
+      h.body.innerHTML = "";
+      const games = st.w + st.l;
+      const rec = el("div", "wq-stadium-rec");
+      rec.append(el("b", "", "All-time record: " + st.w + " wins · " + st.l + " losses" + (games ? " (" + Math.round(st.w / games * 100) + "%)" : "")),
+        el("small", "", "Current streak " + st.streak + " · best streak " + st.best + " · paid wins today " + Math.min(st.paid, STADIUM_PAID) + " / " + STADIUM_PAID));
+      h.body.append(rec);
+      h.body.append(el("p", "wq-muted", "Pick a match, then the creature that fights. Every win pays XP with no level cap and rank XP; the first " + STADIUM_PAID +
+        " wins each day also pay Wellcoins. Every 10th all-time win brings a Booster, every 50th a Wellspring Rare Pack, and every 5 wins in a row a Booster."));
+      STADIUM_TIERS.forEach(t => button(h.body, t.name + " · " + t.sub, () => stadiumPick(h, t, draw), "wide"));
+      // Hall of records: your creatures with the most wins
+      const mons = Object.entries(st.mons).map(([id, m]) => ({ card: cardById(id), m })).filter(x => x.card).sort((a, b) => b.m.w - a.m.w || a.m.l - b.m.l).slice(0, 10);
+      if (mons.length) {
+        h.body.append(el("h3", "", "Hall of records"));
+        mons.forEach(({ card, m }, i) => {
+          const b = partyBattler(card), row = el("div", "wq-stadium-row");
+          const img = el("img"); img.src = sprite(b.id); img.alt = "";
+          row.append(el("span", "wq-pool-lv", "#" + (i + 1)), img, el("div", "", ""));
+          row.lastChild.append(el("b", "", b.name + " · Lv " + monState(card).lv), el("small", "", m.w + "–" + m.l + " · best streak " + (m.best || 0) + (m.top ? " · toughest win Lv " + m.top : "")));
+          h.body.append(row);
+        });
+      }
+      if (st.log.length) {
+        h.body.append(el("h3", "", "Last matches"));
+        st.log.slice(0, 8).forEach(e => h.body.append(el("div", "wq-step" + (e.r === "W" ? " done" : ""), (e.r === "W" ? "✓ Won: " : "✗ Lost: ") + e.me + " (Lv " + e.lv + ") vs " + e.foe + " (Lv " + e.flv + ") · " + e.t + " · day " + e.d)));
+      }
+    };
+    draw();
+  }
+  function stadiumPick(h, tier, back) {
+    h.body.innerHTML = "";
+    h.body.append(el("p", "wq-muted", tier.name + ": choose who fights. Creatures fight at their full level here."));
+    partyCards().forEach(card => {
+      const rr = stadiumRec(card.id);
+      h.body.append(monRow(card, () => stadiumMatch(h, card, tier, back), rr.w + "–" + rr.l, stadiumBattler(card)));
+    });
+    button(h.body, "‹ Back", back, "wide");
+  }
+  async function stadiumMatch(h, card, tier, back) {
+    const st = stadiumState(), me = stadiumBattler(card), foe = stadiumFoe(me, tier);
+    const trainer = STADIUM_FOES[Math.floor(Math.random() * STADIUM_FOES.length)];
+    const fin = foe.card.finish === "holo" ? " (holo)" : foe.card.finish === "reverse" ? " (reverse holo)" : "";
+    const go = await choose("Stadium Host Cassia", trainer + " brings " + foe.name + fin + ", Lv " + foe.lv + ". Strength " + Math.round(stadiumPower(foe)) + " against your " + me.name + "'s " + Math.round(stadiumPower(me)) + ". Ready?",
+      [{ label: "Let's go!", value: 1 }, { label: "Find another challenger", value: 2 }, { label: "Not now", value: 0 }]);
+    if (go === 2) return stadiumMatch(h, card, tier, back);
+    if (!go) return back();
+    const layer = h.body.closest(".wq-layer");
+    if (layer) layer.style.visibility = "hidden";
+    let res;
+    try { res = await battle({ kind: "stadium", trainer, foes: [foe], party: [me], uncapped: true, noBag: true, xpMult: tier.xp }); }
+    finally { if (layer) layer.style.visibility = ""; }
+    const m = monState(card);
+    m.hp = null; m.uses = null;   // the medics patch it up
+    const won = res.outcome === "win" || (window.__wqTestWin && res.outcome !== "lose");
+    const rec = st.mons[card.id] = st.mons[card.id] || { w: 0, l: 0, streak: 0, best: 0, top: 0 };
+    const lines = [];
+    if (won) {
+      st.w++; st.streak++; st.best = Math.max(st.best, st.streak);
+      rec.w++; rec.streak = (rec.streak || 0) + 1; rec.best = Math.max(rec.best || 0, rec.streak); rec.top = Math.max(rec.top || 0, foe.lv);
+      const parts = [];
+      if (st.paid < STADIUM_PAID) { st.paid++; const c = Math.round((15 + foe.lv * .6) * tier.coin); addCash(c); parts.push(money(c)); }
+      let boosters = 0, rares = 0;
+      if (st.w % 10 === 0) boosters++;
+      if (st.w % 50 === 0) rares++;
+      if (st.streak % 5 === 0) boosters++;
+      if (boosters) { grantPacks(BOOSTER, boosters); parts.push(boosters + " Booster" + (boosters > 1 ? "s" : "")); }
+      if (rares) { grantPacks(RARE_PACK, rares); parts.push("a Wellspring Rare Pack"); }
+      rankXp(Math.round(10 * tier.xp), "stadium");
+      lines.push("Victory! That's win " + st.w + " all-time" + (st.streak > 1 ? ", " + st.streak + " in a row" : "") + ".");
+      if (parts.length) lines.push("You earn " + parts.join(", ") + ".");
+      else lines.push("No more Wellcoins today (the first " + STADIUM_PAID + " wins pay), but the XP and the record are yours.");
+    } else {
+      st.l++; st.streak = 0; rec.l++; rec.streak = 0;
+      lines.push(res.outcome === "lose" ? "Tough loss. It goes in the book: " + st.w + "–" + st.l + " all-time." : "Match abandoned. It counts as a loss: " + st.w + "–" + st.l + ".");
+    }
+    lines.push("Our medics have patched up " + me.name + ".");
+    st.log.unshift({ r: won ? "W" : "L", me: me.name, lv: me.lv, foe: foe.name, flv: foe.lv, t: tier.name, d: B.day() });
+    st.log.length = Math.min(st.log.length, 30);
+    save();
+    await talk("Stadium Host Cassia", lines);
+    back();
+  }
+
+  // r328: which creatures live in an area. Every route and landmark you've seen on the map is listed; creatures you
+  // haven't seen yet (research "seen" count 0) stay blacked out as "???". Shows rarity, level range, when they come
+  // out (night, rain, mist), whether they're out right now and roughly how often, plus fishing and rare sightings.
+  let dexArea = null;
+  function areaDexTab(h) {
+    const q = S();
+    const areas = AREAS.filter(a => a.route && (a === world.current || anySeenArea(a)));
+    h.body.append(el("h3", "", "Creatures by area"));
+    if (!areas.length) { h.body.append(el("p", "wq-muted", "Walk out onto a route first. Every area you've been to shows up here.")); return; }
+    if (!dexArea || !areas.includes(dexArea)) dexArea = areas.includes(world.current) ? world.current : areas[areas.length - 1];
+    const pick = el("select", "wq-dex-pick");
+    areas.forEach((a, i) => { const o = el("option", "", a.name + (a === world.current ? " (you're here)" : "")); o.value = i; if (a === dexArea) o.selected = true; pick.append(o); });
+    pick.onchange = () => { dexArea = areas[+pick.value]; h.body.innerHTML = ""; areaDexTab(h); };
+    h.body.append(pick);
+    const a = dexArea, route = a.route, cond = conditionsFor(route);
+    const wx = WEATHER[cond.weather] || WEATHER.clear;
+    h.body.append(el("p", "wq-muted", "Lv " + route.lv[0] + "–" + route.lv[1] + " · Right now: " + (cond.night ? "🌙 night" : "☀️ day") + ", " + wx.icon + " " + wx.name.toLowerCase() +
+      ". Creatures you haven't met yet are blacked out."));
+    const now = encounterTable(route, cond), nowTotal = now.reduce((t, e) => t + e.weight, 0);
+    const seenN = id => researchOf(id)[0];
+    const cell = (id, note, out) => {
+      const c = W().roster[id - 1], seen = seenN(id) > 0, tier = basePrint(id)?.tier || "C";
+      const box = el("div", "wq-res-cell wq-dex-cell" + (seen ? "" : " unseen") + (out ? "" : " off"));
+      const img = el("img"); img.src = sprite(id); img.alt = ""; img.loading = "lazy";
+      box.append(img, el("b", "", seen ? c.name : "???"), el("small", "wq-dex-tier t-" + tier, { C: "Common", U: "Uncommon", R: "Rare" }[tier] || tier));
+      if (note) box.append(el("small", "wq-dex-note", note));
+      return box;
+    };
+    const when = id => NIGHT_ONLY.has(id) ? "🌙 night only" : RAIN_ONLY.has(id) ? "🌧️ rain only" : MIST_ONLY.has(id) ? "🌫️ mist only" : "";
+    const grid = el("div", "wq-research");
+    encounterTable(route).slice().sort((x, y) => y.weight - x.weight).forEach(e => {
+      const n = now.find(x => x.id === e.id);
+      const pct = n && nowTotal ? n.weight / nowTotal * 100 : 0;
+      grid.append(cell(e.id, [when(e.id), n ? (pct >= 1 ? Math.round(pct) + "% now" : "rare now") : "not out now"].filter(Boolean).join(" · "), !!n));
+    });
+    const seenCount = encounterTable(route).filter(e => seenN(e.id) > 0).length;
+    h.body.append(el("b", "", "In the tall grass · seen " + seenCount + " / " + encounterTable(route).length), grid);
+    const info = world.areas.find(i => i.area === a);
+    if (info && (info.spots || []).some(sp => sp.type === "fish")) {
+      const fg = el("div", "wq-research");
+      const ft = fishTable(route), ftT = ft.reduce((t, e) => t + e.weight, 0);
+      ft.slice().sort((x, y) => y.weight - x.weight).forEach(e => fg.append(cell(e.id, Math.max(1, Math.round(e.weight / ftT * 100)) + "% of bites", true)));
+      h.body.append(el("b", "", "Fishing (needs a Keeper's Rod)"), fg);
+    }
+    const rare = el("div", "wq-research");
+    W().roster.filter(c => c.story && c.family === route.families[0] && W().storyAvailable(c)).forEach(c => rare.append(cell(c.id, c.guardian ? "guardian · very rare" : "story creature · rare", true)));
+    if ((q.sigils || []).length) W().roster.filter(c => c.ancient && (route.families.includes(c.family) || route.families.includes(c.secondaryFamily))).forEach(c => rare.append(cell(c.id, "ancient · rare", true)));
+    if (rare.children.length) h.body.append(el("b", "", "Rare sightings"), rare);
+  }
   function researchDetail(h, id) {
     const c = W().roster[id - 1], r = researchOf(id);
     h.body.innerHTML = "";
@@ -71575,6 +71885,14 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     });
     const note = W().fieldNotes?.[c.name];
     if (note && r[0]) h.body.append(el("p", "wq-muted", "“" + note + "”"));
+    // r328: the moves this creature learns by level (DNA moves differ per copy, so they show on your own cards)
+    if (r[0] && W().levelMoves) {
+      const box = el("details", "wq-pool");
+      box.append(el("summary", "", "Moves it learns by level"));
+      W().levelMoves(id).forEach(mv => box.append(movePoolRow(mv, "", "Lv " + mv.lv, false)));
+      box.append(el("small", "wq-muted", "Each copy is also born with 4 moves from its Wild DNA: see them on your own cards in Team."));
+      h.body.append(box);
+    }
     button(h.body, "‹ Back to research", () => { h.body.innerHTML = ""; researchTab(h); }, "wide");
   }
 
@@ -74050,6 +74368,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
       tv: seed => tvGame(seed), chatter: (name, town) => chatterFor(name, { town }), street: i => streetChat(i),
       starNpc: () => { const v = starToday(); const n = v && world.npcs.find(n => n.kind === "star" && n.area.area.key === v.area); return n ? { x: n.mesh.position.x, z: n.mesh.position.z, name: n.name } : null; },
       fans: () => world.trainers.map(n => { const t = keeperFan(n); return t ? [n.name, t.name, fanLines(n, t)] : null; }).filter(Boolean),
+      stadiumTalk: () => stadiumTalk({ name: "Stadium Host Cassia" }), stadiumState, stadiumFoe, stadiumBattler, stadiumPower, monState, areaDexTab, movePoolBox,
       intro, keeperMenu, healAll, enter, leave, world: () => world,
       offerOpen, blackout, levelCap, today, shrine, questTick, rankXp, rankState, researchOf, researchTab, researchCheck, circuitState, circuitTalk, circuitTeam, cardCap, passCost, wardenTalk,
       ranger: () => rangerTalk({ name: "Ranger" }), coach: () => coachTalk({ name: "Coach" }), rift: () => riftTalk({ name: "Rift Keeper" })
