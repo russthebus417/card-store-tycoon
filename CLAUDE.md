@@ -648,6 +648,12 @@ The cash box shows cash, day/time and rent. The extra line appears only while an
 - **Continue shop** calls `restoreWhere230()` before its first save. It applies only if the save is from the same in-game day and the day isn't closed; otherwise the old flow runs (morning at home or the shop). It handles the shop, the road/home/casino/convention, the car (you're back in the driver's seat), the Wilds (`WildsQuest.resume`, which sets up the realm's fog like `enter()` and re-enters the house if you were inside), and the Wilds without today's day pass (you're placed at the gate on the shop side).
 - Open menus, battles and pack openings aren't restored, only your position.
 
+### Stocked packs and graded card art (r329)
+
+Owner: a stocked pack should leave the "open now" inventory unless you put it back yourself; some graded cards didn't look like the other cards, and a card sometimes seemed to change when graded.
+- **Stocked packs:** a sealed pack on the shelf can no longer be opened from its card view (the "Open this pack" button is gone). Its "Move to Collection" / inventory "Keep" button now reads **"Back to my packs"** and puts it back with your unopened packs (`w.packs`, the Open button) instead of a sealed box in the collection (`wg` with a sealed item and `dest` collection). Old saves: sealed packs kept in the collection move to `w.packs` once (`migrate287`).
+- **Card art loading:** sports card art (pose sprites, backgrounds, hand-drawn and alternate portraits) loads in the background. A card drawn before it's all in gets a stand-in pose or background (in a test, 33 of 40 cards drew differently in the first second). The shop's 3D card textures (`X` in the world, cached per card id with a signature) and binder ghost pictures kept that stand-in until the card's signature changed, and grading changes it, so the slab showed the real art and the card seemed to change. `cardArtReady329()` (next to `b0()`) turns true once all of it has loaded; a cached texture made before that is redrawn once, and binder ghosts aren't cached until then. Debug: `window.__cstArtReady329()`.
+
 ### r238 round-up
 
 - **Market news (r238):** no more pop-up banner (`To()` returns early). News items get a time (`at`) and are listed in Sales & goals, mixed in time order with sales ("📈/📉 … Market news"). The scrolling ticker stays.

@@ -672,7 +672,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.14-r328</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.14-r329</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -12075,6 +12075,20 @@ window.CSTSlots = (() => {
       Object.values(soccerGoalVenues).every(asset => Fi(asset).ready) &&
       Object.values(baseballBatterVenues).every(asset => Fi(asset).ready)
   }
+
+  // r329: sports card art (pose sprites, backgrounds, hand-drawn portraits) loads in the background. A card drawn
+  // before it's all in gets a stand-in pose or background, and cached pictures (shelf textures, binder ghosts) kept
+  // that stand-in until the card changed (grading did), so the card seemed to change when graded.
+  let artReady329 = false;
+  function cardArtReady329() {
+    if (artReady329) return true;
+    try {
+      artReady329 = b0() && Object.values(ss || {}).every(t => !!xp(t)) &&
+        Object.values(alternateChasePortraits).every(t => !!xp(t));
+    } catch (e) { artReady329 = false }
+    return artReady329
+  }
+  window.__cstArtReady329 = () => cardArtReady329();
 
   function x0(t, e, i, n) {
     let s = Xu[t + "/" + e] || Xu[t];
@@ -37771,7 +37785,7 @@ void main() {
     function X(U) {
       let H = P(U),
         Y = wo.get(U.id);
-      if (Y && Y.sig === H) return Y.tex;
+      if (Y && Y.sig === H && (Y.ready || U.wildboundPrintId || !cardArtReady329())) return Y.tex;
       let Z = document.createElement("canvas");
       Z.width = 300, Z.height = 420;
       let V = new zs(Z);
@@ -37779,7 +37793,8 @@ void main() {
       V.anisotropy = Math.min(4, s.capabilities.getMaxAnisotropy());
       return V.colorSpace = ri, V.needsUpdate = !0, wo.set(U.id, {
         tex: V,
-        sig: H
+        sig: H,
+        ready: cardArtReady329()
       }), Y?.tex && queueMicrotask(() => Y.tex.dispose()), V
     }
 
@@ -42548,7 +42563,7 @@ void main() {
         let gradedOnDisplay = gradedIds85.has(l.id),
           c = e.some(h => h.id === l.id),
           u = i.some(h => h.id === l.id),
-          d = '<button class="mini blue" data-move="col" data-id="' + l.id + '">Keep</button> ';
+          d = '<button class="mini blue" data-move="col" data-id="' + l.id + '">' + ($e(l) ? "Back to my packs" : "Keep") + '</button> ';
         cu(l) && (d += ' <button class="mini gold" data-grade="' + l.id + '"' + (Df() && a >= o ?
             " disabled" : "") + ">" + uu(l) + "</button>"), n += Zm(l, d), l.heldBack ? n +=
           '<div class="muted" style="margin-top:-6px;margin-bottom:6px">Taken off the shelf <button class="mini" data-restock="' +
@@ -42837,7 +42852,11 @@ void main() {
     }
 
     function binderGhost(entry) {
-      if (!binderGhosts.has(entry.key)) binderGhosts.set(entry.key, Ji(entry.ghost, 150, 210));
+      if (!binderGhosts.has(entry.key)) {
+        const img = Ji(entry.ghost, 150, 210);
+        if (!cardArtReady329()) return img;
+        binderGhosts.set(entry.key, img);
+      }
       return binderGhosts.get(entry.key);
     }
 
@@ -44672,7 +44691,11 @@ void main() {
           return
         }
         if (e === "shop") i.heldBack = !1, delete i.ask, w.shop.push(newStock268(i));
-        else {
+        else if ($e(i) && B.packs[i.packId]) {
+          // r329: a sealed pack taken back off the shelf returns to your unopened packs (Open button), not a storage box.
+          w.packs[i.packId] = (w.packs[i.packId] || 0) + 1;
+          Ue("Back with your unopened packs: " + (B.packs[i.packId].name || "pack") + ".");
+        } else {
           if (!$e(i) && So() >= ws().cards) {
             w.shop.push(i), Ue("Backroom full."), _n(), Et(), Rt();
             return
@@ -45089,9 +45112,8 @@ void main() {
           '<button class="mini span2" id="inspLook"' + (yu([t]) ? " disabled" : "") + ">" + Cf([t]) + "</button>"
           ), S && (h += '<button class="mini blue span2" id="inspStock"' + (Pf(t) || t.grading || t.gradePending ?
           " disabled" : "") + '>Stock in Shop</button>'), S || (h +=
-          '<button class="mini gold" id="inspPrice">Set Price</button>', $e(t) && (h +=
-            '<button class="mini gold" id="inspOpenSealed">Open this pack</button>'), h +=
-          '<button class="mini blue" id="inspKeep">Move to Collection</button>', h +=
+          '<button class="mini gold" id="inspPrice">Set Price</button>', h +=
+          '<button class="mini blue" id="inspKeep">' + ($e(t) ? "Back to my packs" : "Move to Collection") + '</button>', h +=
           '<button class="mini" id="inspRemove">' + (Vt && Vt.shelfId === "Vault281" ? "Take out of vault" : "Remove from Shelf") + '</button>'), h +=
         '<button class="ghost-btn span2" id="inspClose2">Close</button>', h += "</div>", e.innerHTML = h;
       if (Vt.previewCard || t.ghost) {
@@ -45178,7 +45200,8 @@ void main() {
       let t = Of();
       if (!t) return;
       let e = Vt.shelfId;
-      wg(t.id, "collection"), Ue("Moved to your collection.");
+      let sealed329 = $e(t);
+      wg(t.id, "collection"), sealed329 || Ue("Moved to your collection.");
       let i = le.shelfCards && le.shelfCards(e) || [];
       if (!i.length) {
         Cs();
@@ -46667,6 +46690,15 @@ void main() {
     function migrate287() {
       const a = w.life82;
       let moved = false;
+      // r329: sealed packs kept "in storage" in the collection go back to your unopened packs, where you can open them.
+      if (Array.isArray(w.collection) && w.collection.some(c => $e(c) && B.packs[c.packId])) {
+        w.packs = w.packs || {};
+        w.collection = w.collection.filter(c => {
+          if (!($e(c) && B.packs[c.packId])) return true;
+          w.packs[c.packId] = (w.packs[c.packId] || 0) + 1;
+          return false;
+        });
+      }
       if (a && !a.v287) {
         moved = true;
         a.home = [0, 3, 6, 8][a.home | 0] ?? 0;
