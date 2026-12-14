@@ -12298,72 +12298,285 @@ window.CSTSlots = (() => {
     t.restore()
   }
 
+  // r331: each holiday pack and box has its own hand-built wrapper, and each
+  // brand its own header, frame and lettering, so no two look alike.
+  const PACK_BRAND = {
+    neon: {
+      header(t, w, name) {
+        t.fillStyle = "#07061a"; t.fillRect(0, 0, w, 34);
+        t.save(); t.shadowColor = "#ff3df0"; t.shadowBlur = 8;
+        sText(t, name, w / 2, 24, "italic 900 19px system-ui", "#5ff6ff", w - 20, "center", "#ff3df0");
+        t.restore();
+        t.fillStyle = "#ff3df0"; t.fillRect(0, 34, w, 2); t.fillStyle = "#5ff6ff"; t.fillRect(0, 37, w, 1.5)
+      },
+      // dark synthwave: scanlines and a glowing grid floor
+      finish(t) {
+        t.save(); t.globalCompositeOperation = "multiply"; t.fillStyle = "#6a5a9a"; t.fillRect(0, 0, 200, 300); t.restore();
+        t.save(); t.strokeStyle = "rgba(255,61,240,.5)"; t.lineWidth = 1;
+        for (let i = 0; i < 7; i++) { const y = 175 + i * i * 1.6; t.beginPath(); t.moveTo(0, y); t.lineTo(200, y); t.stroke() }
+        for (let i = -6; i <= 6; i++) { t.beginPath(); t.moveTo(100 + i * 6, 175); t.lineTo(100 + i * 40, 260); t.stroke() }
+        t.fillStyle = "rgba(95,246,255,.07)"; for (let y = 0; y < 300; y += 3) t.fillRect(0, y, 200, 1);
+        t.restore()
+      },
+      frame(t, w, h) { t.save(); t.shadowColor = "#5ff6ff"; t.shadowBlur = 10; t.strokeStyle = "#5ff6ff"; t.lineWidth = 2.5; sRound(t, 7, 7, w - 14, h - 14, 10); t.stroke(); t.strokeStyle = "#ff3df0"; t.lineWidth = 1.2; sRound(t, 11, 11, w - 22, h - 22, 8); t.stroke(); t.restore() }
+    },
+    topline: {
+      header(t, w, name) {
+        t.fillStyle = "#c8102e"; t.fillRect(0, 0, w, 34);
+        t.fillStyle = "#0b2a6b"; t.beginPath(); t.moveTo(w - 46, 0); t.lineTo(w, 0); t.lineTo(w, 34); t.lineTo(w - 66, 34); t.closePath(); t.fill();
+        t.fillStyle = "#fff"; t.beginPath(); t.moveTo(w - 54, 0); t.lineTo(w - 48, 0); t.lineTo(w - 68, 34); t.lineTo(w - 74, 34); t.closePath(); t.fill();
+        sText(t, name, 14, 25, "900 20px system-ui", "#fff", w - 90, "left");
+        t.fillStyle = "#fff"; t.fillRect(0, 34, w, 2)
+      },
+      // bright and sporty: racing stripes down one side
+      finish(t) {
+        t.save(); t.globalAlpha = .85;
+        for (const [o, c] of [[0, "#c8102e"], [12, "#fff"], [18, "#0b2a6b"]]) { t.fillStyle = c; t.beginPath(); t.moveTo(150 + o, 300); t.lineTo(162 + o, 300); t.lineTo(222 + o, 120); t.lineTo(210 + o, 120); t.closePath(); t.fill() }
+        t.restore()
+      },
+      frame(t, w, h) { t.strokeStyle = "#fff"; t.lineWidth = 4; t.strokeRect(6, 6, w - 12, h - 12); t.strokeStyle = "#c8102e"; t.lineWidth = 2; t.strokeRect(6, 6, w - 12, h - 12) }
+    },
+    fleetwood: {
+      header(t, w, name) {
+        t.fillStyle = "#f3e6c4"; t.fillRect(0, 0, w, 34);
+        t.strokeStyle = "#1f4d2b"; t.lineWidth = 1; t.strokeRect(4, 4, w - 8, 26);
+        sText(t, "❦ " + name + " ❦", w / 2, 24, "italic 900 19px Georgia", "#1f4d2b", w - 24);
+        t.fillStyle = "#1f4d2b"; t.fillRect(0, 34, w, 2.5)
+      },
+      // old-fashioned: cream paper edges
+      finish(t) {
+        const g = t.createRadialGradient(100, 150, 70, 100, 150, 190); g.addColorStop(0, "rgba(243,230,196,0)"); g.addColorStop(1, "rgba(243,230,196,.7)");
+        t.fillStyle = g; t.fillRect(0, 0, 200, 300)
+      },
+      frame(t, w, h) { t.strokeStyle = "#f3e6c4"; t.lineWidth = 5; sRound(t, 6, 6, w - 12, h - 12, 4); t.stroke(); t.strokeStyle = "#1f4d2b"; t.lineWidth = 1.2; sRound(t, 10, 10, w - 20, h - 20, 3); t.stroke() }
+    },
+    sandlot: {
+      header(t, w, name) {
+        t.fillStyle = "#7a4a22"; t.fillRect(0, 0, w, 34);
+        t.strokeStyle = "#f6e3b4"; t.lineWidth = 1.2; t.setLineDash([3, 3]); t.strokeRect(4, 4, w - 8, 26); t.setLineDash([]);
+        // a little baseball
+        t.fillStyle = "#fbf6ea"; t.beginPath(); t.arc(20, 17, 9, 0, 7); t.fill();
+        t.strokeStyle = "#c8102e"; t.lineWidth = 1; t.beginPath(); t.arc(12, 17, 6, -.9, .9); t.stroke(); t.beginPath(); t.arc(28, 17, 6, Math.PI - .9, Math.PI + .9); t.stroke();
+        sText(t, name, w / 2 + 10, 24, "900 18px Georgia", "#f6e3b4", w - 50, "center", "#3b2410")
+      },
+      // vintage: sepia print with specks
+      finish(t, rnd) {
+        t.save(); t.globalCompositeOperation = "color"; t.globalAlpha = .55; t.fillStyle = "#a0703a"; t.fillRect(0, 0, 200, 300); t.restore();
+        t.fillStyle = "rgba(60,36,16,.3)"; for (let i = 0; i < 160; i++) t.fillRect(rnd() * 200, rnd() * 300, 1, 1)
+      },
+      frame(t, w, h) { t.strokeStyle = "#7a4a22"; t.lineWidth = 5; t.strokeRect(6, 6, w - 12, h - 12); t.strokeStyle = "#f6e3b4"; t.lineWidth = 1.2; t.setLineDash([4, 3]); t.strokeRect(6, 6, w - 12, h - 12); t.setLineDash([]) }
+    },
+    donmore: {
+      header(t, w, name) {
+        t.fillStyle = "#0d0c10"; t.fillRect(0, 0, w, 34);
+        t.fillStyle = sGold(t, 0, 0, w, 34); t.fillRect(0, 31, w, 3);
+        sText(t, name, w / 2, 24, "900 19px Georgia", sGold(t, 0, 6, w, 28), w - 24);
+        sText(t, "PREMIUM", w - 12, 30, "bold 5px system-ui", "#c9a24a", 40, "right")
+      },
+      // premium: darkened with gold filigree corners
+      finish(t) {
+        t.save(); t.globalCompositeOperation = "multiply"; t.fillStyle = "#5a5560"; t.fillRect(0, 0, 200, 300); t.restore();
+        t.strokeStyle = sGold(t, 0, 0, 200, 300); t.lineWidth = 1.5;
+        for (const [x, y, sx, sy] of [[14, 44, 1, 1], [186, 44, -1, 1], [14, 286, 1, -1], [186, 286, -1, -1]]) {
+          t.beginPath(); t.moveTo(x, y + sy * 26); t.quadraticCurveTo(x, y, x + sx * 26, y); t.stroke();
+          t.beginPath(); t.arc(x + sx * 9, y + sy * 9, 5, 0, 7); t.stroke()
+        }
+      },
+      frame(t, w, h) { t.strokeStyle = sGold(t, 0, 0, w, h); t.lineWidth = 4; t.strokeRect(5, 5, w - 10, h - 10); t.lineWidth = 1; t.strokeRect(11, 11, w - 22, h - 22) }
+    }
+  };
+  // The big holiday picture in the middle of a pack (centred on cx, cy, size s).
+  const PACK_HERO = {
+    countdown(t, cx, cy, s, rnd) {
+      t.save(); t.globalAlpha = .35; t.fillStyle = sGold(t, cx - s, cy - s, cx + s, cy + s);
+      for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8; t.beginPath(); t.moveTo(cx, cy); t.lineTo(cx + Math.cos(a - .09) * s * 1.6, cy + Math.sin(a - .09) * s * 1.6); t.lineTo(cx + Math.cos(a + .09) * s * 1.6, cy + Math.sin(a + .09) * s * 1.6); t.closePath(); t.fill() }
+      t.restore();
+      ["#ff5ea8", "#ffe14b", "#5fe3ff", "#b37dff"].forEach((c, i) => { for (let k = 0; k < 6; k++) { t.save(); t.fillStyle = c; t.translate(cx + (rnd() - .5) * s * 2.6, cy + (rnd() - .5) * s * 2.2); t.rotate(rnd() * 6); t.fillRect(-3, -1.5, 6, 3); t.restore() } });
+      t.save(); t.shadowColor = "#000a"; t.shadowBlur = 10;
+      t.fillStyle = sGold(t, cx - s, cy - s, cx + s, cy + s); t.beginPath(); t.arc(cx, cy, s * .78, 0, 7); t.fill(); t.restore();
+      t.fillStyle = "#fffaf0"; t.beginPath(); t.arc(cx, cy, s * .66, 0, 7); t.fill();
+      t.strokeStyle = "#1a1530";
+      for (let k = 0; k < 60; k++) { const a = k * Math.PI / 30, big = k % 5 === 0; t.lineWidth = big ? 2.2 : .8; t.beginPath(); t.moveTo(cx + Math.cos(a) * s * (big ? .54 : .6), cy + Math.sin(a) * s * (big ? .54 : .6)); t.lineTo(cx + Math.cos(a) * s * .64, cy + Math.sin(a) * s * .64); t.stroke() }
+      sText(t, "XII", cx, cy - s * .32, "bold " + Math.round(s * .16) + "px Georgia", "#1a1530", 40);
+      t.lineCap = "round"; t.lineWidth = 3.5; t.beginPath(); t.moveTo(cx, cy); t.lineTo(cx - s * .04, cy - s * .38); t.stroke();
+      t.lineWidth = 2; t.beginPath(); t.moveTo(cx, cy); t.lineTo(cx - s * .08, cy - s * .55); t.stroke();
+      t.fillStyle = "#c8102e"; t.beginPath(); t.arc(cx, cy, 3, 0, 7); t.fill();
+      t.fillStyle = "#fffbe6"; for (let k = 0; k < 8; k++) sSpark(t, cx + (rnd() - .5) * s * 2.4, cy + (rnd() - .5) * s * 2.2, 2 + rnd() * 4)
+    },
+    sweethearts(t, cx, cy, s, rnd) {
+      t.fillStyle = "rgba(255,255,255,.35)"; for (let k = 0; k < 10; k++) { sHeart(t, cx + (rnd() - .5) * s * 2.6, cy + (rnd() - .5) * s * 2.2, 8 + rnd() * 10); t.fill() }
+      // lace doily behind
+      t.fillStyle = "#fff8fb"; for (let k = 0; k < 24; k++) { const a = k * Math.PI / 12; t.beginPath(); t.arc(cx + Math.cos(a) * s * .82, cy + Math.sin(a) * s * .82, s * .14, 0, 7); t.fill() }
+      t.beginPath(); t.arc(cx, cy, s * .84, 0, 7); t.fill();
+      t.fillStyle = "#ffd3e2"; for (let k = 0; k < 24; k++) { const a = k * Math.PI / 12 + .13; t.beginPath(); t.arc(cx + Math.cos(a) * s * .76, cy + Math.sin(a) * s * .76, 2, 0, 7); t.fill() }
+      t.save(); t.shadowColor = "#6e0b2c"; t.shadowBlur = 8;
+      const g = t.createRadialGradient(cx - s * .2, cy - s * .3, 3, cx, cy, s * .8); g.addColorStop(0, "#ff7aa2"); g.addColorStop(1, "#b0103e");
+      t.fillStyle = g; sHeart(t, cx, cy + s * .12, s * 1.15); t.fill(); t.restore();
+      t.fillStyle = "rgba(255,255,255,.55)"; t.beginPath(); t.ellipse(cx - s * .28, cy - s * .2, s * .12, s * .06, -.6, 0, 7); t.fill();
+      // bow on top
+      t.fillStyle = "#ff3d6e"; t.strokeStyle = "#7a0a2c"; t.lineWidth = 1.2;
+      for (const d of [-1, 1]) { t.beginPath(); t.moveTo(cx, cy - s * .35); t.quadraticCurveTo(cx + d * s * .5, cy - s * .75, cx + d * s * .42, cy - s * .3); t.closePath(); t.fill(); t.stroke() }
+      t.beginPath(); t.arc(cx, cy - s * .36, 5, 0, 7); t.fill(); t.stroke();
+      [["XO", -1, "#b9f3d0"], ["LUV", 1, "#fff1a8"]].forEach(([w, d, c]) => { t.fillStyle = c; sHeart(t, cx + d * s * .95, cy + s * .6, 26); t.fill(); sText(t, w, cx + d * s * .95, cy + s * .62, "900 7px system-ui", "#9c1a4a", 22) })
+    },
+    clover(t, cx, cy, s, rnd) {
+      ["#ff4b4b", "#ff9b3b", "#ffe14b", "#5fd35f", "#4ba3ff", "#9b5bff"].forEach((c, k) => { t.strokeStyle = c; t.lineWidth = 6; t.beginPath(); t.arc(cx, cy + s * .5, s * 1.25 - k * 6, Math.PI, 0); t.stroke() });
+      t.save(); t.shadowColor = "#0008"; t.shadowBlur = 8;
+      const g = t.createRadialGradient(cx - 10, cy - 15, 3, cx, cy, s); g.addColorStop(0, "#8cff8c"); g.addColorStop(1, "#1d8a3a");
+      t.strokeStyle = "#145c27"; t.lineWidth = 5; t.lineCap = "round"; t.beginPath(); t.moveTo(cx, cy); t.quadraticCurveTo(cx + s * .1, cy + s * .5, cx + s * .35, cy + s * .75); t.stroke();
+      t.fillStyle = g;
+      for (let k = 0; k < 4; k++) { t.save(); t.translate(cx, cy); t.rotate(k * Math.PI / 2 + Math.PI / 4); sHeart(t, 0, -s * .9 * .35, s * .9); t.fill(); t.restore() }
+      t.restore();
+      t.fillStyle = "rgba(220,255,210,.4)";
+      for (let k = 0; k < 4; k++) { t.save(); t.translate(cx, cy); t.rotate(k * Math.PI / 2 + Math.PI / 4); t.beginPath(); t.ellipse(-s * .14, -s * .5, s * .07, s * .04, -.5, 0, 7); t.fill(); t.restore() }
+      // pot of gold
+      t.fillStyle = "#1b1b1b"; t.beginPath(); t.ellipse(cx + s * .55, cy + s * .72, s * .32, s * .26, 0, 0, 7); t.fill();
+      t.fillStyle = "#333"; t.fillRect(cx + s * .2, cy + s * .48, s * .7, 6);
+      for (let k = 0; k < 7; k++) iCoin(t, cx + s * .32 + rnd() * s * .46, cy + s * .42 - rnd() * 8, 6);
+      t.fillStyle = "#fff6cf"; for (let k = 0; k < 8; k++) sSpark(t, cx + (rnd() - .5) * s * 2.4, cy + (rnd() - .5) * s * 2, 2 + rnd() * 3)
+    },
+    stripes(t, cx, cy, s, rnd) {
+      iFirework(t, cx - s * .8, cy - s * .55, s * .55, "#ff6b6b", rnd); iFirework(t, cx + s * .85, cy - s * .4, s * .5, "#9fd8ff", rnd); iFirework(t, cx + s * .1, cy - s * 1, s * .4, "#fff3a0", rnd);
+      // bunting fan below
+      t.save(); t.beginPath(); t.arc(cx, cy + s * 1.05, s * .9, Math.PI, 0); t.closePath(); t.clip();
+      for (let k = 0; k < 10; k++) { t.fillStyle = k % 2 ? "#fff" : "#d7263d"; t.beginPath(); t.moveTo(cx, cy + s * 1.05); t.arc(cx, cy + s * 1.05, s * .9, Math.PI + k * Math.PI / 10, Math.PI + (k + 1) * Math.PI / 10); t.closePath(); t.fill() }
+      t.fillStyle = "#0f1f4d"; t.beginPath(); t.arc(cx, cy + s * 1.05, s * .4, Math.PI, 0); t.fill(); t.restore();
+      t.save(); t.shadowColor = "#0009"; t.shadowBlur = 8;
+      t.fillStyle = "#d7263d"; t.beginPath(); t.arc(cx, cy, s * .62, 0, 7); t.fill(); t.restore();
+      t.fillStyle = "#fff"; t.beginPath(); t.arc(cx, cy, s * .54, 0, 7); t.fill();
+      t.fillStyle = "#0f1f4d"; t.beginPath(); t.arc(cx, cy, s * .47, 0, 7); t.fill();
+      t.fillStyle = "#fff"; seasonShape(t, "stars", cx, cy, s * .82, 0, rnd);
+      t.fillStyle = "#fff"; for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; seasonShape(t, "stars", cx + Math.cos(a) * s * .58, cy + Math.sin(a) * s * .58, 7, 0, rnd) }
+    },
+    fright(t, cx, cy, s, rnd) {
+      t.save(); t.shadowColor = "#fff6c0"; t.shadowBlur = 20; t.fillStyle = "#fff3c4"; t.beginPath(); t.arc(cx + s * .35, cy - s * .45, s * .62, 0, 7); t.fill(); t.restore();
+      t.fillStyle = "rgba(200,180,120,.35)"; for (let k = 0; k < 5; k++) { t.beginPath(); t.arc(cx + s * .35 + (rnd() - .5) * s * .7, cy - s * .45 + (rnd() - .5) * s * .7, 3 + rnd() * 6, 0, 7); t.fill() }
+      for (let k = 0; k < 5; k++) sBat(t, cx + (rnd() - .3) * s * 1.6, cy - s * .9 + rnd() * s * .7, 16 + rnd() * 10);
+      sWeb(t, cx - s * 1.25, cy - s * 1.05, 1, 1, s * .9);
+      sPumpkin(t, cx - s * .1, cy + s * .45, s * .72, true);
+      sPumpkin(t, cx + s * .78, cy + s * .72, s * .38, true)
+    },
+    harvest(t, cx, cy, s, rnd) {
+      const g = t.createRadialGradient(cx, cy - s * .2, 5, cx, cy - s * .2, s * .9); g.addColorStop(0, "#ffd27a"); g.addColorStop(1, "#e0731f");
+      t.save(); t.shadowColor = "#ffb347"; t.shadowBlur = 18; t.fillStyle = g; t.beginPath(); t.arc(cx, cy - s * .2, s * .82, 0, 7); t.fill(); t.restore();
+      // farm on the horizon
+      t.fillStyle = "#3b1d0a"; t.beginPath(); t.moveTo(cx - s * 1.3, cy + s * .55); t.quadraticCurveTo(cx, cy + s * .25, cx + s * 1.3, cy + s * .5); t.lineTo(cx + s * 1.3, cy + s * 1.1); t.lineTo(cx - s * 1.3, cy + s * 1.1); t.closePath(); t.fill();
+      t.fillRect(cx + s * .35, cy + s * .12, s * .3, s * .3); t.beginPath(); t.moveTo(cx + s * .3, cy + s * .14); t.lineTo(cx + s * .5, cy - s * .02); t.lineTo(cx + s * .7, cy + s * .14); t.fill();
+      t.save(); t.translate(cx - s * .55, cy + s * .2); t.scale(1.5, 1.5); sWheat(t, 0, 30, -10, -20, -8); sWheat(t, 4, 30, 8, -24, 6); sWheat(t, 2, 30, 20, -16, 10); t.restore();
+      ["#d9661f", "#b8401a", "#e8a62a", "#8a3a12"].forEach((c, i) => { for (let k = 0; k < 4; k++) sLeaf(t, cx + (rnd() - .5) * s * 2.4, cy + (rnd() - .5) * s * 2, 12 + rnd() * 8, rnd() * 6, c) })
+    },
+    cheer(t, cx, cy, s, rnd) {
+      // string of lights across the top
+      t.strokeStyle = "#1f3a1a"; t.lineWidth = 1.5; t.beginPath(); t.moveTo(cx - s * 1.4, cy - s * 1.05); t.quadraticCurveTo(cx, cy - s * .65, cx + s * 1.4, cy - s * 1.05); t.stroke();
+      for (let k = 0; k <= 8; k++) { const f = k / 8, x = cx - s * 1.4 + f * s * 2.8, y = cy - s * 1.05 + 4 * s * .2 * f * (1 - f) * 1; sBulb(t, x, y + 4, ["#ff4b4b", "#ffd23f", "#4bd36b", "#4ba3ff"][k % 4], 4.5) }
+      // pine sprigs
+      t.strokeStyle = "#1f6b3a"; t.lineWidth = 2;
+      for (const d of [-1, 1]) for (let k = 0; k < 9; k++) { const x = cx + d * (s * .3 + k * 5), y = cy + s * .75 - k * 2; t.beginPath(); t.moveTo(x, y); t.lineTo(x + d * 6, y - 8); t.moveTo(x, y); t.lineTo(x + d * 8, y + 4); t.stroke() }
+      // the bauble
+      t.save(); t.shadowColor = "#0009"; t.shadowBlur = 10;
+      const g = t.createRadialGradient(cx - s * .25, cy - s * .25, 3, cx, cy, s * .75); g.addColorStop(0, "#ff8a8a"); g.addColorStop(.6, "#d42b3a"); g.addColorStop(1, "#6e0b16");
+      t.fillStyle = g; t.beginPath(); t.arc(cx, cy, s * .7, 0, 7); t.fill(); t.restore();
+      t.save(); t.beginPath(); t.arc(cx, cy, s * .7, 0, 7); t.clip();
+      t.fillStyle = sGold(t, cx - s, cy, cx + s, cy); t.fillRect(cx - s, cy - 6, s * 2, 12);
+      t.fillStyle = "#fff"; for (let k = -3; k <= 3; k++) seasonShape(t, "snow", cx + k * s * .22, cy - s * .32, 9, 0, rnd);
+      t.restore();
+      t.fillStyle = "rgba(255,255,255,.5)"; t.beginPath(); t.ellipse(cx - s * .3, cy - s * .35, s * .16, s * .08, -.7, 0, 7); t.fill();
+      t.fillStyle = sGold(t, cx - 10, cy - s * .8, cx + 10, cy - s * .65); t.fillRect(cx - 9, cy - s * .82, 18, 12);
+      t.strokeStyle = "#c9a24a"; t.lineWidth = 1.5; t.beginPath(); t.arc(cx, cy - s * .86, 5, Math.PI, 0); t.stroke();
+      t.fillStyle = "#fff"; for (let k = 0; k < 14; k++) seasonShape(t, "snow", cx + (rnd() - .5) * s * 2.6, cy + (rnd() - .5) * s * 2, 5 + rnd() * 6, rnd() * 6, rnd)
+    }
+  };
+  function packSeal(t, hol, x, y, r) {
+    t.save(); t.shadowColor = "#000a"; t.shadowBlur = 5;
+    t.beginPath(); for (let k = 0; k < 32; k++) { const rr = k % 2 ? r * .87 : r, a = k * Math.PI / 16; k ? t.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr) : t.moveTo(x + rr, y) } t.closePath();
+    t.fillStyle = sGold(t, x - r, y - r, x + r, y + r); t.fill(); t.shadowBlur = 0;
+    sText(t, "LIMITED", x, y - r * .38, "800 " + (r * .25).toFixed(1) + "px system-ui", "#3a2a00", r * 1.4);
+    sText(t, SEASON_CODE[hol.key] || "HS", x, y + r * .22, "900 " + (r * .55).toFixed(1) + "px system-ui", "#3a2a00", r * 1.4);
+    sText(t, "SERIES", x, y + r * .58, "800 " + (r * .22).toFixed(1) + "px system-ui", "#3a2a00", r * 1.4);
+    t.restore()
+  }
+  // One face of a holiday pack, 200 x 300 units.
+  function packFace(t, hol, brand, rnd, box) {
+    const D = SEASON_DESIGNS[hol.key], P = D.plate, Bd = PACK_BRAND[brand] || PACK_BRAND.topline;
+    t.save(); t.translate(-14.3, 0); t.scale(300 / 420, 300 / 420); D.bg(t, seasonRng(hol.key + "bg"), false); t.restore();
+    if (Bd.finish) Bd.finish(t, rnd);
+    PACK_HERO[hol.key](t, 100, 128, 62, rnd);
+    // the holiday's name plate
+    t.save(); t.shadowColor = "#000a"; t.shadowBlur = 6; t.fillStyle = P.fill; sRound(t, 14, 210, 172, 50, 6); t.fill(); t.restore();
+    t.strokeStyle = P.label; t.lineWidth = 1.5; sRound(t, 18, 214, 164, 42, 4); t.stroke();
+    sText(t, hol.name.toUpperCase(), 100, 238, P.font.replace(/\d+px/, "21px"), P.name, 156);
+    sText(t, (box ? "HOLIDAY BOX" : "HOLIDAY PACK") + " \xB7 " + hol.sub.toUpperCase(), 100, 251, "bold 7.5px system-ui", P.label, 156);
+    Bd.header(t, 200, B.brands[brand].name.toUpperCase());
+    sText(t, (box ? 24 : 6) + " CARDS \xB7 LIMITED EDITION", 100, 276, "bold 7px system-ui", "#fff", 150, "center", "#000");
+    packSeal(t, hol, 168, 192, 17);
+    Bd.frame(t, 200, 300);
+    // foil sheen
+    t.save(); t.globalCompositeOperation = "screen"; t.globalAlpha = .22;
+    const sh = t.createLinearGradient(0, 0, 200, 300); sh.addColorStop(.2, "transparent"); sh.addColorStop(.42, "#fff"); sh.addColorStop(.5, "transparent"); sh.addColorStop(.7, "#fff8"); sh.addColorStop(.78, "transparent");
+    t.fillStyle = sh; t.fillRect(0, 0, 200, 300); t.restore()
+  }
   // A holiday foil pack / box wrapper.
   function drawSeasonWrapper(t, W, H, n) {
     let product = B.packs[n.packId] || B.packs[n.id] || n;
     let hol = HOLIDAYS[seasonIdx(n.season || product.season)] || HOLIDAYS[0];
-    let [dark, light, accent] = hol.colors,
-      box = (product.cards || n.cards || 0) >= 24,
+    let box = (product.cards || n.cards || 0) >= 24,
       brand = product.brand || n.brand || "topline",
       rnd = seasonRng(hol.key + brand + (box ? "b" : "p"));
-    let pw = W * (box ? .8 : .7), ph = H * (box ? .62 : .86), x = (W - pw) / 2, y = (H - ph) / 2;
+    if (!PACK_BRAND[brand]) brand = "topline";
     t.save();
-    t.shadowColor = "#0008";
-    t.shadowBlur = W * .05;
-    t.shadowOffsetY = W * .03;
-    let g = t.createLinearGradient(x, y, x + pw, y + ph);
-    g.addColorStop(0, dark);
-    g.addColorStop(.5, accent);
-    g.addColorStop(1, dark);
-    t.fillStyle = g;
-    t.beginPath();
-    if (box) t.rect(x, y, pw, ph);
-    else {
-      // crimped foil pack
-      t.moveTo(x, y + ph * .05);
-      for (let k = 0; k <= 12; k++) t.lineTo(x + pw * k / 12, y + (k % 2 ? 0 : ph * .04));
-      t.lineTo(x + pw, y + ph * .95);
-      for (let k = 12; k >= 0; k--) t.lineTo(x + pw * k / 12, y + ph - (k % 2 ? 0 : ph * .04));
-      t.closePath()
+    if (!box) {
+      // crimped foil pack: 200 x 300 face plus crimps
+      const k = Math.min(W * .74 / 200, H * .92 / 316), x = (W - 200 * k) / 2, y = (H - 316 * k) / 2;
+      t.translate(x, y); t.scale(k, k);
+      const edge = () => {
+        t.beginPath(); t.moveTo(0, 8);
+        for (let i = 0; i <= 20; i++) t.lineTo(i * 10, i % 2 ? 0 : 6);
+        t.lineTo(200, 310);
+        for (let i = 20; i >= 0; i--) t.lineTo(i * 10, i % 2 ? 316 : 310);
+        t.closePath()
+      };
+      t.save(); t.shadowColor = "#0009"; t.shadowBlur = 12; t.shadowOffsetY = 6; t.fillStyle = hol.colors[0]; edge(); t.fill(); t.restore();
+      t.save(); edge(); t.clip();
+      t.save(); t.translate(0, 8); packFace(t, hol, brand, rnd, false); t.restore();
+      // crimped seals at both ends
+      for (const [y0, y1] of [[0, 14], [302, 316]]) {
+        t.fillStyle = "rgba(220,220,235,.55)"; t.fillRect(0, y0, 200, y1 - y0);
+        t.strokeStyle = "rgba(0,0,0,.25)"; t.lineWidth = .8;
+        for (let i = 2; i < 200; i += 4) { t.beginPath(); t.moveTo(i, y0); t.lineTo(i, y1); t.stroke() }
+      }
+      t.restore();
+      // tear notch
+      t.fillStyle = "rgba(0,0,0,.35)"; t.beginPath(); t.moveTo(0, 18); t.lineTo(5, 21); t.lineTo(0, 24); t.fill()
+    } else {
+      // a box seen a little from above: lid, front and right side
+      const k = Math.min(W * .9 / 236, H * .86 / 246), x = (W - 236 * k) / 2, y = (H - 246 * k) / 2;
+      t.translate(x, y); t.scale(k, k);
+      const fw = 200, fh = 210, dx = 36, dy = 36, P = SEASON_DESIGNS[hol.key].plate;
+      t.save(); t.shadowColor = "#0009"; t.shadowBlur = 14; t.shadowOffsetY = 8; t.fillStyle = hol.colors[0];
+      t.beginPath(); t.moveTo(0, dy); t.lineTo(dx, 0); t.lineTo(fw + dx, 0); t.lineTo(fw + dx, fh); t.lineTo(fw, fh + dy); t.lineTo(0, fh + dy); t.closePath(); t.fill(); t.restore();
+      // front face: the pack face squeezed into 200 x 210
+      t.save(); t.translate(0, dy); t.beginPath(); t.rect(0, 0, fw, fh); t.clip(); t.scale(1, fh / 300); packFace(t, hol, brand, rnd, true); t.restore();
+      // lid
+      t.save(); t.beginPath(); t.moveTo(0, dy); t.lineTo(dx, 0); t.lineTo(fw + dx, 0); t.lineTo(fw, dy); t.closePath(); t.clip();
+      t.fillStyle = hol.colors[0]; t.fillRect(0, 0, fw + dx, dy);
+      t.globalAlpha = .5; t.fillStyle = hol.colors[2]; for (let i = 0; i < 14; i++) seasonShape(t, hol.motif === "confetti" ? "stars" : hol.motif, rnd() * (fw + dx), rnd() * dy, 10, rnd() * 6, rnd);
+      t.restore();
+      t.save(); t.transform(1, 0, -1, 1, dy, 0);
+      sText(t, B.brands[brand].name.toUpperCase() + " \xB7 " + hol.name.toUpperCase(), (fw + dx) / 2 - 4, 23, "900 12px system-ui", hol.colors[1], fw - 10, "center", "#000");
+      t.restore();
+      t.strokeStyle = "rgba(255,255,255,.35)"; t.lineWidth = 1; t.beginPath(); t.moveTo(0, dy); t.lineTo(fw, dy); t.lineTo(fw + dx, 0); t.stroke();
+      // right side
+      t.save(); t.beginPath(); t.moveTo(fw, dy); t.lineTo(fw + dx, 0); t.lineTo(fw + dx, fh); t.lineTo(fw, fh + dy); t.closePath(); t.clip();
+      const sg = t.createLinearGradient(fw, 0, fw + dx, 0); sg.addColorStop(0, hol.colors[2]); sg.addColorStop(1, hol.colors[0]);
+      t.fillStyle = sg; t.fillRect(fw, 0, dx, fh + dy);
+      t.fillStyle = "rgba(0,0,0,.35)"; t.fillRect(fw, 0, dx, fh + dy);
+      t.translate(fw + dx / 2, (fh + dy) / 2 + 4); t.transform(1, -1, 0, 1, 0, 0); t.rotate(-Math.PI / 2);
+      sText(t, "24 CARDS \xB7 HOLIDAY BOX", 0, 4, "900 11px system-ui", hol.colors[1], fh - 30);
+      t.restore()
     }
-    t.fill();
-    t.shadowColor = "transparent";
-    t.save();
-    t.clip();
-    t.globalAlpha = .45;
-    let shape = hol.motif;
-    for (let k = 0; k < 22; k++) {
-      t.fillStyle = shape === "confetti" ? ["#ff5ea8", "#ffe14b", "#5fe3ff", "#b37dff"][k % 4] : k % 2 ? light : (shape === "pumpkin" ? "#ff8a1f" : accent);
-      seasonShape(t, shape, x + rnd() * pw, y + rnd() * ph, pw * (.08 + rnd() * .06), rnd() * 6.28, rnd)
-    }
-    t.globalAlpha = .25;
-    let shine = t.createLinearGradient(x, y, x + pw, y + ph);
-    shine.addColorStop(0, "transparent");
-    shine.addColorStop(.45, "#ffffff");
-    shine.addColorStop(.55, "transparent");
-    t.fillStyle = shine;
-    t.fillRect(x, y, pw, ph);
-    t.restore();
-    t.strokeStyle = light;
-    t.lineWidth = Math.max(1, W * .012);
-    t.strokeRect(x + pw * .06, y + ph * .1, pw * .88, ph * .8);
-    // Band with the set name.
-    let by = y + ph * (box ? .3 : .36), bh = ph * (box ? .4 : .3);
-    t.fillStyle = dark + "e0";
-    t.fillRect(x, by, pw, bh);
-    t.fillStyle = light;
-    t.textAlign = "center";
-    t.textBaseline = "middle";
-    t.font = "bold " + Math.round(W * .07) + "px system-ui";
-    t.fillText(B.brands[brand].name.toUpperCase(), W / 2, by + bh * .2, pw * .9);
-    t.font = "900 " + Math.round(W * .1) + "px " + (brand === "fleetwood" || brand === "donmore" ? "Georgia" : "system-ui");
-    t.fillText(hol.name.toUpperCase(), W / 2, by + bh * .55, pw * .92);
-    t.font = "bold " + Math.round(W * .055) + "px system-ui";
-    t.fillStyle = accent === "#ffffff" ? "#ffd23f" : "#ffe9a3";
-    t.fillText((box ? "HOLIDAY BOX" : "HOLIDAY PACK") + " \xB7 LIMITED", W / 2, by + bh * .85, pw * .9);
-    seasonShape(t, shape === "confetti" ? "stars" : shape, W / 2, y + ph * .17, pw * .2, 0, rnd);
     t.restore()
   }
+
 
   function p0(t, e, i, n) {
     let s = B.brandInserts && B.brandInserts[e];
