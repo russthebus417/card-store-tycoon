@@ -12516,6 +12516,86 @@ window.CSTSlots = (() => {
     t.fillStyle = sh; t.fillRect(0, 0, 200, 300); t.restore()
   }
   // A holiday foil pack / box wrapper.
+  // r332: Lumen Reach wrappers. Each pack's colours, a window showing one of its Rares' Super Rare art,
+  // and its name on a plate. Boosters are crimped foil packs; Booster Boxes are 3D cartons.
+  function drawReachWrapper332(t, W, H, n) {
+    const product = B.packs[n.packId] || B.packs[n.id] || n, key = product.wave || n.wave || "briar";
+    const WB = window.Wildbound || {}, pk = (WB.wavePack && WB.wavePack(key)) || { name: "Lumen Reach", code: "LR", colors: ["#2a2a40", "#8888cc", "#ffffff"] };
+    const [dark, mid, light] = pk.colors, box = (product.cards || n.cards || 0) >= 24;
+    const rares = (WB.wavePrints || []).filter(p => p.pack === key && p.tier === "SR" && WB.roster[p.creatureId - 1]?.tier === "R");
+    let h = 0; const sid = String(n.id || n.uid || product.id); for (let k = 0; k < sid.length; k++) h = (h * 31 + sid.charCodeAt(k)) >>> 0;
+    const art = rares.length && WB.artImage ? WB.artImage(rares[(box ? 0 : h) % rares.length].number) : null;
+    const face = (fw, fh) => {
+      const g = t.createLinearGradient(0, 0, 0, fh); g.addColorStop(0, mid); g.addColorStop(.45, dark); g.addColorStop(1, dark);
+      t.fillStyle = g; t.fillRect(0, 0, fw, fh);
+      // light rays from the art window
+      t.save(); t.globalAlpha = .16; t.fillStyle = light;
+      for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; t.beginPath(); t.moveTo(fw / 2, fh * .42); t.lineTo(fw / 2 + Math.cos(a) * fw, fh * .42 + Math.sin(a) * fw); t.lineTo(fw / 2 + Math.cos(a + .14) * fw, fh * .42 + Math.sin(a + .14) * fw); t.fill(); }
+      t.restore();
+      // header
+      t.fillStyle = "rgba(0,0,0,.45)"; t.fillRect(0, 0, fw, 34);
+      t.fillStyle = light; t.font = "900 15px system-ui"; t.textAlign = "center"; t.textBaseline = "middle";
+      t.fillText("WILDBOUND", fw / 2, 13); t.font = "800 8.5px system-ui"; t.fillStyle = mid; t.fillText("· LUMEN REACH ·", fw / 2, 26);
+      // art window
+      const aw = fw - 24, ah = aw * 96 / 145, ax = 12, ay = fh * .42 - ah / 2;
+      t.fillStyle = "#f6c453"; t.fillRect(ax - 4, ay - 4, aw + 8, ah + 8);
+      t.fillStyle = "#3a2a10"; t.fillRect(ax - 1.5, ay - 1.5, aw + 3, ah + 3);
+      if (art) { t.save(); t.imageSmoothingEnabled = false; t.drawImage(art, ax, ay, aw, ah); t.restore(); }
+      else { t.fillStyle = mid; t.fillRect(ax, ay, aw, ah); }
+      // name plate
+      const py = ay + ah + 14;
+      t.fillStyle = light; t.strokeStyle = "#f6c453"; t.lineWidth = 2.5;
+      t.beginPath(); t.moveTo(14, py); t.lineTo(fw - 14, py); t.lineTo(fw - 6, py + 19); t.lineTo(fw - 14, py + 38); t.lineTo(14, py + 38); t.lineTo(6, py + 19); t.closePath(); t.fill(); t.stroke();
+      t.fillStyle = dark; t.font = "900 19px system-ui"; t.fillText(pk.name.toUpperCase(), fw / 2, py + 20, fw - 36);
+      t.fillStyle = light; t.font = "800 9px system-ui";
+      t.fillText(box ? "BOOSTER BOX · 24 PACKS" : "BOOSTER PACK · 5 CARDS", fw / 2, py + 52);
+      // set code seal
+      t.fillStyle = "#f6c453"; t.beginPath(); t.arc(fw - 22, 50, 14, 0, Math.PI * 2); t.fill();
+      t.fillStyle = "#3a2a10"; t.font = "900 10px system-ui"; t.fillText(pk.code, fw - 22, 51);
+      t.textAlign = "left"; t.textBaseline = "alphabetic";
+      // foil sheen
+      const s = t.createLinearGradient(0, 0, fw, fh); s.addColorStop(.2, "rgba(255,255,255,0)"); s.addColorStop(.5, "rgba(255,255,255,.14)"); s.addColorStop(.8, "rgba(255,255,255,0)");
+      t.fillStyle = s; t.fillRect(0, 0, fw, fh);
+    };
+    t.save();
+    if (!box) {
+      const k = Math.min(W * .74 / 200, H * .92 / 316), x = (W - 200 * k) / 2, y = (H - 316 * k) / 2;
+      t.translate(x, y); t.scale(k, k);
+      const edge = () => {
+        t.beginPath(); t.moveTo(0, 8);
+        for (let i = 0; i <= 20; i++) t.lineTo(i * 10, i % 2 ? 0 : 6);
+        t.lineTo(200, 310);
+        for (let i = 20; i >= 0; i--) t.lineTo(i * 10, i % 2 ? 316 : 310);
+        t.closePath();
+      };
+      t.save(); t.shadowColor = "#0009"; t.shadowBlur = 12; t.shadowOffsetY = 6; t.fillStyle = dark; edge(); t.fill(); t.restore();
+      t.save(); edge(); t.clip(); t.save(); t.translate(0, 8); face(200, 300); t.restore();
+      for (const [y0, y1] of [[0, 14], [302, 316]]) {
+        t.fillStyle = "rgba(220,220,235,.55)"; t.fillRect(0, y0, 200, y1 - y0);
+        t.strokeStyle = "rgba(0,0,0,.25)"; t.lineWidth = .8;
+        for (let i = 2; i < 200; i += 4) { t.beginPath(); t.moveTo(i, y0); t.lineTo(i, y1); t.stroke(); }
+      }
+      t.restore();
+    } else {
+      const k = Math.min(W * .9 / 236, H * .86 / 300), x = (W - 236 * k) / 2, y = (H - 300 * k) / 2;
+      t.translate(x, y); t.scale(k, k);
+      const fw = 200, fh = 264, dx = 36, dy = 36;
+      t.save(); t.shadowColor = "#0009"; t.shadowBlur = 14; t.shadowOffsetY = 8; t.fillStyle = dark;
+      t.beginPath(); t.moveTo(0, dy); t.lineTo(dx, 0); t.lineTo(fw + dx, 0); t.lineTo(fw + dx, fh); t.lineTo(fw, fh + dy); t.lineTo(0, fh + dy); t.closePath(); t.fill(); t.restore();
+      t.save(); t.translate(0, dy); t.beginPath(); t.rect(0, 0, fw, fh); t.clip(); face(fw, fh); t.restore();
+      t.save(); t.beginPath(); t.moveTo(0, dy); t.lineTo(dx, 0); t.lineTo(fw + dx, 0); t.lineTo(fw, dy); t.closePath(); t.clip();
+      t.fillStyle = mid; t.fillRect(0, 0, fw + dx, dy); t.restore();
+      t.save(); t.transform(1, 0, -1, 1, dy, 0); t.fillStyle = dark; t.font = "900 12px system-ui"; t.textAlign = "center";
+      t.fillText("WILDBOUND · " + pk.name.toUpperCase(), (fw + dx) / 2 - 4, 23, fw - 10); t.restore();
+      t.save(); t.beginPath(); t.moveTo(fw, dy); t.lineTo(fw + dx, 0); t.lineTo(fw + dx, fh); t.lineTo(fw, fh + dy); t.closePath(); t.clip();
+      t.fillStyle = dark; t.fillRect(fw, 0, dx, fh + dy); t.fillStyle = "rgba(255,255,255,.12)"; t.fillRect(fw, 0, dx, fh + dy);
+      t.translate(fw + dx / 2, (fh + dy) / 2 + 4); t.transform(1, -1, 0, 1, 0, 0); t.rotate(-Math.PI / 2);
+      t.fillStyle = light; t.font = "900 11px system-ui"; t.textAlign = "center"; t.fillText("24 PACKS · LUMEN REACH", 0, 4, fh - 30);
+      t.restore();
+    }
+    t.restore();
+  }
+
   function drawSeasonWrapper(t, W, H, n) {
     let product = B.packs[n.packId] || B.packs[n.id] || n;
     let hol = HOLIDAYS[seasonIdx(n.season || product.season)] || HOLIDAYS[0];
@@ -13157,7 +13237,7 @@ window.CSTSlots = (() => {
       const packs = Math.max(1, Math.round((product.cards || 5) / 5));
       const cards = [];
       for (let n = 0; n < packs; n++) {
-        cards.push(...game.openPack(random, product.wellsReward ? "rare" : "").map(print => Yi({
+        cards.push(...game.openPack(random, product.wave ? "wave:" + product.wave : product.wellsReward ? "rare" : "").map(print => Yi({
           id: "c" + f0++ + "-" + Date.now().toString(36),
           wildboundPrintId: print.id,
           brand: product.brand,
@@ -13327,6 +13407,15 @@ window.CSTSlots = (() => {
     bundleBase: wildboundBooster.id
   }))];
 
+  // r332: the Lumen Reach packs (Wildbound wave 2). On sale once the region is reached in the Wilds (og, reachOpen332).
+  const REACH_PACKS332 = [["briar", "Briar Bloom"], ["cinder", "Cinder Crest"], ["dusk", "Dusk Choir"], ["tidal", "Tidal Veil"]];
+  const reachProducts332 = REACH_PACKS332.flatMap(([key, label]) => {
+    const pack = { id: "wildbound-reach-" + key, name: label + " Booster", brand: "wildbound", oddsTier: "retail", cards: 5,
+      cost: 16.9, wildbound: true, wave: key, bulkDiscount: 0 };
+    return [pack, { id: "wildbound-reach-" + key + "-box", name: label + " Booster Box", brand: "wildbound", oddsTier: "retail", cards: 120,
+      cost: Math.round(16.9 * 24 * .9 * 100) / 100, wildbound: true, wave: key, bulkDiscount: .1, bundleBase: pack.id }];
+  });
+  const reachOpen332 = () => !!(window.Wildbound && window.Wildbound.waveOpen && window.Wildbound.waveOpen());
   var _g, Ri, t0, Fo, np, Zu, n0, r0, f0, Ho = Ei(() => {
     Ts();
     registerExclusiveInserts();
@@ -13334,6 +13423,7 @@ window.CSTSlots = (() => {
     addSportProducts();
     registerSeasonSets();
     for (const product of wildboundProducts) B.packs[product.id] = product;
+    for (const product of reachProducts332) B.packs[product.id] = product;
     B.packs[wellsRarePack.id] = wellsRarePack;
     Tu();
     Oo();
@@ -16197,6 +16287,10 @@ window.CSTSlots = (() => {
   window.__cstMakeCard281 = (pid, opts) => dp(Ri.find(p => p.id === pid) || Ri[0], opts || {}, Math.random);
   window.__cstPlayers281 = () => Ri.map(p => [p.id, p.sport, p.number]);
   function cS(t, e, i, n) {
+    if (B.packs[n.packId]?.wave || n.wave) {
+      drawReachWrapper332(t, e, i, n);
+      return;
+    }
     if (n.season || B.packs[n.packId]?.season) {
       drawSeasonWrapper(t, e, i, n);
       return;
@@ -41505,7 +41599,7 @@ void main() {
 
     function og(t) {
       let e = B.packs[t];
-      return !!e && !e.wellsReward && (!e.season || seasonOpen(e.season))
+      return !!e && !e.wellsReward && (!e.season || seasonOpen(e.season)) && (!e.wave || reachOpen332())
     }
     window.__cstDay330 = () => If();
     window.__cstSeason330 = () => ({ day: seasonDay(), now: seasonNow(), next: seasonNext(), packs: Object.keys(B.packs).filter(k => B.packs[k].season), open: id => sh(id).cards, value: c => wt(c), sealedValue: id => op(_u(id)) });
@@ -44134,6 +44228,13 @@ void main() {
         (first || previous.includes("wildbound") ? " open" : "") +
         '><summary style="cursor:pointer;font-weight:800;padding:8px 0"><span class="wb-brand-label"><span class="wb-crest" aria-hidden="true"></span>Wildbound TCG</span></summary><div class="pack-grid">' +
         wildboundProducts.concat(w.packs[wellsRarePack.id] > 0 ? [wellsRarePack] : []).map(product => packTile(product)).join("") + '</div></details>';
+      // r332: the Lumen Reach packs, once the region is open (a locked note before that, so nothing is spoiled).
+      t += '<details data-brand="wildbound-reach" class="block"' + (previous.includes("wildbound-reach") ? " open" : "") +
+        '><summary style="cursor:pointer;font-weight:800;padding:8px 0"><span class="wb-brand-label"><span class="wb-crest" aria-hidden="true"></span>Wildbound · Lumen Reach</span></summary>' +
+        (reachOpen332() ? '<div class="pack-grid">' + reachProducts332.map(product => packTile(product)).join("") + '</div>' :
+          '<p class="muted" style="margin:4px 0 10px">🔒 New packs arrive once a keeper reaches the Lumen Reach in the Wilds (through the Aurora Summit, with all six sigils).</p>' +
+          (reachProducts332.some(p => w.packs[p.id] > 0) ? '<div class="pack-grid">' + reachProducts332.filter(p => w.packs[p.id] > 0).map(product => packTile(product)).join("") + '</div>' : '')) +
+        '</details>';
       sheet.innerHTML = t;
 
       function packTile(product, sportSelect = "") {
@@ -56437,6 +56538,15 @@ void main() {
     close.focus();
   };
   window.Wildbound.renderBack = cardBack;
+  // r332: card art by print number (the Lumen Reach pack wrappers show their pack's Rares), decoded up front.
+  const artImages332 = new Map();
+  window.Wildbound.artImage = number => {
+    if (!illustratedPrints[number]) return null;
+    if (!artImages332.has(number)) { const im = new Image(); im.src = illustratedPrints[number]; artImages332.set(number, im); }
+    const im = artImages332.get(number);
+    return im.complete && im.naturalWidth ? im : null;
+  };
+  (window.Wildbound.wavePrints || []).filter(p => p.tier === "SR").forEach(p => window.Wildbound.artImage(p.number));
 
   // Wild DNA card back. The printed back art sits on top of the DNA panel the first
   // time a copy is flipped, then breaks apart to reveal what was hidden underneath.
@@ -57168,7 +57278,17 @@ void main() {
     if (!st.room) return;
     if (B.le.loftFixtures319) B.le.loftFixtures319({});
     B.le.scene.remove(st.room);
-    st.room.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.map) { o.material.map.dispose(); o.material.dispose(); } });
+    // r332: card pips use a list of materials shared with the shop's card textures, so they're left alone, and a
+    // failure here must never stop you leaving (it once threw on the loft's pips and left you in an empty loft).
+    try {
+      st.room.traverse(o => {
+        if (o.userData && o.userData.isPip) return;
+        if (o.geometry) o.geometry.dispose();
+        for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) {
+          if (m.map && m.map.isTexture) { m.map.dispose(); m.dispose(); }
+        }
+      });
+    } catch (e) { console.warn("room cleanup", e); }
     st.room = null;
     st.people = [];
   }
@@ -57752,7 +57872,17 @@ void main() {
   function dropRoom() {
     if (!st.room) return;
     B.le.scene.remove(st.room);
-    st.room.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.map) { o.material.map.dispose(); o.material.dispose(); } });
+    // r332: card pips use a list of materials shared with the shop's card textures, so they're left alone, and a
+    // failure here must never stop you leaving (it once threw on the loft's pips and left you in an empty loft).
+    try {
+      st.room.traverse(o => {
+        if (o.userData && o.userData.isPip) return;
+        if (o.geometry) o.geometry.dispose();
+        for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) {
+          if (m.map && m.map.isTexture) { m.map.dispose(); m.dispose(); }
+        }
+      });
+    } catch (e) { console.warn("room cleanup", e); }
     st.room = null; st.dog = null; st.russ = null; st.platter = null; st.solids = []; st.ball = null; st.zz = null; st.dogTask = null; st.ballRoll = null;
   }
   function roomCollide(x, z) {
@@ -60434,7 +60564,17 @@ void main() {
   function dropRoom() {
     if (!st.room) return;
     B.le.scene.remove(st.room);
-    st.room.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.map) { o.material.map.dispose(); o.material.dispose(); } });
+    // r332: card pips use a list of materials shared with the shop's card textures, so they're left alone, and a
+    // failure here must never stop you leaving (it once threw on the loft's pips and left you in an empty loft).
+    try {
+      st.room.traverse(o => {
+        if (o.userData && o.userData.isPip) return;
+        if (o.geometry) o.geometry.dispose();
+        for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) {
+          if (m.map && m.map.isTexture) { m.map.dispose(); m.dispose(); }
+        }
+      });
+    } catch (e) { console.warn("room cleanup", e); }
     st.room = null; st.solids = []; st.tvs = []; st.people = []; st.bartender = null;
   }
   function roomCollide(x, z) {
