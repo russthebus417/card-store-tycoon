@@ -672,7 +672,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.14-r335</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.14-r336</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -41841,7 +41841,7 @@ void main() {
     function wbSetState233() {
       const W = window.Wildbound;
       if (!W) return null;
-      const owned = new Set(), shiny = new Set(), keys = new Set(), support = new Set(), sr = new Set();
+      const owned = new Set(), shiny = new Set(), keys = new Set(), support = new Set(), sr = new Set(), prints = new Set();
       for (const c of w.collection) {
         if (!c || !c.wildboundPrintId) continue;
         const print = W.printsById[c.wildboundPrintId];
@@ -41850,10 +41850,11 @@ void main() {
         const finish = c.finish || "standard";
         owned.add(print.creatureId);
         keys.add(print.id + "|" + finish);
+        prints.add(print.id);
         if (finish !== "standard" || ["SR", "SIR", "CR"].includes(print.tier)) shiny.add(print.creatureId);
         if (print.tier === "SR") sr.add(print.id);
       }
-      return { W, owned, shiny, keys, support, sr };
+      return { W, owned, shiny, keys, support, sr, prints };
     }
     function masterSets233(st) {
       const byCreature = new Map();
@@ -41910,6 +41911,30 @@ void main() {
       const story = W.roster.filter(c => c.story && (!W.storyAvailable || W.storyAvailable(c)));
       if (story.length) sets.push({ id: "set-wb-story", group: "wildbound", icon: "🌊", name: "Wellspring story", desc: "Own every Wellspring story creature (from Rare Packs and the Wilds).",
         have: story.filter(c => st.owned.has(c.id)).length, total: story.length, reward: { cash: 400, packs: { "wildbound-wells-rare": 2 } } });
+      // r336: Gods, Ancients and (once the Reach is open) the Lumen Reach packs.
+      const gods = W.roster.filter(c => c.god && (!W.storyAvailable || W.storyAvailable(c)));
+      if (gods.length) sets.push({ id: "set-wb-gods", group: "wildbound", icon: "🌅", name: "The Old Powers", desc: "Own all six gods (from Wellspring Rare Packs and beneath the Wells).",
+        have: gods.filter(c => st.owned.has(c.id)).length, total: gods.length, reward: { cash: 1200, packs: { "wildbound-wells-rare": 3 } } });
+      const ancients = W.roster.filter(c => c.ancient && (!W.storyAvailable || W.storyAvailable(c)));
+      if (ancients.length) sets.push({ id: "set-wb-ancients", group: "wildbound", icon: "🦴", name: "Waking Bones", desc: "Own every Ancient (any print).",
+        have: ancients.filter(c => st.owned.has(c.id)).length, total: ancients.length, reward: { cash: 800, packs: { "wildbound-wells-rare": 2, "wildbound-booster": 3 } } });
+      const ancientSirs = (W.readyStoryPrints ? W.readyStoryPrints() : []).filter(p => p.tier === "SIR" && p.creatureId && W.roster[p.creatureId - 1]?.ancient);
+      if (ancientSirs.length) sets.push({ id: "set-wb-ancient-sir", group: "wildbound", icon: "🖼️", name: "Fossil gallery", desc: "Own every Ancient Special Illustration Rare.",
+        have: ancientSirs.filter(p => st.prints.has(p.id)).length, total: ancientSirs.length, reward: { cash: 600, packs: { "wildbound-wells-rare": 2 } } });
+      if (W.waveOpen && W.waveOpen()) {
+        const reach = W.roster.filter(c => c.wave);
+        for (const pack of W.WAVE_PACKS || []) {
+          const ids = reach.filter(c => c.pack === pack.key).map(c => c.id);
+          if (!ids.length) continue;
+          sets.push({ id: "set-wb-reach-" + pack.key, group: "wildbound", icon: "🌌", name: pack.name + " set", desc: "Own every " + pack.name + " creature from the Lumen Reach (any print).",
+            have: ids.filter(i => st.owned.has(i)).length, total: ids.length, reward: { cash: 300, packs: { ["wildbound-reach-" + pack.key]: 3, "wildbound-wells-rare": 1 } } });
+        }
+        sets.push({ id: "set-wb-reach-all", group: "wildbound", icon: "🌠", name: "Lumen Reach complete", desc: "Own every creature of the Lumen Reach.",
+          have: reach.filter(c => st.owned.has(c.id)).length, total: reach.length, reward: { cash: 1500, packs: { "wildbound-wells-rare": 3 } } });
+        const reachSirs = W.readyWavePrints().filter(p => p.tier === "SIR");
+        if (reachSirs.length) sets.push({ id: "set-wb-reach-sir", group: "wildbound", icon: "🎨", name: "Reach gallery", desc: "Own every Lumen Reach Special Illustration Rare.",
+          have: reachSirs.filter(p => st.prints.has(p.id)).length, total: reachSirs.length, reward: { cash: 1000, packs: { "wildbound-wells-rare": 3 } } });
+      }
       // Sports: complete a whole league (every player in the sport).
       for (const sp of jr) {
         const players = Ri.filter(pl => pl.sport === sp.id);
@@ -42017,6 +42042,7 @@ void main() {
     }
 
     function mf(t) {
+      try { registerSets233() } catch (err) {}
       let e = lg();
       B.milestones.forEach(i => {
         if (i.repeatableTeams) {
@@ -44719,14 +44745,17 @@ void main() {
     function binderVariants(entry) {
       if (entry.key.startsWith("c:") || entry.key.startsWith("s:")) {
         const W = window.Wildbound;
-        if (!wildboundVariantCache) {
+        const waveNow336 = !!(W.waveOpen && W.waveOpen());
+        if (!wildboundVariantCache || wildboundVariantCache.wave336 !== waveNow336) {
           wildboundVariantCache = new Map();
+          wildboundVariantCache.wave336 = waveNow336;
           const add = (key, print) => {
             wildboundVariantCache.has(key) || wildboundVariantCache.set(key, new Set());
             (print.tier === "SIR" ? ["standard", "holo"] : ["standard", "reverse", "holo"]).forEach(f => wildboundVariantCache.get(key).add(print.id + "|" + f))
           };
           W.availablePrints.forEach(print => add("c:" + print.creatureId, print));
           (W.readyStoryPrints ? W.readyStoryPrints() : []).forEach(print => add("c:" + print.creatureId, print));
+          (W.readyWavePrints ? W.readyWavePrints() : []).forEach(print => print.creatureId && add("c:" + print.creatureId, print));
           W.supportPrints.forEach(print => add("s:" + print.key, print));
         }
         const all = wildboundVariantCache.get(entry.key) || new Set();
@@ -44815,10 +44844,11 @@ void main() {
       if (i === "wildbound") {
         const part = name => {
           const named = { Story: "Wellspring story", Creatures: "Creatures", Gods: "Gods", Ancients: "Ancients" };
-          const list = core.filter(e => named[name] ? e.section === named[name] : !Object.values(named).includes(e.section));
+          const reach = e => String(e.section || "").startsWith("Lumen Reach");
+          const list = core.filter(e => name === "Lumen Reach" ? reach(e) : named[name] ? e.section === named[name] : !reach(e) && !Object.values(named).includes(e.section));
           return list.length ? name + " " + list.filter(e => e.copies.length).length + "/" + list.length : ""
         };
-        detail = [part("Creatures"), part("Story"), part("Gods"), part("Ancients"), part("Magic & Traps")].filter(Boolean).join(" \xB7 ");
+        detail = [part("Creatures"), part("Story"), part("Gods"), part("Ancients"), part("Lumen Reach"), part("Magic & Traps")].filter(Boolean).join(" \xB7 ");
       } else detail = "Players " + have + "/" + core.length;
       u += '<div class="binder-summary" style="--accent:' + c + '"><span><b>' + have + " / " + core.length +
         "</b> collected \xB7 " + pct + "%</span><span>" + detail + '</span></div><div class="binder-progress" style="--accent:' +
@@ -49806,7 +49836,18 @@ void main() {
       { title: "The Old Powers · The torn ending", art: ["Erebos", "Somnelle"], body: "The chronicle of the Long Still kept in the Storyteller's Den at Aurora Summit has its last pages torn out. They told that the Wells never failed. When the river cities drained the currents, the Old Powers sank into a deeper sleep, and the land went still with them. Silas Mourne tore those pages out. He wanted the gods to stay asleep." },
       { title: "The Old Powers · Six gods", art: ["Dryanthos", "Thalassos", "Solenthos", "Petranos", "Anemos", "Erebos"], body: "Dryanthos grows a forest wherever it sleeps. Thalassos turns the tide with each breath. Solenthos lit the first fire beneath the mountain. Petranos is the stone the passes were cut from. Anemos carried the first seeds across the world. Erebos is the dark that lets the world rest. Each answers, once a day, to a keeper who has faced it beneath its Well." },
       { title: "The Ancients · Bones that woke", art: ["Osseodon", "Gnathrok", "Eurythrax"], body: "In the age when the gods walked, the land was full of other creatures. When the gods first slept, the currents slowed and those creatures turned to stone: the First Still. Their fossils lie in quarries, sea cliffs and fen beds. When a Well wakes, wellwater seeps back into the old seams, and some fossils crack open along a glowing blue line and walk again. The crack never closes." },
-      { title: "The Ancients · Where two currents cross", art: ["Odonyx", "Glyptarra", "Volaskink"], body: "The fossil beds run deepest where two currents cross, so every Ancient carries two types. Osseodon was dug out of the Echoing Quarry, its bones still warm. Gnathrok's stone jaw never stops growing. Eurythrax sheds shells as long as a boat on the Dusk shore. Odonyx snatches prey out of the air. Glyptarra can nap for a hundred years. Volaskink glides on warm air from the caldera. Ammoray skims the waves on glassy fins, Verdontus carries a garden on its back across the ash, and Trilorb rolls into a stone ball by moonlight. Printers mark their cards with a fossil badge and a crack in the corner." }
+      { title: "The Ancients · Where two currents cross", art: ["Odonyx", "Glyptarra", "Volaskink"], body: "The fossil beds run deepest where two currents cross, so every Ancient carries two types. Osseodon was dug out of the Echoing Quarry, its bones still warm. Gnathrok's stone jaw never stops growing. Eurythrax sheds shells as long as a boat on the Dusk shore. Odonyx snatches prey out of the air. Glyptarra can nap for a hundred years. Volaskink glides on warm air from the caldera. Ammoray skims the waves on glassy fins, Verdontus carries a garden on its back across the ash, and Trilorb rolls into a stone ball by moonlight. Printers mark their cards with a fossil badge and a crack in the corner." },
+      { title: "The Ancients · The second seam", art: ["Paleorch", "Mangroth", "Pelagorn"], body: "Years after the first fossils woke, Dr. Penhallow's diggers found a second seam, running under all six Wells at once. Ten more Ancients came out of it. Paleorch is a fern-crested raptor from the oldest forests, its seams pulsing like the veins in a leaf. Brinofex surfaces from the volcanic seas with its back vents still steaming. Mangroth carries a mangrove that was already old when it turned to stone. Aeralith was caught in a chalk cliff mid-dive and woke still diving. Pelagorn leaps out of the sea so high that it seems to fly." },
+      { title: "The Ancients · Ash, glass and trench", art: ["Vesperyx", "Dolmourn", "Bathyrex"], body: "Vesperyx was dug out of a bed of ash, and its seams flare just before it pounces. Solraptor lay curled in volcanic glass with its crest of fire folded flat. Nyctovar flies only at night, and its cry stays in the caves long after it has gone. Dolmourn walks so slowly that moss grows on its claws. Bathyrex lights the deepest trenches with its seams and can crush stone in its jaw. The printers painted five of these for Special Illustration cards: Bathyrex, Dolmourn, Pelagorn, Solraptor and Vesperyx. About one Ancient Super Rare in seven turns out to be one of those paintings." }
+    ];
+    // r336: the Lumen Reach in the chronicles (shown once the Reach is open).
+    const wildboundReach336 = [
+      { title: "The Lumen Reach · Past the summit", art: ["Starswell", "Mawvine", "Solclipse", "Starshroud"], body: "East of Aurora Summit the road drops into a valley that glows faintly at night, as if the summit's light came down to walk. Four Wells rose there long after the six, and the creatures around them were never seen west of the summit. Keepers say Crownmorrow's light reaches the Reach first each morning. The shrine will not open to a keeper who hasn't won the four Reach sigils as well as the six of the Wells." },
+      { title: "Briarlume · The Briar Bloom", art: ["Mawvine", "Mossbridge", "Marltusk"], body: "Briarlume is a town of flowers big enough to shelter under. Warden Thessaly keeps its Well with Mawvine, which roots beside game trails and waits with its jaws open. Mossbridge is so old and still that travellers have crossed it for generations, and Marltusk carries a bamboo forest on its back and sleeps for weeks between walks. Win the Bloom Sigil and the road to Kilnhaven opens." },
+      { title: "Kilnhaven · The Cinder Crest", art: ["Solclipse", "Riftstomp", "Coalhowl"], body: "Kilnhaven sits on a ridge of cooling lava where every chimney glows. Warden Corvane's ace is Solclipse, a sun swallowed by its own shadow: where it passes, noon turns to dusk. Riftstomp is two molten legs and nothing else, and Coalhowl's howl makes ash fall on the hills for a day. The Crest Sigil opens the way down to the sea." },
+      { title: "Veilport · The Tidal Veil", art: ["Starswell", "Spiraken", "Glazefin"], body: "Veilport's harbour lies under a mist that never quite lifts. Warden Maelis battles with Starswell, a whale shark covered in stars that sailors steer by on calm nights. Spiraken's spiral shell is older than any map and glows when storms come, and Glazefin turns the water it swims through to steam and glitter. The Veil Sigil opens the last road, into the hollow woods." },
+      { title: "Hymnfall · The Dusk Choir", art: ["Starshroud", "Frightkite", "Umbrake"], body: "In Hymnfall the trees hum after dark and the whole town sings along. Warden Noctis keeps Starshroud, an empty cloak stitched from the night sky. Frightkite flies like a kite on the night wind, its shadow arriving before it, and Umbrake stalks the cave crystals without a sound. The Choir Sigil is the last of the four the shrine asks for." },
+      { title: "Printers of the Reach", art: ["Frightkite", "Inkwaltz", "Fanstride"], body: "The card shops sell one pack for each Reach town: Briar Bloom, Cinder Crest, Tidal Veil and Dusk Choir. Each has 25 creatures (3 Rares, 7 Uncommons and 15 Commons), a Super Rare print of every one, and six Special Illustration Rares, painted whole and framed inside the card's rim. About one pack in a hundred holds one of those paintings. The Reach creatures live only there: you won't meet them on the old roads." }
     ];
     const wildboundCustoms = [
       { title: "The first binding", art: ["Mosskip", "Coalcoot", "Puddlewink"], body: "Most keepers make their first binding at twelve, on marked ground under witnesses. The keeper traces a creature's trail in ash and wellwater, and the creature chooses whether to answer. If it does, the echo of its call settles into the lines. A refused binding is no shame. Keepers say the creature is waiting for a better version of you." },
@@ -49934,6 +49975,7 @@ void main() {
         ["The six regions", wildboundRegions],
         ["Legends", wildboundLegends],
         ["The Old Powers and the Ancients", wildboundOldPowers],
+        ...(W.waveOpen && W.waveOpen() ? [["The Lumen Reach", wildboundReach336]] : []),
         ["Keepers' customs", wildboundCustoms],
         ["Tale · The lantern under the roots", wildboundHistory.slice(8)],
         ["Tale · The race of the seed winds", wildboundTaleTwo],
