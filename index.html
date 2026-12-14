@@ -672,7 +672,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.14-r325</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.14-r326</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -52290,6 +52290,9 @@ void main() {
     Gale: [["Skybreaker", 100, 100, 5, "skybreak"], ["Eye of the Storm", 0, 100, 5, "eye"]],
     Dusk: [["Doom Knell", 0, 100, 3, "doom"], ["Eclipse Devour", 100, 95, 5, "devour", 30]]
   });
+  // r326: which way each battle sprite's art faces. Almost every sprite faces right (or the viewer);
+  // these few face left. The Wilds battle screen and the follower mirror sprites from this.
+  const spriteFacesLeft = new Set([43, 63, 129, 162, 169, 176]);
   function moveTier(card) {
     if (card.id === 151) return "";
     if (card.god || (card.story && card.guardian)) return "R";
@@ -52594,7 +52597,7 @@ void main() {
     Trilorb: "A small ancient armoured crawler from the quarry beds. When it is scared it rolls into a stone ball, and the glowing seams light up in the dark.",
     Crownmorrow: "The only creature of the seventh light: the dream of the six Old Powers, given wings. Its crown holds one gem for each god, and it rides Aurora between the wells when all six are in balance."
   });
-  window.Wildbound = { wildsHealStyle, mythSetNo, ancientBadgeArt, ancientCrackArt, mightOf: id => creatureMight[id - 1] || roster[id - 1]?.might || 2, mythPrints, readyMythPrints, mythHold, levelMoves, wildsLevelMoves, levelMoveAlias, wildsTypeMoves, wildsUncommonMoves, wildsRareMoves, moveTier, storyPrints, storyAvailable, readyStoryPrints, printsFor, storyArtReady, fieldNotes, dna, dnaStats, DNA_MAX, wildsTraits, wildsMovePools, wildsEffects, variationBoost, wildsBaseStats, roster, rarity, prints, availablePrints, supportPrints, printsById, packPrice, rawPrice, hitOdds, openPack, createBattle, takeTurn, practiceTurn, livingBenchSlots, supportLimit, validSupportLoadout, moveEffects, typeMultiplier, matchTone, matchPhrase };
+  window.Wildbound = { wildsHealStyle, mythSetNo, ancientBadgeArt, ancientCrackArt, mightOf: id => creatureMight[id - 1] || roster[id - 1]?.might || 2, mythPrints, readyMythPrints, mythHold, levelMoves, wildsLevelMoves, levelMoveAlias, wildsTypeMoves, wildsUncommonMoves, wildsRareMoves, moveTier, facesLeft: id => spriteFacesLeft.has(id), storyPrints, storyAvailable, readyStoryPrints, printsFor, storyArtReady, fieldNotes, dna, dnaStats, DNA_MAX, wildsTraits, wildsMovePools, wildsEffects, variationBoost, wildsBaseStats, roster, rarity, prints, availablePrints, supportPrints, printsById, packPrice, rawPrice, hitOdds, openPack, createBattle, takeTurn, practiceTurn, livingBenchSlots, supportLimit, validSupportLoadout, moveEffects, typeMultiplier, matchTone, matchPhrase };
 })();
 </script>
 <script id="wildbound-ui">
@@ -60988,7 +60991,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
 .wq-pad { position: absolute; left: 6%; right: 6%; bottom: 0; height: 26%; border-radius: 50%;
   background: radial-gradient(color-mix(in srgb, var(--ground) 65%, #000) 0%, color-mix(in srgb, var(--ground) 85%, #fff) 60%, transparent 72%); }
 .wq-mon { position: relative; width: 82%; height: 82%; object-fit: contain; object-position: bottom; margin-bottom: 9%; filter: drop-shadow(0 6px 4px #0005); }
-.wq-mon-me { transform: scaleX(-1); }
+.wq-mon.wq-flip { transform: scaleX(-1); }
 .wq-hint { font: 700 11px/1.2 system-ui; color: #cbbfd8; grid-column: 1 / -1; text-align: center; }
 .wq-info { position: absolute; background: #fbf7ec; border: 3px solid #2b2340; border-radius: 14px; padding: 7px 10px 8px; width: min(56%, 270px); box-sizing: border-box;
   box-shadow: 0 4px 0 #2b234055; }
@@ -68733,6 +68736,9 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     const meCard = el("div", "wq-info wq-info-me");
     const foeSpot = el("div", "wq-spot wq-spot-foe");
     const meSpot = el("div", "wq-spot wq-spot-me");
+    // r326: sprites are drawn facing right (a few face left, Wildbound.facesLeft); the foe looks left
+    // toward your creature and yours looks right toward it.
+    const faceImg = (img, id, wantRight) => img.classList.toggle("wq-flip", (W().facesLeft ? W().facesLeft(id) : false) === wantRight);
     const foeImg = el("img", "wq-mon");
     const meImg = el("img", "wq-mon wq-mon-me");
     foeImg.alt = meImg.alt = "";
@@ -69116,6 +69122,8 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
         foe = f;
         foeImg.src = sprite(f.id);
         meImg.src = sprite(m.id);
+        faceImg(foeImg, f.id, false);
+        faceImg(meImg, m.id, true);
         infoHtml(foeCard, f, false);
         infoHtml(meCard, m, true);
         setTimeout(() => { applyFinish(f); applyFinish(m); }, reduced() ? 0 : 450);
@@ -69130,6 +69138,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
       setFoe(f) {
         foe = f;
         foeImg.src = sprite(f.id);
+        faceImg(foeImg, f.id, false);
         foeImg.style.opacity = 1;
         foeImg.style.transform = "";
         infoHtml(foeCard, f, false);
@@ -69141,6 +69150,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
       setMe(m) {
         me = m;
         meImg.src = sprite(m.id);
+        faceImg(meImg, m.id, true);
         meImg.style.opacity = 1;
         meImg.style.transform = "";
         infoHtml(meCard, m, true);
@@ -69251,7 +69261,8 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
         const img = b === foe ? foeImg : meImg;
         const spot = b === foe ? foeSpot : meSpot;
         spot.className = "wq-spot " + (b === foe ? "wq-spot-foe" : "wq-spot-me");
-        const a = animate(img, [{ transform: img === meImg ? "scaleX(-1)" : "none", opacity: 1 }, { transform: (img === meImg ? "scaleX(-1) " : "") + "translateY(60px)", opacity: 0 }], { duration: 500, fill: "forwards", easing: "ease-in" });
+        const fl = img.classList.contains("wq-flip");
+        const a = animate(img, [{ transform: fl ? "scaleX(-1)" : "none", opacity: 1 }, { transform: (fl ? "scaleX(-1) " : "") + "translateY(60px)", opacity: 0 }], { duration: 500, fill: "forwards", easing: "ease-in" });
         if (!a) img.style.opacity = 0;
         else a.onfinish = () => { img.style.opacity = 0; a.cancel(); };
         refresh();
@@ -70830,6 +70841,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
         f.scale.set(hgt * asp, hgt, 1);
       };
       img.src = sprite(cid);
+      f.userData.faceL = W().facesLeft ? W().facesLeft(cid) : false;   // r326: art facing, so it faces the way it walks
       f.position.set(p.x, p.y, p.z + 1.2);
       f.userData.trail = [];
     }
@@ -70856,7 +70868,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
         if (cam) {
           const right = new T.Vector3(1, 0, 0).applyQuaternion(cam.quaternion);
           const sx = (pos.x - ox) * right.x + (dz / d * step) * right.z;
-          if (Math.abs(sx) > .002 && f.material.map) { const flip = sx > 0; f.material.map.repeat.x = flip ? -1 : 1; f.material.map.offset.x = flip ? 1 : 0; }
+          if (Math.abs(sx) > .002 && f.material.map) { const flip = (sx > 0) === !!f.userData.faceL; f.material.map.repeat.x = flip ? -1 : 1; f.material.map.offset.x = flip ? 1 : 0; }
         }
       }
       pos.y += ((target.y || 0) - pos.y) * Math.min(1, dt * 8);
