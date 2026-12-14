@@ -672,7 +672,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.14-r329</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.14-r330</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -9531,8 +9531,59 @@ window.CSTSlots = (() => {
         Uu(f, e), Pu(f, 1, o, l, c, u, s), f.nextEvent && he.day >= f.nextEvent && qg(h, f), Du(f, is(f, t
           .productEffectiveMin, t.productEffectiveMax), d)
       }), (he.day - 1) % (t.weekDays || 7) === 0 && Kf(he.day), (he.weekEvents || []).indexOf(he.day) >= 0 && jg(),
-      Do()
+      Do();
+    try { hype330(); longHist330() } catch (e) {}
   }
+
+  // r330: 30-day price history for players whose cards you hold (or who are hyped), for the chart in the card view.
+  function longHist330() {
+    let own = new Set();
+    try { own = window.__cstOwnedPlayers330 ? window.__cstOwnedPlayers330() : own } catch (e) {}
+    for (const id of Object.keys(he.players)) {
+      const f = he.players[id];
+      if (own.has(id) || f.hype330) {
+        if (!f.long330) f.long330 = (f.hist || [1]).slice(0, -1);
+        f.long330.push(Math.round(f.hist[f.hist.length - 1] * 1000) / 1000);
+        if (f.long330.length > 30) f.long330 = f.long330.slice(-30)
+      } else if (f.long330) delete f.long330
+    }
+  }
+  function priceHist330(id) {
+    const f = he && he.players[id];
+    if (!f) return [];
+    const a = f.long330 && f.long330.length >= (f.hist || []).length ? f.long330.slice() : (f.hist || [1]).slice();
+    a[a.length - 1] = na(id, 0);
+    return a
+  }
+  window.__cstMarket330 = { day: () => zu(), hist: id => priceHist330(id), hyped: () => he ? Object.keys(he.players).filter(id => he.players[id].hype330).map(id => [id, he.players[id].hype330, na(id, 0)]) : [] };
+  // r330: hype spikes. Now and then a player becomes the talk of the hobby: their cards jump a lot for a few days,
+  // then the hype fades and the price drops back. Sell while it's hot.
+  function hype330() {
+    const cfg = Nt(), lo = cfg.effectiveMin || .25, hi = cfg.effectiveMax || 4;
+    for (const id of Object.keys(he.players)) {
+      const f = he.players[id];
+      if (!f.hype330 || he.day <= f.hype330.until) continue;
+      const move = Tn(f, -(.25 + ci()() * .1), lo, hi), rec = ta(id, Zs);
+      delete f.hype330;
+      const o = { id: "n" + he.day + "-hypeend-" + id, day: he.day, scope: "player", playerId: id, title: "The hype fades: " + ((rec && ((rec.first || "") + " " + (rec.last || "")).trim()) || "a player") + " cools off", move, spike: false, star: !!(rec && rec.isStar), chase: !!(rec && rec.isChase) };
+      Bo(o);
+      try { window.__cstSaleChip && window.__cstSaleChip("\u{1F9CA} Hype over: " + o.title.replace("The hype fades: ", "")) } catch (e) {}
+    }
+    if (ci()() > .22 || Object.values(he.players).some(f => f.hype330)) return;
+    let pool = [];
+    try { pool = [...(window.__cstOwnedPlayers330 ? window.__cstOwnedPlayers330() : [])].filter(id => he.players[id]) } catch (e) {}
+    const all = Object.keys(he.players);
+    const id = pool.length && ci()() < .6 ? pool[Math.floor(ci()() * pool.length)] : all[Math.floor(ci()() * all.length)];
+    if (!id) return;
+    const f = he.players[id], rec = ta(id, Zs);
+    const move = Tn(f, 1.2 + ci()() * 1.3, lo, hi);
+    f.hype330 = { until: he.day + 2 + Math.floor(ci()() * 3), from: he.day };
+    const name = (rec && ((rec.first || "") + " " + (rec.last || "")).trim()) || "A player";
+    const o = { id: "n" + he.day + "-hype-" + id, day: he.day, scope: "player", playerId: id, title: "\u{1F525} HYPE: " + name + " is the talk of the hobby", move, spike: true, star: !!(rec && rec.isStar), chase: !!(rec && rec.isChase) };
+    Bo(o);
+    try { setTimeout(() => window.__cstSaleChip && window.__cstSaleChip("\u{1F525} Hype: " + name + " cards +" + Math.round(move * 100) + "% for a few days"), 2500) } catch (e) {}
+  }
+
   let driftTimer = 0;
 
   function liveDrift() {
@@ -10448,6 +10499,7 @@ window.CSTSlots = (() => {
       cards: i.cards,
       heldBack: !1
     };
+    if (i.season) n.season = i.season, n.seasonEd = seasonEdition(i.season);
     return e && e.ask != null && (n.ask = e.ask), n
   }
 
@@ -10458,7 +10510,7 @@ window.CSTSlots = (() => {
       s = e && e.brand || t && t.brand || "topline",
       r = B.sealed && B.sealed.bookMult || {},
       a = i * (r[n] != null ? r[n] : 1.1);
-    return a *= Hu(s, n) || 1, Math.max(.5, Math.round(a * 100) / 100)
+    return a *= Hu(s, n) || 1, a *= seasonSealedMult(t), Math.max(.5, Math.round(a * 100) / 100)
   }
 
   function $u(t) {
@@ -10512,6 +10564,7 @@ window.CSTSlots = (() => {
       if (!t.hit && !t.insert && (!t.parallel || t.parallel === "Base")) value = value * 1.08 + .18;
       else if (value > 35) value *= .86
     }
+    if (t.season && !$e(t)) value *= seasonCardMult(t);
     return Math.max(.05, Math.round(value * (t.packQuality || 1) * 100) / 100)
   }
 
@@ -10922,6 +10975,535 @@ window.CSTSlots = (() => {
         vault: odds * 1.8
       }
     }
+  }
+
+  // r330: seasonal holiday sets. Each holiday two sports brands put out a limited set (pack + box)
+  // with holiday borders and two holiday inserts. On sale for SEASON_LEN days a year (a game year is
+  // SEASON_YEAR days); after the window closes the cards and sealed product are worth more.
+  const SEASON_YEAR = 70, SEASON_LEN = 6;
+  const HOLIDAYS = [
+    { key: "countdown", name: "Countdown", sub: "New Year", brands: ["neon", "topline"], common: "Midnight Confetti", chase: "Ball Drop", colors: ["#120d2e", "#ffe9a3", "#b37dff"], motif: "confetti", icon: "\u{1F386}" },
+    { key: "sweethearts", name: "Sweethearts", sub: "Valentine's Day", brands: ["topline", "donmore"], common: "Heartstrings", chase: "Cupid's Arrow", colors: ["#4a0b24", "#ffd3e2", "#ff4f8b"], motif: "hearts", icon: "\u{1F498}" },
+    { key: "clover", name: "Lucky Clover", sub: "St. Patrick's Day", brands: ["fleetwood", "sandlot"], common: "Four-Leaf", chase: "Pot of Gold", colors: ["#0b3a1c", "#d8ffc4", "#2fbf5b"], motif: "clover", icon: "\u{1F340}" },
+    { key: "stripes", name: "Stars & Stripes", sub: "Independence Day", brands: ["fleetwood", "topline"], common: "Firecracker", chase: "Grand Finale", colors: ["#0f1f4d", "#ffffff", "#d7263d"], motif: "stars", icon: "\u{1F387}" },
+    { key: "fright", name: "Fright Night", sub: "Halloween", brands: ["sandlot", "neon"], common: "Jack-o'-Lantern", chase: "Haunted", colors: ["#1a0b26", "#ffb347", "#8a2be2"], motif: "pumpkin", icon: "\u{1F383}" },
+    { key: "harvest", name: "Harvest", sub: "Thanksgiving", brands: ["fleetwood", "donmore"], common: "Autumn Leaves", chase: "Harvest Moon", colors: ["#3b1d0a", "#ffe1a8", "#d9661f"], motif: "leaves", icon: "\u{1F342}" },
+    { key: "cheer", name: "Holiday Cheer", sub: "Winter holidays", brands: ["donmore", "neon"], common: "Snow Globe", chase: "Holiday Lights", colors: ["#0b2a24", "#f4fbff", "#d42b3a"], motif: "snow", icon: "\u{1F384}" }
+  ];
+  const SEASON_BASE = { fleetwood: "fleetwood-wax", topline: "topline-blaster", sandlot: "sandlot-jumbo", donmore: "donmore-hobby", neon: "neon-vault" };
+  const seasonInsertOf = {};
+  HOLIDAYS.forEach((h, i) => { seasonInsertOf[h.common] = { h, i, tier: 0 }; seasonInsertOf[h.chase] = { h, i, tier: 1 } });
+
+  function seasonDay() {
+    if (window.__cstSeasonDayTest) return window.__cstSeasonDayTest;
+    try { if (typeof window.__cstDay330 === "function") return window.__cstDay330() } catch (e) {}
+    return he ? (he.dayClosed ? he.day : he.day + 1) : 1
+  }
+  function seasonIdx(key) { return HOLIDAYS.findIndex(h => h.key === key) }
+  // Window of holiday i in year y (0-based): days start..end inclusive.
+  function seasonWindow(i, y) {
+    let start = SEASON_YEAR * y + 4 + 10 * i;
+    return { start, end: start + SEASON_LEN - 1 }
+  }
+  function seasonNow(day = seasonDay()) {
+    let y = Math.floor(Math.max(0, day - 1) / SEASON_YEAR);
+    for (let i = 0; i < HOLIDAYS.length; i++) {
+      let wdw = seasonWindow(i, y);
+      if (day >= wdw.start && day <= wdw.end) return { h: HOLIDAYS[i], i, y, start: wdw.start, end: wdw.end, left: wdw.end - day + 1 }
+    }
+    return null
+  }
+  function seasonNext(day = seasonDay()) {
+    for (let y = Math.floor(Math.max(0, day - 1) / SEASON_YEAR); y < 999; y++)
+      for (let i = 0; i < HOLIDAYS.length; i++) {
+        let wdw = seasonWindow(i, y);
+        if (wdw.start > day) return { h: HOLIDAYS[i], i, y, start: wdw.start, end: wdw.end, inDays: wdw.start - day }
+      }
+    return null
+  }
+  // The latest edition (year) of a holiday that has started by `day`.
+  function seasonEdition(key, day = seasonDay()) {
+    let i = seasonIdx(key);
+    if (i < 0) return 0;
+    let y = Math.floor(Math.max(0, day - 1) / SEASON_YEAR);
+    return seasonWindow(i, y).start <= day ? y : Math.max(0, y - 1)
+  }
+  function seasonOpen(key, day = seasonDay()) {
+    let now = seasonNow(day);
+    return !!(now && now.h.key === key)
+  }
+  // Days since this edition's window closed (0 while it's on sale or not started).
+  function seasonAfter(key, ed, day = seasonDay()) {
+    let i = seasonIdx(key);
+    if (i < 0) return 0;
+    let wdw = seasonWindow(i, ed == null ? seasonEdition(key, day) : ed);
+    return Math.max(0, day - wdw.end)
+  }
+  function seasonCardMult(c) {
+    if (!c || !c.season) return 1;
+    let after = seasonAfter(c.season, c.seasonEd);
+    return after > 0 ? 1.4 + Math.min(.35, after * .01) : 1.05
+  }
+  function seasonSealedMult(t) {
+    let product = B.packs[t && t.packId];
+    let key = t && t.season || product && product.season;
+    if (!key) return 1;
+    let after = seasonAfter(key, t && t.seasonEd);
+    return after > 0 ? 1.35 + Math.min(.85, after * .02) : 1
+  }
+  function seasonLabel(c) {
+    let h = HOLIDAYS[seasonIdx(c && c.season)];
+    return h ? h.name + " \xB7 Series " + ((c.seasonEd || 0) + 1) : ""
+  }
+
+  function registerSeasonSets() {
+    for (let h of HOLIDAYS) {
+      for (let name of [h.common, h.chase]) {
+        let mult = name === h.common ? 3 : 30;
+        B.insertMult[name] = mult;
+        if (!Lg.some(x => x.id === name)) Lg.push({ id: name, name, mult, sports: null, brand: null, season: h.key })
+      }
+      for (let brand of h.brands) {
+        let base = B.packs[SEASON_BASE[brand]];
+        if (!base) continue;
+        let id = "season-" + h.key + "-" + brand,
+          bname = B.brands[brand].name,
+          cost = Math.round(base.cost * 1.25 * 100) / 100;
+        B.packs[id] = {
+          id, brand, season: h.key, oddsTier: base.oddsTier, name: bname + " " + h.name + " Pack",
+          cost, cards: base.cards, unlockAfter: 0, balanceBase: base.id
+        };
+        let boxCards = Math.max(24, base.cards * 3);
+        B.packs[id + "-box"] = {
+          id: id + "-box", brand, season: h.key, oddsTier: base.oddsTier, name: bname + " " + h.name + " Box",
+          cost: Math.round(cost * boxCards / base.cards * .96 * 100) / 100, cards: boxCards, unlockAfter: 0,
+          bulkDiscount: .04, bundleBase: id, balanceBase: base.id
+        }
+      }
+    }
+  }
+
+  // Tag the cards of a seasonal pack: holiday border, edition, and holiday inserts in place of the
+  // brand's own exclusive inserts (plus a small extra chance of each).
+  function seasonTag(cards, product, rng) {
+    let h = HOLIDAYS[seasonIdx(product.season)];
+    if (!h) return;
+    let ed = seasonEdition(h.key);
+    for (let c of cards) {
+      c.season = h.key;
+      c.seasonEd = ed;
+      let ex = exclusiveInserts[c.insert];
+      if (ex) c.insert = ex.tier === 0 ? h.common : h.chase;
+      else if (!c.insert || (B.commonInserts || []).includes(c.insert) || (B.commonMmaInserts || []).includes(c.insert)) {
+        let r = rng();
+        if (r < .004) c.insert = h.chase;
+        else if (r < .07) c.insert = h.common
+      }
+    }
+  }
+
+  function seasonRng(str) {
+    let s = 2166136261;
+    for (let k = 0; k < str.length; k++) s = Math.imul(s ^ str.charCodeAt(k), 16777619);
+    return () => (s = Math.imul(s ^ s >>> 15, 2246822519) + 1013904223 | 0, (s >>> 0) / 4294967296)
+  }
+
+  // One holiday shape centred at (x, y), size s. Fills/strokes with the current styles.
+  function seasonShape(t, kind, x, y, s, rot = 0, rnd = Math.random) {
+    t.save();
+    t.translate(x, y);
+    t.rotate(rot);
+    t.beginPath();
+    if (kind === "hearts") {
+      t.moveTo(0, s * .35);
+      t.bezierCurveTo(-s * .9, -s * .2, -s * .45, -s * .85, 0, -s * .38);
+      t.bezierCurveTo(s * .45, -s * .85, s * .9, -s * .2, 0, s * .35);
+      t.fill()
+    } else if (kind === "clover") {
+      for (let k = 0; k < 4; k++) {
+        t.save();
+        t.rotate(k * Math.PI / 2 + Math.PI / 4);
+        t.beginPath();
+        t.arc(-s * .17, -s * .3, s * .2, 0, Math.PI * 2);
+        t.arc(s * .17, -s * .3, s * .2, 0, Math.PI * 2);
+        t.moveTo(-s * .36, -s * .3);
+        t.lineTo(0, 0);
+        t.lineTo(s * .36, -s * .3);
+        t.fill();
+        t.restore()
+      }
+      t.beginPath();
+      t.lineWidth = Math.max(1, s * .07);
+      t.strokeStyle = t.fillStyle;
+      t.moveTo(0, 0);
+      t.quadraticCurveTo(s * .1, s * .35, s * .3, s * .55);
+      t.stroke()
+    } else if (kind === "stars") {
+      for (let k = 0; k < 10; k++) {
+        let r = k % 2 ? s * .2 : s * .5,
+          a = -Math.PI / 2 + k * Math.PI / 5;
+        k ? t.lineTo(Math.cos(a) * r, Math.sin(a) * r) : t.moveTo(Math.cos(a) * r, Math.sin(a) * r)
+      }
+      t.closePath();
+      t.fill()
+    } else if (kind === "pumpkin") {
+      let fill = t.fillStyle;
+      for (let k = -1; k <= 1; k++) {
+        t.beginPath();
+        t.ellipse(k * s * .22, 0, s * .3, s * .38, 0, 0, Math.PI * 2);
+        t.fill()
+      }
+      t.fillStyle = "#3b6b1f";
+      t.fillRect(-s * .05, -s * .52, s * .1, s * .18);
+      t.fillStyle = "rgba(20,6,0,.75)";
+      t.beginPath();
+      t.moveTo(-s * .22, -s * .1); t.lineTo(-s * .1, -s * .1); t.lineTo(-s * .16, -s * .22); t.closePath();
+      t.moveTo(s * .22, -s * .1); t.lineTo(s * .1, -s * .1); t.lineTo(s * .16, -s * .22); t.closePath();
+      t.moveTo(-s * .25, s * .06);
+      t.quadraticCurveTo(0, s * .26, s * .25, s * .06);
+      t.quadraticCurveTo(0, s * .16, -s * .25, s * .06);
+      t.fill();
+      t.fillStyle = fill
+    } else if (kind === "bat") {
+      t.moveTo(0, -s * .08);
+      t.quadraticCurveTo(-s * .2, -s * .3, -s * .5, -s * .12);
+      t.quadraticCurveTo(-s * .38, 0, -s * .42, s * .1);
+      t.quadraticCurveTo(-s * .25, 0, -s * .14, s * .12);
+      t.quadraticCurveTo(0, 0, s * .14, s * .12);
+      t.quadraticCurveTo(s * .25, 0, s * .42, s * .1);
+      t.quadraticCurveTo(s * .38, 0, s * .5, -s * .12);
+      t.quadraticCurveTo(s * .2, -s * .3, 0, -s * .08);
+      t.fill()
+    } else if (kind === "leaves") {
+      t.moveTo(0, -s * .5);
+      for (let k = 1; k <= 10; k++) {
+        let a = -Math.PI / 2 + k * Math.PI / 5,
+          r = k % 2 ? s * .26 : s * .5;
+        t.lineTo(Math.cos(a) * r, Math.sin(a) * r * .9)
+      }
+      t.closePath();
+      t.fill();
+      t.strokeStyle = "rgba(60,20,0,.55)";
+      t.lineWidth = Math.max(.8, s * .04);
+      t.beginPath();
+      t.moveTo(0, s * .55);
+      t.lineTo(0, -s * .3);
+      t.stroke()
+    } else if (kind === "snow") {
+      t.strokeStyle = t.fillStyle;
+      t.lineWidth = Math.max(1, s * .08);
+      t.lineCap = "round";
+      for (let k = 0; k < 6; k++) {
+        t.save();
+        t.rotate(k * Math.PI / 3);
+        t.beginPath();
+        t.moveTo(0, 0); t.lineTo(0, -s * .5);
+        t.moveTo(0, -s * .3); t.lineTo(-s * .12, -s * .42);
+        t.moveTo(0, -s * .3); t.lineTo(s * .12, -s * .42);
+        t.stroke();
+        t.restore()
+      }
+    } else if (kind === "bulb") {
+      t.ellipse(0, s * .08, s * .2, s * .32, 0, 0, Math.PI * 2);
+      t.fill();
+      t.fillStyle = "#3b3b3b";
+      t.fillRect(-s * .12, -s * .32, s * .24, s * .14)
+    } else if (kind === "coin") {
+      t.arc(0, 0, s * .4, 0, Math.PI * 2);
+      t.fill();
+      t.strokeStyle = "rgba(120,70,0,.6)";
+      t.lineWidth = Math.max(1, s * .06);
+      t.beginPath();
+      t.arc(0, 0, s * .28, 0, Math.PI * 2);
+      t.stroke()
+    } else {
+      // confetti: a little ribbon
+      t.fillRect(-s * .3, -s * .1, s * .6, s * .2)
+    }
+    t.restore()
+  }
+
+  function seasonBurst(t, x, y, r, cols, rnd) {
+    t.save();
+    t.lineCap = "round";
+    for (let k = 0; k < 18; k++) {
+      let a = k * Math.PI * 2 / 18 + rnd() * .2,
+        r0 = r * .25, r1 = r * (.75 + rnd() * .3);
+      t.strokeStyle = cols[k % cols.length];
+      t.lineWidth = 2;
+      t.beginPath();
+      t.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0);
+      t.lineTo(x + Math.cos(a) * r1, y + Math.sin(a) * r1);
+      t.stroke();
+      t.fillStyle = cols[(k + 1) % cols.length];
+      t.beginPath();
+      t.arc(x + Math.cos(a) * r1, y + Math.sin(a) * r1, 2.2, 0, Math.PI * 2);
+      t.fill()
+    }
+    t.restore()
+  }
+
+  // The picture behind the player on a holiday insert card.
+  function seasonScene(t, h, f, chase, rnd) {
+    let [dark, light, accent] = h.colors,
+      g = t.createLinearGradient(0, f.y, 0, f.y + f.h);
+    let sky = {
+      confetti: ["#0b0826", "#2b1b66"], hearts: ["#ff9fc2", "#c2185b"], clover: ["#9be7a3", "#1e7a3c"],
+      stars: ["#0f1f4d", "#2c4fa8"], pumpkin: ["#12051f", "#4b1a6e"], leaves: ["#ffcf7a", "#b4471b"], snow: ["#0d2a4a", "#3f7cb3"]
+    }[h.motif];
+    g.addColorStop(0, sky[0]);
+    g.addColorStop(1, sky[1]);
+    t.fillStyle = g;
+    t.fillRect(f.x, f.y, f.w, f.h);
+    let cx = f.x + f.w / 2, m = h.motif;
+    if (m === "stars") {
+      for (let k = 0; k < 7; k++) {
+        t.fillStyle = k % 2 ? "rgba(255,255,255,.22)" : "rgba(215,38,61,.35)";
+        t.fillRect(f.x, f.y + f.h * .45 + k * f.h * .08, f.w, f.h * .08)
+      }
+    }
+    if (m === "clover" || (m === "hearts" && chase)) {
+      let cols = ["#ff4b4b", "#ff9b3b", "#ffe14b", "#5fd35f", "#4ba3ff", "#9b5bff"];
+      t.save();
+      t.globalAlpha = .55;
+      t.lineWidth = f.w * .035;
+      cols.forEach((c, k) => {
+        t.strokeStyle = c;
+        t.beginPath();
+        t.arc(cx, f.y + f.h * .95, f.w * (.62 - k * .045), Math.PI, 0);
+        t.stroke()
+      });
+      t.restore()
+    }
+    if (m === "pumpkin" || m === "leaves" || (m === "snow" && !chase)) {
+      t.fillStyle = m === "leaves" ? "rgba(255,240,190,.85)" : m === "snow" ? "rgba(255,255,255,.75)" : "rgba(255,240,200,.9)";
+      t.beginPath();
+      t.arc(f.x + f.w * .74, f.y + f.h * .22, f.w * (chase ? .2 : .12), 0, Math.PI * 2);
+      t.fill()
+    }
+    if (m === "confetti" && chase) {
+      let gg = t.createRadialGradient(cx, f.y + f.h * .2, 2, cx, f.y + f.h * .2, f.w * .22);
+      gg.addColorStop(0, "#ffffff");
+      gg.addColorStop(.35, "#ffe9a3");
+      gg.addColorStop(1, "rgba(255,200,80,0)");
+      t.fillStyle = gg;
+      t.fillRect(f.x, f.y, f.w, f.h * .5);
+      t.fillStyle = "#c9d4ff";
+      t.beginPath();
+      t.arc(cx, f.y + f.h * .2, f.w * .08, 0, Math.PI * 2);
+      t.fill();
+      t.strokeStyle = "#7a86c9";
+      t.lineWidth = 2;
+      t.beginPath(); t.moveTo(cx, f.y); t.lineTo(cx, f.y + f.h * .12); t.stroke()
+    }
+    // Scattered motifs.
+    let shapes = {
+      confetti: ["confetti"], hearts: ["hearts"], clover: chase ? ["coin", "clover"] : ["clover"], stars: ["stars"],
+      pumpkin: chase ? ["bat"] : ["bat", "pumpkin"], leaves: ["leaves"], snow: chase ? ["bulb", "snow"] : ["snow"]
+    }[m];
+    let cols = m === "confetti" ? ["#ff5ea8", "#ffe14b", "#5fe3ff", "#b37dff", "#7dff9b"] : m === "snow" && chase ? ["#ff4b4b", "#ffe14b", "#4bff8a", "#4ba3ff", "#ff9b3b"] : m === "leaves" ? ["#d9661f", "#f2a33a", "#b5341b", "#e8c14a"] : m === "pumpkin" ? ["#14081f"] : m === "clover" && chase ? ["#ffd23f", "#2fbf5b"] : [light, accent];
+    t.save();
+    t.globalAlpha = chase ? .9 : .7;
+    let n = chase ? 26 : 18;
+    for (let k = 0; k < n; k++) {
+      let kind = shapes[k % shapes.length];
+      t.fillStyle = cols[k % cols.length];
+      let y = f.y + rnd() * f.h * (kind === "pumpkin" ? .25 : 1) + (kind === "pumpkin" ? f.h * .78 : 0);
+      seasonShape(t, kind, f.x + rnd() * f.w, y, (kind === "pumpkin" ? 34 : 12) + rnd() * (chase ? 16 : 12), rnd() * 6.28, rnd)
+    }
+    t.restore();
+    if ((m === "confetti" || m === "stars") && chase) {
+      seasonBurst(t, f.x + f.w * .22, f.y + f.h * .25, f.w * .16, ["#ffe14b", "#ff5ea8", "#ffffff"], rnd);
+      seasonBurst(t, f.x + f.w * .8, f.y + f.h * .35, f.w * .13, ["#5fe3ff", "#ffffff", "#d7263d"], rnd)
+    }
+    if (m === "pumpkin" && chase) {
+      t.save();
+      t.globalAlpha = .45;
+      t.fillStyle = "#e9f2ff";
+      for (let k = 0; k < 3; k++) {
+        let gx = f.x + f.w * (.18 + k * .32), gy = f.y + f.h * (.25 + (k % 2) * .12);
+        t.beginPath();
+        t.arc(gx, gy, 16, Math.PI, 0);
+        t.lineTo(gx + 16, gy + 26);
+        for (let q = 0; q < 4; q++) t.lineTo(gx + 16 - q * 8 - 4, gy + 20 + (q % 2) * 6);
+        t.lineTo(gx - 16, gy + 26);
+        t.closePath();
+        t.fill()
+      }
+      t.restore()
+    }
+  }
+
+  function seasonArt(t, w, h, c, p, team, sport, parallel) {
+    let hol = HOLIDAYS[seasonIdx(c.season)];
+    let [dark, light, accent] = hol.colors,
+      ins = seasonInsertOf[c.insert],
+      chase = !!(ins && ins.tier === 1),
+      rnd = seasonRng(String(c.id || "") + c.season),
+      brand = c.brand || "topline",
+      serif = brand === "fleetwood" || brand === "donmore";
+    t.save();
+    t.scale(w / 320, h / 420);
+    // Border: holiday colours with a pattern of the holiday's shapes.
+    let g = t.createLinearGradient(0, 0, 320, 420);
+    if (chase) {
+      ["#7a5200", "#ffe8a0", "#c48a12", "#fff6cf", "#8a5c00"].forEach((col, k) => g.addColorStop(k / 4, col))
+    } else {
+      g.addColorStop(0, dark);
+      g.addColorStop(.5, accent);
+      g.addColorStop(1, dark)
+    }
+    t.fillStyle = g;
+    t.fillRect(0, 0, 320, 420);
+    let shape = { confetti: "confetti", hearts: "hearts", clover: "clover", stars: "stars", pumpkin: "pumpkin", leaves: "leaves", snow: "snow" }[hol.motif];
+    t.save();
+    t.globalAlpha = chase ? .3 : .42;
+    for (let k = 0; k < 46; k++) {
+      t.fillStyle = k % 3 === 0 ? accent : k % 3 === 1 ? light : dark;
+      if (hol.motif === "confetti") t.fillStyle = ["#ff5ea8", "#ffe14b", "#5fe3ff", "#b37dff"][k % 4];
+      if (hol.motif === "pumpkin" && k % 2) t.fillStyle = "#ff8a1f";
+      seasonShape(t, shape, rnd() * 320, rnd() * 420, 13 + rnd() * 9, rnd() * 6.28, rnd)
+    }
+    t.restore();
+    // Stitched inner edge.
+    t.strokeStyle = chase ? "#fff6cf" : light;
+    t.lineWidth = 2;
+    t.setLineDash([6, 4]);
+    t.strokeRect(8, 8, 304, 404);
+    t.setLineDash([]);
+    let frame = { x: 22, y: 60, w: 276, h: 278 };
+    t.save();
+    t.beginPath();
+    t.rect(frame.x, frame.y, frame.w, frame.h);
+    t.clip();
+    if (ins) {
+      seasonScene(t, hol, frame, chase, seasonRng("scene" + (c.id || "")));
+      ua(t, frame.x, frame.y, frame.w, frame.h, p, team, sport, { skipBg: true, variant: cardArtVariant(c, p) })
+    } else {
+      ua(t, frame.x, frame.y, frame.w, frame.h, p, team, sport, { variant: cardArtVariant(c, p) });
+      // A light holiday tint over the photo's corners.
+      let v = t.createRadialGradient(160, 200, 90, 160, 200, 210);
+      v.addColorStop(0, "rgba(0,0,0,0)");
+      v.addColorStop(1, accent + "55");
+      t.fillStyle = v;
+      t.fillRect(frame.x, frame.y, frame.w, frame.h)
+    }
+    t.restore();
+    // Frame: double rule, holiday shapes on the corners.
+    t.strokeStyle = chase ? "#fff1b0" : light;
+    t.lineWidth = 3;
+    t.strokeRect(frame.x, frame.y, frame.w, frame.h);
+    t.strokeStyle = chase ? "#8a5c00" : accent;
+    t.lineWidth = 1.5;
+    t.strokeRect(frame.x - 4, frame.y - 4, frame.w + 8, frame.h + 8);
+    for (let [x, y] of [[frame.x, frame.y], [frame.x + frame.w, frame.y], [frame.x, frame.y + frame.h], [frame.x + frame.w, frame.y + frame.h]]) {
+      t.fillStyle = chase ? "#ffe08a" : hol.motif === "pumpkin" ? "#ff8a1f" : hol.motif === "confetti" ? "#ffe14b" : accent;
+      seasonShape(t, shape === "confetti" ? "stars" : shape, x, y, 22, 0, rnd)
+    }
+    da(t, frame, c, p, team, brand);
+    // Top banner: brand and set.
+    t.fillStyle = dark;
+    t.beginPath();
+    t.moveTo(14, 12); t.lineTo(306, 12); t.lineTo(296, 33); t.lineTo(306, 54); t.lineTo(14, 54); t.lineTo(24, 33); t.closePath();
+    t.fill();
+    t.strokeStyle = chase ? "#ffe08a" : accent;
+    t.lineWidth = 2;
+    t.stroke();
+    t.fillStyle = light;
+    t.textAlign = "center";
+    t.font = "bold 9px system-ui";
+    t.fillText(B.brands[brand].name.toUpperCase() + "  \xB7  SERIES " + ((c.seasonEd || 0) + 1), 160, 25, 260);
+    t.font = (serif ? "italic bold 21px Georgia" : "900 21px system-ui");
+    t.fillStyle = chase ? "#ffe08a" : light;
+    t.fillText(hol.name.toUpperCase(), 160, 47, 262);
+    // Insert ribbon across the bottom of the picture.
+    if (ins) {
+      t.fillStyle = chase ? "#2a1a00e6" : dark + "e6";
+      t.fillRect(frame.x, frame.y + frame.h - 34, frame.w, 30);
+      t.fillStyle = chase ? "#ffe08a" : light;
+      t.font = "italic 900 19px " + (serif ? "Georgia" : "system-ui");
+      t.fillText(c.insert.toUpperCase(), 160, frame.y + frame.h - 12, 260)
+    }
+    // Name plate.
+    t.fillStyle = dark;
+    if (t.roundRect) { t.beginPath(); t.roundRect(16, 346, 288, 64, 10); t.fill() } else t.fillRect(16, 346, 288, 64);
+    t.strokeStyle = chase ? "#ffe08a" : accent;
+    t.lineWidth = 2;
+    if (t.roundRect) { t.beginPath(); t.roundRect(16, 346, 288, 64, 10); t.stroke() }
+    t.fillStyle = light;
+    t.font = "bold 19px system-ui";
+    t.fillText(Lo(p), 160, 369, 270);
+    t.font = "12px system-ui";
+    t.fillText(team.short + "  •  " + (p.position || p.sport), 160, 387, 260);
+    J0(t, c, 26, 403, 268, light);
+    t.restore()
+  }
+
+  // A holiday foil pack / box wrapper.
+  function drawSeasonWrapper(t, W, H, n) {
+    let product = B.packs[n.packId] || B.packs[n.id] || n;
+    let hol = HOLIDAYS[seasonIdx(n.season || product.season)] || HOLIDAYS[0];
+    let [dark, light, accent] = hol.colors,
+      box = (product.cards || n.cards || 0) >= 24,
+      brand = product.brand || n.brand || "topline",
+      rnd = seasonRng(hol.key + brand + (box ? "b" : "p"));
+    let pw = W * (box ? .8 : .7), ph = H * (box ? .62 : .86), x = (W - pw) / 2, y = (H - ph) / 2;
+    t.save();
+    t.shadowColor = "#0008";
+    t.shadowBlur = W * .05;
+    t.shadowOffsetY = W * .03;
+    let g = t.createLinearGradient(x, y, x + pw, y + ph);
+    g.addColorStop(0, dark);
+    g.addColorStop(.5, accent);
+    g.addColorStop(1, dark);
+    t.fillStyle = g;
+    t.beginPath();
+    if (box) t.rect(x, y, pw, ph);
+    else {
+      // crimped foil pack
+      t.moveTo(x, y + ph * .05);
+      for (let k = 0; k <= 12; k++) t.lineTo(x + pw * k / 12, y + (k % 2 ? 0 : ph * .04));
+      t.lineTo(x + pw, y + ph * .95);
+      for (let k = 12; k >= 0; k--) t.lineTo(x + pw * k / 12, y + ph - (k % 2 ? 0 : ph * .04));
+      t.closePath()
+    }
+    t.fill();
+    t.shadowColor = "transparent";
+    t.save();
+    t.clip();
+    t.globalAlpha = .45;
+    let shape = hol.motif;
+    for (let k = 0; k < 22; k++) {
+      t.fillStyle = shape === "confetti" ? ["#ff5ea8", "#ffe14b", "#5fe3ff", "#b37dff"][k % 4] : k % 2 ? light : (shape === "pumpkin" ? "#ff8a1f" : accent);
+      seasonShape(t, shape, x + rnd() * pw, y + rnd() * ph, pw * (.08 + rnd() * .06), rnd() * 6.28, rnd)
+    }
+    t.globalAlpha = .25;
+    let shine = t.createLinearGradient(x, y, x + pw, y + ph);
+    shine.addColorStop(0, "transparent");
+    shine.addColorStop(.45, "#ffffff");
+    shine.addColorStop(.55, "transparent");
+    t.fillStyle = shine;
+    t.fillRect(x, y, pw, ph);
+    t.restore();
+    t.strokeStyle = light;
+    t.lineWidth = Math.max(1, W * .012);
+    t.strokeRect(x + pw * .06, y + ph * .1, pw * .88, ph * .8);
+    // Band with the set name.
+    let by = y + ph * (box ? .3 : .36), bh = ph * (box ? .4 : .3);
+    t.fillStyle = dark + "e0";
+    t.fillRect(x, by, pw, bh);
+    t.fillStyle = light;
+    t.textAlign = "center";
+    t.textBaseline = "middle";
+    t.font = "bold " + Math.round(W * .07) + "px system-ui";
+    t.fillText(B.brands[brand].name.toUpperCase(), W / 2, by + bh * .2, pw * .9);
+    t.font = "900 " + Math.round(W * .1) + "px " + (brand === "fleetwood" || brand === "donmore" ? "Georgia" : "system-ui");
+    t.fillText(hol.name.toUpperCase(), W / 2, by + bh * .55, pw * .92);
+    t.font = "bold " + Math.round(W * .055) + "px system-ui";
+    t.fillStyle = accent === "#ffffff" ? "#ffd23f" : "#ffe9a3";
+    t.fillText((box ? "HOLIDAY BOX" : "HOLIDAY PACK") + " \xB7 LIMITED", W / 2, by + bh * .85, pw * .9);
+    seasonShape(t, shape === "confetti" ? "stars" : shape, W / 2, y + ph * .17, pw * .2, 0, rnd);
+    t.restore()
   }
 
   function p0(t, e, i, n) {
@@ -11568,6 +12150,7 @@ window.CSTSlots = (() => {
       exclusiveInserts[h.insert] ? (h.hit = f === "Signature" ? "auto" : "patch", f === "Signature" && (h.auto = !
         0)) : (h.insert = f, f === "Signature" && (h.auto = !0))
     }
+    if (s.season) seasonTag(o, s, n);
     if (!raw) packFloor(o, s);
     return {
       cards: o,
@@ -11677,6 +12260,7 @@ window.CSTSlots = (() => {
     registerExclusiveInserts();
     addProductFormats();
     addSportProducts();
+    registerSeasonSets();
     for (const product of wildboundProducts) B.packs[product.id] = product;
     B.packs[wellsRarePack.id] = wellsRarePack;
     Tu();
@@ -14541,6 +15125,10 @@ window.CSTSlots = (() => {
   window.__cstMakeCard281 = (pid, opts) => dp(Ri.find(p => p.id === pid) || Ri[0], opts || {}, Math.random);
   window.__cstPlayers281 = () => Ri.map(p => [p.id, p.sport, p.number]);
   function cS(t, e, i, n) {
+    if (n.season || B.packs[n.packId]?.season) {
+      drawSeasonWrapper(t, e, i, n);
+      return;
+    }
     if (isWellspringRarePack(n)) {
       drawSportsWrapper(t, e, i, n, wellArt278(n));
       return;
@@ -15107,7 +15695,7 @@ window.CSTSlots = (() => {
       return max === undefined ? originalText(text, x, y) : originalText(text, x, y, max)
     };
     let c = e.brand || "topline";
-    exclusiveInserts[e.insert] ? exclusiveArt(l, a, o, e, i, n, s, r) : c === "fleetwood" ? nS(l, a, o, e, i, n, s,
+    e.season && seasonIdx(e.season) >= 0 ? seasonArt(l, a, o, e, i, n, s, r) : exclusiveInserts[e.insert] ? exclusiveArt(l, a, o, e, i, n, s, r) : c === "fleetwood" ? nS(l, a, o, e, i, n, s,
       r) : c === "donmore" ? aS(l, a, o, e, i, n, s, r) : c === "neon" ? oS(l, a, o, e, i, n, s, r) : c ===
       "sandlot" ? lS(l, a, o, e, i, n, s, r) : sS(l, a, o, e, i, n, s, r);
     let finishes = {
@@ -15356,8 +15944,8 @@ window.CSTSlots = (() => {
       }
       l.restore()
     }
-    if ((e.brand || "topline") === "topline" && !exclusiveInserts[e.insert]) drawSerialStamp(l, a, o, e);
-    if (c === "neon" && !exclusiveInserts[e.insert]) {
+    if ((e.brand || "topline") === "topline" && !exclusiveInserts[e.insert] && !e.season) drawSerialStamp(l, a, o, e);
+    if (c === "neon" && !exclusiveInserts[e.insert] && !e.season) {
       l.save();
       l.globalCompositeOperation = "destination-in";
       mh(l, a, o, 29);
@@ -39110,6 +39698,8 @@ void main() {
       if (t.loft237 && typeof t.loft237 === "object" && !Array.isArray(t.loft237)) e.loft237 = t.loft237;
       if (t.thefts291 && typeof t.thefts291 === "object" && !Array.isArray(t.thefts291)) e.thefts291 = t.thefts291;
       if (t.lv287) e.lv287 = 1;
+      if (typeof t.season330 === "string") e.season330 = t.season330;
+      if (t.r330 && typeof t.r330 === "object" && !Array.isArray(t.r330)) e.r330 = t.r330;
       if (t.slots270 && typeof t.slots270 === "object" && !Array.isArray(t.slots270)) e.slots270 = t.slots270;
       if (t.records238 && typeof t.records238 === "object" && !Array.isArray(t.records238)) e.records238 = t.records238;
       if (t.convPay238 && typeof t.convPay238 === "object" && Array.isArray(t.convPay238.paid)) e.convPay238 = t.convPay238;
@@ -39467,7 +40057,8 @@ void main() {
         i = po(),
         n = B.customerBasePerMin * 1.08 * (1 + t) * e * (1 + .05 * i);
       n *= .84 + satisfaction() / 250;
-      return Math.min(B.customerRateCap, n)
+      n *= tourneyTraffic330();
+      return Math.min(B.customerRateCap * tourneyTraffic330(), n)
     }
 
     function decorBonus76() {
@@ -39842,8 +40433,10 @@ void main() {
 
     function og(t) {
       let e = B.packs[t];
-      return !!e && !e.wellsReward
+      return !!e && !e.wellsReward && (!e.season || seasonOpen(e.season))
     }
+    window.__cstDay330 = () => If();
+    window.__cstSeason330 = () => ({ day: seasonDay(), now: seasonNow(), next: seasonNext(), packs: Object.keys(B.packs).filter(k => B.packs[k].season), open: id => sh(id).cards, value: c => wt(c), sealedValue: id => op(_u(id)) });
 
     function iu() {
       return Object.keys(B.packs).reduce((t, e) => t + (w.packs[e] || 0), 0)
@@ -41305,9 +41898,133 @@ void main() {
         { icon: "\u{1F465}", title: "Customers served", value: R.customers.toLocaleString(), sub: "Best day: " + Pe(Math.round(R.bestDay || 0)) + " profit" },
         { icon: "\u{1F381}", title: "Packs opened", value: R.packs.toLocaleString(), sub: "Collection: " + (w.collection || []).length.toLocaleString() + " cards" },
         { icon: "\u{1F3C6}", title: "Best sale", value: R.best ? Pe(R.best.price) : "\u2014", sub: R.best ? R.best.name : "Make your first sale!" },
-        { icon: "\u{1F3EA}", title: "Days in business", value: String(days), sub: "Shop level " + po() + " \u00b7 " + Pe(Math.round(R.revenue)) + " in sales" }
+        (() => {
+          // r330: the top plaque takes turns with your milestones.
+          const got = (w.r330 && w.r330.ms) || {}, n = Object.keys(got).length, last = MILESTONES330.find(m => m.id === (w.r330 || {}).msLast);
+          if (n && Math.floor(Date.now() / 8000) % 2) return { icon: "\u{1F3C5}", title: "Milestones", value: n + " / " + MILESTONES330.length, sub: last ? "Latest: " + last.name : "" };
+          return { icon: "\u{1F3EA}", title: "Days in business", value: String(days), sub: "Shop level " + po() + " \u00b7 " + Pe(Math.round(R.revenue)) + " in sales" }
+        })()
       ]
     }
+    // r330: milestones. Each one is celebrated once with a banner and a fanfare, and the top plaque on the
+    // front wall shows how many you've reached. Saves from before r330 get the ones they already meet quietly.
+    function ms330State() {
+      w.r330 ||= {};
+      return w.r330
+    }
+    function msCards330(test) {
+      return (w.collection || []).some(test) || (w.shop || []).some(test)
+    }
+    const MILESTONES330 = [
+      { id: "sale1", name: "First sale", sub: "Your first customer walked out happy.", v: R => R.sales, need: 1 },
+      { id: "cust100", name: "100 customers served", sub: "Word is getting around.", v: R => R.customers, need: 100 },
+      { id: "packs100", name: "100 packs opened", sub: "That's a lot of wrappers.", v: R => R.packs, need: 100 },
+      { id: "day1k", name: "First $1,000 day", sub: "A thousand dollars of profit in one day.", v: R => Math.max(R.bestDay || 0, (w.dayStats || {}).profit || 0), need: 1000, money: 1 },
+      { id: "sale1k", name: "First $1,000 sale", sub: "One card, four figures.", v: R => R.best ? R.best.price : 0, need: 1000, money: 1 },
+      { id: "profit10k", name: "$10,000 total profit", sub: "The shop is a real business now.", v: R => R.profit, need: 10000, money: 1 },
+      { id: "days30", name: "30 days in business", sub: "A whole month behind the counter.", v: () => (un() || 0) + 1, need: 30 },
+      { id: "expand", name: "First store expansion", sub: "More room, more shelves.", v: () => w.expansions || 0, need: 1 },
+      { id: "gem10", name: "First Gem Mint 10", sub: "A perfect grade came back from the mailbox.", v: () => msCards330(c => c.grade === 10) ? 1 : 0, need: 1 },
+      { id: "oneofone", name: "Pulled a 1-of-1", sub: "The only one in the world, and it's yours.", v: () => msCards330(c => !$e(c) && rh(c)) ? 1 : 0, need: 1 },
+      { id: "holiday", name: "Holiday chase insert", sub: "Pulled a chase insert from a holiday set.", v: () => msCards330(c => c.season && seasonInsertOf[c.insert] && seasonInsertOf[c.insert].tier === 1) ? 1 : 0, need: 1 },
+      { id: "thief", name: "Stopped a shoplifter", sub: "Nobody walks out of your shop with free cards.", v: () => (w.thefts291 || {}).stopped || 0, need: 1 },
+      { id: "holdup", name: "Fought off a holdup", sub: "Your security held the line.", v: () => (w.thefts291 || {}).holdupsWon || 0, need: 1 },
+      { id: "tourney", name: "Hosted a tournament night", sub: "The Wildbound crowd packed the shop.", v: () => (ms330State().tourney || {}).hosted || 0, need: 1 },
+      { id: "cust1000", name: "1,000 customers served", sub: "A neighbourhood landmark.", v: R => R.customers, need: 1000 },
+      { id: "packs1000", name: "1,000 packs opened", sub: "Your hands smell like card stock.", v: R => R.packs, need: 1000 },
+      { id: "day10k", name: "First $10,000 day", sub: "Ten thousand dollars of profit in one day.", v: R => Math.max(R.bestDay || 0, (w.dayStats || {}).profit || 0), need: 10000, money: 1 },
+      { id: "profit100k", name: "$100,000 total profit", sub: "A six-figure card shop.", v: R => R.profit, need: 100000, money: 1 },
+      { id: "days100", name: "100 days in business", sub: "A hundred mornings unlocking the door.", v: () => (un() || 0) + 1, need: 100 },
+      { id: "profit1m", name: "$1,000,000 total profit", sub: "Card shop millionaire.", v: R => R.profit, need: 1000000, money: 1 }
+    ];
+    let msQueue330 = [], msShowing330 = false;
+    function msCheck330() {
+      if (!w || !w.records238 && !w.collection) return;
+      const st = ms330State(), R = records238();
+      const first = !st.ms;
+      st.ms ||= {};
+      for (const m of MILESTONES330) {
+        if (st.ms[m.id]) continue;
+        let v = 0;
+        try { v = m.v(R) || 0 } catch (e) {}
+        if (v >= m.need) {
+          st.ms[m.id] = (un() || 0) + 1;
+          st.msLast = m.id;
+          if (!first) msQueue330.push(m)
+        }
+      }
+      if (!msShowing330 && msQueue330.length) msShow330(msQueue330.shift())
+    }
+    function msFanfare330() {
+      try {
+        if (localStorage.getItem("cstSfx") === "off") return;
+        const A = window.__msAudio330 || (window.__msAudio330 = new (window.AudioContext || window.webkitAudioContext)());
+        if (A.state === "suspended") A.resume();
+        const t0 = A.currentTime + .03, out = A.createGain();
+        out.gain.value = .16;
+        out.connect(A.destination);
+        [[523.25, 0, .13], [659.25, .13, .13], [783.99, .26, .13], [1046.5, .39, .5], [783.99, .62, .12], [1046.5, .74, .7]].forEach(([f, at, d]) => {
+          const o = A.createOscillator(), g = A.createGain();
+          o.type = "triangle";
+          o.frequency.value = f;
+          g.gain.setValueAtTime(0, t0 + at);
+          g.gain.linearRampToValueAtTime(1, t0 + at + .02);
+          g.gain.exponentialRampToValueAtTime(.001, t0 + at + d);
+          o.connect(g); g.connect(out);
+          o.start(t0 + at); o.stop(t0 + at + d + .05)
+        })
+      } catch (e) {}
+    }
+    function msShow330(m) {
+      msShowing330 = true;
+      msFanfare330();
+      const box = document.createElement("div");
+      box.className = "ms330";
+      box.innerHTML = '<div class="ms330-k">\u{1F3C5} MILESTONE</div><div class="ms330-n"></div><div class="ms330-s"></div>';
+      box.querySelector(".ms330-n").textContent = m.name;
+      box.querySelector(".ms330-s").textContent = m.sub + " It's on the plaque by the door.";
+      for (let k = 0; k < 26; k++) {
+        const c = document.createElement("i");
+        c.style.left = (Math.random() * 100) + "%";
+        c.style.background = ["#ffd23f", "#ff6fd8", "#5fd4ff", "#7dff9a", "#fff"][k % 5];
+        c.style.animationDelay = (Math.random() * .6) + "s";
+        c.style.transform = "rotate(" + (Math.random() * 360) + "deg)";
+        box.append(c)
+      }
+      box.onclick = () => box.remove();
+      document.body.append(box);
+      refreshPlaques238(true);
+      setTimeout(() => { box.classList.add("out"); setTimeout(() => { box.remove(); msShowing330 = false; if (msQueue330.length) setTimeout(() => msShow330(msQueue330.shift()), 400) }, 450) }, 4600)
+    }
+    function msHTML330() {
+      const st = ms330State(), got = st.ms || {}, R = records238();
+      return '<div class="block"><h3>\u{1F3C5} Milestones · ' + MILESTONES330.filter(m => got[m.id]).length + ' / ' + MILESTONES330.length + '</h3>' +
+        MILESTONES330.map(m => {
+          let v = 0;
+          try { v = m.v(R) || 0 } catch (e) {}
+          const done = !!got[m.id];
+          return '<div class="row-line"' + (done ? '' : ' style="opacity:.62"') + '><div>' + (done ? '✅ ' : '○ ') + m.name +
+            '<div class="muted">' + (done ? 'Day ' + got[m.id] : m.need > 1 ? (m.money ? Pe(Math.min(v, m.need)) + ' / ' + Pe(m.need) : Math.min(Math.floor(v), m.need).toLocaleString() + ' / ' + m.need.toLocaleString()) : m.sub) + '</div></div></div>'
+        }).join("") + '</div>'
+    }
+    window.__cstMilestones330 = {
+      list: () => MILESTONES330.map(m => ({ id: m.id, name: m.name, got: (ms330State().ms || {})[m.id] || 0 })),
+      check: msCheck330,
+      show: id => msShow330(MILESTONES330.find(m => m.id === id) || MILESTONES330[0]),
+      nearest() {
+        const st = ms330State(), got = st.ms || {}, R = records238();
+        let best = null;
+        for (const m of MILESTONES330) {
+          if (got[m.id] || m.need <= 1) continue;
+          let v = 0;
+          try { v = m.v(R) || 0 } catch (e) {}
+          const r = v / m.need;
+          if (!best || r > best.r) best = { r, name: m.name, sub: (m.money ? Pe(Math.max(0, m.need - v)) : Math.max(0, Math.ceil(m.need - v)).toLocaleString()) + " to go." }
+        }
+        return best
+      }
+    };
+    setInterval(() => { try { if (typeof w !== "undefined" && w && w.records238) msCheck330() } catch (e) {} }, 2500);
     let plaqueAt238 = 0;
     function refreshPlaques238(force) {
       const now = performance.now();
@@ -42275,6 +42992,13 @@ void main() {
       z("metaLine").textContent = eventsNow.length ? "\u{1F389} " + eventsNow.join(" \xB7 ") : "";
       z("metaLine").hidden = !eventsNow.length;
       refreshPlaques238();
+      {
+        let sn = seasonNow();
+        if (sn && w.season330 !== sn.h.key + sn.y && !w.dayClosed) {
+          w.season330 = sn.h.key + sn.y;
+          setTimeout(() => Ue(sn.h.icon + " " + sn.h.name + " holiday sets are in: " + sn.h.brands.map(b => B.brands[b].name).join(" and ") + ". " + SEASON_LEN + " days only, in Buy packs."), 1200)
+        }
+      }
       z("openSub").textContent = iu() === 1 ? "1 ready" : iu() + " ready", z("btnOpen").disabled = iu() < 1;
       let r = mo() || Af();
       z("upSub").textContent = r ? Pe(r.cost) : "done", z("buySub").textContent = "from " + Pe(B.packs[Eu()]
@@ -42298,8 +43022,24 @@ void main() {
         first = !sheet.querySelector("details"),
         t =
         '<div class="sheet-head"><h2>Buy packs & boxes</h2><button class="close-btn" data-close="buy">Close</button></div><p class="hint">Choose a brand, sport and size. Choose Mixed Sports or a single sport for each product. Larger boxes offer bulk savings and improved hit odds.</p>';
+      {
+        // r330: holiday sets, on sale for a few days each holiday.
+        let now = seasonNow(), next = seasonNext(),
+          seasonal = Object.values(B.packs).filter(p => p.season && (now && p.season === now.h.key || w.packs[p.id] > 0));
+        t += '<details data-brand="season" ' + (first || previous.includes("season") ? "open" : "") +
+          ' class="block"><summary style="cursor:pointer;font-weight:800;padding:8px 0">\u{1F389} Holiday sets' +
+          (now ? ' \xB7 ' + now.h.icon + ' ' + now.h.name + ' on now' : '') + '</summary>' +
+          '<p class="hint" style="margin:0 0 8px">' + (now ? '<b>' + now.h.name + '</b> (' + now.h.sub + ') from ' +
+            now.h.brands.map(b => B.brands[b].name).join(' and ') + ': holiday borders and the <b>' + now.h.common +
+            '</b> and <b>' + now.h.chase + '</b> inserts. On sale ' + (now.left === 1 ? 'today only' : 'for ' + now.left + ' more days') +
+            '. Once it ends, the cards and sealed product are worth more.' :
+            'No holiday set on sale right now.') + (next ? ' Next: ' + next.h.icon + ' <b>' + next.h.name + '</b> (' +
+            next.h.brands.map(b => B.brands[b].name).join(' and ') + ') in ' + next.inDays + ' day' + (next.inDays === 1 ? '' : 's') + '.' : '') +
+          '</p><div class="pack-grid">' + seasonal.sort((a, b) => (a.season > b.season ? 1 : a.season < b.season ? -1 : 0) || a.brand.localeCompare(b.brand) || a.cards - b.cards)
+            .map(product => packTile(product)).join("") + '</div></details>'
+      }
       for (let brand of Object.keys(B.brands)) {
-        let products = Object.values(B.packs).filter(p => p.brand === brand && !p.sport && (!p.hiddenProduct || [p
+        let products = Object.values(B.packs).filter(p => p.brand === brand && !p.sport && !p.season && (!p.hiddenProduct || [p
           .id, ...jr.map(x => p.id + "-" + x.id)
         ].some(id => w.packs[id] > 0))).sort((a, b) => a.cards - b.cards);
         t += '<details data-brand="' + brand + '" ' + ((first ? brand === "fleetwood" : previous.includes(
@@ -42332,11 +43072,11 @@ void main() {
         let tile = '<div>' + sportSelect + '<button style="width:100%" class="pack-tile" data-buypack="' + id +
           '"' + (og(id) && w.cash >= price ? "" : " disabled") +
           '><img class="product-art" alt="" src="' + Ji({
-            kind: "sealed", brand: product.brand, name: product.name, cards: product.cards, sport: productSportPrefs[id] || product.sport, wellArt: (w.day || 0) % 3
+            kind: "sealed", brand: product.brand, name: product.name, cards: product.cards, sport: productSportPrefs[id] || product.sport, wellArt: (w.day || 0) % 3, season: product.season, packId: id
           }, 120, 150) + '">' + product.name + '<span class="price">' + (product.wellsReward ? 'Wilds Warden prize' : Pe(price)) + ' · ' + product.cards +
           ' cards</span><span class="muted">' + Pe(price / product.cards) + '/card' +
           (product.bulkDiscount ? ' · ' + (product.bulkDiscount * 100).toFixed(1).replace(/\.0$/, '') + '% bulk savings' : '') +
-          '</span><span class="muted">Owned: ' + owned + '</span></button>';
+          '</span><span class="muted">Owned: ' + owned + '</span>' + (product.season && !og(id) ? '<span class="muted">Sold out until next year</span>' : '') + '</button>';
         if (!product.wellsReward) tile += '<button class="mini" style="width:100%;margin-top:4px" data-buymax="' + id + '"' +
           (og(id) && maxQty > 0 ? "" : " disabled") + '>Buy Max (' + maxQty + ')</button>';
         if (owned > 0) tile += '<div class="choice-actions"><button class="mini" data-openpack="' + id +
@@ -45053,6 +45793,23 @@ void main() {
       return true
     }
 
+    // r330: price history of this card over the last days (its book value follows the player's market index).
+    function priceChart330(card, player, value) {
+      const hist = priceHist330(player.id);
+      if (!hist || hist.length < 2) return "";
+      const last = hist[hist.length - 1] || 1, vals = hist.map(x => value * x / last);
+      const lo = Math.min(...vals), hi = Math.max(...vals), W = 260, H = 64, pad = 4;
+      const pts = vals.map((v, k) => [pad + k * (W - pad * 2) / (vals.length - 1), H - pad - (hi > lo ? (v - lo) / (hi - lo) : .5) * (H - pad * 2)]);
+      const ch = vals[0] ? vals[vals.length - 1] / vals[0] - 1 : 0, up = ch >= 0, col = up ? "#58e08a" : "#ff6b6b";
+      const f = he && he.players[player.id], hype = f && f.hype330;
+      return '<div class="price330"><div class="price330-h"><b>\u{1F4C8} Price, last ' + vals.length + ' days</b><span style="color:' + col + '">' + (up ? "+" : "") + Math.round(ch * 100) + '%</span></div>' +
+        (hype ? '<div class="price330-hype">\u{1F525} Hype! Prices are up for ' + Math.max(1, hype.until - he.day + 1) + ' more day' + (hype.until - he.day + 1 === 1 ? '' : 's') + ', then they fall back.</div>' : '') +
+        '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" height="' + H + '" preserveAspectRatio="none"><polyline fill="none" stroke="' + col + '" stroke-width="2.2" stroke-linejoin="round" points="' + pts.map(p => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ") + '"/>' +
+        '<circle cx="' + pts[pts.length - 1][0].toFixed(1) + '" cy="' + pts[pts.length - 1][1].toFixed(1) + '" r="3.5" fill="' + col + '"/></svg>' +
+        '<div class="price330-f"><span>Low ' + Pe(lo) + '</span><span>High ' + Pe(hi) + '</span></div></div>'
+    }
+    window.__cstOwnedPlayers330 = () => new Set(w.collection.concat(w.shop).filter(c => c && c.playerId && !$e(c)).map(c => c.playerId));
+
     function $n() {
       let t = Of(),
         e = z("inspectSheet");
@@ -45097,6 +45854,7 @@ void main() {
       if (!$e(t) && serialSpecials(t).length) h += '<div class="serial-specials">' + serialSpecials(t).map(x =>
         '<span class="serial-chip' + (x.key === "jersey" ? " jersey" : "") + '">' + x.short + ' · ×' + x.mult + ' value</span>').join("") + "</div>";
       h += "</div>";
+      if (i && !$e(t)) h += priceChart330(t, i, o);
       let S = !!(Vt && Vt.fromBinder);
       S ? h += '<div class="inspect-prices"><span><em>Book value</em>' + Pe(o) + "</span></div>" : h +=
         '<div class="inspect-prices"><span><em>Book value</em>' + Pe(o) +
@@ -46116,6 +46874,96 @@ void main() {
       Pg()
     }
 
+
+    // r330: "What next?" — a short list of useful things to do right now, each with a button that takes you there.
+    function nextIdeas330() {
+      const out = [],
+        add = (icon, text, sub, btn, act) => out.push({ icon, text, sub, btn, act });
+      const click = id => () => { ct(z("nextOverlay330"), !1); z(id) && z(id).click() };
+      const shopSingles = w.shop.filter(c => !$e(c)).length,
+        colSingles = w.collection.filter(c => !$e(c)).length;
+      if (w.dayClosed) add("\u{1F319}", "The shop is closed for the night", "The next day opens at 8 AM by itself, or sleep at home to skip ahead.");
+      try {
+        const mail = (w.mailWaiting || []).length;
+        if (mail) add("\u{1F4EC}", mail + " graded card" + (mail === 1 ? " is" : "s are") + " back", "Pick them up at the Grading Mailbox by the shop door.");
+      } catch (e) {}
+      const packs = iu();
+      if (packs > 0) add("\u{1F4E6}", "Open your " + packs + " pack" + (packs === 1 ? "" : "s"), "See what you pulled, then keep the best and stock the rest.", "Open", click("btnOpen"));
+      const sn = seasonNow();
+      if (sn) add(sn.h.icon, sn.h.name + " holiday sets are on sale", (sn.left === 1 ? "Last day! " : sn.left + " days left. ") + sn.h.brands.map(b => B.brands[b].name).join(" and ") + " with the " + sn.h.chase + " chase insert.", "Buy", click("btnBuy"));
+      if (!packs && w.cash >= C1(Eu())) add("\u{1F6D2}", "Buy a pack", "Opening packs is where the big hits come from.", "Buy", click("btnBuy"));
+      if (shopSingles < 12 && colSingles > 0) add("\u{1F5C2}", "Your shelves look thin (" + shopSingles + " cards for sale)", "Move cards from your collection to the shop so customers have something to buy.", "Shop", click("btnShop"));
+      try {
+        const ready = dailyItems().filter(a => a.value >= a.target && !dailyState().claimed[a.id]);
+        if (ready.length) add("\u{1F3AF}", "Claim " + ready.length + " daily goal reward" + (ready.length === 1 ? "" : "s"), ready.map(a => a.name).join(", "), "Claim", click("btnSales"));
+        else {
+          const g = dailyItems().filter(a => !dailyState().claimed[a.id] && a.value < a.target).sort((a, b) => b.value / b.target - a.value / a.target)[0];
+          if (g) add("\u{1F3AF}", "Daily goal: " + g.name, Math.min(g.value, g.target) + " of " + g.target + " done.", "Goals", click("btnSales"))
+        }
+      } catch (e) {}
+      try {
+        const recs = (nt("GradeStation") || nt("GradePro")) ? gradeRecs281(w.collection) : [];
+        if (recs.length) add("\u{1F48E}", recs.length + " card" + (recs.length === 1 ? "" : "s") + " in your collection worth grading", "A good grade can multiply a card's value. Send them from the card's inspect view.", "Collection", click("btnBook"))
+      } catch (e) {}
+      try {
+        const tn = window.__cstTourney330 && window.__cstTourney330.status();
+        if (tn && tn.text) add("\u{1F3C6}", tn.text, tn.sub || "", tn.btn, tn.act)
+      } catch (e) {}
+      const up = mo() || Af();
+      if (up) {
+        if (w.cash >= up.cost) add("⬆️", "You can afford " + up.name, Pe(up.cost) + ". " + (up.desc || ""), "Upgrades", click("btnUp"));
+        else add("\u{1F4B0}", "Saving for " + up.name, Pe(up.cost - w.cash) + " to go.", "Upgrades", click("btnUp"))
+      }
+      try {
+        const mood = w.biz219 && w.biz219.mood;
+        if (typeof mood === "number" && mood < 40 && Object.keys(w.unlocks || {}).some(k => /^Staff/.test(k))) add("\u{1F61F}", "Your staff are unhappy (" + Math.round(mood) + "/100)", "A staff bonus in Upgrades lifts their mood; unhappy staff work slower.", "Upgrades", click("btnUp"))
+      } catch (e) {}
+      if (w.cash < 0) add("⚠️", "You're in the red", "Sell cards or sealed product to get back above $0.", "Shop", click("btnShop"));
+      try {
+        const ms = window.__cstMilestones330 && window.__cstMilestones330.nearest();
+        if (ms) add("\u{1F3C5}", "Next milestone: " + ms.name, ms.sub)
+      } catch (e) {}
+      try {
+        const q = w.wildsQuest;
+        if (!q || !(q.party && q.party.length)) add("\u{1F332}", "Visit the Wilds", "Walk through the gate at the south end of the road to catch creature cards.")
+      } catch (e) {}
+      return out
+    }
+
+    function openNext330() {
+      let ov = z("nextOverlay330");
+      if (!ov) {
+        ov = document.createElement("div");
+        ov.className = "overlay center";
+        ov.id = "nextOverlay330";
+        ov.innerHTML = '<div class="sheet" id="nextSheet330"></div>';
+        document.body.append(ov);
+        ov.addEventListener("click", e => { if (e.target === ov) ct(ov, !1) })
+      }
+      const ideas = nextIdeas330();
+      const sheet = z("nextSheet330");
+      sheet.innerHTML = '<div class="sheet-head"><h2>\u{1F9ED} What next?</h2><button class="close-btn" data-next-close>Close</button></div>' +
+        (ideas.length ? ideas.map((a, k) => '<div class="row-line"><div><b>' + a.icon + ' ' + a.text + '</b>' + (a.sub ? '<div class="muted">' + a.sub + '</div>' : '') + '</div>' +
+          (a.btn ? '<button class="mini blue" data-next330="' + k + '">' + a.btn + '</button>' : '') + '</div>').join("") :
+          '<p class="hint">Nothing pressing. Open some packs, check the market, or head out to the Wilds.</p>');
+      sheet.querySelector("[data-next-close]").onclick = () => ct(ov, !1);
+      sheet.querySelectorAll("[data-next330]").forEach(b => b.onclick = () => { const a = ideas[+b.dataset.next330]; a && a.act && a.act() });
+      ct(ov, !0)
+    }
+    window.__cstNext330 = () => nextIdeas330().map(a => a.text);
+    setTimeout(() => {
+      const row = document.querySelector("#hud .view-btns") || document.querySelector(".view-btns");
+      if (row && !z("btnNext330")) {
+        const b = document.createElement("button");
+        b.className = "pill";
+        b.id = "btnNext330";
+        b.textContent = "\u{1F9ED} Next";
+        b.setAttribute("aria-label", "What should I do next?");
+        b.onclick = openNext330;
+        row.insertBefore(b, z("btnCustomers") || row.firstChild)
+      }
+    }, 0);
+
     function dailyHTML() {
       let g = dailyState();
       return '<div class="block"><h3>Daily goals · Day ' + g.day + '</h3>' + dailyItems().map(a =>
@@ -46131,7 +46979,7 @@ void main() {
       if (!t) return;
       let e =
         '<div class="sheet-head"><h2>Sales &amp; goals</h2><button class="close-btn" data-close="sales">Close</button></div>' +
-        dailyHTML(),
+        dailyHTML() + '<details><summary style="cursor:pointer;font-weight:800;padding:6px 0">\u{1F3C5} Milestones (' + Object.keys((w.r330 || {}).ms || {}).length + ' / ' + MILESTONES330.length + ')</summary>' + msHTML330() + '</details>',
         i = w.salesLog || [];
       // r238: market news sits in the same timeline as sales.
       const news238 = (sa() || []).filter(n => n && n.at).slice(0, 12).map(n => ({ news: n, at: n.at }));
@@ -48052,6 +48900,103 @@ void main() {
       paint();
     }
 
+    // r330: Wildbound tournament nights. With the battle table, every 7th day (days 5, 12, 19, …) the shop hosts a
+    // tournament from 5 to 8 PM: more customers come in, players pay a $5 entry, and you can play three rounds
+    // at the battle table for prizes.
+    const TOURNEY_FROM330 = .75;
+    function tourneyState330() {
+      w.r330 ||= {};
+      const day = If();
+      let t = w.r330.tourney;
+      if (!t || t.day !== day) t = w.r330.tourney = { day, round: 0, out: false, started: false, settled: false, hosted: t ? t.hosted || 0 : 0, titles: t ? t.titles || 0 : 0 };
+      return t
+    }
+    function tourneyDay330(day = If()) { return day >= 5 && day % 7 === 5 }
+    function tourneyLive330() {
+      return nt("WildboundTable") && tourneyDay330() && !w.dayClosed && ia() >= TOURNEY_FROM330 && ia() < 1 && !tourneyState330().settled
+    }
+    function tourneyTraffic330() { return tourneyLive330() ? 1.6 : 1 }
+    function tourneyTick330() {
+      if (!w || !nt("WildboundTable") || !tourneyDay330()) return;
+      const t = tourneyState330();
+      if (!t.started && ia() >= TOURNEY_FROM330 && !w.dayClosed) {
+        t.started = true;
+        Ue("\u{1F3C6} Tournament night is on! Wildbound players are filling the shop. Play at the battle table until 8 PM.")
+      }
+      if (t.started && !t.settled && (ia() >= 1 || w.dayClosed || w.storeClosing)) {
+        t.settled = true;
+        let comfort = 0;
+        try { comfort = comfort236() } catch (e) {}
+        const entries = 8 + Math.floor(comfort * 8) + Math.floor(Math.random() * 5) + Math.min(6, t.hosted);
+        const fees = entries * 5, prize = t.round >= 3 ? 0 : 15;
+        Is(fees - prize, true);
+        t.hosted = (t.hosted || 0) + 1;
+        w.r330.tourney = t;
+        Ue("\u{1F3C6} Tournament night: " + entries + " players, " + Pe(fees) + " in entry fees" + (prize ? ", " + Pe(prize) + " for the winner's Booster" : "") + ". " +
+          (t.round >= 3 ? "And you won it!" : t.round ? "You won " + t.round + " round" + (t.round === 1 ? "" : "s") + "." : "Next one in 7 days."));
+        df()
+      }
+    }
+    setInterval(() => { try { if (typeof w !== "undefined" && w && w.collection) tourneyTick330() } catch (e) {} }, 2000);
+    const TOURNEY_FOES330 = ["Rookie bracket: Milo", "Semifinal: Priya", "Final: Coach Dana"];
+    function tourneyMenu330() {
+      const t = tourneyState330();
+      const box = customerShell("\u{1F3C6} Tournament night");
+      customerText(box, "Three rounds against tonight's best players, each one tougher. Lose once and you're out.");
+      customerText(box, "Prizes: 1 win a Wildbound Booster, 2 wins 2 Boosters, champion a Wellspring Rare Pack + $100.");
+      if (t.out || t.round >= 3) {
+        customerText(box, t.round >= 3 ? "You're tonight's champion!" : "You're out for tonight (" + t.round + " win" + (t.round === 1 ? "" : "s") + "). Next tournament in 7 days.");
+        customerButton(box, "Open the card table", () => { closeCustomer(); window.Wildbound.openLobby?.() });
+        customerButton(box, "Close", closeCustomer);
+        return
+      }
+      customerText(box, "Next: " + TOURNEY_FOES330[t.round] + ".");
+      customerButton(box, t.round ? "Play the next round" : "Enter the tournament (free for the host)", () => {
+        closeCustomer();
+        window.Wildbound.chooseStakeSquad(t.squad || [], copies => {
+          t.squad = copies;
+          window.Wildbound.playStake({
+            copies, skill: t.round, rookie: t.round === 0,
+            onFinish(result) { tourneyResult330(result) }
+          })
+        }, "Play " + TOURNEY_FOES330[t.round].split(":")[0])
+      });
+      customerButton(box, "Open the card table", () => { closeCustomer(); window.Wildbound.openLobby?.() });
+      customerButton(box, "Close", closeCustomer)
+    }
+    function tourneyResult330(result) {
+      const t = tourneyState330();
+      if (result === 0) {
+        t.round++;
+        if (t.round === 1) w.packs["wildbound-booster"] = (w.packs["wildbound-booster"] || 0) + 1;
+        if (t.round === 2) w.packs["wildbound-booster"] = (w.packs["wildbound-booster"] || 0) + 1;
+        if (t.round === 3) {
+          w.packs["wildbound-wells-rare"] = (w.packs["wildbound-wells-rare"] || 0) + 1;
+          Is(100, true);
+          t.titles = (t.titles || 0) + 1
+        }
+        Ue(t.round >= 3 ? "\u{1F3C6} Champion! A Wellspring Rare Pack and $100 are yours." : "Round won! A Wildbound Booster is in your packs. " + TOURNEY_FOES330[t.round] + " is next.")
+      } else if (result === 1) {
+        t.out = true;
+        Ue("Knocked out after " + t.round + " win" + (t.round === 1 ? "" : "s") + ". Good games!")
+      } else Ue("That round was called off. You can play it again.");
+      Et(), df()
+    }
+    window.__cstTourney330 = {
+      state: tourneyState330, live: tourneyLive330, isDay: tourneyDay330, tick: tourneyTick330, menu: tourneyMenu330, result: tourneyResult330,
+      status() {
+        if (!nt("WildboundTable")) return null;
+        const day = If();
+        if (tourneyDay330(day) && !tourneyState330().settled) {
+          if (tourneyLive330()) return { text: "Tournament night is on until 8 PM", sub: "Play three rounds at the Wildbound battle table in the front corner. Entry fees come in when it ends.", btn: "Play", act: () => { ct(z("nextOverlay330"), !1); tourneyMenu330() } };
+          return { text: "Tournament night tonight at 5 PM", sub: "More customers come in, and you can play for Wildbound prizes at the battle table." }
+        }
+        let n = 1;
+        while (!tourneyDay330(day + n)) n++;
+        return { text: "Next tournament night in " + n + " day" + (n === 1 ? "" : "s"), sub: "Every 7th day, 5–8 PM, at your Wildbound battle table." }
+      }
+    };
+
     function lifeAction84() {
       let label = lifeLabel84();
       if (!label) return false;
@@ -48063,6 +49008,7 @@ void main() {
       let l = lifeWorld84;
       if (label === "Wildbound battle table") {
         z("wildboundDialog").close();
+        if (tourneyLive330()) { tourneyMenu330(); return true }
         window.Wildbound.openLobby?.();
         return true;
       }
@@ -61101,7 +62047,20 @@ void main() {
 body.cst-wilds .actions { grid-template-columns: repeat(4, 1fr); }
 body.cst-wilds #btnBuy, body.cst-wilds #btnShop, body.cst-wilds #btnUp,
 body.cst-wilds #btnCustomers, body.cst-wilds #btnPause, body.cst-wilds #btnSpeed,
-body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { display: none !important; }
+.price330 { margin: 8px 0 4px; padding: 8px 10px; background: #151b28; border: 1px solid #2c3850; border-radius: 10px; }
+.price330-h, .price330-f { display: flex; justify-content: space-between; font-size: 12px; }
+.price330-f { color: #93a0b8; font-size: 11px; }
+.price330-hype { font-size: 12px; color: #ffb35c; margin: 2px 0; }
+.ms330 { position: fixed; left: 50%; top: calc(14px + var(--safe-top, 0px)); transform: translateX(-50%); z-index: 60; min-width: 260px; max-width: 88vw; padding: 12px 18px 12px; border-radius: 16px; text-align: center; overflow: hidden;
+  background: linear-gradient(135deg, #5b3a00, #c9921d 40%, #fff1b0 52%, #c9921d 64%, #5b3a00); color: #2a1a00; box-shadow: 0 8px 30px #000a, 0 0 0 2px #fff3c4 inset; animation: ms330in .5s cubic-bezier(.2,1.4,.4,1); }
+.ms330.out { transition: opacity .45s, transform .45s; opacity: 0; transform: translateX(-50%) translateY(-20px); }
+.ms330-k { font: 900 12px system-ui, sans-serif; letter-spacing: .18em; color: #3b2400; }
+.ms330-n { font: 900 22px system-ui, sans-serif; color: #1c1000; margin: 2px 0; }
+.ms330-s { font: 600 12px/1.3 system-ui, sans-serif; color: #3b2a08; }
+.ms330 i { position: absolute; top: -8px; width: 6px; height: 10px; border-radius: 2px; animation: ms330c 1.8s ease-in infinite; }
+@keyframes ms330in { from { transform: translateX(-50%) scale(.6); opacity: 0 } to { transform: translateX(-50%) scale(1); opacity: 1 } }
+@keyframes ms330c { from { top: -10px; opacity: 1 } to { top: 110%; opacity: 0 } }
+body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset, body.cst-wilds #btnNext330 { display: none !important; }
 .wq-lead { position: fixed; left: 12px; top: calc(146px + env(safe-area-inset-top)); z-index: 40; display: none; align-items: center; gap: 6px; min-height: 40px; padding: 3px 12px 3px 4px;
   border-radius: 99px; border: 3px solid #2b2340; background: linear-gradient(#8fe0b0, #3f9c6a); color: #10251a; font: 900 13px/1 system-ui, sans-serif; box-shadow: 0 4px 14px #0007; cursor: pointer; }
 .wq-bike { position: fixed; left: 12px; top: calc(194px + env(safe-area-inset-top)); z-index: 40; display: none; align-items: center; min-height: 34px; padding: 3px 12px;
@@ -66876,6 +67835,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     if (r.service === "coach") return coachTalk({ name: r.name });
     if (r.service === "bike") return bikeShop(r);
     if (r.service === "stadium") return stadiumTalk(r);
+    if (r.service === "trade") return tradeTalk330(r);
     if (r.service === "rest") {
       await talk(r.name, r.lines);
       const ok = await choose(r.name, "Rest here a while?", [{ label: "Rest my team", value: 1 }, { label: "No thanks", value: 0 }]);
@@ -70502,6 +71462,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
           "<b>Keeper Mart:</b> Tonics, Clear Leaves, Revive Seeds and more, plus buying back things you find.",
           "<b>Ranger Lodge:</b> three daily quests. Finish all three for a bonus Booster.",
           "<b>Training Hall:</b> a coach who trains creatures for Wellcoins, and the Move Tutor.",
+          "<b>Card traders</b> live in the first home of every main town (Trader Pim in Mossgate, Collector Shelby in Tidewater and so on). Each offers one swap a day: a creature card they want (sometimes a shimmer copy or high DNA) for a card of a type that doesn't live nearby, plus Wellcoins for the harder asks.",
           "<b>Spokewright Cycles</b> in Thornwick (west of Mossgate) sells a Trailhopper bike for 🪙 600. Riding is almost twice as fast as walking outdoors; tap 🚲 under your lead to get on or off."] },
         { h: "Things that keep going", p: [
           "<b>Keeper Rank</b> (1–100) rises with almost everything you do and pays Wellcoins, packs and perks.",
@@ -71748,6 +72709,114 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     }
     return best;
   }
+  // --- r330: card swaps with townsfolk ---------------------------------------------------------------
+  // One trader per main town offers one swap a day: they want a creature card (sometimes a shimmer finish or
+  // a high DNA score) and give a card of a type that doesn't live near their town, plus Wellcoins for the harder asks.
+  const TRADERS330 = {
+    mossgate: { name: "Trader Pim", coat: "#4f7a3a" }, tidewater: { name: "Collector Shelby", coat: "#2f6f96" },
+    emberfall: { name: "Swapper Tobiah", coat: "#8a3b22" }, stonehollow: { name: "Trader Gwendolyn", coat: "#6b5e4a" },
+    galecrest: { name: "Binder Lio", coat: "#5a7fae" }, duskmere: { name: "Collector Hale", coat: "#4a3a6a" },
+    aurora: { name: "Trader Solvei", coat: "#b58a3a" }
+  };
+  for (const [key, t] of Object.entries(TRADERS330)) {
+    const home = HOUSES[key] && HOUSES[key][0];
+    if (home && !home.residents.some(r => r.service === "trade")) home.residents.push({ name: t.name, service: "trade",
+      lines: ["I swap cards. One trade a day, and I'm fussy about what I take."], look: { coat: t.coat, hat: "cap", hatColor: "#f6c453", hair: "#3a2a1a" } });
+  }
+  function tradeOffer330(townKey) {
+    const idx = Math.max(0, TOWNS.findIndex(t => t.key === townKey)), town = TOWNS[idx];
+    const r = seeded(hashStr("trade330:" + townKey + ":" + B.day()));
+    const fams = TOWNS.slice(Math.max(0, idx - 1), idx + 1).map(t => t.family).filter(Boolean);
+    const tierOf = c => basePrint(c.id).tier;
+    const wantPool = W().roster.filter(c => c.id <= 151 && (!fams.length || fams.includes(c.family)) && ["C", "U"].includes(tierOf(c)));
+    const want = pick(wantPool, r);
+    const roll = r();
+    const need = roll < .4 ? { kind: "any" } : roll < .7 ? { kind: "shimmer" } : { kind: "dna", min: Math.min(60, 44 + idx * 3) };
+    const rare = need.kind !== "any" && r() < .3 + idx * .05;
+    const givePool = W().roster.filter(c => c.id <= 151 && c.family !== (town.family || want.family) && c.id !== want.id && tierOf(c) === (rare ? "R" : "U"));
+    const give = pick(givePool, r);
+    const finish = rare && r() < .15 ? "holo" : need.kind !== "any" && r() < .4 ? "reverse" : "standard";
+    const coins = need.kind === "any" ? 0 : 20 + idx * 10;
+    const lv = clamp(10 + idx * 7, 5, levelCap());
+    return { town, want, need, give, finish, coins, lv, who: (TRADERS330[townKey] || {}).name || "Trader" };
+  }
+  function tradeNeedText330(o) {
+    return o.need.kind === "shimmer" ? "a shimmer copy (reverse holo, holo or better)" : o.need.kind === "dna" ? "a copy with DNA " + o.need.min + "+ (out of 80)" : "any copy";
+  }
+  function tradeMatches330(o) {
+    const q = S();
+    return (B.w.collection || []).filter(c => {
+      if (!c.wildboundPrintId || c.id === q.partner || c.grading || c.gradePending) return false;
+      const info = W().dna(c);
+      if (!info || info.creatureId !== o.want.id) return false;
+      if (o.need.kind === "shimmer") return !!c.finish && c.finish !== "standard";
+      if (o.need.kind === "dna") return info.total >= o.need.min;
+      return true
+    }).sort((a, b) => B.sports.value(a) - B.sports.value(b))
+  }
+  function tradeState330() {
+    const q = S();
+    if (!q.trade330 || q.trade330.day !== B.day()) q.trade330 = { day: B.day(), done: {}, total: (q.trade330 && q.trade330.total) || 0 };
+    return q.trade330
+  }
+  async function tradeTalk330(r) {
+    const area = world.current, key = area && area.kind === "town" && !area.side ? (TOWNS[area.index] || {}).key : null;
+    const townKey = key || Object.keys(TRADERS330).find(k => TRADERS330[k].name === r.name) || "mossgate";
+    const o = tradeOffer330(townKey), st = tradeState330();
+    if (st.done[townKey]) return talk(r.name, ["That's my trade for today. Come back tomorrow, I'll have something new.", "Pleasure doing business!"]);
+    const h = panel("\u{1F501} Card swap · " + r.name);
+    const draw = () => {
+      h.body.innerHTML = "";
+      h.body.append(el("p", "wq-muted", "“I'm after a " + o.want.name + ". I'll take " + tradeNeedText330(o) + ".” One trade a day; the card leaves your collection and your team."));
+      const row = el("div");
+      row.style.cssText = "display:flex;gap:12px;align-items:center;justify-content:center;margin:8px 0";
+      const wantImg = el("img");
+      wantImg.src = sprite(o.want.id);
+      wantImg.style.cssText = "width:72px;height:72px;image-rendering:pixelated";
+      const giveImg = el("img");
+      try { giveImg.src = B.cardImage({ id: "preview330", wildboundPrintId: basePrint(o.give.id).id, finish: o.finish }, 150, 210) } catch (e) { giveImg.src = sprite(o.give.id) }
+      giveImg.style.cssText = "width:96px;border-radius:6px";
+      const arrow = el("b", "", "➡️");
+      const left = el("div"), right = el("div");
+      left.style.textAlign = right.style.textAlign = "center";
+      left.append(wantImg, el("div", "wq-muted", "You give: " + o.want.name));
+      right.append(giveImg, el("div", "wq-muted", "You get: " + o.give.name + (o.finish !== "standard" ? " (" + (o.finish === "reverse" ? "reverse holo" : o.finish) + ")" : "") + " · Lv " + o.lv + (o.coins ? " + " + money(o.coins) : "")));
+      row.append(left, arrow, right);
+      h.body.append(row);
+      const where = whereLives(o.want.id);
+      h.body.append(el("p", "wq-muted", o.want.name + " (" + o.want.family + ") " + (where.length ? "lives on: " + where.join(", ") + "." : "is rarely seen in the Wilds. Try packs.") + " " + o.give.name + " is a " + o.give.family + " creature" + (basePrint(o.give.id).tier === "R" ? ", a Rare" : "") + "."));
+      const matches = tradeMatches330(o);
+      if (!matches.length) h.body.append(el("p", "", "You don't have a copy that fits yet."));
+      matches.slice(0, 4).forEach(card => {
+        const info = W().dna(card);
+        button(h.body, "Trade my " + o.want.name + " (" + (card.finish || "standard") + ", DNA " + info.total + ", " + cashStr(B.sports.value(card)) + ")", async () => {
+          const ok = await choose(r.name, "Swap your " + o.want.name + " (DNA " + info.total + ") for " + o.give.name + "?", [{ label: "Swap", value: 1 }, { label: "Not yet", value: 0 }]);
+          if (!ok) return;
+          const q = S(), ix = B.w.collection.indexOf(card);
+          if (ix < 0) return;
+          B.w.collection.splice(ix, 1);
+          q.party = q.party.filter(id => id !== card.id);
+          delete q.mons[card.id];
+          const got = B.mint(basePrint(o.give.id), o.finish);
+          B.w.collection.push(got);
+          q.mons[got.id] = { lv: o.lv, xp: 0 };
+          if (o.coins) addCash(o.coins);
+          st.done[townKey] = 1;
+          st.total = (st.total || 0) + 1;
+          q.stats.trades330 = (q.stats.trades330 || 0) + 1;
+          rankXp(60, "trade");
+          try { researchCaught(got, null) } catch (e) {}
+          save();
+          B.hud();
+          try { window.__cstCheckSets?.() } catch (e) {}
+          h.close && h.close();
+          await cardReveal(got, { title: "Trade complete!", sub: r.name + " swapped you a " + o.give.name + " at Lv " + o.lv + (o.coins ? " and " + money(o.coins) : "") + ".", badge: "TRADE" });
+        }, "wq-primary");
+      });
+    };
+    draw();
+  }
+
   async function stadiumTalk(r) {
     const q = S();
     if (!q.flags.crown) return talk(r.name, ["Welcome to the Summit Stadium! Creature against creature, every level, every day.",
@@ -74400,13 +75469,79 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
       tv: seed => tvGame(seed), chatter: (name, town) => chatterFor(name, { town }), street: i => streetChat(i),
       starNpc: () => { const v = starToday(); const n = v && world.npcs.find(n => n.kind === "star" && n.area.area.key === v.area); return n ? { x: n.mesh.position.x, z: n.mesh.position.z, name: n.name } : null; },
       fans: () => world.trainers.map(n => { const t = keeperFan(n); return t ? [n.name, t.name, fanLines(n, t)] : null; }).filter(Boolean),
-      stadiumTalk: () => stadiumTalk({ name: "Stadium Host Cassia" }), stadiumState, stadiumFoe, stadiumBattler, stadiumPower, monState, areaDexTab, movePoolBox,
+      stadiumTalk: () => stadiumTalk({ name: "Stadium Host Cassia" }), tradeTalk: name => tradeTalk330({ name: name || "Trader Pim" }), tradeOffer: k => tradeOffer330(k || "mossgate"), tradeMatches: k => tradeMatches330(tradeOffer330(k || "mossgate")), traders: TRADERS330, stadiumState, stadiumFoe, stadiumBattler, stadiumPower, monState, areaDexTab, movePoolBox,
       intro, keeperMenu, healAll, enter, leave, world: () => world,
       offerOpen, blackout, levelCap, today, shrine, questTick, rankXp, rankState, researchOf, researchTab, researchCheck, circuitState, circuitTalk, circuitTeam, cardCap, passCost, wardenTalk,
       ranger: () => rangerTalk({ name: "Ranger" }), coach: () => coachTalk({ name: "Coach" }), rift: () => riftTalk({ name: "Rift Keeper" })
     }
   };
   if (window.__wildsBridge) attach(window.__wildsBridge);
+})();
+</script>
+<script id="backbtn330">
+// r330: Escape and the phone's back button close the menu or pop-up on top (if it has a close button).
+(function () {
+  const LABELS = new Set(["Close", "✕", "×", "Done", "Back", "Cancel", "Not now", "Leave", "Keep browsing"]);
+  const SKIP = "#haggleOverlay, #tradeOverlay, #choiceOverlay, #reveal, #eodOverlay, .wq-battle, .wq-battle-layer, #titleScreen, .title-screen";
+  function onTop(b) {
+    const r = b.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) return false;
+    const x = Math.min(innerWidth - 1, Math.max(0, r.left + r.width / 2)), y = Math.min(innerHeight - 1, Math.max(0, r.top + r.height / 2));
+    const hit = document.elementFromPoint(x, y);
+    return !!hit && (hit === b || b.contains(hit));
+  }
+  function closer() {
+    const list = [...document.querySelectorAll("button, [role=button]")].filter(b => {
+      if (b.disabled || b.closest(SKIP)) return false;
+      const t = (b.textContent || "").trim();
+      const ok = LABELS.has(t) || b.matches(".close-btn, .wq-x, [data-close], [aria-label=Close]");
+      if (!ok) return false;
+      // only inside something that floats over the game
+      if (!b.closest(".overlay.show, .wq-layer, [class*='panel'], [class*='sheet'], [class*='modal'], [class*='popup'], [class*='layer']")) return false;
+      return onTop(b);
+    });
+    // Prefer real close buttons over "Back"/"Done", then the last one in the page (newest layer).
+    list.sort((a, b) => score(a) - score(b));
+    return list[list.length - 1] || null;
+  }
+  function score(b) {
+    const t = (b.textContent || "").trim();
+    let z = 0;
+    for (let e = b; e && e !== document.body; e = e.parentElement) {
+      const v = parseInt(getComputedStyle(e).zIndex);
+      if (!isNaN(v)) z = Math.max(z, v);
+    }
+    return z * 10 + (t === "Back" ? 3 : t === "Done" ? 2 : 4);
+  }
+  function closeTop() {
+    const b = closer();
+    if (!b) return false;
+    b.click();
+    return true;
+  }
+  window.__cstCloseTop330 = closeTop;
+  window.__cstCloser330 = () => { const b = closer(); return b ? (b.textContent || "").trim() : null };
+  addEventListener("keydown", e => {
+    if (e.key !== "Escape" || e.defaultPrevented) return;
+    if (closeTop()) e.preventDefault();
+  });
+  // Back button: keep one history entry while something closable is open.
+  let pushed = false, skip = 0;
+  setInterval(() => {
+    const open = !!closer();
+    if (open && !pushed) {
+      try { history.pushState({ cst330: 1 }, ""); pushed = true } catch (e) {}
+    } else if (!open && pushed) {
+      pushed = false;
+      skip++;
+      try { history.back() } catch (e) { skip-- }
+    }
+  }, 350);
+  addEventListener("popstate", () => {
+    if (skip) { skip--; return }
+    pushed = false;
+    closeTop();
+  });
 })();
 </script>
 </body>
