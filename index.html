@@ -11503,8 +11503,8 @@ window.CSTSlots = (() => {
         t.fillStyle = "#c9982e"; t.beginPath(); t.arc(160, 40, 2.5, 0, Math.PI * 2); t.fill();
         t.restore()
       },
-      plateShape(t) { sRound(t, 22, 342, 276, 68, 4) },
-      plateDeco(t) { t.strokeStyle = sGold(t, 22, 342, 298, 410); t.lineWidth = 2.5; sRound(t, 22, 342, 276, 68, 4); t.stroke(); t.lineWidth = 1; sRound(t, 27, 347, 266, 58, 2); t.stroke() }
+      plateShape(t) { sRound(t, 13, 342, 294, 68, 4) },
+      plateDeco(t) { t.strokeStyle = sGold(t, 13, 342, 307, 410); t.lineWidth = 2.5; sRound(t, 13, 342, 294, 68, 4); t.stroke(); t.lineWidth = 1; sRound(t, 18, 347, 284, 58, 2); t.stroke() }
     },
     sweethearts: {
       plate: { fill: "#ffd3e2", label: "#c2185b", name: "#6e0b2c", sub: "#9c3a5c", font: "italic bold 16px Georgia", labelText: "♥ Sweethearts ♥" },
@@ -11547,9 +11547,9 @@ window.CSTSlots = (() => {
         t.restore()
       },
       plateShape(t) {
-        t.beginPath(); t.moveTo(24, 352);
-        for (let x = 24; x < 296; x += 16) t.arc(x + 8, 352, 8, Math.PI, 0);
-        t.lineTo(296, 404); t.quadraticCurveTo(296, 412, 288, 412); t.lineTo(32, 412); t.quadraticCurveTo(24, 412, 24, 404); t.closePath()
+        t.beginPath(); t.moveTo(15, 352);
+        for (let x = 15; x < 305; x += 16) t.arc(x + 8, 352, 8, Math.PI, 0);
+        t.lineTo(305, 404); t.quadraticCurveTo(305, 412, 297, 412); t.lineTo(23, 412); t.quadraticCurveTo(15, 412, 15, 404); t.closePath()
       },
       plateDeco(t, p) {
         for (const [x, col, txt] of [[34, "#b9f3d0", "XO"], [286, "#fff1a8", p.number ? "#" + p.number : "LUV"]]) {
@@ -11593,9 +11593,9 @@ window.CSTSlots = (() => {
         for (let k = 0; k < 7; k++) { const a = -0.1 + k * (Math.PI + .2) / 6; t.beginPath(); t.arc(160 + Math.cos(a) * 17, 32 + Math.sin(a) * 17, 1.3, 0, 7); t.fill() }
         t.restore()
       },
-      plateShape(t) { sRound(t, 22, 342, 276, 68, 10) },
+      plateShape(t) { sRound(t, 13, 342, 294, 68, 10) },
       plateDeco(t) {
-        t.strokeStyle = sGold(t, 22, 342, 298, 410); t.lineWidth = 2.5; sRound(t, 22, 342, 276, 68, 10); t.stroke();
+        t.strokeStyle = sGold(t, 13, 342, 307, 410); t.lineWidth = 2.5; sRound(t, 13, 342, 294, 68, 10); t.stroke();
         // pot of gold
         t.save();
         const x = 44, y = 394;
@@ -11634,9 +11634,9 @@ window.CSTSlots = (() => {
         t.fillStyle = "#fff"; for (const a of [.6, 1.57, 2.55]) seasonShape(t, "stars", 160 + Math.cos(a) * 15, 4 + Math.sin(a) * 15, 8, 0);
         t.restore()
       },
-      plateShape(t) { t.beginPath(); t.rect(22, 342, 276, 68) },
+      plateShape(t) { t.beginPath(); t.rect(13, 342, 294, 68) },
       plateDeco(t, p) {
-        t.fillStyle = "#d7263d"; t.fillRect(22, 342, 276, 6); t.fillStyle = "#1a3a8a"; t.fillRect(22, 404, 276, 6);
+        t.fillStyle = "#d7263d"; t.fillRect(13, 342, 294, 6); t.fillStyle = "#1a3a8a"; t.fillRect(13, 404, 294, 6);
         t.save(); t.shadowColor = "#0006"; t.shadowBlur = 4; t.fillStyle = "#1a3a8a"; seasonShape(t, "stars", 42, 377, 46, 0); t.restore();
         sText(t, p.number ? String(p.number) : "★", 42, 383, "900 13px system-ui", "#fff", 26)
       }
@@ -11684,7 +11684,7 @@ window.CSTSlots = (() => {
         sBat(t, 118, 26, 26); sBat(t, 204, 20, 22); sBat(t, 182, 44, 16)
       },
       plateShape(t) {
-        t.beginPath(); t.moveTo(30, 412); t.lineTo(30, 356); t.quadraticCurveTo(30, 340, 60, 340); t.lineTo(260, 340); t.quadraticCurveTo(290, 340, 290, 356); t.lineTo(290, 412); t.closePath()
+        t.beginPath(); t.moveTo(18, 412); t.lineTo(18, 356); t.quadraticCurveTo(18, 340, 48, 340); t.lineTo(272, 340); t.quadraticCurveTo(302, 340, 302, 356); t.lineTo(302, 412); t.closePath()
       },
       plateDeco(t) {
         t.strokeStyle = "#2a2530"; t.lineWidth = 1.2;
@@ -11723,15 +11723,15 @@ window.CSTSlots = (() => {
           sLeaf(t, x, y + 8, 15, (k % 3 - 1) * .5 + Math.PI, cols[k % 4])
         }
       },
-      plateShape(t) { sRound(t, 22, 342, 276, 68, 8) },
+      plateShape(t) { sRound(t, 13, 342, 294, 68, 8) },
       plateDeco(t) {
-        t.save(); sRound(t, 22, 342, 276, 68, 8); t.clip();
+        t.save(); sRound(t, 13, 342, 294, 68, 8); t.clip();
         t.strokeStyle = "rgba(90,52,20,.35)"; t.lineWidth = 3;
         for (let x = 10; x < 320; x += 10) { t.beginPath(); t.moveTo(x, 342); t.lineTo(x, 410); t.stroke() }
         t.strokeStyle = "rgba(255,235,190,.25)";
-        for (let y = 346; y < 410; y += 8) { t.beginPath(); t.moveTo(22, y); t.lineTo(298, y); t.stroke() }
+        for (let y = 346; y < 410; y += 8) { t.beginPath(); t.moveTo(13, y); t.lineTo(307, y); t.stroke() }
         t.restore();
-        t.strokeStyle = "#5a3415"; t.lineWidth = 3; sRound(t, 22, 342, 276, 68, 8); t.stroke();
+        t.strokeStyle = "#5a3415"; t.lineWidth = 3; sRound(t, 13, 342, 294, 68, 8); t.stroke();
         // cornucopia spilling fruit
         t.save();
         const g = t.createLinearGradient(262, 370, 318, 410); g.addColorStop(0, "#e0b060"); g.addColorStop(1, "#8a5a20");
@@ -11789,15 +11789,15 @@ window.CSTSlots = (() => {
         t.fillStyle = "#d42b3a"; for (const [x, y] of [[157, 17], [163, 17], [160, 12]]) { t.beginPath(); t.arc(x, y, 3, 0, 7); t.fill() }
       },
       plateShape(t) {
-        t.beginPath(); t.moveTo(44, 342); t.lineTo(296, 342); t.lineTo(296, 410); t.lineTo(44, 410); t.lineTo(24, 390); t.lineTo(24, 362); t.closePath()
+        t.beginPath(); t.moveTo(35, 342); t.lineTo(305, 342); t.lineTo(305, 410); t.lineTo(35, 410); t.lineTo(15, 390); t.lineTo(15, 362); t.closePath()
       },
       plateDeco(t) {
         t.strokeStyle = "#c9a24a"; t.lineWidth = 1.5; t.setLineDash([3, 3]); t.beginPath(); t.moveTo(48, 346); t.lineTo(292, 346); t.lineTo(292, 406); t.lineTo(48, 406); t.lineTo(30, 388); t.lineTo(30, 364); t.closePath(); t.stroke(); t.setLineDash([]);
         t.fillStyle = "#0b2a24"; t.beginPath(); t.arc(38, 376, 4, 0, 7); t.fill();
         t.strokeStyle = "#d42b3a"; t.lineWidth = 2; t.beginPath(); t.moveTo(38, 376); t.quadraticCurveTo(18, 360, 8, 372); t.stroke();
         // ribbon over the corner
-        t.save(); t.beginPath(); t.rect(22, 340, 276, 72); t.clip();
-        t.fillStyle = "#d42b3a"; t.beginPath(); t.moveTo(262, 342); t.lineTo(276, 342); t.lineTo(298, 364); t.lineTo(298, 378); t.closePath(); t.fill();
+        t.save(); t.beginPath(); t.rect(13, 340, 294, 72); t.clip();
+        t.fillStyle = "#d42b3a"; t.beginPath(); t.moveTo(262, 342); t.lineTo(276, 342); t.lineTo(307, 364); t.lineTo(307, 378); t.closePath(); t.fill();
         t.restore();
         t.fillStyle = "#d42b3a";
         for (const a of [-.9, 2.3]) { t.beginPath(); t.ellipse(284 + Math.cos(a) * 8, 356 + Math.sin(a) * 8, 9, 5, a, 0, 7); t.fill() }
@@ -12175,7 +12175,7 @@ window.CSTSlots = (() => {
     const hol = HOLIDAYS[seasonIdx(c.season)], D = SEASON_DESIGNS[hol.key];
     const ins = seasonInsertOf[c.insert], chase = !!(ins && ins.tier === 1);
     const rnd = seasonRng(String(c.id || "") + c.season), brand = c.brand || "topline";
-    const F = { x: 22, y: 64, w: 276, h: 272 }, I = ins && INSERT_DESIGNS[c.insert];
+    const F = { x: 13, y: 60, w: 294, h: 278 }, I = ins && INSERT_DESIGNS[c.insert];
     t.save();
     t.scale(w / 320, h / 420);
     D.bg(t, seasonRng(hol.key + "bg"), chase);
@@ -12210,12 +12210,12 @@ window.CSTSlots = (() => {
     D.top(t, F, hol, brand, c, chase);
     // brand and series in the top corners
     t.save();
-    for (const [txt, x, al] of [[B.brands[brand].name.toUpperCase(), 22, "left"], ["SERIES " + ((c.seasonEd || 0) + 1), 298, "right"]]) {
+    for (const [txt, x, al] of [[B.brands[brand].name.toUpperCase(), 13, "left"], ["SERIES " + ((c.seasonEd || 0) + 1), 307, "right"]]) {
       t.font = "900 8px system-ui";
       const tw = Math.min(90, t.measureText(txt).width) + 10;
       t.fillStyle = "rgba(0,0,0,.55)";
-      sRound(t, al === "left" ? x - 4 : x - tw + 4, 46, tw, 13, 6); t.fill();
-      sText(t, txt, x + (al === "left" ? 1 : -1), 55.5, "900 8px system-ui", chase ? "#ffe9a3" : "#fff", 86, al)
+      sRound(t, al === "left" ? x - 4 : x - tw + 4, 43, tw, 13, 6); t.fill();
+      sText(t, txt, x + (al === "left" ? 1 : -1), 52.5, "900 8px system-ui", chase ? "#ffe9a3" : "#fff", 86, al)
     }
     t.restore();
     da(t, F, c, p, team, brand);
@@ -12241,7 +12241,7 @@ window.CSTSlots = (() => {
     sText(t, P.labelText, 160, 358, P.font.replace(/\d+px/, "11px"), P.label, 200);
     sText(t, Lo(p), 160, 378, "bold 18px system-ui", P.name, 200);
     sText(t, team.short + "  •  " + (p.position || p.sport), 160, 393, "12px system-ui", P.sub, 190);
-    J0(t, c, 26, 406, 268, P.sub);
+    J0(t, c, 17, 406, 286, P.sub);
     seasonSeal(t, hol, c, p, chase, F);
     if (chase) { t.strokeStyle = sGold(t, 0, 0, 320, 420); t.lineWidth = 4; t.strokeRect(2, 2, 316, 416) }
     t.restore()
