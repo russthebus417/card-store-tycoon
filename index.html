@@ -672,7 +672,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.14-r326</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.14-r327</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -42198,18 +42198,21 @@ void main() {
       return w.dayClosed ? un() : un() + 1
     }
 
-    // r263: after the shop closes the clock keeps running through the night (8 PM to 4 AM), for late games.
-    const NIGHT_MAX263 = 8 / 12;
+    // r263: after the shop closes the clock keeps running through the night, for late games.
+    // r327: one clock for everything. The night runs 8 PM to 8 AM (was to 4 AM), and at 8 AM the next day opens by
+    // itself wherever you are (dawn327); sleeping at home just skips ahead to that morning.
+    const NIGHT_MAX263 = 1;
     function nightT263() {
       const n = w && (w.dayClosed || w.storeClosing) && w.night263 ? w.night263.acc : 0;
       return Math.min(NIGHT_MAX263, n / (Nt().daySeconds || 120));
     }
     function nightTick263(dt) {
-      if (!w || !(w.dayClosed || w.storeClosing) || ia() < 1) return;
+      if (!w || !(w.dayClosed || w.storeClosing)) return;
+      if (ia() < 1) { Gu(dt, true); return; }   // r327: closed early: the clock still runs on to 8 PM first
       if (!w.night263 || typeof w.night263.acc !== "number") w.night263 = { acc: 0 };
       w.night263.acc = Math.min(NIGHT_MAX263 * (Nt().daySeconds || 120), w.night263.acc + dt);
     }
-    // Clock position: 0 = 8 AM, 1 = 8 PM, up to 1.67 = 4 AM.
+    // Clock position: 0 = 8 AM, 1 = 8 PM, up to 2 = 8 AM the next morning (r327; was 1.67 = 4 AM).
     function clockT263() { return ia() + nightT263() }
 
     function yg() {
@@ -46157,7 +46160,7 @@ void main() {
       w.dayStats.walkouts = (w.dayStats.walkouts || 0) + le.takeLineWalkouts()
     }
 
-    function Lf() {
+    function Lf(quiet) {
       const alreadyClosed = w.dayClosed;
       if (!alreadyClosed) {
         if (!w.storeClosing) {
@@ -46187,7 +46190,7 @@ void main() {
         s = Uo(4, $t) || [],
         r = "<h2>End of Day " + e + "</h2>";
       r +=
-        '<p class="hint">The shop is closed for the night. Store lights are on. Tap below to open tomorrow.</p>',
+        '<p class="hint">The shop is closed for the night. The next day opens by itself at 8 AM, or sleep at home to skip ahead to the morning.</p>',
         r += '<div class="eod-grid">', r += "<div><span class='muted'>Sales</span><strong>" + (n.sales || 0) +
         "</strong></div>", r += "<div><span class='muted'>Revenue</span><strong>" + Pe(n.revenue || 0) +
         "</strong></div>", r += "<div><span class='muted'>Profit</span><strong class='" + ((n.profit || 0) >= 0 ?
@@ -46206,14 +46209,17 @@ void main() {
           }), r += "</ul>"), i && (r += '<p>Weekly rent charged: <strong class="profit-down">' + Pe(i.amt) +
           "</strong>" + (i.broke ? " \u2014 cash went negative, but the shop stays open." : ".") + "</p>"), r +=
         '<p class="hint">Next rent ' + Pe(Au()) + " in " + bf() + " days.</p>", r +=
-        '<button class="primary" id="btnStartDay">Start Day ' + (e + 1) + "</button>", z("eodSheet").innerHTML =
+        (commute84 ? '<button class="primary" id="btnStayOut">OK</button>' :
+          '<button class="primary" id="btnStartDay">Head home</button><button id="btnStayOut" style="margin-top:8px">Stay a while</button>'), z("eodSheet").innerHTML =
         r;
-      let a = z("btnStartDay");
+      let a = z("btnStartDay"), stay = z("btnStayOut");
       a && (a.onclick = () => {
         ct(z("eodOverlay"), !1);
-        window.cstAudio && window.cstAudio.effect("rooster");
         drive83(true)
-      }), ct(z("eodOverlay"), !0), Rf(), le.setTimeOfDay && le.setTimeOfDay(1, !0), Rt()
+      });
+      stay && (stay.onclick = () => ct(z("eodOverlay"), !1));
+      if (quiet === true || inWilds327()) { Rf(); Rt(); return }
+      ct(z("eodOverlay"), !0), Rf(), le.setTimeOfDay && le.setTimeOfDay(1, !0), Rt()
     }
     // r287: nine homes of different sizes and builds (was four), more cars, home upgrades and car customizing.
     // homes82 entry: [name, price, display spaces, wall colour, width, depth, style, traffic bonus]
@@ -47388,7 +47394,7 @@ void main() {
         return "";
       }
       if (Math.hypot(p.x - 7, p.z + 52) < 3.4 && p.x < 8.2) return "Convention hall";
-      if (Math.hypot(p.x + 14 + l.width / 2 - 1.4, p.z + 150 + l.depth / 2 - 1.5) < 2.1) return "Sleep · End day";
+      if (Math.hypot(p.x + 14 + l.width / 2 - 1.4, p.z + 150 + l.depth / 2 - 1.5) < 2.1) return "Sleep until morning";
       if (Math.hypot(p.x - l.deskX, p.z - l.deskZ) < 2.5) return "Home computer";
       for (const sp of l.spots287 || []) if (Math.hypot(p.x - sp.x, p.z - sp.z) < sp.r) return sp.label;
       if (Math.hypot(p.x - l.booksX,p.z - l.booksZ) < 1.8) return "Read books";
@@ -47419,6 +47425,7 @@ void main() {
         mint: (print, finish) => mintWildboundCopy(print, finish),
         cardImage: (card, width, height) => Ji(card, width, height),
         day: () => If(),
+        clockT: () => Math.max(0, clockT263()),   // r327: the Wilds read the shop's clock
         getCommute: () => commute84,
         setCommute: value => { commute84 = value },
         driving: () => driving84,
@@ -48054,14 +48061,10 @@ void main() {
         openConventionBattle(label.slice(9));
         return true
       }
-      if (label === "Sleep · End day") {
-        if (!w.dayClosed) Lf();
-        if (!w.dayClosed) {
-          Ue("The shop is still closing. Wait for the last customer to leave.");
-          return true
-        }
-        Ug();
-        df();
+      if (label === "Sleep until morning") {
+        // r327: sleeping skips ahead to 8 AM tomorrow (the shop closes for today if it was still open).
+        if (!sleep327()) Ue("You can't sleep just yet.");
+        else window.cstAudio && window.cstAudio.effect("rooster");
         return true
       }
       if (label === "Home computer") {
@@ -49890,7 +49893,7 @@ void main() {
       customerButton(box, "Back home", backHome84)
     }
 
-    function Ug() {
+    function Ug(stay) {
       if (w.storeClosing) return;
       le.setCustomerEntryClosed(false);
       dailyItems().forEach(a => {
@@ -49906,8 +49909,73 @@ void main() {
         .setTimeOfDay(0, !1), Rt();
       if (staffCount() && staffMood() < 35) setTimeout(() => Ue("Your staff are " + staffMoodLabel().toLowerCase() + ". A bonus in Upgrades › Employees will help."), 2500);
       homeMorning287();
-      morning82()
+      if (!stay) morning82()
     }
+    // r327: the shared clock. In the Wilds it runs a little slower (WILDS_RATE327) and keeps going in battles and
+    // Wilds menus (like the old Wilds clock did). Time in the Wilds while the shop is open counts as away time:
+    // your staff sell with the offline rules (awaySales219), paid when you leave or when the shop closes.
+    const WILDS_RATE327 = .7;
+    let wildsAway327 = 0, wasWilds327 = false, lightAt327 = 0;
+    const inWilds327 = () => { try { return !!window.WildsQuest?.inside?.(); } catch (e) { return false; } };
+    function wildsAwayFlush327(quiet) {
+      const ms = wildsAway327;
+      wildsAway327 = 0;
+      if (ms < 30 * 6e4 || w.dayClosed) return null;
+      if (!quiet) return window.__cstWildsAway280 ? window.__cstWildsAway280(ms) : null;
+      const sold = awaySales219(ms);
+      if (sold) { df(); Et(); }
+      return sold;
+    }
+    // Move the clock while you're away from the shop (town, home, road, venues, the Wilds).
+    function awayClock327(dt) {
+      if (!w.dayClosed && !w.storeClosing) {
+        if (Gu(dt, true)) {
+          if (inWilds327()) closeInWilds327();
+          else Lf();
+        }
+      } else nightTick263(dt);
+    }
+    // 8 PM while you're in the Wilds: the shop closes on its own, with a toast instead of the end-of-day sheet.
+    function closeInWilds327() {
+      const sold = wildsAwayFlush327(true);
+      le.forceClearCustomers && le.forceClearCustomers();
+      Lf(true);
+      const n = w.dayStats || {};
+      Ue("🌙 8 PM: the shop closed for the night. Day " + un() + ": " + (n.sales || 0) + " sales, " + ((n.profit || 0) >= 0 ? "+" : "") + Pe(n.profit || 0) + " profit" + (sold ? " (staff sold " + sold.count + " while you were out)" : "") + ".");
+    }
+    // 8 AM: the next day opens by itself, wherever you are.
+    function dawn327() {
+      if (!w || !(w.dayClosed || w.storeClosing) || !w.night263 || w.night263.acc < NIGHT_MAX263 * (Nt().daySeconds || 120)) return;
+      if (w.storeClosing) { le.forceClearCustomers && le.forceClearCustomers(); Lf(true); }
+      if (!w.dayClosed) return;
+      const atShop = !commute84;
+      ct(z("eodOverlay"), !1);
+      Ug(true);
+      if (commute84 && !inWilds327()) le.setTimeOfDay && le.setTimeOfDay(0, !1);
+      Ue("☀️ 8 AM: Day " + If() + " has begun." + (atShop ? " The shop is open." : " The shop is open; head over when you're ready."));
+      df();
+    }
+    // Sleeping just skips ahead: the rest of today (the shop closes), the night, then you wake up at 8 AM.
+    function sleep327() {
+      if (!w.dayClosed) {
+        if (!w.storeClosing && he) he.dayAcc = Nt().daySeconds || 120;
+        le.forceClearCustomers && le.forceClearCustomers();
+        Lf(true);
+      }
+      if (!w.dayClosed) return false;
+      ct(z("eodOverlay"), !1);
+      Ug();
+      df();
+      return true;
+    }
+    window.__cstClock327 = () => ({ commute: commute84, t: clockT263(), day: If(), closed: !!w.dayClosed, closing: !!w.storeClosing, wilds: inWilds327(), away: wildsAway327 });
+    window.__cstClockSet327 = t => {   // debug: jump the clock to position t (0 = 8 AM, 1 = 8 PM, 2 = next 8 AM)
+      const D = Nt().daySeconds || 120;
+      if (t < 1) { he.dayAcc = t * D; return; }
+      he.dayAcc = D;
+      if (!w.dayClosed && !w.storeClosing) { le.forceClearCustomers && le.forceClearCustomers(); Lf(true); }
+      w.night263 = { acc: Math.min(1, t - 1) * D };
+    };
     var ig = performance.now();
     Sf(B.firstCustomerDelay);
     let speed73 = 1;
@@ -49923,11 +49991,23 @@ void main() {
       // r315: time never stops in the Rally Room sports bar: the clock keeps running while you're there, even with
       // a menu or a TV open (and the day clock runs there too, though you're away from the shop).
       // r316: the betting kiosk is the exception: while it's open, time stops (it's in paused()).
-      const bar315 = !titleActive && !manualPause && !window.__cstHoldupAsk299 && !window.Sportsbook?.kioskOpen?.() && !!window.__cstTvSpot303 && window.__cstTvSpot303() === "bar";
-      if (bar315 && commute84 && !w.dayClosed && !w.storeClosing && Gu(e, true)) Lf();
+      const live327 = !titleActive && !manualPause && !window.__cstHoldupAsk299 && !window.Sportsbook?.kioskOpen?.();
+      const bar315 = live327 && !!window.__cstTvSpot303 && window.__cstTvSpot303() === "bar";
+      // r327: one clock everywhere. Away from the shop it keeps running (a little slower in the Wilds, and there
+      // through battles and Wilds menus too); at the shop it runs below as before. 8 AM opens the next day.
+      const wilds327 = commute84 && inWilds327();
+      if (wasWilds327 && !wilds327) wildsAwayFlush327(false);
+      wasWilds327 = wilds327;
+      if (commute84 && live327 && (wilds327 || bar315 || !paused())) {
+        const dt = wilds327 ? e * WILDS_RATE327 : e;
+        if (wilds327 && !w.dayClosed && !w.storeClosing) wildsAway327 += dt / (Nt().daySeconds || 120) * 432e5;
+        awayClock327(dt);
+        if (!wilds327 && t - lightAt327 > 1000) { lightAt327 = t; le.setTimeOfDay && le.setTimeOfDay(ia(), !!(w.dayClosed || w.storeClosing)); }
+        if (t - (Og.barHud315 || 0) > 500) { Og.barHud315 = t; Rf(); }
+      }
+      if (live327) dawn327();
       if (paused()) {
         if (bar315) {
-          nightTick263(e);
           try { window.Sportsbook?.frame(); } catch (err) { console.warn(err); }
           if (t - (Og.barHud315 || 0) > 500) { Og.barHud315 = t; Rf(); }
         }
@@ -49948,10 +50028,8 @@ void main() {
         // Anyone still inside 25 s after closing (stuck on scenery, waiting on a prompt that never came) is sent home.
         if (closingWait219 > 25) le.forceClearCustomers();
       } else closingWait219 = 0;
-      // r303: the night clock follows the day clock's rule: it only runs while you're at the shop (it used to keep
-      // running at home, on the road and in the Wilds, so nights seemed to race by). r304: it also keeps going where
-      // there are TVs (home with the TV and couch, the casino, the Rally Room), so late games play out there.
-      if (!commute84 || (window.__cstTvSpot303 && window.__cstTvSpot303())) nightTick263(e);
+      // r327: at the shop the night clock runs here; away from the shop awayClock327 (above) moves the clock.
+      if (!commute84) nightTick263(e);
       if (commute84) {
         le.tick(e / speed73, Sg, !w.storeClosing);
         if (w.storeClosing) Lf();
@@ -60615,7 +60693,7 @@ void main() {
   }
 
   // --- Weather and time of day (r234) -------------------------------------------------
-  // Time follows the Wilds' own clock (r280, see timeNow): day, a golden evening from 5 PM, night 8 PM-5 AM. Weather is rolled per region (the town and the three areas south of it) twice a day:
+  // Time follows the shop's clock (r327, see timeNow): day, a golden evening from 5 PM, night 8 PM-5 AM. Weather is rolled per region (the town and the three areas south of it) twice a day:
   // once for the morning and once for the afternoon and night, so every keeper sees the same forecast.
   const WEATHER = {
     clear: { name: "Clear", icon: "☀️", night: "🌙" },
@@ -60636,33 +60714,23 @@ void main() {
   const RAIN_ONLY = new Set([16, 57, 59]);
   const MIST_ONLY = new Set([74, 139]);
   const WEATHER_BOOST = { rain: { Tide: 2.5, Gale: 1.3 }, mist: { Dusk: 2, Tide: 1.3 }, ash: { Ember: 2 }, dust: { Stone: 2 }, wind: { Gale: 2 }, snow: { Gale: 1.5, Tide: 1.3 } };
-  // r280: the Wilds keep their own 24-hour clock (q.wclock, hours since the first visit, starting 9 AM). It only runs
-  // while you're in the Wilds: one Wilds day is 72 real minutes (WILDS_DAY_MIN). Night 8 PM-5 AM, evening 5-8 PM.
-  const WILDS_DAY_MIN = 72;
-  const wclock = () => { const q = B && S(); return q && typeof q.wclock === "number" ? q.wclock : 9; };
-  const wildsDay = () => Math.floor(wclock() / 24);
+  // r327: the Wilds run on the shop's clock (bridge clockT: 0 = 8 AM, 1 = 8 PM, 2 = 8 AM next day), a little slower
+  // while you're out here (WILDS_RATE327 in the main script). The Wilds day is the shop day (B.day()), which turns
+  // over at 8 AM. Night 8 PM-5 AM, evening 5-8 PM. (r280-r326 kept a separate clock, q.wclock, now unused.)
+  const hourNow = () => { const t = B && B.clockT ? B.clockT() : .08; return (8 + 12 * t) % 24; };
+  const wildsDay = () => B ? B.day() : 0;
   function timeNow() {
-    const h = ((wclock() % 24) + 24) % 24;
+    const h = hourNow();
     return { h, t: ((h - 8 + 24) % 24) / 12, phase: h >= 20 || h < 5 ? "night" : h >= 17 ? "evening" : "day" };
   }
   function clockText() {
     const h = timeNow().h, hh = Math.floor(h), mm = Math.floor((h - hh) * 60 / 10) * 10;
     return (hh % 12 || 12) + ":" + String(mm).padStart(2, "0") + (hh < 12 ? " AM" : " PM");
   }
-  // Runs once a second while you're in the Wilds and the page is showing: moves the clock and counts the time
-  // you've been away from the shop (paid out like offline time when you leave, see awayCredit).
-  setInterval(() => {
-    if (!B || !world || !world.wildsMode || document.visibilityState !== "visible") return;
-    const q = S();
-    if (typeof q.wclock !== "number") q.wclock = 9;
-    q.wclock += 24 / (WILDS_DAY_MIN * 60);
-    q.awayMs = (q.awayMs || 0) + 1000;
-  }, 1000);
+  // r327: staff sales for time spent out here are worked out by the main script now (wildsAwayFlush327).
   function awayCredit() {
-    const q = S(), ms = q.awayMs || 0;
-    if (ms < 30 * 60 * 1000) return; // under half an hour carries over to the next trip
-    q.awayMs = 0;
-    try { window.__cstWildsAway280 && window.__cstWildsAway280(ms); } catch (e) {}
+    const q = S();
+    if (q && q.awayMs) q.awayMs = 0;
   }
   const isNight = () => timeNow().phase === "night";
   function weatherFor(family, half, day = wildsDay()) {
@@ -64303,7 +64371,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
         const am = WEATHER[weatherFor(t.family, 0)], pm = WEATHER[weatherFor(t.family, 1)];
         box.append(el("span", "", t.name + (t.final ? "" : " & routes") + ": " + am.icon + " " + am.name + " → " + (pm === WEATHER.clear ? "🌙" : pm.icon) + " " + pm.name + " later"));
       });
-      box.append(el("small", "", "Wilds time: " + clockText() + ". The Wilds keep their own clock (a day lasts " + WILDS_DAY_MIN + " real minutes); night runs 8 PM to 5 AM. Some creatures only come out at night, in the rain or in the mist."));
+      box.append(el("small", "", "Time: " + clockText() + ". The Wilds share the shop's clock, running a little slower out here; night runs 8 PM to 5 AM, and a new day starts at 8 AM. Some creatures only come out at night, in the rain or in the mist."));
       h.body.append(box);
     }
     // Side roads you know about: open, or what they still need.
@@ -69952,7 +70020,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
         "And knock on doors in town! Residents give tips, trade, and sometimes need help finding someone or something.",
         "Keep an eye on the tree lines, too. Gaps lead to hidden places: hollows with rare creatures, old ruins, secret pools, dens and overlooks."]);
       else if (topic === "story") await talk(npc.name, storySoFar());
-      else if (topic === "weather") await talk(npc.name, ["The Wilds keep their own clock. A full day out here passes in about " + WILDS_DAY_MIN + " minutes of yours, and the shop's clock waits while you're away. Evening glows gold from five, and night runs from eight until five in the morning.",
+      else if (topic === "weather") await talk(npc.name, ["Out here we keep the same clock as your shop, though time runs a little slower in the Wilds. Your shop stays open while you're away and your staff mind the counter; it closes at eight in the evening, and a new day starts at eight in the morning. Evening glows gold from five, and night runs from eight until five in the morning.",
         "Each region has its own weather, and it can change at midday: rain in the grove and on the coast, ash over the caldera, dust in the hills, wind on the meadows, mist in the fen, snow on the summit.",
         "Weather brings out matching creatures. Rain draws Tide types, ash draws Ember, dust draws Stone, wind draws Gale and mist draws Dusk. At night, Dusk creatures are everywhere.",
         "A few creatures only show themselves at night, in the rain or in the mist. Check Keeper › Map for today's forecast."]);
@@ -73959,6 +74027,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     attach, frame, label, action, where: whereNow, resume: resumeAt, guide: chapter => B && guideMenu(chapter),
     music: BSFX,
     busy: () => !!B && busy(),
+    inside: () => !!B && !!world.wildsMode,   // r327: the main script's clock runs slower while you're in the Wilds
     quality: card => { const info = W().dna(card); return info ? quality(info) : null; },
     get state() { return B ? S() : null; },
     areas: AREAS,
