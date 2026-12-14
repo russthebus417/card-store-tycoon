@@ -313,6 +313,13 @@ The owner asked for the Wilds to feel less linear and more like an adventure ("i
   - **Mission "The False Light"** (`MISSIONS.saltmere`, giver Harbourmaster Nell, steps `sm_log` find the wreck log on Route 23, `sm_combers` beat the three beachcombers, `sm_lamp` 4 Sunberries, `sm_dive` show a Tide creature Lv 32+, `sm_jack` boss Wrecker Salt-Jack on Route 26, Dusk/Tide, 6 creatures Lv 40–43): someone paid in Stillhand coin lights a false light to wreck ships for their Wellstone.
   - Adding the road reserved a gate spot in Tidewater, so its buildings shifted a little. Debug: `debug.tideLow`, `debug.isleSpots()`, `debug.areaInfo(key)`.
 
+#### Where to go next (r323)
+
+The owner found the story didn't say where to go next (e.g. back to Mossgate for the Thornwick road after the Tide sigil). Code: the "r323" block before `questsTab` in wilds-quest.
+- `waitingList()` lists what's open but not done: side roads whose lock is open and whose town you haven't visited (from a town you've visited; directions from `roadDirections`, plus "Someone there needs help" / the trial or tower / Thornwick's bike shop), Dr. Penhallow (first talk after a sigil, or a report ready), field-power trails you can clear on reachable areas (`areaReachable`; says if you need a creature of that type or night), sealed caches your sigils open, where Sable waits, and the next Old Power once the letter has come. Items are `{ key, text, town }`.
+- Shown as "Waiting for you" under the main mission in Keeper › Missions (`waitingBox`), in Warden Ilse's "Where should I go next?" (first 4), and after a first Warden win and the first Crownmorrow win as "Opened up: …" lines (`openedSince(before)`, leaving out powers and the rival, which are announced already).
+- Arriving in a town with something waiting there gives one 📍 toast per item, once (`townNudge`, `q.flags["nudge:" + key]`).
+
 #### Keeper's Field Guide (r253)
 
 Code: the "Keeper's Field Guide" block before `keeperMenu` in wilds-quest.

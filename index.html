@@ -672,7 +672,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.13-r322</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.14-r323</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -67266,6 +67266,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     if (area.kind === "town") {
       if (!q.visited.includes(area.key)) { q.visited.push(area.key); save(); }
       if (area.side) queueTip("sidetown"); else if (area.index > 0) queueTip("town");
+      townNudge(area);
       const town = area.town;
       banner(town.name, (town.side ? (town.side.dir < 0 ? "West" : "East") + " of " + roadFromName(town.side) + " · " + (town.mission ? "Town mission: " + MISSIONS[town.mission].title : TRIALS[town.trial || town.key]?.name || "") : town.final ? "The Aurora shrine" : town.family + " Well · " + town.warden.name) + " · " + weatherLabel(area.family));
     } else {
@@ -69567,6 +69568,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
       const lines = [w.lose];
       const opened = [];
       questTick("trainer");
+      const before323 = first ? waitingList() : null;
       if (first) {
         q.sigils.push(idx);
         rankXp(300, "sigil");
@@ -69584,6 +69586,8 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
           ...(q.sigils.length === 1 ? ["A word of warning, keeper: from now on, if your whole team faints, you'll drop some of your money: a tenth of your Wellcoins and a little of your shop cash. A Binding Charm keeps it safe."] : []),
           idx < 5 ? "The way south is open. The " + TOWNS[idx + 1].family + " Well waits in " + TOWNS[idx + 1].name + "." :
             "That's all six sigils. The Aurora Summit is open, south past the Lantern Marsh and the Mirrorfen.");
+        const opened = openedSince(before323);
+        if (opened.length) lines.push(...opened, "Keeper › Missions lists everything that's waiting for you.");
       } else {
         q.rematch[town.key] = today;
         const rare = Math.random() < LEADER_REMATCH_RARE;
@@ -69629,6 +69633,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     if (res.outcome === "win") {
       q.rematch.crown = today;
       if (!q.flags.crown) {
+        const before323 = waitingList();
         q.flags.crown = true;
         rankXp(800, "crown");
         grantPacks(RARE_PACK, 1);
@@ -69639,6 +69644,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
         await talk("", ["The light settles into a Crown print.", "You also earned " + money(1000) + " Wellcoins" + (sc ? " (and " + sc + " sent home to the shop)" : "") + " and a Wellspring Rare Pack.",
           "Crownmorrow will return to the shrine each day. Your creatures can now reach Lv 60, and the Rift Gate beside the shrine has opened.", "Every Warden now takes Silver circuit challenges. Each circuit win raises the level cap, all the way to Lv " + MAX_LV + "."]);
         await offerOpen([[RARE_PACK, 1]]);
+        { const op = openedSince(before323); if (op.length) await talk("", op); }
         await oldPowersIntro(true);
       } else {
         const rare = Math.random() < LEADER_REMATCH_RARE;
@@ -69682,6 +69688,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
         ["Your next challenge is the " + TOWNS[next].family + " Well in " + TOWNS[next].name + ".",
           ...(TRIALS[TOWNS[next].key] && !trialDone(TOWNS[next].key) ? ["Warden " + TOWNS[next].warden.name.replace(/^Warden /, "") + " only battles keepers who've cleared the " + TRIALS[TOWNS[next].key].name + " " + trialWhere(TOWNS[next].key) + " first." + (TRIALS[TOWNS[next].key].pass ? " It's a ship, so you'll need a boarding pass from Ferryman Osk on Route 2." : "")] : []),
           "Every town has a Ranger Lodge with three daily quests, and a Training Hall where a coach will train your creatures for a fee."]);
+      if (topic === "next") { const wl = waitingList(); if (wl.length) await talk(npc.name, ["Besides that, a few things are waiting for you:", ...wl.slice(0, 4).map(x => x.text)]); }
       else if (topic === "types") {
         const chart = ["Grove", "Ember", "Tide", "Stone", "Gale", "Dusk"].map(a => {
           const strong = ["Grove", "Ember", "Tide", "Stone", "Gale", "Dusk"].filter(d => W().typeMultiplier(a, d) > 1);
@@ -70814,6 +70821,78 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
     });
   }
 
+  // r323: what's opened up and still waiting for you, so the story sends you back to places that changed
+  // (the owner: after the Tide sigil nothing said to go back to Mossgate for the Thornwick road).
+  // Each item: { key, text, town } (town: where it starts, for the arrival nudge).
+  function roadDirections(road) {
+    if (road.boat) return "Captain Wren on " + TOWNS[road.from].name + "'s west quay will sail you over";
+    const side = road.dir < 0 ? "west" : "east";
+    return road.fromArea ? "take the trail " + side + " off " + roadFromName(road) : "take the trail " + side + " out of " + roadFromName(road);
+  }
+  function areaReachable(area) {
+    const q = S();
+    if (area.side) return sideOpen(area.side) && q.visited.includes(area.side.town.key);
+    if (area.kind === "town") return q.visited.includes(area.key);
+    return (area.index === 0 && (area.leg || 0) <= 1) || q.sigils.includes(area.index);
+  }
+  function waitingList() {
+    const q = S(), out = [];
+    if (!q.flags.started) return out;
+    // Roads that have opened but you haven't been down yet.
+    SIDE_ROADS.forEach(road => {
+      if (q.visited.includes(road.town.key) || !sideOpen(road)) return;
+      const from = TOWNS[road.from];
+      if (!from || !q.visited.includes(from.key)) return;
+      out.push({ key: "road:" + road.key, town: from.key,
+        text: "The road to " + road.town.name + " is open: " + roadDirections(road) + "." + (road.town.mission ? " Someone there needs help." : TRIALS[road.town.key] ? " The " + TRIALS[road.town.key].name + " stands there." : "") + (road.town.key === "thornwick" && !q.bike ? " Spokewright Cycles there sells bikes." : "") });
+    });
+    // Dr. Penhallow and the Ancients.
+    if (q.sigils.length && !q.flags["anc:met"]) out.push({ key: "scholar:met", town: TOWNS[0].key, text: "Dr. Ossia Penhallow, across from Warden Ilse at the Mossgate gate, wants a word about the fossils waking up." });
+    else if (q.flags["anc:met"] && scholarReady()) out.push({ key: "scholar:" + ancientStep(), town: TOWNS[0].key, text: "Dr. Penhallow at the Mossgate gate is ready for your next Ancients report." });
+    // Field powers: trails you can clear now on places you can reach.
+    POWERS.forEach((pw, i) => {
+      if (!powerKnown(pw)) return;
+      const left = AREAS.filter(a => a.kind === "route" && powerFor(a) === i && !q.flags["pw:" + a.key] && areaReachable(a));
+      if (!left.length) return;
+      const names = left.slice(0, 3).map(a => a.name.replace(/^Route \d+ · /, "")).join(", ") + (left.length > 3 ? " and " + (left.length - 3) + " more" : "");
+      out.push({ key: "pw:" + i, town: null, text: pw.name + " (" + pw.label.toLowerCase() + "): " + left.length + " trail" + (left.length > 1 ? "s" : "") + " to clear, at " + names + "." +
+        (powerHelper(pw) ? "" : " You'll need a " + pw.fam + " creature on your team.") + (pw.night ? " It only works at night." : "") });
+    });
+    // Sealed caches your sigils can open now.
+    const caches = AREAS.filter(a => !a.side && a.kind === "route" && a.route.feat?.cache && q.sigils.includes(a.route.feat.cache - 1) && !q.flags["cache:" + a.key + "-cache0"] && areaReachable(a));
+    if (caches.length) out.push({ key: "cache", town: null, text: "Sealed cache" + (caches.length > 1 ? "s" : "") + " your sigils can open: " + caches.map(a => a.name.replace(/^Route \d+ · /, "")).join(", ") + "." });
+    // The rival.
+    const rc = rivalCurrent();
+    if (rc >= 0) { const a = AREAS.find(x => x.key === RIVAL_MEETS[rc].area); if (a) out.push({ key: "rival:" + rc, town: null, text: RIVAL + " is waiting for you on " + a.name + "." }); }
+    // The Old Powers, once the letter has come.
+    if (q.flags["story:arrive:7"] && !q.flags["story:gods"]) {
+      const gi = OLD_POWERS.findIndex((g, i) => !q.flags["god:" + i]);
+      if (gi >= 0) out.push({ key: "god:" + gi, town: TOWNS[gi].key, text: "The Old Powers: " + godsBeaten() + " of 6 woken. Ask " + TOWNS[gi].warden.name + " in " + TOWNS[gi].name + " to take you down to " + OLD_POWERS[gi].name + "." });
+    }
+    return out;
+  }
+  // Lines for what a win just opened (items that weren't waiting before; field powers are already announced).
+  function openedSince(before) {
+    const had = new Set(before.map(x => x.key));
+    return waitingList().filter(x => !had.has(x.key) && !x.key.startsWith("pw:") && !x.key.startsWith("rival:")).map(x => "Opened up: " + x.text);
+  }
+  // Arriving in a town with something new waiting there: one nudge per thing.
+  function townNudge(area) {
+    const q = S();
+    const hit = waitingList().find(x => x.town === area.key && !q.flags["nudge:" + x.key]);
+    if (!hit) return;
+    q.flags["nudge:" + hit.key] = true;
+    setTimeout(() => B.toast("📍 " + hit.text), 2600);
+  }
+  function waitingBox(h) {
+    const list = waitingList();
+    if (!list.length) return;
+    const box = el("div", "wq-mission");
+    box.append(el("b", "", "Waiting for you"));
+    list.forEach(x => box.append(el("div", "wq-step", "📍 " + x.text)));
+    h.body.append(box);
+  }
+
   // Mission log: the main goal with its steps, sigils, side quests (active and finished) and today's Ranger quests.
   function questsTab(h, show) {
     const q = S();
@@ -70851,6 +70930,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset { 
       }
     }
     h.body.append(box);
+    waitingBox(h);
     storyLog(h);
     // r268: favours for people inside the trials you've been into.
     {
