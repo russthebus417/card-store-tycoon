@@ -672,7 +672,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.14-r336</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.14-r337</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -41386,6 +41386,7 @@ void main() {
       return true;
     }
     let slotCache270 = null;
+    let loftQuota337 = 0;
     function placeSlots270(plan, nat, t, floorStaff) {
       const S = w.slots270 && typeof w.slots270 === "object" ? w.slots270 : (w.slots270 = {});
       const byId = new Map(t.map(c => [c.id, c])), used = new Set(), res = {};
@@ -41422,19 +41423,48 @@ void main() {
         for (let i = 0; i < arr.length; i++) if (arr[i] === -1) arr[i] = null;
       };
       for (const [k, arr] of Object.entries(res)) fill(k, arr, nat[k] || []);
+      // r337: the loft keeps its fair share of the stock (its share of all the slots), so shoppers have a reason to go
+      // up even when everything would fit downstairs. It takes the cheapest singles: first from the back, then off the
+      // downstairs shelves (never the cases).
+      const lk337 = Object.keys(res).filter(isLoft319);
+      loftQuota337 = 0;
+      if (lk337.length) {
+        const loftN = lk337.reduce((s, k) => s + res[k].length, 0), allN = Object.values(res).reduce((s, a) => s + a.length, 0);
+        const fits = t.filter(c => slotFits270(lk337[0], c)).length;
+        loftQuota337 = Math.min(loftN, Math.floor(.7 * fits * loftN / Math.max(1, allN)));
+        let have = lk337.reduce((s, k) => s + res[k].filter(x => x).length, 0);
+        if (have < loftQuota337) {
+          const cheap = t.slice().sort((a, b) => wt(a) - wt(b));
+          const onShelf = new Map();
+          for (const [k, arr] of Object.entries(res)) if (/^Shelf/.test(k)) arr.forEach((id, i) => { if (id) onShelf.set(id, [k, i]); });
+          for (const pass of [0, 1]) for (const k of lk337) {
+            const arr = res[k];
+            for (let i = 0; i < arr.length && have < loftQuota337; i++) {
+              if (arr[i] !== null) continue;
+              const c = cheap.find(x => slotFits270(k, x) && (pass ? onShelf.has(x.id) : !used.has(x.id)));
+              if (!c) break;
+              if (pass) { const [sk, si] = onShelf.get(c.id); res[sk][si] = null; onShelf.delete(c.id); }
+              arr[i] = c.id; used.add(c.id); have++;
+            }
+          }
+        }
+      }
       const rank319 = k => isLoft319(k) ? 2 : k.startsWith("Shelf") ? 1 : 0;   // r319: the loft gets what's left after downstairs
       for (const [k, arr] of Object.entries(res).sort((x, y) => rank319(x[0]) - rank319(y[0]))) fill(k, arr, t);
       // r319: downstairs comes first. An empty spot down there with nothing left in the back takes a card from the loft.
       const loftKeys = Object.keys(res).filter(isLoft319);
       const carried319 = loftKeys.length && le.loftCards318 ? new Set(le.loftCards318()) : new Set();
+      let loftHave337 = loftKeys.reduce((s, k) => s + res[k].filter(x => x).length, 0);
       if (loftKeys.length) for (const [k, arr] of Object.entries(res)) {
         if (isLoft319(k)) continue;
+        if (loftHave337 <= loftQuota337) break;   // r337: the loft keeps its share
         let keep = prom276(k);
         for (let i = 0; i < arr.length; i++) {
           if (arr[i] !== null) continue;
           if (keep > 0) { keep--; continue; }
           let moved = false;
-          for (const lk of loftKeys) { const la = res[lk], j = la.findIndex(id => id && !carried319.has(id) && slotFits270(k, byId.get(id))); if (j >= 0) { arr[i] = la[j]; la[j] = null; moved = true; break; } }
+          if (loftHave337 <= loftQuota337) break;
+          for (const lk of loftKeys) { const la = res[lk], j = la.findIndex(id => id && !carried319.has(id) && slotFits270(k, byId.get(id))); if (j >= 0) { arr[i] = la[j]; la[j] = null; moved = true; loftHave337--; break; } }
           if (!moved) break;
         }
       }
@@ -41446,7 +41476,8 @@ void main() {
     function fillHoles270(key, max = 99) {
       const st = es(), S = w.slots270 || {}, placed = new Set(st.stocked.map(c => c.id)), back = st.back.filter(c => !placed.has(c.id));
       const carried319 = new Set(le.loftCards318 ? le.loftCards318() : []);
-      back.push(...st.loft.filter(c => !carried319.has(c.id)));   // r319: with the back empty, staff bring cards down from the loft
+      // r319: with the back empty, staff bring cards down from the loft (r337: only what's over the loft's share)
+      back.push(...st.loft.filter(c => !carried319.has(c.id)).slice(0, Math.max(0, st.loft.length - loftQuota337)));
       let n = 0;
       for (const k of key ? [key] : Object.keys(S)) {
         const arr = S[k];
@@ -42285,7 +42316,7 @@ void main() {
       }
       // r318: some shoppers head up the stairs for the loft's extra stock (paced to the loft's daily rate, at most 3 up
       // there at once). They take a card off the loft shelves and pay upstairs or, with no loft register, downstairs.
-      if (nt("Upstairs") && le.loftCards318 && window.Upstairs?.debug?.ext?.() && Math.random() < .6) {
+      if (nt("Upstairs") && le.loftCards318 && window.Upstairs?.debug?.ext?.() && Math.random() < .45) {
         const up = le.loftCards318().length, due = Math.floor(ia() * loftPerDay318()) + 1;
         if (up < 3 && loftDay318().sold + up < due) {
           const pool = loftPool318(loftCards319).filter(c => !n.goldPlusOrGraded || u1(c));
@@ -45178,7 +45209,7 @@ void main() {
     function loftPerDay318() {
       const u = w.unlocks || {};
       if (!u.Upstairs) return 0;
-      return (u.LoftDisplays2 ? 18 : u.LoftDisplays ? 10 : 6) * (.6 + .6 * comfort236());
+      return (u.LoftDisplays2 ? 36 : u.LoftDisplays ? 24 : 16) * (.6 + .6 * comfort236());   // r337: was 18 / 10 / 6
     }
     // r319: the cards on the loft's shelves and cases that no loft shopper is already carrying.
     function loftPool318(list) {
@@ -52194,6 +52225,14 @@ void main() {
       const bar315 = live327 && !!window.__cstTvSpot303 && window.__cstTvSpot303() === "bar";
       // r327: one clock everywhere. Away from the shop it keeps running (a little slower in the Wilds, and there
       // through battles and Wilds menus too); at the shop it runs below as before. 8 AM opens the next day.
+      // r337: walking back into the shop (or the loft) while still marked as away (after "Head home", parking at home or a
+      // venue and walking back, or coming back from the Wilds) left checkout and new customers stopped, since they only
+      // run at the shop. Being inside the shop on foot now always counts as being at the shop.
+      if (commute84 && !driving84 && !titleActive && !inWilds327()) {
+        const P337 = le.player.position, sb337 = le.shopBounds ? le.shopBounds() : null;
+        const inShop337 = sb337 && Math.abs(P337.x) < sb337.half - .15 && P337.z > .4 && P337.z < sb337.depth - .1;
+        if (inShop337 || window.Upstairs?.inside?.()) { commute84 = false; Et(); }
+      }
       const wilds327 = commute84 && inWilds327();
       if (wasWilds327 && !wilds327) wildsAwayFlush327(false);
       wasWilds327 = wilds327;
@@ -57231,10 +57270,7 @@ void main() {
     const spill = new T.PointLight(0xffd9a0, .6, 6);
     spill.position.set(s.x + .5, s.h - .8, s.z1 - 1);
     g.add(spill);
-    // sign at the foot
-    const sign = textPlane(g, "↑ LOFT", s.x + .55, 2.1, s.z0 - .35, 1.2, .4, { size: .6, glow: true, color: "#9ef0ff" });
-    sign.rotation.y = Math.PI;
-    box(g, s.x + .55, 2.1, s.z0 - .32, 1.26, .46, .03, "#2b2b33");
+    // r337: no "↑ LOFT" sign at the foot any more (owner asked for it to go).
     // the loft box on the roof, nearly as wide as the shop. r299: it's its own group (st.roof), hidden while you're
     // inside the shop so it never covers the shop floor from the in-store camera.
     B.le.scene.add(g);
