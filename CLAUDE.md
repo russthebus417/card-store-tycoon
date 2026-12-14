@@ -660,6 +660,10 @@ Owner picked these from a list of ideas (a rival shop idea was liked but not the
 - **Wilds card traders** (`TRADERS330`, resident `service: "trade"` added to the first home of each main town): one swap a day per town (`tradeOffer330`, seeded by town + day): wants a Common/Uncommon of the town's or previous town's type, any copy / a shimmer copy / DNA 44–60+; gives an Uncommon (or Rare for harder asks) of another type at Lv 10 + 7 × town index, sometimes reverse/holo, plus Wellcoins for harder asks. Card leaves collection and team (never the partner). `q.trade330`, `q.stats.trades330`. Field Guide mentions them. Debug `WildsQuest.debug.tradeTalk/tradeOffer/tradeMatches`.
 - Save: `w.season330`, `w.r330` whitelisted.
 
+### Leaving the loft fixed (r332)
+
+Going back downstairs from the loft crashed partway: the room cleanup (`dropRoom` in the upstairs script) called `material.map.dispose()` on the loft's card pips, whose material is a list (so `.map` was the array method), after the room was already removed, leaving the player in an empty loft. Cleanup now skips card pips (`userData.isPip`; their textures are shared with the shop), handles material lists, and is wrapped in try/catch so leaving always finishes. The same cleanup in Russ Records and the Rally Room got the same fix.
+
 ### Stocked packs and graded card art (r329)
 
 Owner: a stocked pack should leave the "open now" inventory unless you put it back yourself; some graded cards didn't look like the other cards, and a card sometimes seemed to change when graded.

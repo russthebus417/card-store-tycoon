@@ -672,7 +672,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.14-r331</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.14-r332</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -56921,7 +56921,17 @@ void main() {
     if (!st.room) return;
     if (B.le.loftFixtures319) B.le.loftFixtures319({});
     B.le.scene.remove(st.room);
-    st.room.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.map) { o.material.map.dispose(); o.material.dispose(); } });
+    // r332: card pips use a list of materials shared with the shop's card textures, so they're left alone, and a
+    // failure here must never stop you leaving (it once threw on the loft's pips and left you in an empty loft).
+    try {
+      st.room.traverse(o => {
+        if (o.userData && o.userData.isPip) return;
+        if (o.geometry) o.geometry.dispose();
+        for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) {
+          if (m.map && m.map.isTexture) { m.map.dispose(); m.dispose(); }
+        }
+      });
+    } catch (e) { console.warn("room cleanup", e); }
     st.room = null;
     st.people = [];
   }
@@ -57505,7 +57515,17 @@ void main() {
   function dropRoom() {
     if (!st.room) return;
     B.le.scene.remove(st.room);
-    st.room.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.map) { o.material.map.dispose(); o.material.dispose(); } });
+    // r332: card pips use a list of materials shared with the shop's card textures, so they're left alone, and a
+    // failure here must never stop you leaving (it once threw on the loft's pips and left you in an empty loft).
+    try {
+      st.room.traverse(o => {
+        if (o.userData && o.userData.isPip) return;
+        if (o.geometry) o.geometry.dispose();
+        for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) {
+          if (m.map && m.map.isTexture) { m.map.dispose(); m.dispose(); }
+        }
+      });
+    } catch (e) { console.warn("room cleanup", e); }
     st.room = null; st.dog = null; st.russ = null; st.platter = null; st.solids = []; st.ball = null; st.zz = null; st.dogTask = null; st.ballRoll = null;
   }
   function roomCollide(x, z) {
@@ -60187,7 +60207,17 @@ void main() {
   function dropRoom() {
     if (!st.room) return;
     B.le.scene.remove(st.room);
-    st.room.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.map) { o.material.map.dispose(); o.material.dispose(); } });
+    // r332: card pips use a list of materials shared with the shop's card textures, so they're left alone, and a
+    // failure here must never stop you leaving (it once threw on the loft's pips and left you in an empty loft).
+    try {
+      st.room.traverse(o => {
+        if (o.userData && o.userData.isPip) return;
+        if (o.geometry) o.geometry.dispose();
+        for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) {
+          if (m.map && m.map.isTexture) { m.map.dispose(); m.dispose(); }
+        }
+      });
+    } catch (e) { console.warn("room cleanup", e); }
     st.room = null; st.solids = []; st.tvs = []; st.people = []; st.bartender = null;
   }
   function roomCollide(x, z) {
