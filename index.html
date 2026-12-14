@@ -12171,6 +12171,52 @@ window.CSTSlots = (() => {
     t.restore()
   }
 
+  // Shaped insert windows (hearts, globes, clovers...) would cut the player off,
+  // so the art is shrunk to the biggest box that fits inside the shape, and its
+  // edges fade into the holiday scene behind it.
+  const insertFitCache = {};
+  function insertFit(name, I, F) {
+    if (name in insertFitCache) return insertFitCache[name];
+    const cv = document.createElement("canvas"); cv.width = 320; cv.height = 420;
+    const g = cv.getContext("2d");
+    I.win(g, F);
+    const IN = 12, asp = F.w / F.h; // the faded edge may poke a little past the shape
+    const fits = (cx, cy, k) => {
+      const w = F.w * k, h = w / asp, x0 = cx - w / 2 + IN, y0 = cy - h / 2 + IN, x1 = cx + w / 2 - IN, y1 = cy + h / 2 - IN; if (x1 <= x0) return true;
+      for (let i = 0; i <= 6; i++) {
+        const fx = x0 + (x1 - x0) * i / 6, fy = y0 + (y1 - y0) * i / 6;
+        if (!g.isPointInPath(fx, y0) || !g.isPointInPath(fx, y1) || !g.isPointInPath(x0, fy) || !g.isPointInPath(x1, fy)) return false
+      }
+      return true
+    };
+    let best = null;
+    for (let j = 0; j <= 10; j++) {
+      const cy = F.y + F.h * (.38 + j * .024), cx = F.x + F.w / 2;
+      let lo = .3, hi = 1;
+      if (!fits(cx, cy, lo)) continue;
+      for (let n = 0; n < 14; n++) { const m = (lo + hi) / 2; fits(cx, cy, m) ? lo = m : hi = m }
+      if (!best || lo > best.k) best = { k: lo, cx, cy }
+    }
+    let R = null;
+    if (best) { const w = F.w * best.k, h = w / asp; R = { k: best.k, x: best.cx - w / 2, y: best.cy - h / 2, w, h } }
+    return insertFitCache[name] = R
+  }
+  function insertArt(t, s, R, p, team, sport, variant) {
+    const cv = document.createElement("canvas");
+    cv.width = Math.max(1, Math.ceil(R.w * s)); cv.height = Math.max(1, Math.ceil(R.h * s));
+    const g = cv.getContext("2d");
+    g.scale(s, s);
+    ua(g, 0, 0, R.w, R.h, p, team, sport, { skipBg: true, variant });
+    const f = Math.min(18, R.w * .08);
+    g.globalCompositeOperation = "destination-in";
+    let gr = g.createLinearGradient(0, 0, R.w, 0);
+    gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(f / R.w, "#000"); gr.addColorStop(1 - f / R.w, "#000"); gr.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = gr; g.fillRect(0, 0, R.w, R.h);
+    gr = g.createLinearGradient(0, 0, 0, R.h);
+    gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(f / R.h, "#000"); gr.addColorStop(1 - f / R.h, "#000"); gr.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = gr; g.fillRect(0, 0, R.w, R.h);
+    t.drawImage(cv, R.x, R.y, R.w, R.h)
+  }
   function seasonArt(t, w, h, c, p, team, sport, parallel) {
     const hol = HOLIDAYS[seasonIdx(c.season)], D = SEASON_DESIGNS[hol.key];
     const ins = seasonInsertOf[c.insert], chase = !!(ins && ins.tier === 1);
@@ -12188,7 +12234,9 @@ window.CSTSlots = (() => {
     t.clip();
     if (ins) {
       seasonScene(t, hol, F, chase, seasonRng("scene" + (c.id || "")));
-      ua(t, F.x, F.y, F.w, F.h, p, team, sport, { skipBg: true, variant: cardArtVariant(c, p) });
+      const R = I && insertFit(c.insert, I, F);
+      if (R && R.k < .985) insertArt(t, w / 320, R, p, team, sport, cardArtVariant(c, p));
+      else ua(t, F.x, F.y, F.w, F.h, p, team, sport, { skipBg: true, variant: cardArtVariant(c, p) });
       if (I) { if (I.tint) I.tint(t); if (I.over) I.over(t, F, seasonRng("over" + (c.id || ""))) }
     } else ua(t, F.x, F.y, F.w, F.h, p, team, sport, { variant: cardArtVariant(c, p) });
     t.restore();
