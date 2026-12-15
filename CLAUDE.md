@@ -705,9 +705,13 @@ Owner: strengthen the Reach creatures and make some extra cool ones elite or bor
 - Battle power at Lv 50 (`stadiumPower` after the knee): aces ~402, the near-elites ~397, Crownmorrow 389 (without its shrine boost), gods 372–383, original Rares median 367. So the Reach Wardens hit harder.
 - To retune, change those two tables; never change might for it.
 
+### Reach creatures always count in grades (r343)
+
+Owner saw a Super Rare Flintfang (a might-5 Rare, base 214 HP / 109 Power) at "better than 98.8% of all creatures" and wanted the Lumen Reach creatures in that comparison even before the Reach is open. `qualIn(c)` (wilds-quest, before `qualityPoolCheck`) counts every wave creature plus whatever `storyAvailable` allows, and `boostsFor` adds `wavePrints` so their Super Rare and SIR finishes count while `printsFor` still hides them. Grades are now the same before and after opening the Reach (a typical SR Flintfang ~94.7%, its best copies ~97.6%). Packs, binder, research and the Wilds still hide Reach cards until it opens.
+
 ### Card grades include every creature (r341)
 
-Owner asked whether creature rankings (the S–D grade and "better than X% of all creature cards") cover the new creatures. They do: the all-creatures pool (`allShifts`, `qualityRef` in wilds-quest) is built from every roster creature that exists (`storyAvailable`: the 151, story, gods, all 19 Ancients, and the 100 Lumen Reach creatures once the Reach is open), each finish it comes in, every DNA roll. Opening the Reach adds 100 slightly below-average creatures, so other cards' "all" percentiles rise about 1 point. The only gap was caching: the pools were built once per page load, so opening the Reach mid-session didn't count until a reload. `qualityPoolCheck()` (called by `quality`) now resets every cached pool when the number of existing creatures changes. Any new creature added later is picked up the same way; the formula doesn't need changing.
+Owner asked whether creature rankings (the S–D grade and "better than X% of all creature cards") cover the new creatures. They do: the all-creatures pool (`allShifts`, `qualityRef` in wilds-quest) is built from every roster creature that exists (`storyAvailable`: the 151, story, gods, all 19 Ancients, and since r343 always the 100 Lumen Reach creatures), each finish it comes in, every DNA roll. Opening the Reach adds 100 slightly below-average creatures, so other cards' "all" percentiles rise about 1 point. The only gap was caching: the pools were built once per page load, so opening the Reach mid-session didn't count until a reload. `qualityPoolCheck()` (called by `quality`) now resets every cached pool when the number of existing creatures changes. Any new creature added later is picked up the same way; the formula doesn't need changing.
 
 ### Shop buttons showing in the Wilds (r340)
 

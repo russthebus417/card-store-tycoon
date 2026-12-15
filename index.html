@@ -672,7 +672,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.15-r342</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.15-r343</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -73742,14 +73742,17 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset, b
   // r341: the reference pools are worked out once, but start over when the set of creatures that exist changes
   // (the Lumen Reach opening mid-session adds its 100 creatures), so grades always compare against every creature.
   let qualPoolKey = null;
+  // r343: the Lumen Reach creatures always count in grades, whether or not the Reach is open yet (owner's call),
+  // so a card's "all creatures" percentile is the same before and after you get there.
+  const qualIn = c => !!c.wave || !W().storyAvailable || W().storyAvailable(c);
   function qualityPoolCheck() {
-    const key = W().roster.filter(c => !W().storyAvailable || W().storyAvailable(c)).length;
+    const key = W().roster.filter(qualIn).length;
     if (key !== qualPoolKey) { qualPoolKey = key; qualRef = null; statMean = null; dnaHist = null; allRef = null; speciesRef.clear(); }
   }
   function qualityRef() {
     if (qualRef) return qualRef;
     const ref = { hp: [], power: [], defense: [], speed: [], total: [] };
-    W().roster.filter(c => c.id !== 151 && (!W().storyAvailable || W().storyAvailable(c))).forEach(c => {
+    W().roster.filter(c => c.id !== 151 && qualIn(c)).forEach(c => {
       const pr = basePrint(c.id);
       if (!pr) return;
       const info = W().dna({ id: "qref-" + c.id, wildboundPrintId: pr.id, finish: "standard", brand: "wildbound" });
@@ -73781,7 +73784,9 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset, b
     // r279: every finish counts once (not at pull odds). At pull odds a plain copy was 89% of the pool, so any
     // shiny copy beat nearly everything and lots of cards showed 99.9%. Now the pool is every possible copy.
     if (creatureId === 151) return [[1.5, 1], [1.35, 1], [1.25, 1]];
-    const prints = W().printsFor ? W().printsFor(creatureId) : W().prints.filter(p => p.creatureId === creatureId);
+    let prints = W().printsFor ? W().printsFor(creatureId) : W().prints.filter(p => p.creatureId === creatureId);
+    // r343: with the Reach still closed, printsFor hides Reach prints; grades read them straight from wavePrints.
+    if (W().wavePrints) prints = prints.concat(W().wavePrints.filter(p => p.creatureId === creatureId));
     const out = [[1, 1], [1.1, 1], [1.2, 1]];
     if (prints.some(p => p.tier === "SR")) out.push([1.25, 1]);
     if (prints.some(p => p.tier === "SIR")) out.push([1.35, 1]);
@@ -73833,7 +73838,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset, b
     if (allRef) return allRef;
     const list = [];
     // r279: every creature (Crownmorrow and the story creatures included), each finish it comes in, every DNA roll.
-    W().roster.filter(c => !W().storyAvailable || W().storyAvailable(c)).forEach(c => {
+    W().roster.filter(qualIn).forEach(c => {
       const pr = basePrint(c.id);
       if (!pr) return;
       const info = W().dna({ id: "qref-" + c.id, wildboundPrintId: pr.id, finish: "standard", brand: "wildbound" });
