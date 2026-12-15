@@ -672,7 +672,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.15-r343</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.15-r344</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -64191,7 +64191,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset, b
   -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: bottom; mask-position: bottom;
   background: linear-gradient(115deg, transparent 20%, #ffffffaa 32%, #ff9ff3aa 38%, #9ff3ffaa 44%, #fff59faa 50%, transparent 62%) 0 0 / 260% 100%;
   mix-blend-mode: screen; animation: wqShine 2.6s linear infinite; }
-.wq-spot-me .wq-shine { transform: scaleX(-1); }
+.wq-shine.wq-shine-flip { transform: scaleX(-1); }   /* r344: mirrors exactly when its sprite is mirrored (faceImg) */
 @keyframes wqShine { from { background-position: 130% 0; } to { background-position: -130% 0; } }
 .wq-fin-holo .wq-shine, .wq-fin-sir .wq-shine, .wq-fin-cr .wq-shine { display: block; }
 .wq-fin-reverse .wq-mon { animation: wqRev 3s linear infinite; }
@@ -71918,6 +71918,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset, b
       if (!f) return;
       spot.className += " " + f.cls;
       const url = sprite(b.id);
+      shine.classList.toggle("wq-shine-flip", (b.side === "me" ? meImg : foeImg).classList.contains("wq-flip"));
       shine.style.webkitMaskImage = shine.style.maskImage = "url(" + JSON.stringify(url) + ")";
       if (f.sparkle) { sparkle(spot, f.cls.includes("sir") || f.cls.includes("cr") ? 24 : 16); setTimeout(() => sparkle(spot, 8), 900); }
       const tag = el("span", "wq-finish-tag", "✦ " + f.label);
