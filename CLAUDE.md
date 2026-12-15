@@ -698,6 +698,10 @@ Owner picked these from a list of ideas (a rival shop idea was liked but not the
 - **Wilds card traders** (`TRADERS330`, resident `service: "trade"` added to the first home of each main town): one swap a day per town (`tradeOffer330`, seeded by town + day): wants a Common/Uncommon of the town's or previous town's type, any copy / a shimmer copy / DNA 44–60+; gives an Uncommon (or Rare for harder asks) of another type at Lv 10 + 7 × town index, sometimes reverse/holo, plus Wellcoins for harder asks. Card leaves collection and team (never the partner). `q.trade330`, `q.stats.trades330`. Field Guide mentions them. Debug `WildsQuest.debug.tradeTalk/tradeOffer/tradeMatches`.
 - Save: `w.season330`, `w.r330` whitelisted.
 
+### Shop buttons showing in the Wilds (r340)
+
+Owner's screenshot: in the Wilds the shop-only buttons (Customers, pause, speed, Buy Pack, Shop, Upgrades) showed again and crowded Keeper and Portal in the bottom bar. The r330 CSS (`.price330` and the milestone banner) had been pasted into the middle of the `body.cst-wilds` rule that hides them, so that rule's selector ran on into `.price330` and never applied (only Market, Sales, Reset and Next stayed hidden). The rule is whole again. When adding CSS near the `cst-wilds` rules, put it after them, never between their lines.
+
 ### Till watchdog (r339)
 
 Owner: cashiers still stopped working sometimes while they were in the shop. Long sims (fully upgraded shop, a player walking around and answering every question) never froze, so r339 adds safety nets in the world's checkout (`Co`) for every way a line can jam without the game being paused:
