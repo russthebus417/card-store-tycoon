@@ -672,7 +672,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.15-r346</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.15-r347</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -41235,10 +41235,12 @@ void main() {
     function So() {
       let t = _M(),
         e = 0;
+      // r347: Wildbound creature cards live in the binder and the Wilds adds them freely, so they don't fill the backroom
+      // (a full backroom used to send every opened Wildbound card to shop stock even after "Keep in collection").
       return w.collection.forEach(i => {
-        $e(i) || (e += 1)
+        $e(i) || i.wildboundPrintId || (e += 1)
       }), w.shop.forEach(i => {
-        !$e(i) && !t.has(i.id) && (e += 1)
+        !$e(i) && !i.wildboundPrintId && !t.has(i.id) && (e += 1)
       }), e
     }
 
@@ -44200,7 +44202,7 @@ void main() {
         function choose(dest) {
           if (!(w.mailWaiting || []).includes(entry)) return;
           let inShop = w.shop.includes(card);
-          if (dest === "collection" && inShop && So() >= ws().cards && es().stocked.some(c => c.id === card.id)) {
+          if (dest === "collection" && inShop && !card.wildboundPrintId && So() >= ws().cards && es().stocked.some(c => c.id === card.id)) {
             Ue("Collection storage full.");
             return
           }
@@ -46620,7 +46622,7 @@ void main() {
         s = ws();
       n.forEach(r => {
         let a = e;
-        a === "collection" && !$e(r) && So() >= s.cards && (a = "shop", Ue(
+        a === "collection" && !$e(r) && !r.wildboundPrintId && So() >= s.cards && (a = "shop", Ue(
             "Backroom full \u2014 stocked in the shop.")), a === "collection" && $e(r) && Hr() >= s.sealed &&
           (a = "shop", Ue("Sealed storage full \u2014 stocked in the shop.")), a === "collection" ? w
           .collection.push(r) : w.shop.push(newStock268(r))
@@ -46796,7 +46798,7 @@ void main() {
           w.packs[i.packId] = (w.packs[i.packId] || 0) + 1;
           Ue("Back with your unopened packs: " + (B.packs[i.packId].name || "pack") + ".");
         } else {
-          if (!$e(i) && So() >= ws().cards) {
+          if (!$e(i) && !i.wildboundPrintId && So() >= ws().cards) {
             w.shop.push(i), Ue("Backroom full."), _n(), Et(), Rt();
             return
           }
@@ -47721,7 +47723,7 @@ void main() {
           to = dest === "shop" ? w.shop : w.collection;
         let idx = from.findIndex(x => x.id === c.id);
         if (idx < 0) return;
-        if (dest === "collection" && So() >= ws().cards) {
+        if (dest === "collection" && !c.wildboundPrintId && So() >= ws().cards) {
           Ue("Backroom full.");
           return
         }

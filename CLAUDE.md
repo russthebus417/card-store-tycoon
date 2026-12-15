@@ -709,6 +709,10 @@ From a spec the owner worked out with Grok (Wilds only; the card game was left a
 - **Trainers fixed for the new rarities:** Warden Marlo's ace is Corallisk (62) instead of Siltwhale (60, now Uncommon); town keeper Tamsin has 96 instead of Geodehog (91, now Rare).
 - Grades shift with the pool: e.g. a Super Rare Flintfang is now ~90% of all creatures (was ~95%).
 
+### Wildbound cards always fit in the collection (r347)
+
+Owner: cards from Wildbound packs earned in the Wilds didn't go to the collection even after "Keep in collection". The backroom holds 240 cards per shop level (`ws().cards`, counted by `So()`), and the Wilds adds creature cards to the collection with no limit, so Wilds players fill it; once full, `tu` (pack reveal), `wg`, the mail tile `choose` and the inventory `route` quietly sent the card to shop stock. Wildbound creature cards (`wildboundPrintId`) no longer count toward the backroom and skip that full-backroom check everywhere.
+
 ### Story creatures buffed (r346)
 
 Owner: story creatures should be above most Rares, the top ones above every Rare, and the top regular (non-guardian) ones should clear the top Rares too. `STORY_TARGET345` / `storyLift345` (wildbound script, before `wildsBaseStats`) lift each story creature to a target base total (a quarter of the gain to Wilds HP, the rest spread over Power/Defense/Speed): guardians 565–645, regular story 445–570, tuned per creature with the Lv 50 sim (vs Super Rare copies of every Rare: Rare median ~48%, best Rare ~78–84%; guardians 73–86%, top regulars Beaconclaw/Scorchswift ~81–82%, Surgemare/Dolmaroth/Ashgeist 72–77%, the rest 46–70%). Past the stat knee extra base adds little, so type and moves decide the rest. Erebos, Solenthos and Anemos got ×1.06 Power/Defense/Speed and ×1.03 HP in `STAT_ADJUST`, with `BOSS_BOOST345` divided by the same, so their chamber fights are unchanged (checked within ~2%); Crownmorrow and gods ~79–87% in the same sim.
