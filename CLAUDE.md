@@ -647,6 +647,19 @@ Applied from the owner's art patch. `$s` (sprite templates) gained 11 poses, and
 - **Soccer:** diving save (GK), slide tackle (defenders/DM), wing cross (wingers and full-backs).
 - **MMA:** uppercut.
 
+**Sports pose update (r338, owner's zip `Sports-Pose-Update-Claude.zip`):**
+- Revised art (template, labels and value replaced together; ids and eligibility kept; bbox recomputed from labels > 0) for `soccer/keeper` (now a jumping catch), `hockey/wristshot` and `football/db`.
+- New poses, added at the end of `$s` (same label scheme, 0 background … 6 fixed gear): `baseball/windup` (P/SP/RP/CP), `hockey/glovesave` (G/GK), `football/stiffarm` (RB/FB, number anchor x 44 y 40) and `football/toetap` (WR/TE).
+- **Old cards keep their art:** the new poses live in `newSportPoses338`, not `regularSportPoses`. `cardArtVariant` adds their slots only after every existing slot, and only for cards whose id time (`c<n>-<Date.now base36>`, `cardMs338`) is at or after `NEW_POSE_FROM338`, the release time (re-set it right before merging; `window.__cstPoseFrom338` overrides it in tests). Older cards decode exactly as before (checked on 8,960 cards). Old cards that use the three revised poses do look different.
+- **Scenes** (`poseScene338`):
+  - keeper and divingsave: the soccer goal views;
+  - windup **and the original `pitcher` pose**: a pitcher's mound (`moundVenues338`). The owner said pitchers faced the wrong way and weren't on a mound: on the stadium background they stood at home plate, facing away from it. Base pitcher cards moved too.
+  - glovesave: a goal crease with a red net (`creaseVenues338`);
+  - toetap: a sideline stripe (`sidelineVenues338`).
+  Each scene is made from its sport's two existing backgrounds. Stiffarm uses the normal football fields. A new pose without a scene isn't offered. The shipyard rink and dugout the pack mentions come from a venue expansion that isn't in the game, so no pairing is held.
+- Eligible non-star players: 28 pitchers, 12 goalies, 6 RB/FB, 27 WR/TE.
+- Debug: `window.__cstPoses338` (`art(player, variant)`, `variant(card, player)`, `choices`, `legacy`, `newArtChoices338`).
+
 Batting poses (`batter`, `linedrive`, `powerfollowthrough`) are drawn at 85% × 94% on their own batter's-box backgrounds (`baseballBatterVenues`, classic/alternate). The diving save uses goal backgrounds (`soccerGoalVenues`). Both are passed to `F0` as `poseVenue`. Jersey numbers can be rotated and scaled per pose (`angle`/`scale` in the number placement table; the diving save is turned π/5).
 
 ### Respawn nearby (r292)
