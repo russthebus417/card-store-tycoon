@@ -672,7 +672,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.15-r340</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.15-r341</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -73726,6 +73726,13 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset, b
   // so the variation boost and this copy's DNA both count.
   const Q_KEYS = ["hp", "power", "defense", "speed"];
   let qualRef = null;
+  // r341: the reference pools are worked out once, but start over when the set of creatures that exist changes
+  // (the Lumen Reach opening mid-session adds its 100 creatures), so grades always compare against every creature.
+  let qualPoolKey = null;
+  function qualityPoolCheck() {
+    const key = W().roster.filter(c => !W().storyAvailable || W().storyAvailable(c)).length;
+    if (key !== qualPoolKey) { qualPoolKey = key; qualRef = null; statMean = null; dnaHist = null; allRef = null; speciesRef.clear(); }
+  }
   function qualityRef() {
     if (qualRef) return qualRef;
     const ref = { hp: [], power: [], defense: [], speed: [], total: [] };
@@ -73827,6 +73834,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset, b
   // Rounded down to 0.1%, so 100.0% only when it beats every possible copy.
   const pct1 = p => Math.max(0, Math.min(100, Math.floor(p * 1000 + 1e-7) / 10));
   function quality(info) {
+    qualityPoolCheck();
     const ref = qualityRef(), sp = speciesShifts(info), stat = {}, base = {};
     Q_KEYS.forEach(k => {
       const v = info.stats[k];
