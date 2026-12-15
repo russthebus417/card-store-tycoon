@@ -672,7 +672,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.15-r338</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.15-r339</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -39354,6 +39354,8 @@ void main() {
         Y.alive = !1, Y.mesh.visible = !1, Oe(Y)
       }
     }
+    let stuck339 = 0;
+    window.__cstStuck339 = () => stuck339;
     function Co(U, H) {
       lastCheckoutHandler = H;
       for (const [lane, checkoutLine] of checkoutLines.entries()) {
@@ -39365,6 +39367,23 @@ void main() {
           }
         }
       }
+      // r339: watchdog for each till. The front of a line must either be paying or on the way to the till; if it
+      // stands still for 8 s short of it (stuck on scenery) it steps up to the till, and a customer who already paid but is
+      // still standing in the line after 4 s is taken out of it, so the next one can be served.
+      if (!(e.userData.checkoutPaused?.() || (holdup299 && holdup299.freeze))) checkoutLines.forEach((line, lane) => {
+        const f = line[0];
+        if (!f) return;
+        if (f !== line.front339) { line.front339 = f; line.frontT339 = 0; }
+        line.frontT339 += U;
+        if (f.checkoutDone) { if (line.frontT339 > 4) { line.shift(); line.front339 = null; stuck339++; } return; }
+        if (f.hold) { line.frontT339 = 0; return; }
+        if (f.pi !== 3 || f.wait > 0 || f.loft318 && !f.loftDone318) return;
+        const fp = f.mesh.position;
+        if (!line.at339 || Math.hypot(fp.x - line.at339.x, fp.z - line.at339.z) > .5) { line.at339 = { x: fp.x, z: fp.z }; line.frontT339 = 0; }
+        else if (line.frontT339 > 8) {
+          fp.x = stationX(lane); fp.z = p - 4.1; f.route76 = null; line.frontT339 = 0; line.at339 = null; stuck339++;
+        }
+      });
       const serving = checkoutLines.some(line => line[0]?.phase === "pay" && !line[0].checkoutDone);
       staffTime += U;
       floorStaff265(U);
@@ -39561,11 +39580,14 @@ void main() {
         }
         let nx = V.x + ue / Ze * Lt,
           nz = V.z + Ce / Ze * Lt;
-        if (Ui(nx, nz)) {
+        // r339: a step blocked by scenery waits and looks for a new route; a customer still blocked after 2 s (standing
+        // inside a fixture's edge, so every route starts blocked) walks through it instead of standing there for good.
+        if (Ui(nx, nz) && (Y.blk339 = (Y.blk339 || 0) + .5) < 2) {
           Y.route76 = null;
           Y.wait = .2;
           return
         }
+        if (!Ui(nx, nz)) Y.blk339 = 0;
         V.x = nx, V.z = nz, Y.mesh.rotation.y = Math.atan2(ue, Ce), V.y = characterGround(nx,nz) + Math.sin(performance.now() * .012) * .025
       })
     }
@@ -43550,7 +43572,11 @@ void main() {
 
     // r320: the world calls this when a customer has stood at the till on hold with no question window open (it was
     // closed or replaced some other way): they just pay, so the line keeps moving.
-    window.__cstUnstick320 = npc => { if (!npc || npc.checkoutDone) return; npc.noTalk319 = true; npc.vipTalked = true; npc.checkoutPlan = null; Sg(npc); };
+    window.__cstUnstick320 = npc => {
+      if (!npc || npc.checkoutDone) return; npc.noTalk319 = true; npc.vipTalked = true; npc.checkoutPlan = null;
+      // r339: if the sale itself fails, let them go instead of trying again every 2.5 s with the line stuck behind them.
+      try { Sg(npc); } catch (err) { console.warn(err); uo(npc); }
+    };
     function Sg(npc) {
       const job = npc.payload;
       const plan = npc.checkoutPlan || checkoutPlan(npc);

@@ -698,6 +698,15 @@ Owner picked these from a list of ideas (a rival shop idea was liked but not the
 - **Wilds card traders** (`TRADERS330`, resident `service: "trade"` added to the first home of each main town): one swap a day per town (`tradeOffer330`, seeded by town + day): wants a Common/Uncommon of the town's or previous town's type, any copy / a shimmer copy / DNA 44–60+; gives an Uncommon (or Rare for harder asks) of another type at Lv 10 + 7 × town index, sometimes reverse/holo, plus Wellcoins for harder asks. Card leaves collection and team (never the partner). `q.trade330`, `q.stats.trades330`. Field Guide mentions them. Debug `WildsQuest.debug.tradeTalk/tradeOffer/tradeMatches`.
 - Save: `w.season330`, `w.r330` whitelisted.
 
+### Till watchdog (r339)
+
+Owner: cashiers still stopped working sometimes while they were in the shop. Long sims (fully upgraded shop, a player walking around and answering every question) never froze, so r339 adds safety nets in the world's checkout (`Co`) for every way a line can jam without the game being paused:
+- **Front of the line stuck on the way to the till:** if it stands still (moved under 0.5) for 8 s short of the till, it's put at the till spot and starts paying (`line.at339`, `frontT339`).
+- **Already paid but still first in line** for 4 s: taken out of the line so the next customer is served.
+- **Customer blocked by scenery:** a blocked step still waits and re-routes, but after 4 blocked tries in a row (`blk339`; standing inside a fixture's edge, where every route starts blocked) the customer walks through instead of standing there for good. This applies to every customer, not just the line.
+- **Sale that errors:** the r320 unstick (`__cstUnstick320`) catches an error from the sale and lets the customer go, instead of retrying every 2.5 s with the line stuck behind them.
+- `window.__cstStuck339()` counts watchdog rescues.
+
 ### Cashiers freezing and an empty loft (r337)
 
 Owner: cashiers sometimes stopped working mid-day, and customers didn't go upstairs to shop.
