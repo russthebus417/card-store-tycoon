@@ -672,7 +672,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.15-r344</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.15-r345</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -50001,7 +50001,7 @@ void main() {
       { title: "Kilnhaven · The Cinder Crest", art: ["Solclipse", "Riftstomp", "Coalhowl"], body: "Kilnhaven sits on a ridge of cooling lava where every chimney glows. Warden Corvane's ace is Solclipse, a sun swallowed by its own shadow: where it passes, noon turns to dusk. Riftstomp is two molten legs and nothing else, and Coalhowl's howl makes ash fall on the hills for a day. The Crest Sigil opens the way down to the sea." },
       { title: "Veilport · The Tidal Veil", art: ["Starswell", "Spiraken", "Glazefin"], body: "Veilport's harbour lies under a mist that never quite lifts. Warden Maelis battles with Starswell, a whale shark covered in stars that sailors steer by on calm nights. Spiraken's spiral shell is older than any map and glows when storms come, and Glazefin turns the water it swims through to steam and glitter. The Veil Sigil opens the last road, into the hollow woods." },
       { title: "Hymnfall · The Dusk Choir", art: ["Starshroud", "Frightkite", "Umbrake"], body: "In Hymnfall the trees hum after dark and the whole town sings along. Warden Noctis keeps Starshroud, an empty cloak stitched from the night sky. Frightkite flies like a kite on the night wind, its shadow arriving before it, and Umbrake stalks the cave crystals without a sound. The Choir Sigil is the last of the four the shrine asks for." },
-      { title: "Printers of the Reach", art: ["Frightkite", "Inkwaltz", "Fanstride"], body: "The card shops sell one pack for each Reach town: Briar Bloom, Cinder Crest, Tidal Veil and Dusk Choir. Each has 25 creatures (3 Rares, 7 Uncommons and 15 Commons), a Super Rare print of every one, and six Special Illustration Rares, painted whole and framed inside the card's rim. About one pack in a hundred holds one of those paintings. The Reach creatures live only there: you won't meet them on the old roads." }
+      { title: "Printers of the Reach", art: ["Frightkite", "Inkwaltz", "Fanstride"], body: "The card shops sell one pack for each Reach town: Briar Bloom, Cinder Crest, Tidal Veil and Dusk Choir. Each has 25 creatures (3 to 5 Rares, the rest Uncommons and Commons), a Super Rare print of every one, and six Special Illustration Rares, painted whole and framed inside the card's rim. About one pack in a hundred holds one of those paintings. The Reach creatures live only there: you won't meet them on the old roads." }
     ];
     const wildboundCustoms = [
       { title: "The first binding", art: ["Mosskip", "Coalcoot", "Puddlewink"], body: "Most keepers make their first binding at twelve, on marked ground under witnesses. The keeper traces a creature's trail in ash and wellwater, and the creature chooses whether to answer. If it does, the echo of its call settles into the lines. A refused binding is no shame. Keepers say the creature is waiting for a better version of you." },
@@ -53607,7 +53607,7 @@ void main() {
     Tide: { Ember: 2, Stone: 1.5, Grove: 0.5, Gale: 0.5 },
     Stone: { Ember: 1.5, Gale: 2, Grove: 0.5, Tide: 0.5 },
     Gale: { Grove: 1.5, Tide: 2, Stone: 0.5, Dusk: 0.5 },
-    Dusk: { Tide: 1.5, Gale: 2, Grove: 0.5, Ember: 0.5 }
+    Dusk: { Stone: 1.5, Gale: 1.5, Grove: 0.5, Ember: 0.5 }
   };
   function typeMultiplier(attackerFamily, defenderFamily) {
     return typeChart[attackerFamily]?.[defenderFamily] || 1;
@@ -53820,24 +53820,24 @@ void main() {
     ["Mawvine", "Grove", "", 4, "R", "briar", ["Vine Snap", "Verdant Gulp"], "Roots itself beside game trails and waits with its jaws open. Travellers in the Lumen Reach walk around any flower that has teeth."],
     ["Puffskip", "Gale", "", 1, "C", "briar", ["Petal Hop", "Daisy Drift"], "Skips across meadows on the breeze its own petals catch. Children pick it up by mistake every spring and it doesn't mind."],
     ["Reedle", "Grove", "", 2, "C", "briar", ["Reed Toot", "Blossom Blare"], "Its long snout is a hollow reed it plays like a horn. A whole field of them sounds like a marching band tuning up."],
-    ["Bloomhang", "Grove", "", 2, "C", "briar", ["Lazy Swipe", "Garland Drop"], "Hangs from branches for days at a time while flowers grow in its fur. It moves so slowly that bees nest on it."],
+    ["Bloomhang", "Grove", "", 2, "U", "briar", ["Lazy Swipe", "Garland Drop"], "Hangs from branches for days at a time while flowers grow in its fur. It moves so slowly that bees nest on it."],
     ["Briaroll", "Grove", "", 3, "C", "briar", ["Thorn Roll", "Wreath Spin"], "A ring of briars with a tiny flame of life at its centre. It rolls downhill to travel and uphill when it is angry."],
     ["Podpilot", "Gale", "Grove", 1, "C", "briar", ["Pea Pellet", "Rotor Burst"], "Three peas share one pod and one set of seed-wings. They argue about where to fly and usually land in the same garden."],
     ["Bonsage", "Grove", "", 3, "U", "briar", ["Bough Tap", "Thousand Petals"], "A tiny old tree that gives advice nobody asked for. Pruning it is a great honour, and a great risk."],
     ["Bloomulus", "Gale", "", 2, "C", "briar", ["Puff Bump", "Petal Squall"], "A cumulus cloud that grows flowers when it rains. Farmers in the Reach follow it with watering cans to catch the seeds."],
     ["Figgle", "Grove", "", 2, "C", "briar", ["Fig Toss", "Seed Spray"], "Giggles when it is ripe. If you hear one laughing in an orchard, the figs are ready."],
-    ["Mossbridge", "Stone", "Grove", 5, "R", "briar", ["Moss Slam", "Old Span Crash"], "So old and still that travellers have used it as a bridge for generations. It only stands up when someone stamps too hard."],
+    ["Mossbridge", "Stone", "Grove", 5, "U", "briar", ["Moss Slam", "Old Span Crash"], "So old and still that travellers have used it as a bridge for generations. It only stands up when someone stamps too hard."],
     ["Lilyspill", "Grove", "Tide", 2, "C", "briar", ["Pad Splash", "Lotus Flood"], "Carries a whole pond on its back, frogs and all. It spills a little everywhere it walks."],
-    ["Aerocorn", "Grove", "Gale", 3, "U", "briar", ["Leaf Glide", "Autumn Dive"], "Glides between oaks on wings of autumn leaves. It buries acorns mid-flight, and half the forests in the Reach are its forgotten snacks."],
-    ["Orchveil", "Grove", "", 3, "U", "briar", ["Petal Lash", "Orchid Veil"], "Walks on its roots by moonlight. Its scent makes creatures forget why they were angry."],
+    ["Aerocorn", "Grove", "Gale", 3, "C", "briar", ["Leaf Glide", "Autumn Dive"], "Glides between oaks on wings of autumn leaves. It buries acorns mid-flight, and half the forests in the Reach are its forgotten snacks."],
+    ["Orchveil", "Grove", "", 3, "R", "briar", ["Petal Lash", "Orchid Veil"], "Walks on its roots by moonlight. Its scent makes creatures forget why they were angry."],
     ["Budflare", "Grove", "Ember", 2, "C", "briar", ["Spark Bud", "Blossom Blaze"], "Its flower-crest bursts into flame when it is excited. Gardeners keep a bucket nearby."],
-    ["Bellowblaze", "Gale", "", 3, "C", "cinder", ["Bellows Puff", "Forge Gust"], "A forge's bellows that walked off on its own. It squeezes itself to breathe roaring air, and sometimes fire comes out too."],
+    ["Bellowblaze", "Gale", "", 3, "U", "cinder", ["Bellows Puff", "Forge Gust"], "A forge's bellows that walked off on its own. It squeezes itself to breathe roaring air, and sometimes fire comes out too."],
     ["Flaripple", "Ember", "", 2, "C", "cinder", ["Flame Curl", "Ripple Flare"], "A seahorse made of living flame that swims through heat haze. Its tail curls tighter the hotter it gets."],
     ["Kilnback", "Ember", "", 4, "U", "cinder", ["Ember Smash", "Kiln Furnace"], "Potters in the Reach used its back to fire their pots. It still glows warm whenever someone brings it clay."],
     ["Jestercoal", "Ember", "", 2, "C", "cinder", ["Coal Juggle", "Jester's Flare"], "Juggles burning coals and never drops one. Its laugh crackles like a fire catching."],
-    ["Flarefrill", "Ember", "", 3, "U", "cinder", ["Frill Flash", "Solar Frill"], "Spreads its frill wide to soak up sunlight, then fans it out as a wave of heat."],
+    ["Flarefrill", "Ember", "", 3, "C", "cinder", ["Frill Flash", "Solar Frill"], "Spreads its frill wide to soak up sunlight, then fans it out as a wave of heat."],
     ["Riftstomp", "Stone", "Ember", 5, "R", "cinder", ["Lava Stomp", "Rift Quake"], "Two molten legs and nothing else. Every step splits the ground and lets the magma through."],
-    ["Spinferno", "Ember", "", 2, "C", "cinder", ["Top Spin", "Inferno Whirl"], "A spinning top with a flame for a handle. It never falls over, but the sparks it throws have started more than one fire."],
+    ["Spinferno", "Ember", "", 2, "U", "cinder", ["Top Spin", "Inferno Whirl"], "A spinning top with a flame for a handle. It never falls over, but the sparks it throws have started more than one fire."],
     ["Solclipse", "Ember", "", 5, "R", "cinder", ["Corona Lash", "Total Eclipse"], "A sun swallowed by its own shadow. Where it passes, noon turns to dusk and the air burns cold."],
     ["Cairnarch", "Stone", "", 4, "U", "cinder", ["Carved Fist", "Monument Crush"], "Built itself from temple stones in the old ruins. It guards a city nobody remembers."],
     ["Hatchash", "Ember", "Stone", 2, "C", "cinder", ["Shell Crack", "Ashen Hatch"], "Never quite hatches. Something inside the stone egg keeps peeking out and glowing hotter."],
@@ -53845,15 +53845,15 @@ void main() {
     ["Pufferno", "Gale", "Ember", 3, "C", "cinder", ["Hot Air Puff", "Balloon Blaze"], "Floats on the heat of its own burner. It sighs when it is sleepy and drifts slowly down."],
     ["Kettlerage", "Ember", "", 2, "C", "cinder", ["Steam Spit", "Boiling Point"], "Starts calm and slowly boils over. When it whistles, everyone in the house runs."],
     ["Slagborer", "Stone", "Ember", 4, "U", "cinder", ["Slag Ram", "Magma Bore"], "Tunnels through volcanic rock, leaving glowing burrows behind it. Miners follow its tunnels to find ore."],
-    ["Ventrawl", "Ember", "Tide", 3, "C", "cinder", ["Vent Splash", "Steam Geyser"], "A slow toad with a smoking vent on its back. It lives in hot springs and steams gently when it is happy."],
+    ["Ventrawl", "Ember", "Tide", 3, "U", "cinder", ["Vent Splash", "Steam Geyser"], "A slow toad with a smoking vent on its back. It lives in hot springs and steams gently when it is happy."],
     ["Drizzlick", "Dusk", "", 2, "C", "dusk", ["Umbrella Lick", "Downpour Curse"], "A lost umbrella that grew an eye and a very long tongue. It only comes out in the rain, licking the drops."],
     ["Hourwraith", "Stone", "", 3, "U", "dusk", ["Sand Grasp", "Last Grain"], "An hourglass with clawed hands. The sand inside never runs out, and it hates being turned over."],
     ["Napir", "Dusk", "", 2, "C", "dusk", ["Dream Nudge", "Sweet Dreams"], "Sleeps all day and dreams in bubbles that drift from its trunk. Pop one and you'll see what it dreamt."],
-    ["Hexfolio", "Dusk", "", 3, "U", "dusk", ["Page Cut", "Forbidden Chapter"], "A spellbook that reads itself aloud at midnight. Nobody who has finished it remembers the ending."],
+    ["Hexfolio", "Dusk", "", 3, "R", "dusk", ["Page Cut", "Forbidden Chapter"], "A spellbook that reads itself aloud at midnight. Nobody who has finished it remembers the ending."],
     ["Foldette", "Gale", "Dusk", 1, "C", "dusk", ["Paper Pirouette", "Crease Waltz"], "A paper dancer folded by a lonely puppeteer. It dances on the wind and never tears."],
     ["Gramoghost", "Dusk", "", 3, "C", "dusk", ["Static Crackle", "Phantom Record"], "A haunted gramophone that plays songs nobody wrote. Its music makes old houses creak in time."],
     ["Starshroud", "Dusk", "", 4, "R", "dusk", ["Star Shroud", "Night Mantle"], "An empty cloak stitched from the night sky. Whatever wore it is gone; only the stars stayed."],
-    ["Inkognito", "Dusk", "", 3, "C", "dusk", ["Ink Splash", "Shadow Disguise"], "A puddle of ink in a top hat. It slips under doors and nobody ever sees it coming."],
+    ["Inkognito", "Dusk", "", 3, "U", "dusk", ["Ink Splash", "Shadow Disguise"], "A puddle of ink in a top hat. It slips under doors and nobody ever sees it coming."],
     ["Jadewind", "Gale", "Stone", 2, "C", "dusk", ["Chime Ring", "Jade Gale"], "A wind chime with a little jade face. It sings softly when a storm is coming."],
     ["Stitchkin", "Dusk", "", 1, "C", "dusk", ["Button Poke", "Sewn Curse"], "A lost doll that stitched itself back together. It still looks for the child who left it."],
     ["Frightkite", "Gale", "Dusk", 5, "R", "dusk", ["Shadow Swoop", "Dread Gale"], "A dragon that flies like a kite on the night wind. Its shadow passes over the Reach before its body does."],
@@ -53867,8 +53867,8 @@ void main() {
     ["Floetusk", "Stone", "", 4, "U", "tidal", ["Tusk Jab", "Ice Floe Crush"], "Sleeps on ice floes with flowers frozen into its hide. Its tusks are harder than stone."],
     ["Subble", "Tide", "", 2, "C", "tidal", ["Bubble Shot", "Periscope Dive"], "A fish shaped like a little brass submarine. It surfaces only to look around with its periscope."],
     ["Cubreef", "Stone", "Tide", 2, "C", "tidal", ["Cube Bump", "Reef Block"], "A cube of sea ice with a tiny coral reef growing inside. Fish swim around in it like an aquarium."],
-    ["Amphorage", "Tide", "", 3, "C", "tidal", ["Jar Splash", "Fountain Rage"], "An ancient jar that came to life full of seawater. It spouts water like a fountain when it is angry."],
-    ["Jellicone", "Tide", "", 2, "C", "tidal", ["Sting Drift", "Cone Shell Bell"], "A jellyfish that lives in a cone shell like a hat. Its tentacles chime softly when the tide turns."],
+    ["Amphorage", "Tide", "", 3, "U", "tidal", ["Jar Splash", "Fountain Rage"], "An ancient jar that came to life full of seawater. It spouts water like a fountain when it is angry."],
+    ["Jellicone", "Tide", "", 2, "U", "tidal", ["Sting Drift", "Cone Shell Bell"], "A jellyfish that lives in a cone shell like a hat. Its tentacles chime softly when the tide turns."],
     ["Geodeye", "Stone", "Gale", 3, "U", "tidal", ["Crystal Glare", "Geode Burst"], "An amethyst geode with one great watching eye. It rolls along the beach after storms, looking for something it lost."],
     ["Skimcurl", "Tide", "Gale", 2, "C", "tidal", ["Wave Skim", "Curl Crash"], "A breaking wave that rides on a fallen leaf. Dragonflies follow it everywhere."],
     ["Gulpip", "Tide", "", 1, "C", "tidal", ["Bubble Blow", "Big Gulp"], "Swallowed a goldfish once and kept it as a friend. The goldfish seems happy enough."],
@@ -53879,15 +53879,15 @@ void main() {
     // r334: batch 2 (ids 257-296, waveNo 61-100), 10 per pack: 1 Rare, 3 Uncommon, 6 Common.
     ["Hushbriar", "Dusk", "Grove", 3, "U", "briar", ["Hush Swipe", "Thornshade Pounce"], "Hides under one huge leaf and watches the trail with yellow eyes. Hikers who hear the leaves go quiet should walk the other way."],
     ["Coalhowl", "Ember", "Dusk", 5, "R", "cinder", ["Cinder Maul", "Furnace Howl"], "Its chest is a banked furnace that glows brighter with every breath. When it howls, ash rains on the hills for a day."],
-    ["Scarpwing", "Gale", "Stone", 3, "U", "tidal", ["Chalk Glide", "Cliff Shear"], "Its wings are thin plates of pale stone with holes worn through by the wind. It whistles as it glides between cliffs."],
-    ["Pyrelope", "Ember", "Grove", 4, "U", "dusk", ["Ember Kick", "Wildfire Bound"], "Little flames grow on its antlers like blossoms. Where it runs, burned meadows grow back greener the next spring."],
+    ["Scarpwing", "Gale", "Stone", 3, "C", "tidal", ["Chalk Glide", "Cliff Shear"], "Its wings are thin plates of pale stone with holes worn through by the wind. It whistles as it glides between cliffs."],
+    ["Pyrelope", "Ember", "Grove", 4, "R", "dusk", ["Ember Kick", "Wildfire Bound"], "Little flames grow on its antlers like blossoms. Where it runs, burned meadows grow back greener the next spring."],
     ["Shalebud", "Grove", "Stone", 2, "C", "briar", ["Shell Bump", "Sprout Roll"], "Carries a garden of tiny succulents on its slate shell. It sits in the sun for hours so they can grow."],
     ["Wickspore", "Ember", "Grove", 1, "C", "cinder", ["Spore Puff", "Wick Flare"], "Its three mushroom caps smoulder like candle wicks. It lights up dark logs so other creatures can find their way."],
     ["Glazefin", "Tide", "Ember", 4, "R", "tidal", ["Glass Splash", "Steamcrest Wave"], "A spirit of hot springs, half water and half flame. Where it swims, the water steams and glitters like glass."],
     ["Umbrake", "Dusk", "Stone", 4, "R", "dusk", ["Shadow Scythe", "Duskrake Cross"], "Stalks cave crystals with arms like curved blades. It moves without a sound and leaves only thin scratches behind."],
     ["Flintfrond", "Grove", "Ember", 3, "U", "briar", ["Leaf Spark", "Crest Blaze"], "Strikes its flint beak against its leaves to light its fiery crest. It dances to show off the flame."],
     ["Ashgnash", "Dusk", "Ember", 3, "U", "cinder", ["Ash Chomp", "Ember Grin"], "A grinning cloud of soot that hangs around old campfires. It eats leftover coals and grins wider with each one."],
-    ["Tuftremor", "Gale", "Stone", 2, "C", "tidal", ["Tuft Bash", "Mane Quake"], "Its huge white mane catches the mountain wind. When it stamps, the ground rumbles and the mane streams out behind it."],
+    ["Tuftremor", "Gale", "Stone", 2, "U", "tidal", ["Tuft Bash", "Mane Quake"], "Its huge white mane catches the mountain wind. When it stamps, the ground rumbles and the mane streams out behind it."],
     ["Noctilace", "Grove", "Dusk", 2, "C", "dusk", ["Petal Lash", "Moonbloom Veil"], "A night flower that floats on its roots. It only opens its lacy petals under the moon."],
     ["Marltusk", "Stone", "Grove", 5, "R", "briar", ["Tusk Heave", "Bamboo Rampage"], "A bamboo forest grows on its back, and its stone tusks can uproot whole hills. It sleeps for weeks between walks."],
     ["Geodimp", "Stone", "Dusk", 2, "C", "cinder", ["Crystal Nip", "Geode Burst"], "A mischievous imp covered in amethyst spikes. It hides in geodes and leaps out to scare miners."],
@@ -53902,8 +53902,8 @@ void main() {
     ["Loftuft", "Gale", "", 2, "C", "tidal", ["Fluff Glide", "Cloud Pounce"], "Glides on wide skin flaps under a puff of cloud fur. It naps in the sky and wakes when it lands."],
     ["Stratalon", "Stone", "", 3, "C", "dusk", ["Layer Claw", "Strata Crush"], "Its shell is made of rock layers, one for every age it has lived. Geologists read its back like a book."],
     ["Trillrush", "Gale", "", 2, "C", "briar", ["Trill Peck", "Gale Sprint"], "Runs so fast its crest feathers whistle a tune. Its song is the first sound on windy mornings."],
-    ["Opalump", "Stone", "", 2, "C", "cinder", ["Lump Nudge", "Prism Ram"], "A sleepy mole with an opal crystal growing from its back. Miners follow the rainbow glints to find it."],
-    ["Zephloop", "Gale", "", 1, "C", "tidal", ["Loop Punch", "Cloud Slam"], "Rides a little cloud and punches with long looping arms. It loves to race the wind."],
+    ["Opalump", "Stone", "", 2, "U", "cinder", ["Lump Nudge", "Prism Ram"], "A sleepy mole with an opal crystal growing from its back. Miners follow the rainbow glints to find it."],
+    ["Zephloop", "Gale", "", 1, "U", "tidal", ["Loop Punch", "Cloud Slam"], "Rides a little cloud and punches with long looping arms. It loves to race the wind."],
     ["Spireback", "Stone", "", 4, "U", "dusk", ["Spine Lash", "Spire Rise"], "Golden crystal spires grow along its spine. When it stamps, new spires burst from the ground."],
     ["Brambleap", "Grove", "", 2, "C", "briar", ["Leap Slap", "Bramble Bound"], "A frog with ferns coiled on its body. It leaps between flowers and never lands on the same one twice."],
     ["Kilnmaw", "Ember", "", 4, "U", "cinder", ["Molten Bite", "Kiln Blast"], "Its body is cooling lava with a blazing mouth. It roars like a kiln door swinging open."],
@@ -53912,9 +53912,9 @@ void main() {
     ["Gritkip", "Stone", "", 1, "C", "briar", ["Grit Toss", "Burrow Pop"], "Pops out of sandy burrows on a coiled body like a spring. It flaps its little rock wings to look bigger."],
     ["Reefruff", "Tide", "", 3, "C", "cinder", ["Coral Slap", "Reef Surge"], "A sea creature with a ruff of living coral. Little fish live in the coral and follow it everywhere."],
     ["Windweft", "Gale", "", 1, "C", "tidal", ["Fluff Swat", "Weft Breeze"], "A ball of yellow fluff with long ribbon feathers. It drifts on warm evening winds."],
-    ["Craghelm", "Stone", "", 3, "C", "dusk", ["Helm Bash", "Crag Slam"], "Wears a giant striped stone cap. It sits in the canyon and pretends to be a rock."],
+    ["Craghelm", "Stone", "", 3, "U", "dusk", ["Helm Bash", "Crag Slam"], "Wears a giant striped stone cap. It sits in the canyon and pretends to be a rock."],
     ["Reedrift", "Gale", "Grove", 2, "C", "briar", ["Reed Whip", "Marsh Drift"], "A reed-legged creature that walks through marshes on stilts. Its leafy crest turns to follow the wind."],
-    ["Fluefoot", "Ember", "Gale", 3, "U", "cinder", ["Flue Kick", "Chimney Rush"], "Breathes smoke from the vents on its shoulders. It runs so fast the air around it shimmers."],
+    ["Fluefoot", "Ember", "Gale", 3, "R", "cinder", ["Flue Kick", "Chimney Rush"], "Breathes smoke from the vents on its shoulders. It runs so fast the air around it shimmers."],
     ["Atollusk", "Tide", "Stone", 3, "U", "tidal", ["Shell Clamp", "Atoll Wave"], "Carries a tiny tide pool in its shell, with starfish and all. It refills it every high tide."],
     ["Inkwaltz", "Dusk", "Tide", 3, "U", "dusk", ["Ink Swirl", "Starlit Waltz"], "Dances through deep water trailing starry ink. Sailors say seeing one waltz means calm seas ahead."]
   ];
@@ -53937,8 +53937,8 @@ void main() {
   // How mighty each original creature looks (1 dainty .. 5 fearsome), by creature id 1-150. Rarity and
   // strength follow it: bigger, fiercer creatures are rarer and hit harder. Crownmorrow (151) is separate.
   const creatureMight = Object.freeze([2,1,3,2,5,1,3,3,1,1,2,2,3,2,2,1,2,2,2,2,3,4,4,5,3,2,2,3,2,5,2,3,2,2,5,2,2,3,3,3,3,2,4,3,3,2,5,3,4,4,2,2,2,4,3,2,2,3,2,5,3,4,2,2,1,2,3,2,2,3,2,3,3,2,5,2,2,2,3,3,3,2,2,3,2,5,2,3,4,3,3,4,2,5,2,5,3,2,3,3,1,3,1,2,2,2,3,2,2,3,3,3,3,5,1,5,3,5,4,2,4,3,5,3,3,1,2,2,2,3,5,3,3,3,3,2,4,2,2,3,1,3,4,2,2,3,5,2,3,5].map(Number));
-  const rareCreatures = new Set([5, 22, 23, 24, 30, 35, 43, 47, 54, 60, 62, 75, 86, 92, 94, 96, 114, 116, 118, 123, 131, 137, 147, 150]);
-  const uncommonCreatures = new Set([3, 7, 8, 13, 21, 25, 38, 39, 40, 48, 49, 50, 58, 61, 67, 70, 72, 73, 81, 84, 89, 91, 99, 100, 102, 110, 112, 117, 119, 121, 130, 133, 135, 142, 143, 146]);
+  const rareCreatures = new Set([5, 23, 24, 30, 43, 47, 50, 54, 62, 75, 86, 91, 92, 94, 114, 116, 118, 119, 121, 123, 131, 137, 147, 150]);
+  const uncommonCreatures = new Set([7, 8, 13, 21, 22, 25, 32, 35, 36, 38, 39, 40, 48, 55, 58, 60, 61, 67, 89, 96, 99, 100, 102, 105, 107, 110, 112, 117, 122, 130, 134, 140, 142, 143]);
   const mightHp = id => {
     const m = creatureMight[id - 1] || 2;
     return [0, 86, 106, 130, 158, 186][m] + (id * 37 % 29);
@@ -54828,27 +54828,117 @@ void main() {
     Gale: { power: -2, defense: -4, speed: 12 }, Dusk: { power: 6, defense: -2, speed: 6 }
   });
 
+  // Tier bands: [floor, ceiling, slope]. A base-stat total outside its band is pulled back toward it: only "slope" of the
+  // excess is kept (0 = hard clamp). Power, Defense and Speed are scaled together; HP is never touched.
+  const BASE_FIT = Object.freeze({
+    C: [300, 372, .2], U: [360, 430, .3], R: [420, 9999, .15],
+    A2: [400, 440, .15], A3: [425, 465, .15], A4: [470, 505, .15]
+  });
+  const baseTier = card => card.story ? (card.guardian ? "G" : "S") : card.god ? "D" : card.ancient ? "A" : card.wave ? card.tier :
+    rareCreatures.has(card.id) ? "R" : uncommonCreatures.has(card.id) ? "U" : "C";
+  function fitBase(st, band) {
+    if (!band) return st;
+    const total = st.hp + st.power + st.defense + st.speed, [lo, hi, slope] = band;
+    const want = total < lo ? lo - (lo - total) * slope : total > hi ? hi + (total - hi) * slope : total;
+    if (Math.abs(want - total) < 1) return st;
+    const k = (want - st.hp) / (total - st.hp);
+    st.power = Math.round(st.power * k); st.defense = Math.round(st.defense * k); st.speed = Math.round(st.speed * k);
+    return st;
+  }
+  // Per-creature multipliers on Power, Defense and Speed, applied after the band fit. A number is that multiplier;
+  // [multiplier, hpMultiplier] also scales Wilds HP (never card HP).
+  const STAT_ADJUST = Object.freeze({
+    // Story (placed in a fixed order)
+    Fenwraith: [1.125, 1.102], Pearlward: [1.12, 1.017], Dolmaroth: .984, Tempestrum: .984, Surgemare: 1.048,
+    Beaconclaw: 1.039, Forgemaw: [.881, .961], Terravast: .88, Conchorus: 1.02, Augurion: 1.047, Dandeleon: 1.078,
+    Ashgeist: 1.019, Origash: .942, Scorchswift: .912, Scythyst: 1.02, Somnelle: .902, Tallowyn: .985, Pebblewell: .992,
+    // Rares (placed in a fixed order)
+    Starshroud: 1.117, Solclipse: [.904, .996], Frightkite: .917, Riftstomp: 1.079, Marltusk: [1.119, 1.076],
+    Elderbough: [1.118, 1.093], Murkmonarch: [1.12, 1.015], Coalhowl: .938, Glazefin: [1, .995], Starswell: .979,
+    Umbrake: 1.005, Cloverjaw: [1.035, 1.005], Cyclonix: 1.079, Dawnbraise: [1.116, 1.077], Mawvine: [.994, .995],
+    Flintfang: .979, Shadehorn: .953, Duskmantle: 1.006, Faultback: .93, Pyrelope: .979, Thunderail: [1, 1.005],
+    Nimbull: 1.044, Hexfolio: 1.091, Spiraken: 1.039, Fluefoot: 1.066, Corallisk: [1, 1.031], Talusram: [1.041, .982],
+    Staticrest: 1.036, Geodehog: [1.046, 1.008], Vineruff: 1.017, Brimhorn: [.882, .969], Abyssail: .883, Shoalhare: .985,
+    Magmabuck: .901, Eclipseel: .969,
+    Hailhart: 1.007,
+    Orchveil: [.984, .983],
+    // Uncommons (placed in a fixed order)
+    Cairnarch: [1.03, 1.005], Floetusk: 1.016, Spireback: .994, Kilnmaw: .967, Striatum: 1.016,
+    Masquerift: [1, .994], Hourwraith: 1.006, Clinkertusk: .96, Kilnback: .995, Pyrelith: [1.134, 1.131],
+    Furnaceowl: [1.197, 1.191], Hushbriar: 1.055, Skiffsaw: [1.153, 1.149], Flintfrond: 1.018, Craghelm: 1.006,
+    Orchardusk: .994, Snaploom: .994, Cryptquill: .971, Veilume: .93, Slagborer: .982, Cokebeetle: [1.119, 1.035],
+    Surfstoat: 1.008, Granitortoise: [.88, .95], Zephloop: [1.125, 1.105], Geodeye: .984, Vespercoil: .994,
+    Ventrawl: 1.006, Spinferno: [1.119, 1.025], Ashgnash: 1.006, Scaldart: 1.019, Inkognito: 1.023, Lichenback: 1.077,
+    Bonsage: 1.027, Atollusk: .928, Siltwhale: [.874, .876], Sleetbeak: .983, Jetfeather: [.956, 1.036],
+    Starwhorl: [1.02, .966], Barkrook: 1.016, Smolderjay: .978, Squallskip: .994, Penumbra: .994, Tuftremor: [1, 1.007],
+    Tornadillo: .957, Leafwing: .993, Whiffwren: 1.006, Saltmuzzle: 1.019,
+    Nightfawn: .98, Zephyrfoil: .994,
+    Bellowblaze: [.888, .987], Amphorage: [.943, .987], Gyreling: [.97, 1.007], Gustspire: .982,
+    Bloomhang: [.953, .969], Jellicone: [.976, .985], Parafinch: .955,
+    // Commons (placed in a fixed order)
+    Basaltbill: [1, .993], Kindlisk: [1.088, 1.022],
+    Noctilace: [1.016, .965], Ammonara: .994, Sparkhog: .994, Reedrift: .994, Jestercoal: [1.009, 1.041],
+    Flintmole: [1.018, .955], Gramoghost: [.992, 1.014], Altostrider: [1.017, .965],
+    Hushdraft: [1.12, 1.053], Scoriaveil: 1.012, Kettlerage: .994, Sootmutt: 1.015, Lanternkit: 1.006,
+    Hushowl: [.98, .993], Kelpurchin: .983, Gloambell: [.992, 1.025], Copperflit: [1.028, .96], Rootmuzzle: 1.007,
+    Reefruff: [1, 1.007], Orbitail: 1.007, Aerocorn: .931, Jadewind: 1.023, Fanstride: 1.02, Pufferno: .945,
+    Shellmanta: [1, .992], Tanglekit: .981, Firemantle: 1.019, Reedle: 1.006, Stratalon: 1.006, Brambleap: [1.009, 1.015],
+    Windmantle: [1.022, .971], Sinderet: [.993, 1.034], Driftwing: [1.037, .96], Wickmoth: 1.006, Pickpouch: .947,
+    Briaroll: .916, Napir: 1.081, Thornbill: [1.111, 1.009], Whirlpoolfin: 1.009, Stitchkin: [1.133, 1.128],
+    Ghostorchid: 1.006, Squallop: 1.009, Murkfin: .923, Subble: [.932, .986], Dreamleech: 1.017, Hatchash: .921,
+    Lilyspill: [.993, 1.008], Bloomulus: [.994, .961], Loftuft: .917, Drizzlick: .946, Cubreef: .932, Currenteel: .919,
+    Foldette: 1.015, Selenodule: [1.08, .974], Sporefin: 1.01, Peppercussion: [1.196, 1.202], Fulgar: [1.038, .959],
+    Pebblepot: [.953, 1.007], Flickerfoal: [1, .992], Shalebud: .994, Brinekit: [.993, 1.034], Sandstoat: [1.037, .968],
+    Flaripple: .994, Ripplewisp: [1, 1.008], Muddiver: [.897, .993], Plimble: .939, Craglobster: [.883, .994],
+    Puddlewink: 1.086, Calcira: [1, 1.008], Kilncrab: 1.037, Gloamgill: .968, Tessavine: [.992, 1.027],
+    Budflare: [1.017, .95], Velnacre: .994, Gritkip: .993, Pumicel: [1, 1.009], Burrowbloom: .98, Figgle: .99,
+    Lagoonling: 1.022, Pearlot: [.993, 1.018], Puffskip: [1.008, .966], Dewsnoot: .994, Glassgill: [1, 1.009],
+    Coalcoot: 1.007, Ashweasel: 1.007, Glowtail: [1, 1.028], Mosskip: [1.024, .956], Dimmouse: .98,
+    Puffkite: [1.01, .964], Bramblewhisk: 1.009, Whirligull: [1.009, .993], Podpilot: 1.007, Brookbloom: .994,
+    Veilwyrm: 1.006, Kindleslug: [.971, 1.038], Rainclam: [1.024, .965], Capyfrond: 1.009, Siroccairn: 1.008,
+    Twirlit: 1.019, Cairncat: 1.033, Mulchmole: 1.036, Dustrill: 1.075, Twilightoad: 1.095, Spriggle: .939,
+    Sailshrew: .961, Minnowisp: 1.046, Wickspore: 1.049, Windweft: .955, Cloudkit: 1.006, Cumulark: .973,
+    Torchskate: 1.029, Pollenpuff: .892, Acornotter: .974, Thimblefern: .901,
+    Graveling: [.993, .993], Flarefrill: [.968, 1.019], Lavalope: [.932, .942],
+    Geodimp: [1.007, 1.024], Lunarkettle: .976,
+    Scarpwing: [1.075, 1.013],
+    // Ancients (placed in a fixed order)
+    Eurythrax: 1.048, Mangroth: [1, 1.006], Dolmourn: [1.048, 1.007], Pelagorn: 1.052, Odonyx: .98, Osseodon: .954,
+    Brinofex: .946, Gnathrok: 1.005, Bathyrex: [.904, .993], Paleorch: 1.027, Solraptor: 1.023, Nyctovar: 1.015,
+    Verdontus: [.884, .968], Aeralith: 1.005, Trilorb: 1.023, Volaskink: 1.034, Ammoray: [.88, .893],
+    // Gods (r345: lifted per god so each wins more often than any other creature; Dryanthos most, Grove has the worst matchups)
+    Thalassos: [1.37, 1.12], Dryanthos: [1.5, 1.14], Erebos: [1.3, 1.12], Solenthos: [1.23, 1.11], Petranos: [1.27, 1.11], Anemos: [1.33, 1.12],
+  });
+  function applyAdjust(card, st) {
+    const adj = STAT_ADJUST[card.name];
+    if (!adj) return st;
+    const [k, hpK] = Array.isArray(adj) ? adj : [adj, 1];
+    st.power = Math.round(st.power * k); st.defense = Math.round(st.defense * k); st.speed = Math.round(st.speed * k);
+    if (hpK !== 1) st.hp = Math.round(st.hp * hpK);
+    return st;
+  }
+
   function wildsBaseStats(card) {
-    if (card.name === "Crownmorrow") return { hp: 110, power: 64, defense: 62, speed: 77 };  // r257: strong, not unbeatable
+    if (card.name === "Crownmorrow") return { hp: 198, power: 114, defense: 110, speed: 118 };  // r345: top of the roster below the gods, beatable
     const roll = n => (card.id * n % 37) / 36;
     const bias = familyBias[card.family] || { power: 0, defense: 0, speed: 0 };
     const bulk = Math.round((Math.min(card.hp, 233) - 82) / 151 * 20);
     if (card.story) {
-      const lift = card.guardian ? 12 : 5;
-      return {
+      const lift = card.guardian ? 30 : 5;
+      return applyAdjust(card, {
         hp: card.hp,
         power: 54 + Math.round(roll(29) * 36) + bias.power + lift,
         defense: 54 + Math.round(roll(41) * 36) + bias.defense + Math.round(bulk / 2) + lift,
         speed: 58 + Math.round(roll(53) * 36) + bias.speed - bulk + lift
-      };
+      });
     }
-    // r282: gods sit a little above Crownmorrow (110/64/62/77) before their HP softens past the knee.
-    if (card.god) return {
-      hp: 118 + Math.round(roll(19) * 12),
-      power: 66 + Math.round(roll(29) * 10) + bias.power,
-      defense: 64 + Math.round(roll(41) * 10) + bias.defense + Math.round(bulk / 4),
-      speed: 70 + Math.round(roll(53) * 12) + bias.speed - Math.round(bulk / 3)
-    };
+    // Gods are the top of the roster: above Crownmorrow, and their Wilds HP follows their card HP.
+    if (card.god) return applyAdjust(card, {
+      hp: card.hp + 40,
+      power: 122 + Math.round(roll(29) * 12) + bias.power,
+      defense: 116 + Math.round(roll(41) * 12) + bias.defense + Math.round(bulk / 4),
+      speed: 120 + Math.round(roll(53) * 12) + bias.speed - Math.round(bulk / 3)
+    });
     // Mightier-looking creatures hit harder and take hits better; dainty ones stay quick. Ancients carry their own might.
     const lift = (creatureMight[card.id - 1] || card.might || 2) - 1;
     const out = {
@@ -54858,13 +54948,18 @@ void main() {
       speed: 55 + Math.round(roll(53) * 40) + bias.speed - bulk + lift * 2
     };
     if (card.wave) waveLift341(card, out);
-    return out;
+    const tier = baseTier(card);
+    if (tier === "A") {
+      out.power += 34; out.defense += 34; out.speed += 20;
+      return applyAdjust(card, fitBase(out, BASE_FIT["A" + Math.min(4, Math.max(2, card.might))]));
+    }
+    return applyAdjust(card, fitBase(out, BASE_FIT[tier]));
   }
   // r342: Lumen Reach creatures are late finds, so they're a step up from the first 151 of the same rarity, and a few
   // standouts are Elite (the four Warden aces) or close to it (one more per pack).
   const WAVE_TIER_LIFT341 = { C: [4, 1.06], U: [5, 1.08], R: [6, 1.1] };
-  // Extra lift per standout (sized so each lands where it should: the aces Elite, the rest just short of it).
-  const WAVE_STARS341 = { Mawvine: 21, Solclipse: 6, Starswell: 15, Starshroud: 17, Mossbridge: 14, Coalhowl: 6, Frightkite: 4, Glazefin: 17 };
+  // Extra lift per standout, in percent (added to Power, Defense and Speed, and scaling Wilds HP).
+  const WAVE_STARS341 = { Mawvine: 4, Solclipse: 12, Starshroud: 12, Frightkite: 12, Glazefin: 6 };
   function waveLift341(card, st) {
     const [add, hpm] = WAVE_TIER_LIFT341[card.tier] || WAVE_TIER_LIFT341.C;
     const sx = WAVE_STARS341[card.name] || 0;
@@ -54906,11 +55001,11 @@ void main() {
     Ember: [[12, "Blaze Kick", 55, 100, 15, "punish"], [20, "Magma Bite", 70, 95, 10, "crack", 30], [30, "Forge Fist", 85, 95, 10, "crit"],
       [42, "Stoke the Fire", 0, 100, 6, "stoke"], [55, "Caldera Blast", 150, 90, 5, "surge"]],
     Tide: [[12, "Wave Crash", 60, 100, 15, "finisher"], [20, "Undertow Grip", 55, 100, 10, "root", 100], [30, "Maelstrom", 80, 90, 10, "daze", 30],
-      [42, "Moon Tide", 0, 100, 3, "heal", 70], [55, "Leviathan Surge", 115, 90, 5, "pierce"]],
+      [42, "Moon Tide", 0, 100, 3, "heal", 70], [55, "Leviathan Surge", 125, 90, 5, "pierce"]],
     Stone: [[12, "Rock Toss", 40, 100, 20, "quick"], [20, "Gravel Storm", 70, 95, 10, "soak", 40], [30, "Tremor", 85, 95, 10, "bulwark"],
       [42, "Ironhide", 0, 100, 6, "ironhide"], [55, "Mountain Fall", 120, 85, 5, "crack", 50]],
-    Gale: [[12, "Wing Slash", 55, 100, 15, "rush", 50], [20, "Twister", 22, 95, 10, "multi"], [30, "Sky Dive", 80, 100, 10, "finisher"],
-      [42, "Jet Stream", 0, 100, 8, "dance"], [55, "Tempest Fury", 120, 85, 5, "daze", 30]],
+    Gale: [[12, "Wing Slash", 55, 100, 15, "rush", 50], [20, "Twister", 22, 95, 10, "multi"], [30, "Sky Dive", 90, 100, 10, "finisher"],
+      [42, "Jet Stream", 0, 100, 8, "dance"], [55, "Tempest Fury", 120, 95, 5, "daze", 30]],
     Dusk: [[12, "Shadow Claw", 40, 100, 20, "quick"], [20, "Soul Sap", 65, 100, 10, "punish"], [30, "Nightmare", 85, 95, 10, "crack", 30],
       [42, "Veil of Night", 0, 100, 8, "veil"], [55, "Eclipse Ray", 120, 85, 5, "weaken", 40]],
     Aurora: [[12, "Dawn Spark", 45, 100, 20, "quick"], [30, "Halo Ward", 0, 100, 8, "veil"], [55, "Seventh Dawn", 130, 90, 5, "crit"]],
@@ -61726,7 +61821,7 @@ void main() {
     { key: "tidewater", name: "Tidewater", family: "Tide", ground: "#c9b98a", path: "#e3d6a8", roof: "#2f6f96", wall: "#f3efe3",
       sky: "#a9d9ec", fog: "#bfe0ea",
       blurb: "Stilt houses over the lagoon. Everyone here greets visitors with a cup of wellwater.",
-      warden: { name: "Warden Marlo", title: "Keeper of the Tide Well", coat: "#235a87", team: [72, 73, 60], levels: [16, 17, 18],
+      warden: { name: "Warden Marlo", title: "Keeper of the Tide Well", coat: "#235a87", team: [72, 73, 62], levels: [16, 17, 18],
         hello: ["We carried water inland when every river failed.", "Show me you can carry a battle the same way."],
         lose: "The current's yours today. Take the Current Sigil." },
       keepers: [{ name: "Keeper Sula", team: [51, 59], levels: [14, 15] }, { name: "Keeper Brann", team: [63, 67], levels: [15, 15] }] },
@@ -61743,7 +61838,7 @@ void main() {
       warden: { name: "Warden Halden", title: "Keeper of the Stone Well", coat: "#684c5a", team: [77, 81, 94], levels: [28, 29, 30],
         hello: ["The passes held when nothing else did.", "Let's find out if you do."],
         lose: "Solid work. Take the Cairn Sigil, and keep your oath." },
-      keepers: [{ name: "Keeper Orla", team: [79, 84], levels: [26, 27] }, { name: "Keeper Tamsin", team: [88, 91], levels: [27, 27] }] },
+      keepers: [{ name: "Keeper Orla", team: [79, 84], levels: [26, 27] }, { name: "Keeper Tamsin", team: [88, 96], levels: [27, 27] }] },
     { key: "galecrest", name: "Galecrest", family: "Gale", ground: "#8fb27a", path: "#d8d0a8", roof: "#365394", wall: "#f4f1fb",
       sky: "#bfd0ff", fog: "#cbd6f4",
       blurb: "Kites over the plateau. Villagers read the weather from their tails.",
@@ -73078,9 +73173,8 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset, b
     const lv = q.flags.crown ? clamp(Math.max(56, highestLevel() + 3), 56, MAX_LV) : 56;   // r333: 56 (was 50), after the Reach Wardens
     await flash();
     const foe = makeBattler(card, lv, "foe", { wild: true });
-    // r257: the card itself is no longer overwhelming, so the shrine battle gets a boss boost (battle only).
-    foe.maxHp = foe.hp = Math.round(foe.maxHp * 2);
-    foe.stats = { ...foe.stats, maxHp: foe.maxHp, power: Math.round(foe.stats.power * 1.25), defense: Math.round(foe.stats.defense * 1.25) };
+    // r345: Crownmorrow's card is strong now, so the shrine boss boost is sized to keep the fight as hard as before (battle only).
+    bossBoost345(foe, "Crownmorrow");
     const res = await battle({ kind: "crown", foes: [foe], area: world.current });
     if (res.outcome === "win") {
       q.rematch.crown = today;
@@ -77280,6 +77374,15 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset, b
     if (q.rematch["god:" + idx] === B.day()) return null;
     return { label: (q.flags["god:" + idx] ? "Face " : "Go down to ") + OLD_POWERS[idx].name + (q.flags["god:" + idx] ? " again" : ""), value: "god" };
   }
+  // r345: boss boosts (HP, Power, Defense, Speed) for the shrine and the gods' chambers. Their cards got much stronger
+  // in the rebalance, so these replace the old HP x2, Power/Defense x1.25 and keep each fight about as hard as before.
+  const BOSS_BOOST345 = { Crownmorrow: [1.62, .96, .97, .82], Dryanthos: [1.438, .77, .792, .632], Thalassos: [1.471, .814, .832, .671],
+    Solenthos: [1.456, .877, .882, .724], Petranos: [1.411, .854, .874, .681], Anemos: [1.48, .826, .838, .696], Erebos: [1.447, .841, .859, .702] };
+  function bossBoost345(foe, name) {
+    const [h, p, d, s] = BOSS_BOOST345[name] || [2, 1.25, 1.25, 1];
+    foe.maxHp = foe.hp = Math.round(foe.maxHp * h);
+    foe.stats = { ...foe.stats, maxHp: foe.maxHp, power: Math.round(foe.stats.power * p), defense: Math.round(foe.stats.defense * d), speed: Math.round(foe.stats.speed * s) };
+  }
   async function godFight(npc, town, idx) {
     const q = S(), g = OLD_POWERS[idx], creature = godRoster(idx);
     const first = !q.flags["god:" + idx];
@@ -77294,8 +77397,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset, b
     const lv = first ? base : clamp(Math.max(base, highestLevel() + 3), base, MAX_LV);
     await flash();
     const foe = makeBattler(card, lv, "foe", { wild: true });
-    foe.maxHp = foe.hp = Math.round(foe.maxHp * 2);
-    foe.stats = { ...foe.stats, maxHp: foe.maxHp, power: Math.round(foe.stats.power * 1.25), defense: Math.round(foe.stats.defense * 1.25) };
+    bossBoost345(foe, creature.name);   // r345: sized per god so the fight stays as hard as before the rebalance
     const res = await battle({ kind: "crown", foes: [foe], area: npc.area.area, intro: g.name + " rises from the current!" });
     if (res.outcome === "win") {
       q.rematch["god:" + idx] = B.day();
