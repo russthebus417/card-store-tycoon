@@ -709,6 +709,10 @@ From a spec the owner worked out with Grok (Wilds only; the card game was left a
 - **Trainers fixed for the new rarities:** Warden Marlo's ace is Corallisk (62) instead of Siltwhale (60, now Uncommon); town keeper Tamsin has 96 instead of Geodehog (91, now Rare).
 - Grades shift with the pool: e.g. a Super Rare Flintfang is now ~90% of all creatures (was ~95%).
 
+### Forage spots refill weekly (r348)
+
+Owner: glints, trees and other things that replenish reset too often. Berry bushes, fruit trees, glints, crystals and fishing docks (5 casts), plus Gullspire's gull nests and the Emberreef hot spring's Wellshard, now refill once an in-game week (days 1–7, 8–14, …) instead of daily: `weekly()` (`q.week348 {wk, done}`), `REGROW_TYPES`, `spotStore` in wilds-quest, read by `spotOpen`. Alphas, dens, camps, Marts, rematches and other battles stay daily. The Field Guide and tip text say so.
+
 ### Wildbound cards always fit in the collection (r347)
 
 Owner: cards from Wildbound packs earned in the Wilds didn't go to the collection even after "Keep in collection". The backroom holds 240 cards per shop level (`ws().cards`, counted by `So()`), and the Wilds adds creature cards to the collection with no limit, so Wilds players fill it; once full, `tu` (pack reveal), `wg`, the mail tile `choose` and the inventory `route` quietly sent the card to shop stock. Wildbound creature cards (`wildboundPrintId`) no longer count toward the backroom and skip that full-backroom check everywhere.
