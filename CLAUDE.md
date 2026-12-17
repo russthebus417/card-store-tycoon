@@ -709,6 +709,10 @@ From a spec the owner worked out with Grok (Wilds only; the card game was left a
 - **Trainers fixed for the new rarities:** Warden Marlo's ace is Corallisk (62) instead of Siltwhale (60, now Uncommon); town keeper Tamsin has 96 instead of Geodehog (91, now Rare).
 - Grades shift with the pool: e.g. a Super Rare Flintfang is now ~90% of all creatures (was ~95%).
 
+### Pack power limit (r349)
+
+Owner: really good pack cards can break the Wilds. Rare-or-better pack cards (print tier R/SR/SIR/Crown, or a Rare, story or myth creature) are limited on the Wilds team: 1 before the first sigil, 2 before the third, no limit from 3 sigils (`strongPack`, `strongCap`, `strongBlock` in wilds-quest, checked when adding in Keeper › Team and on the earned-card screen; a toast explains). Cards minted by the Wilds (`mintW`, every former `B.mint` in wilds-quest: catches, Alphas, dens, gifts, trades, nursery, starter) carry `wilds348` and never count, nor does the partner. Existing saves: the first check marks every card already on the team or with a `q.mons` entry as `wilds348` (`grandfather348`, `q.flags.r348`), so no current team is broken. Debug: `WildsQuest.debug.strongBlock(card)`.
+
 ### Forage spots refill weekly (r348)
 
 Owner: glints, trees and other things that replenish reset too often. Berry bushes, fruit trees, glints, crystals and fishing docks (5 casts), plus Gullspire's gull nests and the Emberreef hot spring's Wellshard, now refill once an in-game week (days 1–7, 8–14, …) instead of daily: `weekly()` (`q.week348 {wk, done}`), `REGROW_TYPES`, `spotStore` in wilds-quest, read by `spotOpen`. Alphas, dens, camps, Marts, rematches and other battles stay daily. The Field Guide and tip text say so.
