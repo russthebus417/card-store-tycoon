@@ -709,6 +709,10 @@ From a spec the owner worked out with Grok (Wilds only; the card game was left a
 - **Trainers fixed for the new rarities:** Warden Marlo's ace is Corallisk (62) instead of Siltwhale (60, now Uncommon); town keeper Tamsin has 96 instead of Geodehog (91, now Rare).
 - Grades shift with the pool: e.g. a Super Rare Flintfang is now ~90% of all creatures (was ~95%).
 
+### Sprites made consistent (r350)
+
+Owner: make all sprites consistent in pixel size and shading. The Lumen Reach sprites (197–296) and the batch-2 Ancients (297–306) had been imported without the standard look (fine 1 px detail, up to 140–144 tall). They now went through `chunkycrisp.py` like 1–196: alpha thresholded, trimmed, scaled to fit 144 × 126 (the size every older sprite fits), then chunky + crisp with the 2 px outline and magenta fringe. Originals are in git history.
+
 ### Pack power limit (r349)
 
 Owner: really good pack cards can break the Wilds. Rare-or-better pack cards (print tier R/SR/SIR/Crown, or a Rare, story or myth creature) are limited on the Wilds team: 1 before the first sigil, 2 before the third, no limit from 3 sigils (`strongPack`, `strongCap`, `strongBlock` in wilds-quest, checked when adding in Keeper › Team and on the earned-card screen; a toast explains). Cards minted by the Wilds (`mintW`, every former `B.mint` in wilds-quest: catches, Alphas, dens, gifts, trades, nursery, starter) carry `wilds348` and never count, nor does the partner. Existing saves: the first check marks every card already on the team or with a `q.mons` entry as `wilds348` (`grandfather348`, `q.flags.r348`), so no current team is broken. Debug: `WildsQuest.debug.strongBlock(card)`.
