@@ -672,7 +672,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
       <button class="icon-btn" id="btnReset" aria-label="Reset">🔄</button>
     </div>
   </header>
-  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.15-r347</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
+  <div style="position:fixed;right:12px;bottom:calc(80px + var(--safe));z-index:5;font-size:9px;color:#cbbfd8;opacity:.65;pointer-events:none">Build 2026.12.17-r349</div><div id="ticker" aria-live="polite"><div id="tickerTrack"></div></div>
   <div id="gradePanel" hidden></div>
   <div id="marketBanner" hidden>
     <div class="banner-kicker" id="bannerKicker">MARKET</div>
@@ -63550,7 +63550,43 @@ void main() {
     if (!q.daily.done || typeof q.daily.done !== "object") q.daily.done = {};
     return q.daily;
   }
+  // r348: forage spots (berries, fruit trees, glints, crystals, fishing docks, gull nests, hot spring shard) refill
+  // once an in-game week (owner: they reset too often). Week n = days 7n+1..7n+7.
+  const REGROW_TYPES = new Set(["berry", "tree", "glint", "crystal", "fish"]);
+  function weekly() {
+    const q = S(), wk = Math.floor((Math.max(1, B.day()) - 1) / 7);
+    if (!q.week348 || q.week348.wk !== wk) q.week348 = { wk, done: {} };
+    return q.week348;
+  }
+  const spotStore = (sp, day) => REGROW_TYPES.has(sp.type) ? weekly() : day;
   const save = () => { try { B.save(); } catch (e) {} };
+
+  // r348: pack power limit. Cards earned in the Wilds (caught, gifts, trades, hatched, the starter) carry wilds348
+  // and never count. Other Rare-or-better cards (Rare, Super Rare, SIR, Crown, story creatures, Ancients, gods)
+  // are limited on the team: 1 before the first sigil, 2 before the third, no limit after.
+  function mintW(print, finish) { const c = B.mint(print, finish); if (c) c.wilds348 = true; return c; }
+  function strongPack(card) {
+    if (!card || card.wilds348 || card.id === S().partner) return false;
+    const pr = W().printsById[card.wildboundPrintId], cr = pr && W().roster[pr.creatureId - 1];
+    if (!pr) return false;
+    return !["C", "U"].includes(pr.tier) || !!(cr && (cr.story || cr.myth || cr.tier === "R"));
+  }
+  const strongCap = () => { const n = S().sigils.length; return n >= 3 ? Infinity : n >= 1 ? 2 : 1; };
+  function strongBlock(card) {
+    const q = S();
+    grandfather348();
+    if (!strongPack(card)) return "";
+    const cap = strongCap(), have = (B.w.collection || []).filter(c => q.party.includes(c.id) && c.id !== card.id && strongPack(c)).length;
+    if (have < cap) return "";
+    return "Only " + cap + " Rare-or-better pack card" + (cap > 1 ? "s" : "") + " can join your team " +
+      (cap === 1 ? "before your first sigil" : "before your third sigil") + ". Creatures you earn in the Wilds don't count.";
+  }
+  function grandfather348() {
+    const q = S();
+    if (q.flags.r348) return;
+    q.flags.r348 = 1;
+    for (const c of B.w.collection || []) if (c && (q.mons[c.id] || q.party.includes(c.id))) c.wilds348 = true;
+  }
 
   function creatureCards() {
     return (B.w.collection || []).filter(c => {
@@ -66093,13 +66129,13 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset, b
       healAll();
       sfx("heal", .6);
       await talk("", ["You and your team ease into the hot spring. Steam curls off the water. Somewhere a gull complains about something.", "Your team is fully restored!"]);
-      if (!today().done["isle:spring"]) { today().done["isle:spring"] = true; await talk("", "At the bottom of the pool something glints: " + applyReward({ shards: 1 }).text + "."); }
+      if (!weekly().done["isle:spring"]) { weekly().done["isle:spring"] = true; await talk("", "At the bottom of the pool something glints: " + applyReward({ shards: 1 }).text + "."); }
       save();
       return;
     }
     if (k === "nests") {
-      if (today().done["isle:nests"]) return talk("", "The gulls glare at you from their nests. They've had quite enough visitors for one day.");
-      today().done["isle:nests"] = true;
+      if (weekly().done["isle:nests"]) return talk("", "The gulls glare at you from their nests. They've had quite enough visitors this week.");
+      weekly().done["isle:nests"] = true;
       const r = seeded(hashStr("nests" + wildsDay()));
       const items = {};
       for (let n = 0; n < 3; n++) { const it = r() < .08 ? "goldberry" : pick(["sunberry", "skyberry", "mintberry", "skyberry"], r); items[it] = (items[it] || 0) + 1; }
@@ -66942,8 +66978,8 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset, b
     if (sp.type === "cache") return !q.flags["cache:" + sp.key];
     if (sp.type === "power") return !q.flags[sp.blk.key];
     if (sp.type === "stash") return !q.flags["stash:" + sp.key];
-    if (sp.type === "fish") return (day.done[sp.key] || 0) < FISH_CASTS;
-    return !day.done[sp.key];
+    if (sp.type === "fish") return (weekly().done[sp.key] || 0) < FISH_CASTS;
+    return !spotStore(sp, day).done[sp.key];
   }
   function spotLabel(sp) {
     switch (sp.type) {
@@ -67014,7 +67050,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset, b
     if (!spotOpen(sp, q, day)) return;
     const tier = Math.max(0, route.lv[1] - 5) / 38; // 0 early → 1 late
     if (sp.type === "berry") {
-      day.done[sp.key] = true;
+      weekly().done[sp.key] = true;
       const r = Math.random();
       const [key, n] = r < .05 ? ["goldberry", 1] : r < .1 ? ["moonberry", 1] : r < .34 ? ["skyberry", 1 + (Math.random() < .35 ? 1 : 0)] : r < .58 ? ["mintberry", 1 + (Math.random() < .3 ? 1 : 0)] : ["sunberry", 2 + (Math.random() < .35 ? 1 : 0)];
       addItem(key, n);
@@ -67022,14 +67058,14 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset, b
       sfx("coin", .6);
       B.toast("You picked " + itemName(key, n) + "!");
     } else if (sp.type === "crystal") {
-      day.done[sp.key] = true;
+      weekly().done[sp.key] = true;
       const n = 2 + Math.floor(Math.random() * 3) + (route.landmark ? 1 : 0);
       addItem("wellshard", n);
       questTick("forage");
       sfx("rare", .5);
       B.toast("You chipped off " + n + " Wellshards. (" + q.items.wellshard + " carried)");
     } else if (sp.type === "glint") {
-      day.done[sp.key] = true;
+      weekly().done[sp.key] = true;
       questTick("forage");
       if (Math.random() < .07 && (q.tmaps || []).length < TMAP_MAX && await tmapFound("Under the glint, wrapped in oilcloth, is an old folded paper.")) return;
       const r = Math.random();
@@ -67058,7 +67094,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset, b
         B.toast("You found " + itemName(key, 1) + "!");
       }
     } else if (sp.type === "tree") {
-      day.done[sp.key] = true;
+      weekly().done[sp.key] = true;
       questTick("forage");
       const r = Math.random();
       const fams = ["Grove", "Gale", "Dusk"];
@@ -67098,8 +67134,9 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset, b
       await talk("", ["The water is full of ripples. Something is down there.", "You need a Keeper's Rod to fish. Any Keeper Mart sells one for " + money(ITEMS.rod.price) + "."]);
       return;
     }
-    day.done[sp.key] = (day.done[sp.key] || 0) + 1;
-    const left = FISH_CASTS - day.done[sp.key];
+    const wkS = weekly();
+    wkS.done[sp.key] = (wkS.done[sp.key] || 0) + 1;
+    const left = FISH_CASTS - wkS.done[sp.key];
     const { layer, close } = openLayer("wq-fish-layer");
     const box = el("div", "wq-fish");
     const water = el("div", "wq-fish-water");
@@ -67157,7 +67194,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset, b
     if (!go) return;
     const sr = (W().printsFor ? W().printsFor(a.id) : W().prints).find(p => p.creatureId === a.id && p.tier === "SR");
     const srHit = sr && Math.random() < .2;
-    const card = B.mint(srHit ? sr : basePrint(a.id), srHit ? "standard" : "holo");
+    const card = mintW(srHit ? sr : basePrint(a.id), srHit ? "standard" : "holo");
     await flash();
     const foe = makeBattler(card, a.lv, "foe", { wild: true, alpha: true, variation: srHit ? "Alpha card · Super Rare!" : "Alpha card · Holo!" });
     foe.maxHp = foe.hp = Math.round(foe.maxHp * 1.6);
@@ -67228,7 +67265,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset, b
         cove: "The docks on the lagoon are the best fishing this side of Tidewater.",
         caldera: "Crystals grow thick near the lava. Mind the vents.",
         quarry: "The old miners left crystal seams all over these walls.",
-        meadow: "Those bushes are the best berry patch in the Wilds. They refill every morning.",
+        meadow: "Those bushes are the best berry patch in the Wilds. They grow back once a week.",
         fen: "Strange things bite in the dark pools. And the lanterns? Nobody lit them." };
       await talk(npc.name, [tips[route.landmark] || "Keep your eyes open.", "Around here you'll find " + featureText(route) + ".",
         "An Alpha prowls this place. It changes every day, and it always leaves a holo card behind."]);
@@ -68402,7 +68439,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset, b
     if (ev.plus) ev.plus.forEach(m => { m.visible = false; });
     await talk("", ["You feed the " + c.name + " gently. After a while it sits up, then stands, then bounces on the spot.", "It nuzzles your hand. It doesn't want to leave you!"]);
     const { print, finish, label } = rollVariation(ev.mon.id);
-    const card = B.mint(print, finish === "standard" && Math.random() < .2 ? "reverse" : finish);
+    const card = mintW(print, finish === "standard" && Math.random() < .2 ? "reverse" : finish);
     const foe = makeBattler(card, ev.mon.lv, "foe", { wild: true, variation: label || (card.finish === "reverse" ? "Reverse Holo!" : "") });
     rankXp(40, "event");
     evEnd(ev);
@@ -68556,7 +68593,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset, b
     const go = await choose("", "A wild " + c.name + " (Lv " + d.lv + ") is curled up asleep in its den. It's not from around here.", [
       { label: "Wake it up!", value: 1, img: sprite(d.id) }, { label: "Let it sleep", value: 0 }]);
     if (!go) return;
-    const card = B.mint(basePrint(d.id), "reverse");
+    const card = mintW(basePrint(d.id), "reverse");
     await flash();
     const foe = makeBattler(card, d.lv, "foe", { wild: true, variation: "Den creature · Reverse Holo!" });
     const res = await battle({ kind: "wild", foes: [foe], area: sp.info.area });
@@ -69593,7 +69630,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset, b
   function nurseryHatch(n) {
     const print = basePrint(n.creatureId), target = Math.max(n.a, n.b) + 3;
     const roll = Math.random(), finish = roll < .015 ? "holo" : roll < .07 ? "reverse" : "standard", cands = [];
-    for (let k = 0; k < 12; k++) cands.push(B.mint(print, finish));
+    for (let k = 0; k < 12; k++) cands.push(mintW(print, finish));
     cands.sort((x, y) => Math.abs(dnaOf(x) - target) - Math.abs(dnaOf(y) - target));
     return cands[Math.floor(Math.random() * 3)];
   }
@@ -71051,7 +71088,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset, b
       row("Today's card: " + fin + sp.creature.name, "A " + (sp.tier === "U" ? "Uncommon" : "Common") + " " + sp.creature.family + " creature card at Lv " + sp.lv + ", traded in by a local keeper. A new one each day.",
         sp.price, q.coins >= sp.price, day.done[sp.key] ? "Sold today" : "", async () => {
           day.done[sp.key] = true;
-          const card = B.mint(basePrint(sp.creature.id), sp.finish);
+          const card = mintW(basePrint(sp.creature.id), sp.finish);
           B.w.collection.push(card);
           q.mons[card.id] = { lv: sp.lv, xp: 0 };
           save();
@@ -72818,7 +72855,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset, b
     const pickWild = given || rollWild(route);
     // The variation is rolled up front so a shimmering wild creature shows its finish in battle.
     const { print, finish, label } = rollVariation(pickWild.id);
-    const card = B.mint(print, finish);
+    const card = mintW(print, finish);
     const cond = conditionsFor(route);
     const wxNote = { rain: " in the pouring rain!", mist: " out of the mist!", snow: " in the falling snow!", ash: " through the falling ash!", dust: " out of the dust!", wind: " on the wind!" }[cond.weather]
       || (cond.night ? " in the moonlight!" : null);
@@ -72890,7 +72927,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset, b
   async function wildReward(card, foe) {
     const q = S();
     const label = foe.variation || "";
-    const prize = B.mint(W().printsById[card.wildboundPrintId], card.finish || "standard");
+    const prize = mintW(W().printsById[card.wildboundPrintId], card.finish || "standard");
     prize.id = card.id;
     const owned = (B.w.collection || []).filter(c => c.wildboundPrintId === prize.wildboundPrintId && (c.finish || "standard") === prize.finish).length;
     B.w.collection.push(prize);
@@ -72962,6 +72999,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset, b
       if (key === "team") {
         if (!q.party.includes(card.id)) {
           if (q.party.length >= 6) { B.toast("Your team is full (6). Swap someone out in Keeper › Team."); return; }
+          const why = strongBlock(card); if (why) { B.toast(why); return; }
           if (B.place && B.w.shop.some(c => c.id === card.id)) B.place(card.id, "collection");
           q.party.push(card.id);
         }
@@ -73187,7 +73225,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset, b
     const go = await choose("", "Crownmorrow is watching you.", [{ label: "Battle Crownmorrow", value: 1 }, { label: "Step back", value: 0 }]);
     if (!go) return;
     const crownPrint = W().prints.find(p => p.creatureId === 151 && p.tier === "CR");
-    const card = B.mint(crownPrint, "standard");
+    const card = mintW(crownPrint, "standard");
     const lv = q.flags.crown ? clamp(Math.max(56, highestLevel() + 3), 56, MAX_LV) : 56;   // r333: 56 (was 50), after the Reach Wardens
     await flash();
     const foe = makeBattler(card, lv, "foe", { wild: true });
@@ -73270,7 +73308,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset, b
         "Buy a Keeper's Rod at any Keeper Mart and fish from the docks: water creatures bite there that you won't see in the grass.",
         "Every landmark has an Alpha, a huge creature that guards it. Beat it once a day for a guaranteed holo card.",
         "Camps let you rest and trade Wellshards for packs. Sealed caches open once you hold the right sigil.",
-        "Keepers you've beaten will rematch you once a day. Spots refill every morning. Check Keeper › Map to see what each area has.",
+        "Keepers you've beaten will rematch you once a day. Berry bushes, trees, glints, crystals and docks refill once a week. Check Keeper › Map to see what each area has.",
         "And knock on doors in town! Residents give tips, trade, and sometimes need help finding someone or something.",
         "Keep an eye on the tree lines, too. Gaps lead to hidden places: hollows with rare creatures, old ruins, secret pools, dens and overlooks."]);
       else if (topic === "story") await talk(npc.name, storySoFar());
@@ -73312,7 +73350,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset, b
       const c = W().roster[id - 1];
       return { label: c.name, sub: c.family, value: id, img: sprite(id) };
     }));
-    const card = B.mint(basePrint(pickId), "standard");
+    const card = mintW(basePrint(pickId), "standard");
     B.w.collection.push(card);
     q.mons[card.id] = { lv: 6, xp: 0 };
     q.partner = card.id;
@@ -73674,7 +73712,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset, b
         { h: "Things that keep going", p: [
           "<b>Keeper Rank</b> (1–100) rises with almost everything you do and pays Wellcoins, packs and perks.",
           "<b>Field research</b> (Keeper › Research) has 8 tasks per creature: see it, catch it, beat it 25 times, catch one at night...",
-          "Berry bushes, fruit trees, glints, crystals, Alphas and fishing docks refill every day. Keepers you've beaten rematch once a day.",
+          "Berry bushes, fruit trees, glints, crystals and fishing docks refill once a week; Alphas come back every day. Keepers you've beaten rematch once a day.",
           "Keeper › Missions always shows your next goal."] },
         { h: "More to do", p: [
           "<b>Sable Quinn</b>, a keeper who started the same day you did, turns up five times on the road south, stronger each time. After the story, Sable battles once a day in Farwatch.",
@@ -74373,6 +74411,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset, b
       if (!rows.length) list.append(el("p", "wq-muted", all.length ? "No matches." : "No other Wildbound creature cards in your collection yet. Win them in the tall grass or open Wildbound packs!"));
       rows.forEach(r => list.append(monRow(r.c, () => {
         if (q.party.length >= 6) return;
+        const why = strongBlock(r.c); if (why) { B.toast(why); return; }
         q.party.push(r.c.id);
         save();
         show("team");
@@ -75033,7 +75072,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset, b
           B.w.collection.splice(ix, 1);
           q.party = q.party.filter(id => id !== card.id);
           delete q.mons[card.id];
-          const got = B.mint(basePrint(o.give.id), o.finish);
+          const got = mintW(basePrint(o.give.id), o.finish);
           B.w.collection.push(got);
           q.mons[got.id] = { lv: o.lv, xp: 0 };
           if (o.coins) addCash(o.coins);
@@ -76936,7 +76975,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset, b
         { label: "Battle it!", value: 1, img: sprite(d.id) }, { label: "Back away", value: 0 }]);
       if (!go) return;
       const { print, finish, label } = rollVariation(d.id);
-      const card = B.mint(print, finish);
+      const card = mintW(print, finish);
       await flash();
       const foe = makeBattler(card, d.lv, "foe", { wild: true, variation: label });
       const res = await battle({ kind: "wild", foes: [foe], area: r.door.area.area });
@@ -76960,7 +76999,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset, b
       const go = await choose("", first ? "On the glowing dais, the guardian of " + r.cave.name + " opens its eyes: a huge " + c.name + " (Lv " + lv + ")." : "The " + c.name + " stirs and rises to face you again (Lv " + lv + ").", [
         { label: "Battle the guardian!", value: 1, img: sprite(g.id) }, { label: "Not yet", value: 0 }]);
       if (!go) return;
-      const card = B.mint(basePrint(g.id), first ? "holo" : (Math.random() < .3 ? "reverse" : "standard"));
+      const card = mintW(basePrint(g.id), first ? "holo" : (Math.random() < .3 ? "reverse" : "standard"));
       await flash();
       const foe = makeBattler(card, lv, "foe", { wild: true, alpha: true, variation: first ? "Cave guardian · Holo!" : "" });
       foe.maxHp = foe.hp = Math.round(foe.maxHp * 1.8);
@@ -77410,7 +77449,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset, b
     const go = await choose("", g.name + " is watching you.", [{ label: "Battle " + g.name, value: 1 }, { label: "Step back", value: 0 }]);
     if (!go) return;
     const print = W().mythPrints.find(p => p.creatureId === creature.id && p.tier === "SR");
-    const card = B.mint(print, Math.random() < .4 ? "holo" : "standard");
+    const card = mintW(print, Math.random() < .4 ? "holo" : "standard");
     const base = 60 + idx;
     const lv = first ? base : clamp(Math.max(base, highestLevel() + 3), base, MAX_LV);
     await flash();
@@ -77700,7 +77739,7 @@ body.cst-wilds #btnMarket, body.cst-wilds #btnSales, body.cst-wilds #btnReset, b
     towns: TOWNS,
     routes: ROUTES,
     // Story creatures live in the Wildbound script (storyCreatures / storyPrints).
-    debug: {
+    debug: { strongBlock, strongPack, strongCap,
       teleport(z, x = 0) { placeAt(x, z, Math.PI); }, placeAt, collide, tmapGive, tmapView, tmapClue, evForce: k => { evClear(); world.evForce = k; world.evArea = null; }, roadEv: () => world.roadEv, bikeShop, npcTalk, eventToday, eventState, roamToday, nursery, requestsToday, requestsPanel, requestMatches, rivalTeam, rivalCurrent, missions: MISSIONS, missionTeam, missionStep, quality, qualityLine,
       wild(id, lv) { return wildEncounter(ROUTES[0], { id, lv }); },
       roll: (i = 0) => rollWild(ROUTES[i]), weatherFor, weatherHere, conditionsFor, encounterTable,
